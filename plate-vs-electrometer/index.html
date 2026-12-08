@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}</style></head><body>
+<title>Plate vs Electrometer</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+
+.btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.val{min-width:9ch}
+.big{font:700 22px var(--mono)!important}
+
+canvas.cv{min-width:640px}
+.btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.seg2{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}.seg2 button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:5px 11px;cursor:pointer}.seg2 button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px}
+</style>
+<div class="wrap">
+<header><div class="t"><span data-i="eyebrow" class="eyebrow">Seeing Molecules · Interactive simulation · Ion detectors</span><h1 data-i="h1">Photographic Plate vs Electrometer: How Early Ions Were Measured</h1><p data-i="lede" class="lede">Neon ions of mass 20, 21 and 22 land on a photographic plate and, in a second instrument, on a single electrical collector. Change the beam and the exposure, and see why the plate was great for finding masses but poor for measuring how much.</p></div>
+<div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div></header>
+<section class="card"><div class="card-h"><h2 data-i="c1H">1 · Expose the plate</h2><span data-i="c1S" class="sub">The magnet spreads the three isotopes into three lines. Darkness grows with the number of ions, then saturates.</span></div>
+<div class="controls first"><div class="ctl presets" id="presets"></div></div>
+<div class="cv-scroll"><canvas class="cv" id="cv1"></canvas></div>
+<div class="controls"><div class="ctl"><label for="r" data-i="lr">Ion beam (²⁰Ne)</label><input type="range" id="r" min="2" max="8" step="0.01"><span class="val" id="rv"></span></div>
+<div class="ctl"><label for="t" data-i="lt">Exposure time</label><input type="range" id="t" min="-1" max="3" step="0.01"><span class="val" id="tv"></span></div></div><div class="status"><div class="stat"><span class="k" data-i="st0">²⁰Ne ions collected</span><span class="v" id="sN"></span></div><div class="stat"><span class="k" data-i="st1">Plate darkness ²⁰Ne / ²²Ne</span><span class="v" id="sD"></span></div><div class="stat"><span class="k" data-i="st2">²²Ne/²⁰Ne from the plate</span><span class="v" id="sPR"></span></div><div class="stat"><span class="k" data-i="st3">²²Ne/²⁰Ne from the electrometer</span><span class="v" id="sER"></span></div><div class="stat"><span class="k" data-i="st4">True ²²Ne/²⁰Ne</span><span class="v" id="sT"></span></div></div></section>
+<section class="card"><div class="card-h"><h2 data-i="c2H">2 · Response curves</h2><span data-i="c2S" class="sub">Plate darkness bends over and stops growing; collected charge stays proportional to the number of ions.</span></div><div class="cv-scroll"><canvas class="cv" id="cv2"></canvas></div></section>
+<section class="card notes" id="notes"></section>
+<section class="card formula"><h3 data-i="fH">The models used</h3><div class="row"><span class="eqb">D = D<sub>max</sub> · (1 − e<sup>−(N − N<sub>th</sub>)/N₀</sup>)</span><span class="eqb">Q = N · e</span></div><p data-i="fP">D is plate darkness (optical density), N the number of ions that hit one line, N_th a threshold below which nothing shows. The electrometer collects charge Q, which is simply proportional to N.</p></section>
+<section class="explain"><div class="card"><h3 data-i="e0H">The plate sees everything at once</h3><p data-i="e0">Every mass is recorded in the same exposure, and a long exposure adds up even a weak beam. That is how Thomson and Aston found new isotopes.</p></div><div class="card"><h3 data-i="e1H">But darkness is not a count</h3><p data-i="e1">Darkening has a threshold and saturates, and it must be developed before anyone sees it. Turning darkness into an amount needs careful calibration.</p></div><div class="card"><h3 data-i="e2H">The electrical way</h3><p data-i="e2">Dempster (1918) caught one mass at a time on a collector and read the current. It is linear and immediate, the ancestor of the Faraday cup.</p></div></section>
+<section class="card simp"><h3 data-i="smH">What this model simplifies</h3><ul><li data-i="sm0">Plate parameters (threshold 10³ ions, N₀ = 10⁵ ions, D_max = 2.5) are illustrative, not measured values for a real emulsion.</li><li data-i="sm1">Natural neon abundances are used: ²⁰Ne 90.5 %, ²¹Ne 0.27 %, ²²Ne 9.25 %.</li><li data-i="sm2">The electrometer is treated as ideal above a noise floor of 10⁻¹⁵ A.</li></ul></section>
+<footer><div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div><ol><li>Thomson, J. J. Bakerian Lecture: Rays of positive electricity. Proc. R. Soc. Lond. A 1913, 89, 1–20. doi:10.1098/rspa.1913.0057</li><li>Aston, F. W. A positive ray spectrograph. Philos. Mag. 1919, 38, 707–714. doi:10.1080/14786441208636004</li><li>Dempster, A. J. A new method of positive ray analysis. Phys. Rev. 1918, 11, 316–325. doi:10.1103/PhysRev.11.316</li></ol></footer>
+</div>
+<script>
+(()=>{
+const TX={en:{},zh:{"eyebrow": "看見分子 · 互動模擬 · 離子偵測器", "h1": "照相乾板 vs 靜電計：早期怎麼量離子", "lede": "質量 20、21、22 的氖離子打在照相乾板上；另一台儀器則讓它們打在單一電學收集極。調整離子束與曝光時間，看看為什麼乾板很適合找出質量，卻不擅長量「有多少」。", "st0": "收集到的 ²⁰Ne 離子", "st1": "乾板變黑 ²⁰Ne / ²²Ne", "st2": "乾板算出的 ²²Ne/²⁰Ne", "st3": "靜電計算出的 ²²Ne/²⁰Ne", "st4": "真實 ²²Ne/²⁰Ne", "c1H": "1 · 讓乾板曝光", "c1S": "磁場把三個同位素分成三條線。變黑程度隨離子數增加，接著就飽和。", "lr": "離子束（²⁰Ne）", "lt": "曝光時間", "c2H": "2 · 反應曲線", "c2S": "乾板變黑程度會彎下來不再增加；收集到的電荷則一直和離子數成正比。", "fH": "使用的模型", "fP": "D 是乾板變黑程度（光學密度），N 是打在同一條線上的離子數，N_th 是門檻，低於它什麼都看不到。靜電計收集到的電荷 Q 則單純和 N 成正比。", "e0H": "乾板同時看到全部", "e0": "所有質量在同一次曝光中被記錄，長時間曝光還能累積很弱的離子束。Thomson 和 Aston 就是這樣找到新的同位素。", "e1H": "但變黑不等於計數", "e1": "變黑有門檻也會飽和，而且要顯影後才看得到。要把變黑程度換算成數量，需要仔細校正。", "e2H": "電學方法", "e2": "Dempster（1918）用收集極一次接一個質量、讀電流。它是線性的、立即可讀，是法拉第杯的前身。", "smH": "這個模型簡化了什麼", "sm0": "乾板參數（門檻 10³ 個離子、N₀ = 10⁵、D_max = 2.5）只是示意，不是真實乳劑的量測值。", "sm1": "使用氖的天然豐度：²⁰Ne 90.5 %、²¹Ne 0.27 %、²²Ne 9.25 %。", "sm2": "靜電計在 10⁻¹⁵ A 雜訊底線以上視為理想。", "hub": "看見分子：全部互動模擬", "ai": "本頁由 AI 輔助製作。"}};
+const S={r:5,t:0,pre:'short'};const AB=[[20,1,'²⁰Ne'],[21,0.0030,'²¹Ne'],[22,0.1022,'²²Ne']];
+const PRE={short:{en:'Short exposure',zh:'短曝光',s:{r:5,t:0}},long:{en:'Long exposure',zh:'長曝光',s:{r:5,t:2.5}},weak:{en:'Weak beam',zh:'很弱的離子束',s:{r:3,t:1}},strong:{en:'Strong beam',zh:'很強的離子束',s:{r:7.5,t:0}}};
+const SL=[['r','r',v=>sci(Math.pow(10,v))+L(' /s',' /秒')],['t','t',v=>{const s=Math.pow(10,v);return s<60?(+s.toPrecision(2))+' s':(+(s/60).toPrecision(2))+' min'}]];
+const Dm=2.5,Nth=1e3,N0=1e5,e=1.602e-19;let C={},ph=0,ions=[],acc=0,tt=0;
+const D=N=>Dm*(1-Math.exp(-Math.max(0,N-Nth)/N0));
+function onChange(){ph=0}
+function calc(){const N=Math.pow(10,S.r)*Math.pow(10,S.t);C.N=AB.map(a=>N*a[1]);C.D=C.N.map(D);C.pr=C.D[0]>0?C.D[2]/C.D[0]:NaN;C.I=AB.map(a=>Math.pow(10,S.r)*a[1]*e);C.er=C.I[2]>1e-15?C.I[2]/C.I[0]:NaN}
+function stats(){$('sN').textContent=sci(C.N[0]);$('sD').textContent=C.D[0].toFixed(2)+' / '+C.D[2].toFixed(2);
+ const pr=C.pr;$('sPR').innerHTML=isNaN(pr)?L('nothing visible','看不到'):pr.toFixed(3)+` <span class="pill ${Math.abs(pr/0.1022-1)<0.15?'ok':'warn'}">${Math.abs(pr/0.1022-1)<0.15?L('close','接近'):(pr>0.1022?L('too high','偏高'):L('too low','偏低'))}</span>`;
+ $('sER').innerHTML=isNaN(C.er)?L('below noise','低於雜訊'):C.er.toFixed(3)+' <span class="pill ok">'+L('linear','線性')+'</span>';$('sT').textContent='0.102'}
+function notes(){const n=[];if(C.D[0]===0)n.push(L('Fewer than about a thousand ions reached each line, so the plate shows nothing yet. Expose longer.','每條線收到的離子不到約一千個，乾板還看不到任何東西。曝光久一點。'));
+ else if(C.D[0]>Dm*0.9)n.push(L('The ²⁰Ne line is saturated: more ions no longer make it darker, so the weaker ²²Ne line looks too strong compared with it.','²⁰Ne 那條線已經飽和：再多離子也不會更黑，所以較弱的 ²²Ne 線相對看起來太強。'));
+ else n.push(L('In this range the darkness still grows with the number of ions, but not in a straight line.','在這個範圍，變黑程度仍隨離子數增加，但不是直線關係。'));
+ n.push(C.D[1]>0.05?L('Even the rare ²¹Ne line (0.3 %) appears: long exposures add up weak beams.','連稀有的 ²¹Ne（0.3 %）也出現了：長時間曝光能累積微弱的離子束。'):L('The rare ²¹Ne line (0.3 %) is still invisible.','稀有的 ²¹Ne（0.3 %）還看不到。'));
+ n.push(L('The electrometer reads each current directly, so its ratio stays at the true value, as long as the current is above the noise.','靜電計直接讀每一個電流，只要電流高於雜訊，比值就維持在真實值。'));return n}
+function step(dt){tt+=dt;ph=Math.min(1,ph+dt/4);if(ph>=1&&R()<dt*0.3)ph=0;acc+=dt*14;while(acc>1){acc--;const u=R();const k=u<0.8?0:u<0.97?2:1;ions.push({k,s:0})}ions.forEach(i=>i.s+=dt*0.7);ions=ions.filter(i=>i.s<1)}
+function drawAnim(){const x=cvs('cv1',430);const ink=css('--cv-ink'),m=css('--cv-muted');const cols=[css('--warn'),css('--mid'),css('--accent')];
+ x.fillStyle=css('--colwall');x.beginPath();x.moveTo(200,80);x.arc(200,300,240,-Math.PI/2,0);x.lineTo(200,300);x.closePath();x.globalAlpha=0.25;x.fill();x.globalAlpha=1;txt(x,L('magnet','磁場'),300,250,{c:m,sz:15});
+ const RR=[220,270,320];ions.forEach(i=>{const Rr=RR[i.k];const aEnd=Math.asin((220-Rr)/Rr);const s=i.s;let px,py;if(s<0.35){px=lerp(-20,200,s/0.35);py=80}else{const a=(s-0.35)/0.65;const an=-Math.PI/2+a*(aEnd+Math.PI/2);px=200+Rr*Math.cos(an);py=80+Rr+Rr*Math.sin(an)}
+  x.beginPath();x.arc(px,py,6,0,7);x.fillStyle=cols[i.k];x.fill()});
+ const LX=RR.map(Rr=>200+Rr*Math.cos(Math.asin((220-Rr)/Rr)));
+ x.fillStyle='#3b3a3f';rr(x,380,300,170,60,6);x.fill();
+ AB.forEach((a,k)=>{const d=D(C.N[k]*ph)/Dm;x.fillStyle=`rgba(255,246,220,${0.08+0.92*d})`;x.fillRect(LX[[0,1,2][k]]-5,308,10,44);txt(x,a[2],LX[k],390,{a:'center',sz:14,c:cols[k],w:700})});
+ txt(x,L('photographic plate','照相乾板'),450,412,{a:'center',sz:15,w:600});
+ txt(x,L('exposure','曝光進度'),380,30,{sz:14,c:m});x.fillStyle=css('--cv-grid');x.fillRect(460,20,180,10);x.fillStyle=css('--accent2');x.fillRect(460,20,180*ph,10);
+ // electrometer side
+ x.strokeStyle=ink;x.lineWidth=2.5;x.fillStyle=css('--colwall');rr(x,760,170,70,120,8);x.fill();x.stroke();txt(x,L('collector','收集極'),795,315,{a:'center',sz:14,w:600});
+ for(let k=0;k<5;k++){const px=((tt*0.8+k/5)%1);x.beginPath();x.arc(lerp(620,760,px),230+(k%3-1)*14,6,0,7);x.fillStyle=cols[0];x.fill()}
+ x.beginPath();x.moveTo(830,230);x.lineTo(920,230);x.stroke();x.beginPath();x.arc(1010,230,80,0,7);x.fillStyle=css('--panel');x.fill();x.stroke();
+ const fr=clamp((Math.log10(Math.max(C.I[0],1e-18))+15)/8);const an=-Math.PI*0.85+fr*Math.PI*0.7;x.strokeStyle=css('--warn');x.beginPath();x.moveTo(1010,250);x.lineTo(1010+62*Math.cos(an),250+62*Math.sin(an));x.stroke();
+ txt(x,L('electrometer','靜電計'),1010,345,{a:'center',sz:15,w:600});txt(x,sci(C.I[0])+' A',1010,375,{a:'center',mono:1,sz:14})}
+function drawChart(){const x=cvs('cv2',400);const o={x0:90,y0:30,w:1060,h:300,xmin:2,xmax:10,ymin:0,ymax:2.8,xlog:1,xl:L('ions on one line','同一條線上的離子數')};const A=axesLog(x,o);
+ for(let k=0;k<=2.5;k+=0.5)txt(x,k.toFixed(1),o.x0-8,A.ty(k)+4,{a:'right',sz:13,mono:1,c:css('--cv-muted')});txt(x,L('plate darkness D','乾板變黑程度 D'),o.x0,o.y0-10,{sz:14,c:css('--cv-muted')});
+ x.strokeStyle=css('--accent2');x.lineWidth=3;x.beginPath();for(let i=0;i<=200;i++){const lg=2+8*i/200;const px=A.tx(Math.pow(10,lg)),py=A.ty(D(Math.pow(10,lg)));i?x.lineTo(px,py):x.moveTo(px,py)}x.stroke();
+ x.setLineDash([6,6]);x.strokeStyle=css('--accent');x.beginPath();for(let i=0;i<=200;i++){const lg=2+8*i/200;const N=Math.pow(10,lg);const v=Math.max(0,N-Nth)/N0*Dm;if(v>2.8)break;const px=A.tx(N),py=A.ty(v);i?x.lineTo(px,py):x.moveTo(px,py)}x.stroke();x.setLineDash([]);
+ txt(x,L('proportional (electrometer)','成正比（靜電計）'),A.tx(3e5),A.ty(2.6),{sz:14,c:css('--accent'),w:600});txt(x,L('plate','乾板'),A.tx(1e8),A.ty(2.5)-8,{sz:14,c:css('--accent2'),w:600});
+ const cols=[css('--warn'),css('--mid'),css('--accent')];AB.forEach((a,k)=>{const N=Math.max(C.N[k],100);if(N<1e2||N>1e10)return;x.beginPath();x.arc(A.tx(N),A.ty(D(N)),8,0,7);x.fillStyle=cols[k];x.fill();txt(x,a[2],A.tx(N),A.ty(D(N))-14,{a:'center',sz:13,c:cols[k],w:700})})}
+function drawAll(){drawAnim();drawChart()}
+
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+document.querySelectorAll('[data-i]').forEach(el=>{TX.en[el.dataset.i]=el.innerHTML});
+let LANG=/zh/.test(location.hash)?'zh':'en';const t=k=>TX[LANG][k]??TX.en[k];const L=(en,zh)=>LANG==='en'?en:zh;
+const SUP={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};const sup=n=>String(n).split('').map(c=>SUP[c]||c).join('');
+function sci(v,d=2){if(!isFinite(v))return '–';if(v===0)return '0';const e=Math.floor(Math.log10(Math.abs(v)));if(e>=-2&&e<=3)return (+v.toPrecision(d)).toLocaleString('en');const m=v/Math.pow(10,e);return (+m.toFixed(d-1))+' × 10'+sup(e)}
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));const lerp=(a,b,f)=>a+(b-a)*f;
+function rnd(){let s=12345;return()=>{s=(s*16807)%2147483647;return s/2147483647}}let R=rnd();
+function gauss(){let u=0,v=0;while(!u)u=R();while(!v)v=R();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+function poisson(l){if(l>30)return Math.max(0,Math.round(l+Math.sqrt(l)*gauss()));let k=0,p=1,Lm=Math.exp(-l);do{k++;p*=R()}while(p>Lm);return k-1}
+function cvs(id,H){const cv=$(id);const w=cv.clientWidth||1200;const d=window.devicePixelRatio||1;cv.width=Math.round(w*d);cv.height=Math.round(w*H/1200*d);cv.style.aspectRatio='1200/'+H;const x=cv.getContext('2d');x.setTransform(w*d/1200,0,0,w*d/1200,0,0);x.lineJoin='round';x.lineCap='round';return x}
+function txt(x,s,px,py,o={}){x.save();x.font=`${o.w||500} ${o.sz||16}px ${o.mono?'"JetBrains Mono",monospace':'Inter,"Noto Sans TC",sans-serif'}`;x.fillStyle=o.c||css('--cv-ink');x.textAlign=o.a||'left';x.textBaseline=o.b||'alphabetic';x.fillText(s,px,py);x.restore()}
+function rr(x,px,py,w,h,r){x.beginPath();x.roundRect?x.roundRect(px,py,w,h,r):x.rect(px,py,w,h)}
+function axesLog(x,o){/*o:{x0,y0,w,h,xmin,xmax,ymin,ymax,xl,yl,xlog,ylog}*/const g=css('--cv-grid'),m=css('--cv-muted');x.save();x.strokeStyle=g;x.lineWidth=1;
+ const tx=v=>o.x0+(( (o.xlog?Math.log10(v):v)-o.xmin)/(o.xmax-o.xmin))*o.w,ty=v=>o.y0+o.h-(((o.ylog?Math.log10(v):v)-o.ymin)/(o.ymax-o.ymin))*o.h;
+ if(o.xlog)for(let e=Math.ceil(o.xmin);e<=o.xmax;e+=(o.xstep||1)){const px=o.x0+(e-o.xmin)/(o.xmax-o.xmin)*o.w;x.beginPath();x.moveTo(px,o.y0);x.lineTo(px,o.y0+o.h);x.stroke();txt(x,'10'+sup(e),px,o.y0+o.h+18,{a:'center',sz:13,c:m,mono:1})}
+ if(o.ylog)for(let e=Math.ceil(o.ymin);e<=o.ymax;e+=(o.ystep||1)){const py=o.y0+o.h-(e-o.ymin)/(o.ymax-o.ymin)*o.h;x.beginPath();x.moveTo(o.x0,py);x.lineTo(o.x0+o.w,py);x.stroke();txt(x,'10'+sup(e),o.x0-8,py+4,{a:'right',sz:13,c:m,mono:1})}
+ x.strokeStyle=css('--cv-ink');x.lineWidth=1.5;x.beginPath();x.moveTo(o.x0,o.y0);x.lineTo(o.x0,o.y0+o.h);x.lineTo(o.x0+o.w,o.y0+o.h);x.stroke();
+ if(o.xl)txt(x,o.xl,o.x0+o.w,o.y0+o.h+38,{a:'right',sz:14,c:m});if(o.yl)txt(x,o.yl,o.x0,o.y0-10,{sz:14,c:m});x.restore();return {tx,ty}}
+let PREK=null;
+function fillUI(){if(typeof PRE!=='undefined'&&$('presets')){$('presets').innerHTML=Object.keys(PRE).map(k=>`<button class="btn" type="button" data-p="${k}" aria-pressed="${k===S.pre}">${PRE[k][LANG]}</button>`).join('');$('presets').querySelectorAll('button').forEach(b=>b.onclick=()=>set(Object.assign({pre:b.dataset.p},PRE[b.dataset.p].s)))}
+ (typeof SEG!=='undefined'?SEG:[]).forEach(([gid,key,opts])=>{const g=$(gid);g.innerHTML=opts.map(o=>`<button type="button" data-v="${o[0]}" aria-pressed="${String(S[key])===String(o[0])}">${LANG==='en'?o[1]:o[2]}</button>`).join('');g.querySelectorAll('button').forEach(b=>b.onclick=()=>{const v=b.dataset.v;S[key]=isNaN(+v)?(v==='true'?true:v==='false'?false:v):+v;S.pre=null;onChange&&onChange(key);fillUI();refresh()})});
+ (typeof SL!=='undefined'?SL:[]).forEach(([id,key])=>{$(id).value=S[key]})}
+function set(o){Object.assign(S,o);if(!('pre' in o))S.pre=null;onChange&&onChange('*');fillUI();refresh()}
+(typeof SL!=='undefined'?SL:[]).forEach(([id,key])=>$(id).addEventListener('input',e=>{S[key]=+e.target.value;S.pre=null;onChange&&onChange(key);fillUI();refresh()}));
+function applyLang(){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{const v=t(el.dataset.i);if(typeof v==='string')el.innerHTML=v});$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh');fillUI();refresh()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+function refresh(){(typeof SL!=='undefined'?SL:[]).forEach(([id,key,fmt])=>{const v=$(id+'v');if(v)v.innerHTML=fmt(S[key])});calc();stats();const n=$('notes');if(n)n.innerHTML=`<h2>${L('What is happening','現在發生什麼事')}</h2><ul>${notes().map(s=>`<li>${s}</li>`).join('')}</ul>`;drawAll()}
+let lastT=performance.now();function loop(now){const dt=Math.min(0.05,(now-lastT)/1000);lastT=now;if(!window.__manual){step(dt);drawAnim()}requestAnimationFrame(loop)}
+window.__sim={get S(){return S},set,refresh,tick(dt){step(dt);drawAnim()},setLang(l){LANG=l;applyLang()},PRE:typeof PRE!=='undefined'?PRE:{}};
+onChange&&onChange('*');applyLang();requestAnimationFrame(loop);addEventListener('resize',refresh);
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);new MutationObserver(refresh).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+})();
+</script>
+
+</body></html>

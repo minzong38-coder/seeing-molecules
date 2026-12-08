@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}</style></head><body>
+<title>Affinity Chromatography</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+/* Same visual system as the C18 simulator and the Seeing Molecules hub: cream panels, teal accent, Fraunces headings.
+   Top: the solvent program (%B vs time). Middle: the column with the mobile-phase composition drawn along it and the bands moving, then the chromatogram on the same time axis. Bottom: live notes and four short explainers. */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0; --ni:#3f9a6b;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520; --ni:#6fd39b;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520; --ni:#6fd39b;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+#mol{min-width:720px;aspect-ratio:1200/400}
+#col{min-width:720px;aspect-ratio:1200/120}
+#chrom{min-width:720px;aspect-ratio:1200/320}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+@media (max-width:520px){input[type=range]{width:130px}}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · LC separation</span>
+      <h1 data-i="h1">Affinity Chromatography: Catch, Wash, Release</h1>
+      <p class="lede" data-i="lede">An affinity column carries a ligand that grabs one kind of molecule and ignores almost everything else. Load a crude sample, wash away what does not stick, then change the conditions so the ligand lets go. Watch it at the bead surface and as a full purification run, and see what happens when you load too much or wash too gently.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card">
+    <div class="card-h"><h2 data-i="sysH">1 · Choose a system</h2><span class="sub" data-i="sysS">Two of the most common affinity methods in protein labs.</span></div>
+    <div class="controls first">
+      <div class="ctl"><div class="seg" role="group"><button type="button" id="sHis" aria-pressed="true" data-i="his">His-tag on Ni–NTA (IMAC)</button><button type="button" id="sPa" aria-pressed="false" data-i="pa">Antibody on Protein A</button></div></div>
+    </div>
+    <div class="cv-scroll"><canvas id="mol" aria-label="Bead surface with ligands, target and impurity proteins"></canvas></div>
+    <div class="controls">
+      <div class="ctl"><button class="btn primary" id="run" type="button" data-i="run">Run the purification</button></div>
+      <div class="ctl"><span class="lab" data-i="lblStep">Show step</span><div class="seg" role="group" id="steps"><button type="button" data-s="load" data-i="load">Load</button><button type="button" data-s="wash" data-i="wash">Wash</button><button type="button" data-s="elute" data-i="elute">Elute</button></div></div>
+      <div class="ctl"><span class="lab" id="phase"></span></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><h2 data-i="runH">2 · The purification run</h2><span class="sub" data-i="runS">1 mL column, 1 mL/min. Sample: 2 mg/mL target plus host-cell proteins.</span></div>
+    <div class="controls first">
+      <div class="ctl"><label for="ld" data-i="lblLoad">Sample volume</label><input type="range" id="ld" min="5" max="35" step="1" value="15"><span class="val" id="ldV"></span></div>
+      <div class="ctl"><label for="wc" id="wcL">Imidazole in load and wash</label><input type="range" id="wc" min="0" max="60" step="1" value="20"><span class="val" id="wcV"></span></div>
+      <div class="ctl"><label for="ec" id="ecL">Elution imidazole</label><input type="range" id="ec" min="50" max="500" step="10" value="250"><span class="val" id="ecV"></span></div>
+      <div class="ctl"><span class="lab" data-i="lblEm">Elution</span><div class="seg" role="group"><button type="button" id="eStep" aria-pressed="true" data-i="step">Step</button><button type="button" id="eGrad" aria-pressed="false" data-i="gradient">Gradient (10 mL)</button></div></div>
+    </div>
+    <div class="cv-scroll"><canvas id="col" aria-label="Column showing where the target is bound"></canvas></div>
+    <div class="cv-scroll"><canvas id="chrom" aria-label="UV trace of the run"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="stLoad">Target loaded / column capacity</span><span class="v" id="sLoad"></span></div>
+      <div class="stat"><span class="k" data-i="stRec">Recovered in the elution peak</span><span class="v" id="sRec"></span></div>
+      <div class="stat"><span class="k" data-i="stLost">Lost in flow-through and wash</span><span class="v" id="sLost"></span></div>
+      <div class="stat"><span class="k" data-i="stPur">Purity of the eluted protein</span><span class="v" id="sPur"></span></div>
+      <div class="stat"><span class="k" data-i="stConc">Peak concentration vs sample</span><span class="v" id="sConc"></span></div>
+    </div>
+  </section>
+
+  <section class="card notes" id="notes"></section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">Lock and key</h3><p data-i="e1">Affinity chromatography uses a biological or chemical recognition pair: enzyme and inhibitor, antibody and antigen, metal ion and histidine, Protein A and antibody. The ligand is fixed to the beads. Because binding is so selective, one step can take a protein from a crude extract to high purity.</p><span class="who">Cuatrecasas, Wilchek &amp; Anfinsen 1968</span></div>
+    <div class="card"><h3 data-i="e2H">His-tag and IMAC</h3><p data-i="e2">Nickel ions held by NTA groups on the beads bind histidine side chains. A protein made with a tag of six histidines binds strongly. Imidazole, which looks like the histidine side chain, competes for the nickel: a little in the wash removes weak binders, a lot in the elution releases the tagged protein.</p><span class="who">Porath et al. 1975; Hochuli et al. 1988</span></div>
+    <div class="card"><h3 data-i="e3H">Protein A for antibodies</h3><p data-i="e3">Protein A, from Staphylococcus aureus, binds the Fc part of many IgG antibodies near neutral pH. Lowering the pH to about 3 to 3.5 changes the charges at the contact surface and releases the antibody. Antibodies can aggregate at low pH, so the eluate is usually neutralized quickly.</p></div>
+    <div class="card"><h3 data-i="e4H">Capacity and breakthrough</h3><p data-i="e4">Each millilitre of resin has only so many ligands. Once they are nearly full, the target starts to leave in the flow-through: breakthrough. The capacity you get while the sample is flowing is lower than the static maximum, because binding takes time. Loading to about 70 to 80% of that dynamic capacity is a common safety margin.</p></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">Binding follows simple Langmuir kinetics with one site type per protein. Real binding can involve several sites and slow steps.</li>
+      <li data-i="sm2">Rate constants and capacities are illustrative, chosen to give typical behavior, not taken from one resin.</li>
+      <li data-i="sm3">The column is a chain of 80 well-mixed cells, which stands in for band broadening.</li>
+      <li data-i="sm4">Imidazole and pH act only by weakening binding; their own UV absorbance and buffer effects are left out.</li>
+      <li data-i="sm5">Host-cell proteins are two lumped groups: one that never binds and one that binds weakly.</li>
+      <li data-i="sm6">Molecules and ligands at the bead surface are schematic and not to scale.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol>
+      <li>Cuatrecasas, P.; Wilchek, M.; Anfinsen, C. B. Selective enzyme purification by affinity chromatography. Proc. Natl. Acad. Sci. USA 1968, 61, 636–643. doi:10.1073/pnas.61.2.636</li>
+      <li>Porath, J.; Carlsson, J.; Olsson, I.; Belfrage, G. Metal chelate affinity chromatography, a new approach to protein fractionation. Nature 1975, 258, 598–599. doi:10.1038/258598a0</li>
+      <li>Hochuli, E.; Bannwarth, W.; Döbeli, H.; Gentz, R.; Stüber, D. Genetic approach to facilitate purification of recombinant proteins with a novel metal chelate adsorbent. Bio/Technology 1988, 6, 1321–1325. doi:10.1038/nbt1188-1321</li>
+      <li>Skoog, D. A.; West, D. M.; Holler, F. J.; Crouch, S. R. Fundamentals of Analytical Chemistry, 9th ed. Brooks/Cole, 2014.</li>
+    </ol>
+  </footer>
+</div>
+
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const TX={
+en:{eyebrow:'Seeing Molecules · Interactive simulation · LC separation',h1:'Affinity Chromatography: Catch, Wash, Release',
+lede:'An affinity column carries a ligand that grabs one kind of molecule and ignores almost everything else. Load a crude sample, wash away what does not stick, then change the conditions so the ligand lets go. Watch it at the bead surface and as a full purification run, and see what happens when you load too much or wash too gently.',
+sysH:'1 · Choose a system',sysS:'Two of the most common affinity methods in protein labs.',his:'His-tag on Ni–NTA (IMAC)',pa:'Antibody on Protein A',
+run:'Run the purification',lblStep:'Show step',load:'Load',wash:'Wash',elute:'Elute',
+runH:'2 · The purification run',runS:'1 mL column, 1 mL/min. Sample: 2 mg/mL target plus host-cell proteins.',
+lblLoad:'Sample volume',lblEm:'Elution',step:'Step',gradient:'Gradient (10 mL)',
+stLoad:'Target loaded / column capacity',stRec:'Recovered in the elution peak',stLost:'Lost in flow-through and wash',stPur:'Purity of the eluted protein',stConc:'Peak concentration vs sample',
+e1H:'Lock and key',e1:'Affinity chromatography uses a biological or chemical recognition pair: enzyme and inhibitor, antibody and antigen, metal ion and histidine, Protein A and antibody. The ligand is fixed to the beads. Because binding is so selective, one step can take a protein from a crude extract to high purity.',
+e2H:'His-tag and IMAC',e2:'Nickel ions held by NTA groups on the beads bind histidine side chains. A protein made with a tag of six histidines binds strongly. Imidazole, which looks like the histidine side chain, competes for the nickel: a little in the wash removes weak binders, a lot in the elution releases the tagged protein.',
+e3H:'Protein A for antibodies',e3:'Protein A, from Staphylococcus aureus, binds the Fc part of many IgG antibodies near neutral pH. Lowering the pH to about 3 to 3.5 changes the charges at the contact surface and releases the antibody. Antibodies can aggregate at low pH, so the eluate is usually neutralized quickly.',
+e4H:'Capacity and breakthrough',e4:'Each millilitre of resin has only so many ligands. Once they are nearly full, the target starts to leave in the flow-through: breakthrough. The capacity you get while the sample is flowing is lower than the static maximum, because binding takes time. Loading to about 70 to 80% of that dynamic capacity is a common safety margin.',
+smH:'What this model simplifies',sm1:'Binding follows simple Langmuir kinetics with one site type per protein. Real binding can involve several sites and slow steps.',
+sm2:'Rate constants and capacities are illustrative, chosen to give typical behavior, not taken from one resin.',
+sm3:'The column is a chain of 80 well-mixed cells, which stands in for band broadening.',
+sm4:'Imidazole and pH act only by weakening binding; their own UV absorbance and buffer effects are left out.',
+sm5:'Host-cell proteins are two lumped groups: one that never binds and one that binds weakly.',
+sm6:'Molecules and ligands at the bead surface are schematic and not to scale.',
+hub:'All Seeing Molecules simulations',ai:'Made with AI assistance.',
+wcHis:'Imidazole in load and wash',ecHis:'Elution imidazole',wcPa:'Load and wash pH',ecPa:'Elution pH',
+tgHis:'His-tagged protein',tgPa:'Antibody (IgG)',hcp:'Host proteins (no binding)',weak:'Host protein (weak binder)',
+ligHis:'Ni²⁺–NTA',ligPa:'Protein A',modHis:'imidazole',modPa:'H⁺ (low pH)',
+cvBead:'Bead surface',cvFlow:'flow',cvPh:{load:'LOAD: sample flows over the beads',wash:'WASH: clean buffer removes what did not bind',elute:'ELUTE: conditions change and the ligand lets go'},
+cvFree:(n,N)=>`Ligands in use: ${n}/${N}`,
+cvVol:'volume (mL)',cvUV:'UV 280',cvMod:m=>m,cvCol:'bound target along the column',cvIn:'inlet',cvOut:'outlet',
+phase:(p,v)=>`${p} · ${v} mL`,notesH:'What is happening',mg:'mg',done:'Run finished',
+},
+zh:{eyebrow:'Seeing Molecules · 互動模擬 · LC 分離機制',h1:'親和層析：抓住、洗淨、釋放',
+lede:'親和管柱上有一種配體，只抓住特定的分子，幾乎不理會其他東西。先上樣粗萃取液，洗掉沒有結合的成分，再改變條件讓配體放手。從顆粒表面和完整的純化流程兩個角度觀察，看看上樣太多或清洗太溫和時會發生什麼。',
+sysH:'1 · 選擇系統',sysS:'蛋白質實驗室最常用的兩種親和方法。',his:'His 標籤 + Ni–NTA（IMAC）',pa:'抗體 + Protein A',
+run:'執行純化',lblStep:'顯示步驟',load:'上樣',wash:'清洗',elute:'沖提',
+runH:'2 · 純化流程',runS:'1 mL 管柱，1 mL/min。樣品：目標蛋白 2 mg/mL，加上宿主細胞蛋白。',
+lblLoad:'樣品體積',lblEm:'沖提方式',step:'階梯',gradient:'梯度（10 mL）',
+stLoad:'上樣目標蛋白 / 管柱容量',stRec:'沖提峰回收量',stLost:'流失於流穿液與清洗液',stPur:'沖提蛋白純度',stConc:'峰值濃度 / 樣品濃度',
+e1H:'鎖與鑰匙',e1:'親和層析利用生物或化學的辨識配對：酵素與抑制劑、抗體與抗原、金屬離子與組胺酸、Protein A 與抗體。配體固定在顆粒上。因為結合非常專一，一個步驟就能把蛋白質從粗萃取液純化到很高的純度。',
+e2H:'His 標籤與 IMAC',e2:'顆粒上的 NTA 基團抓住鎳離子，鎳離子再與組胺酸側鏈結合。帶有六個組胺酸標籤的蛋白質結合得很牢。咪唑的結構和組胺酸側鏈很像，會競爭鎳離子：清洗時加一點，可以去除弱結合的雜蛋白；沖提時加很多，就能釋放帶標籤的蛋白質。',
+e3H:'Protein A 與抗體',e3:'Protein A 來自金黃色葡萄球菌，在接近中性的 pH 下會結合許多 IgG 抗體的 Fc 區。把 pH 降到約 3 至 3.5，接觸面的電荷改變，抗體就被釋放。抗體在低 pH 下可能聚集，所以沖提液通常要盡快中和。',
+e4H:'容量與穿透',e4:'每毫升樹脂上的配體數量有限。快要滿的時候，目標蛋白就開始出現在流穿液中，稱為穿透（breakthrough）。樣品流動時能用到的動態容量比靜態最大容量低，因為結合需要時間。一般上樣到動態容量的 70 至 80% 作為安全範圍。',
+smH:'這個模型簡化了什麼',sm1:'結合採用簡單的 Langmuir 動力學，每種蛋白只有一種結合位。實際的結合可能有多種位置與較慢的步驟。',
+sm2:'速率常數與容量為示意值，依典型行為設定，並非來自某一種樹脂。',
+sm3:'管柱以 80 個完全混合的小格串接表示，用來代表區帶擴散。',
+sm4:'咪唑與 pH 只以「減弱結合」的方式作用；它們本身的 UV 吸收與緩衝效應未納入。',
+sm5:'宿主細胞蛋白簡化為兩群：一群完全不結合，一群弱結合。',
+sm6:'顆粒表面的分子與配體為示意圖，未依比例繪製。',
+hub:'所有 Seeing Molecules 互動模擬',ai:'本頁以 AI 輔助製作。',
+wcHis:'上樣與清洗的咪唑',ecHis:'沖提咪唑',wcPa:'上樣與清洗 pH',ecPa:'沖提 pH',
+tgHis:'帶 His 標籤的蛋白質',tgPa:'抗體（IgG）',hcp:'宿主蛋白（不結合）',weak:'宿主蛋白（弱結合）',
+ligHis:'Ni²⁺–NTA',ligPa:'Protein A',modHis:'咪唑',modPa:'H⁺（低 pH）',
+cvBead:'顆粒表面',cvFlow:'流動方向',cvPh:{load:'上樣：樣品流過顆粒',wash:'清洗：乾淨緩衝液帶走沒有結合的成分',elute:'沖提：條件改變，配體放手'},
+cvFree:(n,N)=>`使用中的配體：${n}/${N}`,
+cvVol:'體積（mL）',cvUV:'UV 280',cvMod:m=>m,cvCol:'管柱內各處結合的目標蛋白',cvIn:'入口',cvOut:'出口',
+phase:(p,v)=>`${p} · ${v} mL`,notesH:'正在發生什麼',mg:'mg',done:'流程結束',
+}};
+let LANG='en';const t=k=>TX[LANG][k];
+/* ---------- systems ---------- */
+const SYS={
+ his:{wc:{min:0,max:60,step:1,def:20,fmt:v=>v+' mM'},ec:{min:50,max:500,step:10,def:250,fmt:v=>v+' mM'},m:v=>v,
+   tg:{c0:2,qm:40,ka:5,kd:m=>0.05*(1+Math.pow(m/10,2)),col:'#1f7a8c'},
+   weak:{c0:0.5,qm:4,ka:1,kd:m=>0.3*(1+Math.pow(m/4,1.5)),col:'#b0458f'},hcp:{c0:3,col:'#8795a8'}},
+ pa:{wc:{min:60,max:80,step:1,def:74,fmt:v=>(v/10).toFixed(1)},ec:{min:25,max:50,step:1,def:30,fmt:v=>(v/10).toFixed(1)},m:v=>v/10,
+   tg:{c0:2,qm:40,ka:5,kd:pH=>0.02*(1+Math.pow(10,2.5*(4.6-pH))),col:'#6a52c4'},
+   weak:{c0:0.2,qm:4,ka:1,kd:pH=>0.4*(1+Math.pow(10,1.2*(6.6-pH))),col:'#b0458f'},hcp:{c0:3,col:'#8795a8'}}};
+const S={sys:'his',load:15,wc:20,ec:250,grad:false,V:0,playing:false,view:null};
+const WASH=5,ELV=()=>S.grad?14:10;
+const sy=()=>SYS[S.sys];
+const mWash=()=>sy().m(S.wc),mEl=()=>sy().m(S.ec);
+const Vtot=()=>S.load+WASH+ELV()+1;
+function condAt(v){if(v<S.load)return{ph:'load',m:mWash()};if(v<S.load+WASH)return{ph:'wash',m:mWash()};
+  if(S.grad){const u=Math.max(0,Math.min(1,(v-S.load-WASH)/10));return{ph:'elute',m:mWash()+(mEl()-mWash())*u}}return{ph:'elute',m:mEl()}}
+/* ---------- column model: 80 cells, plug flow + Langmuir kinetics ---------- */
+const NC=80,EPS=0.4,KDMAX=2.5;   // competitor/pH weakens binding by factor f: desorption rises by sqrt(f) (capped) and adsorption falls by sqrt(f)
+let RES=null;
+function simulate(){const s=sy(),sp=[s.tg,s.weak,{...s.hcp,qm:0,ka:0,kd:()=>1}];const dt=EPS/NC;
+  const C=sp.map(()=>new Float64Array(NC)),Q=sp.map(()=>new Float64Array(NC)),M=new Float64Array(NC).fill(mWash());
+  const out=[],snaps=[];const acc=sp.map(()=>({ft:0,wash:0,el:0}));let V=0,nextSnap=0,peak=0;const VT=Vtot();
+  while(V<VT){const cd=condAt(V);const o=[];
+    for(let k=0;k<sp.length;k++){const c=C[k];o.push(c[NC-1]);for(let i=NC-1;i>0;i--)c[i]=c[i-1];c[0]=cd.ph==='load'?sp[k].c0:0;
+      const ph=V<S.load?'ft':V<S.load+WASH?'wash':'el';acc[k][ph]+=o[k]*dt}
+    for(let i=NC-1;i>0;i--)M[i]=M[i-1];M[0]=cd.m;
+    for(let k=0;k<2;k++){const p=sp[k],c=C[k],q=Q[k],k0=p.kd(mWash()<0?0:(S.sys==='his'?0:7.4));for(let i=0;i<NC;i++){const f=Math.sqrt(Math.max(1,p.kd(M[i])/k0));const kd=Math.min(KDMAX,k0*f),ka=p.ka/f;for(let j=0;j<4;j++){const h=dt/4;let dq=(ka*c[i]*(p.qm-q[i])-kd*q[i])*h;dq=Math.max(-q[i],Math.min(dq,c[i]*EPS));q[i]+=dq;c[i]-=dq/EPS}}}
+    out.push({v:V,c:o,m:M[NC-1]});if(V>=S.load+WASH)peak=Math.max(peak,o[0]);
+    if(V>=nextSnap){snaps.push({v:V,q:Float32Array.from(Q[0]),w:Float32Array.from(Q[1])});nextSnap+=0.2}
+    V+=dt}
+  const loaded=s.tg.c0*S.load,cap=s.tg.qm*1;
+  const el=acc.map(a=>a.el);const pur=el[0]/(el[0]+el[1]+el[2]||1);
+  RES={out,snaps,acc,loaded,cap,rec:acc[0].el,lost:acc[0].ft+acc[0].wash,left:loaded-acc[0].ft-acc[0].wash-acc[0].el,pur,peak,VT}}
+/* ---------- canvases ---------- */
+function setup(id,W,H){const c=$(id);c.width=W*2;c.height=H*2;const g=c.getContext('2d');g.setTransform(2,0,0,2,0,0);return g}
+const W=1200,X0=70,X1=1160;
+const gm=setup('mol',W,400),gc=setup('col',W,120),gh=setup('chrom',W,320);
+/* ---- bead surface story ---- */
+const YS=300,NL=22;const lig=[];for(let i=0;i<NL;i++)lig.push({x:40+i*(W-80)/(NL-1),occ:null,mod:0});
+let mols=[],mods=[],spawnAcc={tg:0,weak:0,hcp:0};
+function resetSurface(fillFrac=0,weakFrac=0){mols=[];for(const l of lig){l.occ=null;l.mod=0}
+  const nb=Math.round(NL*Math.min(1,fillFrac));const idx=[...lig.keys()].sort(()=>Math.random()-.5);
+  for(let i=0;i<nb;i++){const l=lig[idx[i]];const m={k:'tg',x:l.x,y:YS-58,st:'b',lig:l};l.occ=m;mols.push(m)}
+  const nw=Math.round(NL*weakFrac);let j=nb;for(let i=0;i<nw&&j<NL;i++,j++){const l=lig[idx[j]];const m={k:'weak',x:l.x,y:YS-48,st:'b',lig:l};l.occ=m;mols.push(m)}}
+function visRate(k,m){const s=sy();if(k==='tg')return Math.min(3,s.tg.kd(m)*0.4);if(k==='weak')return Math.min(3,s.weak.kd(m)*0.4);return 99}
+function stepSurf(dt){const cd=condAt(S.V);const vRate=Vtot()/24;
+  if(cd.ph==='load'&&S.playing){const s=sy();const per=dt*vRate;// mL loaded in this frame
+    spawnAcc.tg+=per*NL*s.tg.c0/s.tg.qm;spawnAcc.hcp+=per*1.4;spawnAcc.weak+=per*0.35*(s.weak.c0/0.5);
+    for(const k of ['tg','hcp','weak'])while(spawnAcc[k]>=1){spawnAcc[k]-=1;{const yy=k==='tg'?YS-150+Math.random()*90:70+Math.random()*170;mols.push({k,x:-30-Math.random()*60,y:yy,st:'m',my:yy})}}}
+  // modifier particles: imidazole count or H+ count
+  const s=sy();const nm_=S.sys==='his'?Math.round(Math.min(60,cd.m/5)):Math.round(Math.max(0,Math.min(60,(7.6-cd.m)*14)));
+  while(mods.length<nm_)mods.push({x:Math.random()*W,y:40+Math.random()*(YS-60),ph:Math.random()*6});mods.length=nm_;
+  for(const p of mods){p.ph+=dt;p.x+=dt*110;if(p.x>W)p.x-=W;p.y+=Math.sin(p.ph*2)*20*dt;p.y=Math.max(36,Math.min(YS-20,p.y))}
+  for(const l of lig){const target=S.sys==='his'&&!l.occ?Math.min(1,cd.m/150):0;l.mod+=(target-l.mod)*Math.min(1,dt*2)}
+  for(const m of mols){
+    if(m.st==='m'){m.x+=dt*120;if(Math.abs(m.my-m.y)<4)m.my=m.k==='tg'&&cd.ph!=='elute'?YS-150+Math.random()*90:70+Math.random()*(YS-130);m.y+=(m.my-m.y)*Math.min(1,dt*1.2);
+      if(m.k!=='hcp'&&m.x>0){const near=lig.filter(l=>!l.occ&&Math.abs(l.x-m.x)<26);if(near.length&&m.y>YS-150){const pb=m.k==='tg'?0.9:0.45;
+          const kd=visRate(m.k,cd.m);const pBind=pb*(1/(1+kd*2));if(Math.random()<pBind*dt*(m.k==='tg'?30:6)){const l=near[0];l.occ=m;m.lig=l;m.st='b'}}}}
+    else{const l=m.lig;m.x+=(l.x-m.x)*Math.min(1,dt*6);m.y+=((YS-(m.k==='tg'?58:48))-m.y)*Math.min(1,dt*6);
+      if(S.playing&&Math.random()<visRate(m.k,cd.m)*dt){l.occ=null;m.lig=null;m.st='m';m.my=60+Math.random()*120;m.tried=true;m.x+=4}}}
+  mols=mols.filter(m=>m.x<W+60)}
+function drawProteinTg(g,x,y,col){if(S.sys==='his'){g.fillStyle=col+'44';g.strokeStyle=col;g.lineWidth=2.2;g.beginPath();g.arc(x,y-6,22,0,7);g.fill();g.stroke();
+    // His6 tail
+    for(let i=0;i<6;i++){const yy=y+16+i*5.2;g.fillStyle='#2f6fb0';g.beginPath();g.arc(x+(i%2?3:-3),yy,2.6,0,7);g.fill()}}
+  else{g.strokeStyle=col;g.lineWidth=7;g.lineCap='round';g.beginPath();g.moveTo(x,y+26);g.lineTo(x,y);g.moveTo(x,y);g.lineTo(x-17,y-22);g.moveTo(x,y);g.lineTo(x+17,y-22);g.stroke();
+    g.strokeStyle=col+'66';g.lineWidth=13;g.beginPath();g.moveTo(x,y+26);g.lineTo(x,y+6);g.stroke();g.lineCap='butt'}}
+function drawBlob(g,x,y,r,col){g.fillStyle=col+'40';g.strokeStyle=col;g.lineWidth=1.8;g.beginPath();for(let i=0;i<=20;i++){const th=i/20*6.283,rr=r*(1+0.12*Math.sin(3*th+x*0.01));g.lineTo(x+rr*Math.cos(th),y+rr*Math.sin(th))}g.closePath();g.fill();g.stroke()}
+function drawSurf(){const g=gm,s=sy();g.fillStyle=css('--cv');g.fillRect(0,0,W,400);g.fillStyle=css('--bead');g.fillRect(0,YS,W,400-YS);
+  g.fillStyle=css('--cv-ink');g.font='600 13px Inter, Noto Sans TC, sans-serif';g.fillText(t('cvBead'),16,390);
+  const cd=condAt(S.V);g.fillStyle=css('--accent');g.font='700 15px Inter, Noto Sans TC, sans-serif';g.fillText(t('cvPh')[cd.ph],16,24);
+  // modifier
+  for(const p of mods){if(S.sys==='his'){g.strokeStyle=css('--accent2');g.lineWidth=1.6;g.beginPath();for(let i=0;i<=5;i++){const th=-Math.PI/2+i*2*Math.PI/5;g.lineTo(p.x+5*Math.cos(th),p.y+5*Math.sin(th))}g.stroke()}
+    else{g.fillStyle=css('--warn');g.font='700 11px Inter, sans-serif';g.fillText('H⁺',p.x,p.y)}}
+  // ligands
+  for(const l of lig){g.strokeStyle=css('--colwall');g.lineWidth=2;g.beginPath();g.moveTo(l.x,YS);g.lineTo(l.x,YS-18);g.stroke();
+    if(S.sys==='his'){g.fillStyle=css('--ni');g.beginPath();g.arc(l.x,YS-24,7,0,7);g.fill();g.fillStyle='#fff';g.font='700 8px Inter, sans-serif';g.textAlign='center';g.fillText('Ni',l.x,YS-21);g.textAlign='left';
+      if(l.mod>0.05){g.globalAlpha=l.mod;g.strokeStyle=css('--accent2');g.lineWidth=1.6;g.beginPath();for(let i=0;i<=5;i++){const th=-Math.PI/2+i*2*Math.PI/5;g.lineTo(l.x+5*Math.cos(th),YS-38+5*Math.sin(th))}g.stroke();g.globalAlpha=1}}
+    else{drawBlob(g,l.x,YS-26,9,'#3f8a3a')}}
+  for(const m of mols){if(m.k==='tg')drawProteinTg(g,m.x,m.y,s.tg.col);else if(m.k==='weak')drawBlob(g,m.x,m.y,15,s.weak.col);else drawBlob(g,m.x,m.y,13+((m.x*7|0)%5),s.hcp.col)}
+  // legend
+  const items=[[S.sys==='his'?t('tgHis'):t('tgPa'),s.tg.col],[t('weak'),s.weak.col],[t('hcp'),s.hcp.col],[S.sys==='his'?t('ligHis'):t('ligPa'),S.sys==='his'?css('--ni'):'#3f8a3a'],[S.sys==='his'?t('modHis'):t('modPa'),S.sys==='his'?css('--accent2'):css('--warn')]];
+  let lx=16;g.font='12px Inter, Noto Sans TC, sans-serif';for(const [n,c] of items){g.fillStyle=c;g.fillRect(lx,40,12,12);g.fillStyle=css('--cv-ink');g.fillText(n,lx+16,50);lx+=g.measureText(n).width+36}
+  const used=lig.filter(l=>l.occ&&l.occ.k==='tg').length;g.font='600 13px JetBrains Mono, monospace';g.fillStyle=css('--cv-ink');g.fillText(t('cvFree')(used,NL),W-260,24)}
+/* ---- column (bound target along the column) ---- */
+function snapAt(v){const sn=RES.snaps;let i=Math.min(sn.length-1,Math.max(0,Math.round(v/0.2)));return sn[i]}
+function drawCol(){const g=gc,s=sy();g.fillStyle=css('--cv');g.fillRect(0,0,W,120);const cx0=X0+40,cx1=X1-110,cy=50,ch=40;
+  g.fillStyle=css('--bead');g.fillRect(cx0,cy-ch/2,cx1-cx0,ch);const sn=snapAt(S.V);
+  for(let i=0;i<NC;i++){const f=Math.min(1,sn.q[i]/s.tg.qm);if(f>0.01){g.fillStyle=s.tg.col;g.globalAlpha=0.15+0.8*f;g.fillRect(cx0+i*(cx1-cx0)/NC,cy-ch/2,(cx1-cx0)/NC+0.6,ch)}
+    const w=Math.min(1,sn.w[i]/s.weak.qm);if(w>0.02){g.fillStyle=s.weak.col;g.globalAlpha=0.6*w;g.fillRect(cx0+i*(cx1-cx0)/NC,cy+ch/2-8,(cx1-cx0)/NC+0.6,8)}}
+  g.globalAlpha=1;g.strokeStyle=css('--colwall');g.lineWidth=2.5;g.strokeRect(cx0,cy-ch/2,cx1-cx0,ch);g.fillStyle=css('--colwall');g.fillRect(cx0-40,cy-3,40,6);g.fillRect(cx1,cy-3,30,6);
+  g.fillStyle=css('--cv-muted');g.font='12px Inter, Noto Sans TC, sans-serif';g.fillText(t('cvIn'),cx0-40,cy-12);g.fillText(t('cvOut'),cx1+4,cy-12);g.fillText(t('cvCol'),cx0,cy+ch/2+18)}
+/* ---- run trace ---- */
+let VV=30;const XV=v=>X0+v/VV*(X1-X0);
+function drawRun(){const g=gh,s=sy();g.fillStyle=css('--cv');g.fillRect(0,0,W,320);const y0=40,y1=270;VV=RES.VT;
+  // phase bands
+  const bands=[[0,S.load,'load'],[S.load,S.load+WASH,'wash'],[S.load+WASH,RES.VT,'elute']];g.font='600 12px Inter, Noto Sans TC, sans-serif';
+  bands.forEach(([a,b,k],i)=>{g.fillStyle=css('--accent');g.globalAlpha=i===1?0.03:0.08;g.fillRect(XV(a),y0,XV(b)-XV(a),y1-y0);g.globalAlpha=1;g.fillStyle=css('--accent');g.fillText(t(k),XV(a)+6,y0-10)});
+  g.strokeStyle=css('--cv-grid');g.lineWidth=1;g.fillStyle=css('--cv-muted');g.font='12px JetBrains Mono, monospace';const st=VV>30?5:2;
+  for(let v=0;v<=VV;v+=st){g.beginPath();g.moveTo(XV(v),y0);g.lineTo(XV(v),y1);g.stroke();g.fillText(String(v),XV(v)-4,y1+16)}
+  g.strokeStyle=css('--cv-ink');g.beginPath();g.moveTo(X0,y1);g.lineTo(X1,y1);g.stroke();g.fillStyle=css('--cv-muted');g.font='12px Inter, Noto Sans TC, sans-serif';g.fillText(t('cvVol'),X1-90,y1+36);g.fillText(t('cvUV')+' (mg/mL)',X0,y0-24);
+  let mx=0;for(const o of RES.out)mx=Math.max(mx,o.c[0]+o.c[1]+o.c[2]);mx=Math.max(mx,1);const Y=v=>y1-v/mx*(y1-y0-10);
+  const vEnd=Math.min(S.V,RES.VT);const cols=[s.tg.col,s.weak.col,s.hcp.col];
+  // stacked fills: hcp bottom, weak, target
+  const order=[2,1,0];
+  for(let li=order.length-1;li>=0;li--){const k=order[li];g.fillStyle=cols[k];g.globalAlpha=0.35;g.beginPath();g.moveTo(XV(0),y1);
+    for(const o of RES.out){if(o.v>vEnd)break;let sum=0;for(let j=0;j<=li;j++)sum+=o.c[order[j]];g.lineTo(XV(o.v),Y(sum))}g.lineTo(XV(vEnd),y1);g.closePath();g.fill();g.globalAlpha=1}
+  g.strokeStyle=css('--cv-ink');g.lineWidth=1.6;g.beginPath();for(const o of RES.out){if(o.v>vEnd)break;g.lineTo(XV(o.v),Y(o.c[0]+o.c[1]+o.c[2]))}g.stroke();
+  // modifier trace (right axis)
+  const isHis=S.sys==='his';const mmin=isHis?0:2,mmax=isHis?520:8;const Ym=m=>isHis?y1-(m-mmin)/(mmax-mmin)*(y1-y0):y0+(m-mmin)/(mmax-mmin)*(y1-y0);
+  g.strokeStyle=isHis?css('--accent2'):css('--warn');g.setLineDash([6,4]);g.lineWidth=1.8;g.beginPath();for(const o of RES.out){if(o.v>vEnd)break;g.lineTo(XV(o.v),Ym(o.m))}g.stroke();g.setLineDash([]);
+  g.fillStyle=isHis?css('--accent2'):css('--warn');g.font='12px Inter, Noto Sans TC, sans-serif';const lab=isHis?(LANG==='en'?'- - imidazole (mM, right)':'- - 咪唑（mM，右軸）'):(LANG==='en'?'- - pH (right axis, down = lower)':'- - pH（右軸，向下為較低）');g.fillText(lab,X1-g.measureText(lab).width,y0-24);
+  g.font='11px JetBrains Mono, monospace';for(const m of (isHis?[0,250,500]:[3,5,7])){g.fillText(String(m),X1+6,Ym(m)+4)}
+  // legend
+  let lx=X0+260;g.font='12px Inter, Noto Sans TC, sans-serif';for(const [n,c] of [[isHis?t('tgHis'):t('tgPa'),cols[0]],[t('weak'),cols[1]],[t('hcp'),cols[2]]]){g.fillStyle=c;g.globalAlpha=0.6;g.fillRect(lx,y0-34,12,12);g.globalAlpha=1;g.fillStyle=css('--cv-ink');g.fillText(n,lx+16,y0-24);lx+=g.measureText(n).width+32}
+  if(S.V<RES.VT){g.strokeStyle=css('--accent2');g.lineWidth=1.5;g.beginPath();g.moveTo(XV(S.V),y0);g.lineTo(XV(S.V),y1);g.stroke()}}
+/* ---------- stats & notes ---------- */
+const f1=v=>v.toFixed(1);
+function stats(){const r=RES,mg=t('mg');
+  $('sLoad').innerHTML=`${f1(r.loaded)} / ${f1(r.cap)} ${mg} <span class="pill ${r.loaded<=0.8*r.cap?'ok':r.loaded<=r.cap?'mid':'warn'}">${Math.round(r.loaded/r.cap*100)}%</span>`;
+  $('sRec').textContent=`${f1(r.rec)} ${mg} (${Math.round(r.rec/r.loaded*100)}%)`;
+  $('sLost').innerHTML=`<span class="pill ${r.lost<0.05*r.loaded?'ok':r.lost<0.15*r.loaded?'mid':'warn'}">${f1(r.lost)} ${mg}</span>`;
+  $('sPur').innerHTML=`<span class="pill ${r.pur>=0.95?'ok':r.pur>=0.85?'mid':'warn'}">${(r.pur*100).toFixed(1)}%</span>`;
+  $('sConc').textContent=`${f1(r.peak)} mg/mL (${f1(r.peak/2)}×)`}
+function notes(){const r=RES,en=LANG==='en',L=[],his=S.sys==='his';const pct=Math.round(r.loaded/r.cap*100);
+  L.push(en?`You loaded <b>${f1(r.loaded)} mg</b> of target onto a column that holds about <b>${f1(r.cap)} mg</b> (${pct}%). The ligand catches the target while ${his?'host proteins':'other proteins'} flow straight through, which is the big first peak.`
+    :`你上樣了 <b>${f1(r.loaded)} mg</b> 目標蛋白，管柱容量約 <b>${f1(r.cap)} mg</b>（${pct}%）。配體抓住目標蛋白，${his?'宿主蛋白':'其他蛋白'}直接流過，就是第一個大峰。`);
+  if(r.lost>0.05*r.loaded)L.push(en?`<b>Breakthrough:</b> ${f1(r.lost)} mg of target left the column without being caught, because the ligands near the outlet were already full${his&&S.wc>=35?' and the high imidazole in the load weakened binding':''}. Load less sample or use a bigger column.`
+    :`<b>穿透：</b>有 ${f1(r.lost)} mg 目標蛋白沒被抓住就離開管柱，因為出口附近的配體已經滿了${his&&S.wc>=35?'，而且上樣液中咪唑濃度偏高，削弱了結合':''}。減少上樣量或改用較大的管柱。`);
+  const wk=r.acc[1];if(wk.el>0.1)L.push(en?`A weakly binding host protein (${f1(wk.el)} mg) stayed through the wash and came off with the target. ${his?'Adding a little more imidazole (about 20 to 40 mM) to the load and wash removes most of it.':'Protein A eluates often need a further polishing step, such as ion exchange.'}`
+    :`有一個弱結合的宿主蛋白（${f1(wk.el)} mg）撐過了清洗，和目標蛋白一起被沖下來。${his?'在上樣與清洗液中多加一點咪唑（約 20 至 40 mM）可以去除大部分。':'Protein A 的沖提液通常還需要再一步精製，例如離子交換。'}`);
+  else L.push(en?`The wash removed the weak binders, so the elution peak is almost pure target (${(r.pur*100).toFixed(1)}%).`:`清洗步驟去除了弱結合的雜蛋白，沖提峰幾乎全是目標蛋白（${(r.pur*100).toFixed(1)}%）。`);
+  if(r.left>0.05*r.loaded)L.push(en?`<b>Incomplete elution:</b> ${f1(r.left)} mg is still on the column at the end. ${his?'Raise the elution imidazole.':'Lower the elution pH; around pH 3 to 3.5 releases most antibodies.'}`
+    :`<b>沖提不完全：</b>流程結束時仍有 ${f1(r.left)} mg 留在管柱上。${his?'提高沖提咪唑濃度。':'降低沖提 pH；大約 pH 3 至 3.5 能釋放大部分抗體。'}`);
+  L.push(en?`The elution peak reaches ${f1(r.peak)} mg/mL, about ${f1(r.peak/2)} times the sample concentration: affinity capture also concentrates the protein.`:`沖提峰濃度達 ${f1(r.peak)} mg/mL，約為樣品的 ${f1(r.peak/2)} 倍：親和捕捉同時也濃縮了蛋白質。`);
+  if(S.grad)L.push(en?`With a gradient the target comes off over a wider volume and the weak binder separates a little earlier, at the cost of a more dilute peak.`:`改用梯度時，目標蛋白在較寬的體積內流出，弱結合的雜蛋白會稍早分開，代價是峰比較稀。`);
+  return L}
+function refresh(){stats();$('notes').innerHTML=`<h2>${t('notesH')}</h2><ul>${notes().map(x=>'<li>'+x+'</li>').join('')}</ul>`;
+  const s=sy();$('ldV').textContent=S.load+' mL';$('wcV').textContent=s.wc.fmt(S.wc);$('ecV').textContent=s.ec.fmt(S.ec);
+  $('wcL').textContent=S.sys==='his'?t('wcHis'):t('wcPa');$('ecL').textContent=S.sys==='his'?t('ecHis'):t('ecPa');
+  const cd=condAt(Math.min(S.V,RES.VT));$('phase').textContent=S.V>=RES.VT?t('done'):t('phase')(t(cd.ph),f1(S.V));
+  drawCol();drawRun()}
+/* ---------- controls ---------- */
+function setSys(k){S.sys=k;$('sHis').setAttribute('aria-pressed',k==='his');$('sPa').setAttribute('aria-pressed',k==='pa');const s=sy();
+  for(const id of ['wc','ec']){const c=s[id];const el=$(id);el.min=c.min;el.max=c.max;el.step=c.step;el.value=c.def;S[id]=c.def}}
+function startRun(){simulate();S.V=0;S.playing=true;resetSurface(0,0);spawnAcc={tg:0,weak:0,hcp:0};refresh()}
+function jump(ph){const v=ph==='load'?0:ph==='wash'?S.load+0.01:S.load+WASH+0.01;S.V=v;S.playing=true;
+  const frac=ph==='load'?0:Math.min(1,(RES.loaded-RES.acc[0].ft)/RES.cap);resetSurface(frac,ph==='load'?0:0.08);spawnAcc={tg:0,weak:0,hcp:0};refresh()}
+function changed(){simulate();S.V=RES.VT;S.playing=false;refresh()}
+function applyLang(){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';
+  document.querySelectorAll('[data-i]').forEach(el=>{const v=TX[LANG][el.dataset.i];if(typeof v==='string')el.textContent=v});
+  $('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh');refresh()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+$('sHis').onclick=()=>{setSys('his');startRun()};$('sPa').onclick=()=>{setSys('pa');startRun()};
+$('run').onclick=startRun;
+document.querySelectorAll('#steps button').forEach(b=>b.onclick=()=>jump(b.dataset.s));
+$('ld').oninput=e=>{S.load=+e.target.value;changed()};$('wc').oninput=e=>{S.wc=+e.target.value;changed()};$('ec').oninput=e=>{S.ec=+e.target.value;changed()};
+for(const id of ['ld','wc','ec'])$(id).addEventListener('change',startRun);
+$('eStep').onclick=()=>{S.grad=false;$('eStep').setAttribute('aria-pressed',true);$('eGrad').setAttribute('aria-pressed',false);startRun()};
+$('eGrad').onclick=()=>{S.grad=true;$('eGrad').setAttribute('aria-pressed',true);$('eStep').setAttribute('aria-pressed',false);startRun()};
+let last=performance.now();
+function frame(now){const dt=Math.min(0.05,(now-last)/1000);last=now;
+  if(S.playing){S.V+=dt*RES.VT/24;if(S.V>=RES.VT){S.V=RES.VT;S.playing=false}refresh()}
+  stepSurf(dt);drawSurf();requestAnimationFrame(frame)}
+window.__aff={S,setSys,startRun,jump,changed,refresh,get RES(){return RES}};
+setSys('his');$('ld').value=S.load;simulate();
+if(matchMedia('(prefers-reduced-motion: reduce)').matches){S.V=RES.VT;resetSurface(0,0)}else startRun();
+applyLang();requestAnimationFrame(frame);
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);
+new MutationObserver(refresh).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+})();
+</script>
+
+</body></html>

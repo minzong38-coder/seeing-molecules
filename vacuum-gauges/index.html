@@ -1,0 +1,265 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vacuum Gauge Explorer</title>
+<meta name="claude:search" content="Interactive comparison of four vacuum gauges on one chamber: capacitance manometer, Pirani, cold cathode and Bayard-Alpert ionization gauge. Move the true pressure, change the gas and see each gauge's range, reading, gas correction factor, X-ray limit and filament burnout. Bilingual English and Traditional Chinese teaching page.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+#rg{min-width:640px;aspect-ratio:1200/380}
+#mc{min-width:320px;aspect-ratio:600/360}
+.btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.rack{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border-top:1px solid var(--line)}
+.gz{padding:14px 16px;border-right:1px solid var(--line)}.gz:last-child{border-right:0}
+.gz .n{font-size:13px;color:var(--muted);display:block}.gz .r{font:700 22px var(--mono);display:block;margin:4px 0;white-space:nowrap}
+.gz .s{font-size:12.5px;display:inline-block;padding:2px 8px;border-radius:99px;background:var(--chip)}
+.gz.on{background:color-mix(in srgb,var(--accent) 10%,transparent)}.gz .s.ok{background:color-mix(in srgb,var(--accent) 22%,transparent)}.gz .s.bad{background:color-mix(in srgb,var(--accent2) 28%,transparent)}
+@media(max-width:700px){.rack{grid-template-columns:repeat(2,minmax(0,1fr))}.gz:nth-child(2){border-right:0}.gz{border-bottom:1px solid var(--line)}}
+</style>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · Vacuum systems</span>
+      <h1 data-i="h1">Which Gauge Can You Trust?</h1>
+      <p class="lede" data-i="lede">No single gauge reads from atmosphere down to ultra-high vacuum. Four gauges sit on the same chamber here. Move the pressure, change the gas, and see which gauge is in range, which is guessing and which one could be damaged.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+  <section class="card">
+    <div class="card-h"><h2 data-i="rgH">1 · Four gauges on one chamber</h2><span class="sub" data-i="rgS">Bars show each gauge's useful range on a log pressure scale. The orange line is the true pressure. Drag on the chart or use the slider.</span></div>
+    <div class="controls first"><div class="ctl presets" id="gases"></div></div>
+    <div class="cv-scroll"><canvas id="rg" aria-label="Gauge ranges"></canvas></div>
+    <div class="controls">
+      <div class="ctl"><label for="lp" data-i="lblP">True pressure</label><input type="range" id="lp" min="-11" max="2.88" step="0.01" value="-6"><span class="val" id="lpv"></span></div>
+      <div class="ctl"><input type="checkbox" id="fil" checked><label for="fil" data-i="lblF">Ion gauge filament on</label></div>
+      <div class="ctl"><button class="btn primary" id="run" type="button" data-i="run">Pump down and watch</button></div>
+    </div>
+    <div class="rack" id="rack"></div>
+  </section>
+  <section class="detail">
+    <section class="card">
+      <div class="card-h"><h2 data-i="mcH">2 · How it senses pressure</h2><span class="sub" data-i="mcS">Pick a gauge to see what it actually measures.</span></div>
+      <div class="controls first"><div class="ctl presets" id="kinds"></div></div>
+      <div class="cv-scroll"><canvas id="mc" aria-label="Gauge mechanism"></canvas></div>
+    </section>
+    <div class="card notes" id="notes"></div>
+  </section>
+  <section class="card formula">
+    <h3 data-i="fH">The model</h3>
+    <div class="row"><span class="eqb">I₊ = S · I₋ · p</span><span class="eqb">p_read = p_true × S_gas / S_N₂</span><span class="eqb">p_read ≥ p_X-ray ≈ 10⁻¹⁰ Torr</span></div>
+    <p data-i="fP">An ionisation gauge counts ions. The ion current I₊ equals the emission current I₋ times the pressure times a sensitivity S. Gauges are calibrated for nitrogen, so a gas that ionises more easily reads high and one that ionises poorly, such as helium, reads low. Below about 10⁻¹⁰ Torr a background current from soft X-rays sets a floor.</p>
+  </section>
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">Capacitance manometer</h3><p data-i="e1">A thin metal diaphragm bends under the gas pressure and changes a capacitance. It measures force per area, so its reading does not depend on the gas. Each head covers about four decades; a 1000 Torr head and a 1 Torr head together cover the roughing range.</p></div>
+    <div class="card"><h3 data-i="e2H">Pirani gauge</h3><p data-i="e2">A heated wire loses heat to the gas. Fewer molecules carry away less heat. It works from about 10 Torr down to 10⁻³ Torr and is the usual foreline gauge on a mass spectrometer. The reading depends on the gas's thermal conductivity, so it is only true for the gas it was calibrated with.</p></div>
+    <div class="card"><h3 data-i="e3H">Cold cathode gauge</h3><p data-i="e3">A high voltage and a magnet trap electrons in long spiral paths, so a discharge keeps going even at low pressure. No filament to burn out. It reads roughly 10⁻² to 10⁻⁹ Torr; it can be slow to start at very low pressure.</p></div>
+    <div class="card"><h3 data-i="e4H">Bayard–Alpert gauge</h3><p data-i="e4">A hot filament emits electrons that oscillate through a wire grid and ionise gas. A thin collector wire in the centre collects the ions. The thin wire was Bayard and Alpert's 1950 idea: it catches fewer X-ray photons from the grid, which pushed the limit down to about 10⁻¹⁰ Torr. Run above 10⁻³ Torr, a hot tungsten filament burns out.</p></div>
+  </section>
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">Ranges are typical values; real gauges vary by model. The capacitance manometer is shown as two heads combined.</li>
+      <li data-i="sm2">Ion gauge relative sensitivities (N₂ = 1): He 0.18, H₂ 0.46, H₂O 1.12, Ar 1.29, CO₂ 1.42, after Bartmess and Georgiadis (1983). The cold cathode gauge uses the same factors here.</li>
+      <li data-i="sm3">The Pirani response curve and its gas dependence are illustrative, not a calibration for any real gauge.</li>
+    </ul>
+  </section>
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol>
+      <li>Bayard, R. T.; Alpert, D. Extension of the low pressure range of the ionization gauge. Rev. Sci. Instrum. 1950, 21, 571–572. doi:10.1063/1.1745653</li>
+      <li>Redhead, P. A. The magnetron gauge: a cold-cathode vacuum gauge. Can. J. Phys. 1959, 37, 1260–1271. doi:10.1139/p59-144</li>
+      <li>Bartmess, J. E.; Georgiadis, R. M. Empirical methods for determination of ionization gauge relative sensitivities for different gases. Vacuum 1983, 33, 149–153. doi:10.1016/0042-207X(83)90004-0</li>
+      <li>Chiggiato, P. Vacuum technology for ion sources. CERN Accelerator School lecture notes, arXiv:1404.0960 (2014). Free to read.</li>
+    </ol>
+  </footer>
+</div>
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+const TX={en:{}};
+function t(k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function grabEn(){document.querySelectorAll('[data-i]').forEach(el=>{TX.en[el.dataset.i]=el.textContent})}
+function applyText(){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{const v=t(el.dataset.i);if(typeof v==='string')el.textContent=v});
+ $('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+const SUP='⁰¹²³⁴⁵⁶⁷⁸⁹';const sup=n=>String(n).replace('-','⁻').replace(/\d/g,d=>SUP[d]);
+function sci(x,dig=2){if(!isFinite(x))return '∞';if(x===0)return '0';const e=Math.floor(Math.log10(Math.abs(x)));if(e>=-2&&e<4){return Number(x.toPrecision(dig)).toLocaleString('en',{maximumSignificantDigits:Math.max(dig,e+1)})}
+ const m=x/10**e;const ms=m.toFixed(dig-1);return (ms==='1'||ms==='1.0'?'':ms+' × ')+'10'+sup(e)}
+const TORR=133.322,kB=1.380649e-23;
+function pStr(pT,u){u=u||'Torr';const v=u==='Torr'?pT:u==='mbar'?pT*1.33322:pT*TORR;return sci(v,2)+' '+u}
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function font(x,sz,w,fam){x.font=`${w||600} ${sz}px ${fam||'Inter,"Noto Sans TC",sans-serif'}`}
+const MONO='"JetBrains Mono",monospace';
+Object.assign(TX,{zh:{eyebrow:'看見分子 · 互動模擬 · 真空系統',h1:'該相信哪一支真空計？',
+lede:'沒有一支真空計能從一大氣壓一路量到超高真空。這裡有四支真空計裝在同一個腔體上。移動壓力、換氣體，看看哪一支在量程內、哪一支在亂猜、哪一支可能被弄壞。',
+rgH:'1 · 同一個腔體上的四支真空計',rgS:'色條是每支真空計在對數壓力軸上的可用範圍。橘色線是真實壓力。可以在圖上拖曳，或用滑桿。',
+lblP:'真實壓力',lblF:'游離真空計燈絲開啟',run:'抽真空並觀察',
+mcH:'2 · 它到底量的是什麼',mcS:'選一支真空計，看它實際感測的東西。',
+fH:'模型',fP:'游離真空計數的是離子。離子電流 I₊ 等於發射電流 I₋ 乘上壓力再乘上靈敏度 S。真空計是用氮氣校正的，所以容易游離的氣體會讀得偏高，難游離的氣體（例如氦）會讀得偏低。低於約 10⁻¹⁰ Torr 時，軟 X 光造成的背景電流會形成讀值下限。',
+e1H:'電容式薄膜真空計',e1:'一片很薄的金屬膜片被氣體壓彎，改變電容值。它量的是單位面積上的力，所以讀值和氣體種類無關。每一顆頭大約涵蓋四個數量級；1000 Torr 頭加上 1 Torr 頭，就能涵蓋粗抽範圍。',
+e2H:'皮拉尼真空計',e2:'一條加熱的細絲把熱傳給氣體。分子越少，帶走的熱越少。它大約從 10 Torr 量到 10⁻³ Torr，是質譜儀前級管路最常用的真空計。讀值取決於氣體的熱傳導，只有對校正用的那種氣體才準。',
+e3H:'冷陰極真空計',e3:'高電壓加上磁鐵，把電子困在很長的螺旋路徑裡，所以壓力很低時放電仍能維持。沒有燈絲會燒斷。量程大約 10⁻² 到 10⁻⁹ Torr；壓力很低時可能要等一下才會起動。',
+e4H:'Bayard–Alpert 游離真空計',e4:'熱燈絲放出電子，電子在線圈柵極間來回振盪並游離氣體，中央一根細細的收集極把離子收走。這根細收集極正是 Bayard 和 Alpert 在 1950 年的點子：它接到柵極發出的 X 光比較少，把量測下限推到約 10⁻¹⁰ Torr。若在高於 10⁻³ Torr 時開著，熱鎢絲會燒斷。',
+smH:'這個模型簡化了什麼',sm1:'量程是典型值，實際依型號而異。電容式真空計以兩顆頭合併表示。',
+sm2:'游離真空計相對靈敏度（N₂ = 1）：He 0.18、H₂ 0.46、H₂O 1.12、Ar 1.29、CO₂ 1.42，依 Bartmess 與 Georgiadis（1983）。這裡冷陰極真空計也用同一組係數。',
+sm3:'皮拉尼的響應曲線和氣體相依性只是示意，不是任何真實真空計的校正。',
+hub:'看見分子：全部互動模擬',ai:'本頁由 AI 輔助製作。'}});
+const GAS={N2:{S:1,en:'N₂ / air'},He:{S:0.18,en:'He'},H2:{S:0.46,en:'H₂'},H2O:{S:1.12,en:'H₂O'},Ar:{S:1.29,en:'Ar'},CO2:{S:1.42,en:'CO₂'}};
+const G=[{k:'cdg',lo:1e-4,hi:1000,en:'Capacitance manometer',zh:'電容式薄膜真空計'},{k:'pir',lo:1e-3,hi:10,en:'Pirani',zh:'皮拉尼'},{k:'cc',lo:1e-9,hi:1e-2,en:'Cold cathode',zh:'冷陰極'},{k:'ba',lo:1e-10,hi:1e-3,en:'Bayard–Alpert',zh:'Bayard–Alpert'}];
+const S={gas:'N2',lp:-6,fil:true,burned:false,kind:'ba'};let ST={};
+const L={en:{ok:'in range',over:'over range',under:'below range',off:'filament off',burn:'filament burned out!',warn:'too high: turn filament off',gasN:'reads as N₂',start:'may not start',sat:'saturated',noise:'at noise floor',xr:'X-ray limit',gasf:'gas-corrected? no',repl:'Replace filament',notesH:'What the gauges are telling you'},
+ zh:{ok:'在量程內',over:'超出上限',under:'低於下限',off:'燈絲關閉',burn:'燈絲燒斷了！',warn:'壓力太高：請關燈絲',gasN:'以 N₂ 計',start:'可能無法起動',sat:'飽和',noise:'雜訊下限',xr:'X 光下限',repl:'更換燈絲',notesH:'真空計在告訴你什麼'}};
+const l=k=>L[LANG][k];
+function read(){const p=10**S.lp,sg=GAS[S.gas].S,o={};
+ o.cdg=p>=1e-4?{v:p,st:'ok'}:{v:1e-4,st:'noise',lt:true};
+ o.pir=p>10?{v:10,st:'sat',gt:true}:p>=1e-3?{v:p,st:S.gas==='N2'?'ok':'gasN'}:{v:1e-3,st:'noise',lt:true};
+ o.cc=p>1e-2?{v:null,st:'over'}:p>=1e-9?{v:p*sg,st:S.gas==='N2'?'ok':'gasN'}:{v:1e-9,st:'start',lt:true};
+ if(S.burned)o.ba={v:null,st:'burn'};else if(!S.fil)o.ba={v:null,st:'off'};else if(p>1e-3)o.ba={v:null,st:'warn'};
+ else{const v=p*sg+6e-11;o.ba={v,st:p*sg<2e-10?'xr':S.gas==='N2'?'ok':'gasN'}}
+ return o}
+const rg=$('rg'),mc=$('mc');let rx=setup(rg,1200,380),mx=setup(mc,600,360);
+const XL=230,XR=1170,PMX=3,PMN=-11,X=lp=>XL+(PMX-lp)/(PMX-PMN)*(XR-XL);
+function drawRG(){const x=rx,ink=css('--cv-ink'),mu=css('--cv-muted'),grid=css('--cv-grid'),acc=css('--accent'),ac2=css('--accent2');x.clearRect(0,0,1200,380);x.fillStyle=css('--cv');x.fillRect(0,0,1200,380);
+ font(x,12,500,MONO);x.textAlign='center';for(let e=PMX;e>=PMN;e--){const xx=X(e);x.strokeStyle=grid;x.lineWidth=1;x.beginPath();x.moveTo(xx,20);x.lineTo(xx,300);x.stroke();x.fillStyle=mu;x.fillText('10'+sup(e),xx,320)}
+ font(x,12,600);x.fillStyle=mu;x.fillText('Torr',X(PMX)-28,320);
+ const bands=[[3,0,'LV'],[0,-3,'MV'],[-3,-9,'HV'],[-9,-11,'UHV']];bands.forEach(([a,b,t],i)=>{x.fillStyle=i%2?css('--chip'):'transparent';x.globalAlpha=.5;x.fillRect(X(a),340,X(b)-X(a),22);x.globalAlpha=1;x.fillStyle=mu;font(x,12,700);x.fillText(t,(X(a)+X(b))/2,356)});
+ const R=read();G.forEach((g,i)=>{const y=40+i*66;font(x,15,700);x.textAlign='right';x.fillStyle=ink;x.fillText(g[LANG],XL-16,y+22);
+  x.fillStyle=g.k==='ba'&&(S.burned||!S.fil)?mu:acc;x.globalAlpha=.75;const a=X(Math.log10(g.hi)),b=X(Math.log10(g.lo));x.beginPath();x.roundRect(a,y+6,b-a,24,12);x.fill();x.globalAlpha=1;
+  const r=R[g.k];if(r.v!=null){const xx=X(Math.log10(r.v));x.fillStyle=ink;x.beginPath();x.moveTo(xx,y+2);x.lineTo(xx-8,y-10);x.lineTo(xx+8,y-10);x.fill()}});
+ const xp=X(S.lp);x.strokeStyle=ac2;x.lineWidth=3;x.beginPath();x.moveTo(xp,14);x.lineTo(xp,304);x.stroke();
+ font(x,13,700);x.fillStyle=ac2;x.textAlign=xp>1000?'right':'left';x.fillText((LANG==='en'?'true ':'真實 ')+pStr(10**S.lp),xp+(xp>1000?-8:8),14+10)}
+function fmt(r){if(r.v==null)return '—';return (r.lt?'< ':r.gt?'> ':'')+pStr(r.v)}
+function rack(){const R=read();$('rack').innerHTML=G.map(g=>{const r=R[g.k],ok=r.st==='ok',bad=['burn','warn','over','start','sat'].includes(r.st);
+ return `<div class="gz ${ok?'on':''}"><span class="n">${g[LANG]}</span><span class="r">${fmt(r)}</span><span class="s ${ok?'ok':bad?'bad':''}">${l(r.st)}</span>${g.k==='ba'&&S.burned?` <button class="btn" type="button" id="repl" style="margin-top:6px">${l('repl')}</button>`:''}</div>`}).join('');
+ const rb=$('repl');if(rb)rb.onclick=()=>{S.burned=false;S.fil=false;$('fil').checked=false;refresh()}}
+let tm=0;const RM=mulberry(5);let parts=[];for(let i=0;i<120;i++)parts.push({x:RM(),y:RM(),a:RM()*6.28,s:RM()});
+function drawMC(dt){tm+=dt;const x=mx,ink=css('--cv-ink'),mu=css('--cv-muted'),acc=css('--accent'),ac2=css('--accent2');x.clearRect(0,0,600,360);x.fillStyle=css('--cv');x.fillRect(0,0,600,360);
+ const p=10**S.lp,n=Math.max(1,Math.min(120,Math.round(9*(S.lp+11))));x.lineWidth=3;x.strokeStyle=ink;font(x,13,600);x.fillStyle=ink;x.textAlign='center';
+ const gas=(x0,y0,w,h)=>{x.fillStyle=ac2;for(let i=0;i<n;i++){const q=parts[i];q.x+=Math.cos(q.a)*dt*0.12;q.y+=Math.sin(q.a)*dt*0.12;if(q.x<0||q.x>1)q.a=Math.PI-q.a;if(q.y<0||q.y>1)q.a=-q.a;q.x=Math.max(0,Math.min(1,q.x));q.y=Math.max(0,Math.min(1,q.y));x.beginPath();x.arc(x0+q.x*w,y0+q.y*h,3.5,0,7);x.fill()}};
+ const k=S.kind;
+ if(k==='cdg'){const def=Math.min(40,Math.max(0,10*(S.lp+4)/7*4));gas(40,60,220,240);x.strokeStyle=ink;x.strokeRect(30,50,520,260);x.beginPath();x.moveTo(280,50);x.quadraticCurveTo(280+def*2,180,280,310);x.stroke();
+  x.fillStyle=mu;x.fillRect(440,90,10,180);x.strokeStyle=acc;x.setLineDash([4,4]);x.beginPath();x.moveTo(300,180);x.lineTo(440,180);x.stroke();x.setLineDash([]);x.fillStyle=ink;
+  x.fillText(LANG==='en'?'gas pushes the diaphragm':'氣體推動膜片',150,36);x.fillText(LANG==='en'?'sealed reference vacuum':'密封參考真空',420,36);x.fillText(LANG==='en'?'gap → capacitance':'間距 → 電容',380,170)}
+ if(k==='pir'){gas(40,60,520,240);const hot=Math.max(0,Math.min(1,(1-(Math.log10(Math.max(p,1e-4))+3)/4)));x.strokeStyle=`rgb(${200+55*hot},${120-60*hot},40)`;x.lineWidth=5;x.beginPath();for(let i=0;i<=40;i++){const xx=80+i*11,yy=180+Math.sin(i*1.3)*8;i?x.lineTo(xx,yy):x.moveTo(xx,yy)}x.stroke();
+  x.fillStyle=ink;x.fillText(LANG==='en'?'heated wire: fewer molecules carry away less heat':'加熱細絲：分子越少，帶走的熱越少',300,36);x.fillText((LANG==='en'?'wire temperature ':'細絲溫度 ')+(hot>0.8?(LANG==='en'?'high':'高'):hot>0.4?(LANG==='en'?'medium':'中'):(LANG==='en'?'low':'低')),300,336)}
+ if(k==='cc'){x.strokeRect(60,70,480,220);x.fillStyle=mu;x.fillRect(60,70,12,220);x.fillRect(528,70,12,220);x.strokeStyle=acc;x.lineWidth=6;x.strokeRect(220,130,160,100);gas(80,80,440,200);
+  x.strokeStyle=ac2;x.lineWidth=2;x.beginPath();for(let i=0;i<300;i++){const t=i/300*12+tm,xx=300+Math.cos(t*3)*30*(1+Math.sin(t*.4))+Math.sin(t*.7)*140,yy=180+Math.sin(t*3)*30;i?x.lineTo(xx,yy):x.moveTo(xx,yy)}x.stroke();
+  x.fillStyle=ink;x.fillText(LANG==='en'?'magnet + high voltage: electrons spiral for a long time':'磁鐵＋高電壓：電子長時間螺旋運動',300,36);x.fillText(LANG==='en'?'anode ring':'陽極環',300,124);x.fillText(LANG==='en'?'cathode':'陰極',66,320);x.fillText(LANG==='en'?'cathode':'陰極',534,320)}
+ if(k==='ba'){gas(40,60,520,260);x.strokeStyle=mu;x.lineWidth=2;for(let i=0;i<14;i++){x.beginPath();x.ellipse(300,80+i*17,90,10,0,0,7);x.stroke()}
+  x.strokeStyle=ink;x.lineWidth=2;x.beginPath();x.moveTo(300,70);x.lineTo(300,320);x.stroke();
+  const on=S.fil&&!S.burned;x.strokeStyle=on?'#ff8a1f':mu;x.lineWidth=4;x.beginPath();x.moveTo(440,90);x.lineTo(450,200);x.lineTo(440,300);x.stroke();
+  if(on){x.fillStyle=acc;for(let i=0;i<6;i++){const ph=(tm*0.8+i/6)%1,xx=440-Math.abs(Math.sin(ph*Math.PI*3))*150,yy=100+i*35;x.beginPath();x.arc(xx,yy,3,0,7);x.fill()}}
+  x.fillStyle=ink;x.fillText(LANG==='en'?'thin collector wire':'細收集極',300,344);x.fillText(LANG==='en'?'grid':'柵極',190,60);x.fillText(on?(LANG==='en'?'hot filament':'熱燈絲'):S.burned?(LANG==='en'?'burned out':'已燒斷'):(LANG==='en'?'filament off':'燈絲關閉'),470,60)}
+ x.textAlign='left';font(x,12,500,MONO);x.fillStyle=mu;x.fillText(pStr(p),14,352)}
+function notes(){const en=LANG==='en',p=10**S.lp,R=read(),o=[],sg=GAS[S.gas].S;
+ if(p>1e-3&&S.fil&&!S.burned)o.push(en?'The ion gauge filament is on at high pressure. A real controller would switch it off; here, push the pressure higher and it burns out.':'游離真空計燈絲在高壓下開著。真實的控制器會自動關掉；在這裡，壓力再高一點它就會燒斷。');
+ if(S.gas!=='N2'&&R.ba.v!=null)o.push(en?`With ${GAS[S.gas].en} the ion gauge reads ${sg>1?'high':'low'}: true ${pStr(p)}, displayed ${pStr(R.ba.v)}. Divide by ${sg} to correct.`:`氣體是 ${GAS[S.gas].en} 時，游離真空計讀得${sg>1?'偏高':'偏低'}：真實 ${pStr(p)}，顯示 ${pStr(R.ba.v)}。除以 ${sg} 才能修正。`);
+ if(S.gas==='He')o.push(en?'This is why a helium leak test can surprise you: the ion gauge barely moves even though helium is pouring in. A leak detector tuned to m/z 4 is used instead.':'這就是氦氣測漏時容易被騙的原因：氦氣一直灌進來，游離真空計卻幾乎不動。所以要改用調在 m/z 4 的測漏儀。');
+ if(p<2e-10&&R.ba.v!=null)o.push(en?'Below about 10⁻¹⁰ Torr the reading stops following the true pressure: X-rays from the grid knock electrons off the collector and look like an ion current.':'低於約 10⁻¹⁰ Torr，讀值不再跟著真實壓力：柵極發出的 X 光從收集極打出電子，看起來就像離子電流。');
+ const ok=G.filter(g=>R[g.k].st==='ok').map(g=>g[LANG]);o.push(ok.length?(en?'Trustworthy right now: ':'目前可以信任的：')+ok.join(en?', ':'、')+(en?'.':'。'):(en?'No gauge reads this gas and pressure directly. Correct for the gas or use a capacitance manometer.':'沒有一支真空計能直接正確讀出這個氣體和壓力。要做氣體修正，或用電容式真空計。'));
+ return o}
+function refresh(){rx=setup(rg,1200,380);mx=setup(mc,600,360);if(S.fil&&10**S.lp>0.05)S.burned=true;const R=read();
+ ST={p:10**S.lp,R,burned:S.burned};$('lpv').textContent=pStr(10**S.lp);$('lp').value=S.lp;rack();
+ $('notes').innerHTML=`<h2>${l('notesH')}</h2><ul>${notes().map(s=>`<li>${s}</li>`).join('')}</ul>`;drawRG();drawMC(0)}
+function fillBtns(){$('gases').innerHTML=Object.keys(GAS).map(k=>`<button class="btn" type="button" data-g="${k}" aria-pressed="${k===S.gas}">${GAS[k].en}</button>`).join('');
+ $('gases').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.gas=b.dataset.g;fillBtns();refresh()});
+ $('kinds').innerHTML=G.map(g=>`<button class="btn" type="button" data-k="${g.k}" aria-pressed="${g.k===S.kind}">${g[LANG]}</button>`).join('');
+ $('kinds').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.kind=b.dataset.k;fillBtns();drawMC(0)})}
+function applyLang(){applyText();fillBtns();refresh()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+$('lp').addEventListener('input',e=>{S.lp=+e.target.value;playing=false;refresh()});$('fil').onchange=e=>{S.fil=e.target.checked;refresh()};
+let playing=false;$('run').onclick=()=>{S.lp=2.88;S.fil=false;$('fil').checked=false;S.burned=false;playing=true;refresh()};
+function dragSet(ev){const r=rg.getBoundingClientRect();const fx=(ev.clientX-r.left)/r.width*1200;S.lp=Math.max(PMN,Math.min(2.88,PMX-(fx-XL)/(XR-XL)*(PMX-PMN)));playing=false;refresh()}
+let drag=false;rg.addEventListener('pointerdown',e=>{drag=true;dragSet(e)});addEventListener('pointerup',()=>drag=false);rg.addEventListener('pointermove',e=>{if(drag)dragSet(e)});
+function tick(dt){if(playing){S.lp-=dt*1.1;if(S.lp<-4&&!S.fil){S.fil=true;$('fil').checked=true}if(S.lp<=-10.6){S.lp=-10.6;playing=false}refresh()}drawMC(dt)}
+let last=performance.now();function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(!window.__manual)tick(dt);requestAnimationFrame(loop)}
+function set(o){Object.assign(S,o);$('fil').checked=S.fil;fillBtns();refresh()}
+window.__vac={S,set,refresh,tick,play(){$('run').click()},get ST(){return ST},setLang(l){LANG=l;applyLang()}};
+grabEn();applyLang();requestAnimationFrame(loop);addEventListener('resize',refresh);
+})();</script>

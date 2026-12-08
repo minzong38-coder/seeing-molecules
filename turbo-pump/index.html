@@ -1,0 +1,280 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Turbo Pump Simulator</title>
+<meta name="claude:search" content="Interactive side view of a turbomolecular pump rotor blade row. Molecules bounce off moving angled blades; choose the gas, blade speed, blade angle and number of stages to see transmission probabilities and the compression ratio from a Monte Carlo model. Bilingual English and Traditional Chinese teaching page about mass spectrometer vacuum pumps.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+#bl{min-width:640px;aspect-ratio:1200/440}
+#kc{min-width:320px;aspect-ratio:600/330}
+.btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.big{font:700 22px var(--mono)!important}
+</style>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · Vacuum systems</span>
+      <h1 data-i="h1">Inside a Turbomolecular Pump</h1>
+      <p class="lede" data-i="lede">A turbo pump has no valves and no oil. Its angled blades spin so fast that their edges move about as fast as the gas molecules themselves. A molecule that wanders into the blade row is more likely to be knocked toward the exhaust than back toward the instrument. Change the gas, the rotor speed and the blade angle and watch the compression ratio change.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+  <section class="card">
+    <div class="card-h"><h2 data-i="blH">1 · One rotor blade row, seen from the side</h2><span class="sub" data-i="blS">Blades move to the right. Orange molecules come from the instrument side (top), teal ones from the exhaust side (bottom). Molecules hit a blade, stick for an instant and leave in a random direction from the moving blade.</span></div>
+    <div class="controls first"><div class="ctl presets" id="gases"></div></div>
+    <div class="cv-scroll"><canvas id="bl" aria-label="Blade row with molecules"></canvas></div>
+    <div class="controls">
+      <div class="ctl"><label for="u" data-i="lblU">Blade speed</label><input type="range" id="u" min="0" max="600" step="10" value="400"><span class="val" id="uv"></span></div>
+      <div class="ctl"><label for="ang" data-i="lblA">Blade angle</label><input type="range" id="ang" min="15" max="60" step="1" value="30"><span class="val" id="angv"></span></div>
+      <div class="ctl"><label for="ns" data-i="lblN">Number of stages</label><input type="range" id="ns" min="1" max="15" step="1" value="10"><span class="val" id="nsv"></span></div>
+    </div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="stV">Most probable molecular speed</span><span class="v" id="sV"></span></div>
+      <div class="stat"><span class="k" data-i="stR">Speed ratio (blade ÷ molecule)</span><span class="v" id="sR"></span></div>
+      <div class="stat"><span class="k" data-i="stW">Pass forward / pass back</span><span class="v" id="sW"></span></div>
+      <div class="stat"><span class="k" data-i="stK">Compression of one stage</span><span class="v big" id="sK"></span></div>
+      <div class="stat"><span class="k" data-i="stKN">Compression of all stages (ideal)</span><span class="v big" id="sKN"></span></div>
+      <div class="stat"><span class="k" data-i="stL">Live count in the picture</span><span class="v" id="sL"></span></div>
+    </div>
+  </section>
+  <section class="detail">
+    <section class="card">
+      <div class="card-h"><h2 data-i="kcH">2 · Heavy gases are easy, light gases are hard</h2><span class="sub" data-i="kcS">Compression of one stage for six gases at the current speed and angle. On a log scale the points fall close to a straight line in √M.</span></div>
+      <div class="cv-scroll"><canvas id="kc" aria-label="Compression against square root of molar mass"></canvas></div>
+    </section>
+    <div class="card notes" id="notes"></div>
+  </section>
+  <section class="card formula">
+    <h3 data-i="fH">The model</h3>
+    <div class="row"><span class="eqb">K = W₁₂ / W₂₁</span><span class="eqb">v_mp = √(2kT/m)</span><span class="eqb">log K ∝ √M · u</span><span class="eqb">K_total ≈ K^N</span></div>
+    <p data-i="fP">W₁₂ is the chance that a molecule entering from the instrument side gets through the row, and W₂₁ the chance for one coming from the exhaust side. Their ratio is the largest pressure ratio one row can hold when no net gas flows. Because a molecule's speed scales as 1/√M, the advantage the blades give grows with √M, and log K grows roughly in proportion to √M times blade speed.</p>
+  </section>
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">How the pump is built</h3><p data-i="e1">A stack of rotor discs, each with angled blades, spins at tens of thousands of revolutions per minute between fixed stator discs whose blades are angled the other way. Blade tips move at roughly 250 to 450 m/s. Each rotor and stator pair is one stage, and the stages are stacked so their compression multiplies.</p></div>
+    <div class="card"><h3 data-i="e2H">Only in molecular flow</h3><p data-i="e2">The trick works only when a molecule meets a blade before it meets another molecule, so the mean free path must be longer than the blade spacing. That is why a turbo pump needs a backing pump: the backing pump holds the exhaust side at roughly 10⁻² to 1 Torr, and the turbo pump takes over below that.</p></div>
+    <div class="card"><h3 data-i="e3H">Why hydrogen is hard to pump</h3><p data-i="e3">Light molecules move fast. At 25 °C H₂ travels at about 1600 m/s, four times faster than a blade tip, so the blades barely bias its direction. Hydrogen therefore leaks back through the pump and often dominates the residual gas of a well-pumped mass spectrometer, seen at m/z 2.</p></div>
+    <div class="card"><h3 data-i="e4H">Before turbo pumps</h3><p data-i="e4">Older mass spectrometers used oil diffusion pumps: a jet of hot oil vapour knocks gas molecules downward. They have no moving parts and pump light gases well, but oil vapour can stream back into the vacuum and contaminate the ion source. Turbo pumps, practical from the 1960s on, give clean, oil-free high vacuum.</p></div>
+  </section>
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">A flat, two-dimensional row of infinitely thin plates with chord 1.4 times the blade spacing, simulated by Monte Carlo with 6000 molecules from each side.</li>
+      <li data-i="sm2">Gas at 25 °C. Molecules leave a blade with a random (cosine) direction and a thermal speed in the blade's own moving frame.</li>
+      <li data-i="sm3">The compression of N stages is taken as K to the power N. Real stages interact and real pumps reach less; datasheets commonly list about 10⁸ or more for N₂ and 10³ to 10⁵ for H₂.</li>
+      <li data-i="sm4">The animation is slowed down. Its molecules are an illustration; the numbers come from the Monte Carlo run.</li>
+    </ul>
+  </section>
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol>
+      <li>Zhao, L.; Mao, M.; Sun, K.; Liu, Q.; Qin, J. Necessity research on twisted stator blade rows for a turbomolecular pump based on the Monte Carlo method. Machines 2026, 14, 517. doi:10.3390/machines14050517 (open access)</li>
+      <li>Chiggiato, P. Vacuum technology for ion sources. CERN Accelerator School lecture notes, arXiv:1404.0960 (2014). Free to read.</li>
+    </ol>
+  </footer>
+</div>
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+const TX={en:{}};
+function t(k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function grabEn(){document.querySelectorAll('[data-i]').forEach(el=>{TX.en[el.dataset.i]=el.textContent})}
+function applyText(){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{const v=t(el.dataset.i);if(typeof v==='string')el.textContent=v});
+ $('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+const SUP='⁰¹²³⁴⁵⁶⁷⁸⁹';const sup=n=>String(n).replace('-','⁻').replace(/\d/g,d=>SUP[d]);
+function sci(x,dig=2){if(!isFinite(x))return '∞';if(x===0)return '0';const e=Math.floor(Math.log10(Math.abs(x)));if(e>=-2&&e<4){return Number(x.toPrecision(dig)).toLocaleString('en',{maximumSignificantDigits:Math.max(dig,e+1)})}
+ const m=x/10**e;const ms=m.toFixed(dig-1);return (ms==='1'||ms==='1.0'?'':ms+' × ')+'10'+sup(e)}
+const TORR=133.322,kB=1.380649e-23;
+function pStr(pT,u){u=u||'Torr';const v=u==='Torr'?pT:u==='mbar'?pT*1.33322:pT*TORR;return sci(v,2)+' '+u}
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function font(x,sz,w,fam){x.font=`${w||600} ${sz}px ${fam||'Inter,"Noto Sans TC",sans-serif'}`}
+const MONO='"JetBrains Mono",monospace';
+Object.assign(TX,{zh:{eyebrow:'看見分子 · 互動模擬 · 真空系統',h1:'渦輪分子泵裡面發生什麼事',
+lede:'渦輪分子泵沒有閥門、也沒有油。它斜斜的葉片轉得非常快，葉片邊緣的速度和氣體分子本身差不多。一個分子晃進葉片列之後，被撞向排氣端的機會比被撞回儀器那一側大。換氣體、改轉速和葉片角度，看壓縮比怎麼變。',
+blH:'1 · 從側面看一列轉子葉片',blS:'葉片往右移動。橘色分子來自儀器那一側（上方），青色分子來自排氣那一側（下方）。分子撞到葉片，停留一瞬間，再從移動中的葉片朝隨機方向離開。',
+lblU:'葉片速度',lblA:'葉片角度',lblN:'級數',
+stV:'分子最可能的速度',stR:'速度比（葉片 ÷ 分子）',stW:'往前通過／往回通過',stK:'單一級的壓縮比',stKN:'全部級數的壓縮比（理想）',stL:'畫面中的即時計數',
+kcH:'2 · 重的氣體好抽，輕的氣體難抽',kcS:'在目前轉速與角度下，六種氣體的單級壓縮比。用對數座標時，這些點大致落在一條對 √M 的直線上。',
+fH:'模型',fP:'W₁₂ 是從儀器端進來的分子穿過葉片列的機率，W₂₁ 是從排氣端進來的分子穿過的機率。兩者的比值，就是沒有淨氣流時單一列葉片能維持的最大壓力比。分子速度與 1/√M 成正比，所以葉片給的優勢隨 √M 增加，log K 大約和 √M 乘上葉片速度成正比。',
+e1H:'泵是怎麼組成的',e1:'一疊轉子盤，每片都有斜的葉片，以每分鐘數萬轉的速度在固定的定子盤之間旋轉；定子葉片的斜向和轉子相反。葉片尖端速度約 250 到 450 m/s。一組轉子加定子是一級，多級疊起來，壓縮比就相乘。',
+e2H:'只在分子流中有效',e2:'這招只有在分子先撞到葉片、而不是先撞到別的分子時才有用，所以平均自由路徑必須比葉片間距長。這也是渦輪分子泵需要前級泵的原因：前級泵把排氣端維持在約 10⁻² 到 1 Torr，低於這個壓力再交給渦輪分子泵。',
+e3H:'為什麼氫氣難抽',e3:'輕的分子跑得快。25 °C 時 H₂ 的速度約 1600 m/s，是葉片尖端的四倍，葉片幾乎改變不了它的方向。所以氫氣會從泵回漏，常常成為抽得很好的質譜儀裡最主要的殘餘氣體，出現在 m/z 2。',
+e4H:'渦輪分子泵之前',e4:'早期質譜儀用油擴散泵：一道熱的油蒸氣噴流把氣體分子往下撞。它沒有活動零件，抽輕氣體也不錯，但油蒸氣可能回流到真空裡污染離子源。渦輪分子泵從 1960 年代開始實用，提供乾淨、無油的高真空。',
+smH:'這個模型簡化了什麼',sm1:'二維、無限長、厚度為零的平板葉片列，弦長是葉片間距的 1.4 倍；兩側各用 6000 個分子做蒙地卡羅模擬。',
+sm2:'氣體溫度 25 °C。分子離開葉片時，方向依餘弦分布隨機，速度是葉片本身移動座標中的熱速度。',
+sm3:'N 級的壓縮比直接取 K 的 N 次方。實際各級會互相影響，真實的泵達不到；規格表常見 N₂ 約 10⁸ 以上、H₂ 約 10³ 到 10⁵。',
+sm4:'動畫是放慢的，裡面的分子只是示意；數字來自蒙地卡羅計算。',
+hub:'看見分子：全部互動模擬',ai:'本頁由 AI 輔助製作。'}});
+const GAS={H2:{M:2.016,en:'H₂',zh:'H₂'},He:{M:4.003,en:'He',zh:'He'},H2O:{M:18.02,en:'H₂O',zh:'H₂O'},N2:{M:28.01,en:'N₂',zh:'N₂'},Ar:{M:39.95,en:'Ar',zh:'Ar'},CO2:{M:44.01,en:'CO₂',zh:'CO₂'}};
+const S={gas:'N2',u:400,ang:30,ns:10};let MC={},ST={};const CS=1.4,T=298.15,NA=6.02214e23;
+const sig=M=>Math.sqrt(kB*T/(M/1000/NA)),vmp=M=>Math.sqrt(2)*sig(M);
+function gauss(R){let u=0;while(!u)u=R();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*R())}
+const ray=R=>{let u=0;while(!u)u=R();return Math.sqrt(-2*Math.log(u))};
+// Monte Carlo in blade frame, spacing 1, height H, blade lines xi=x+y*cot = integer
+function trans(M,u,ang,from,n,seed){const R=mulberry(seed),a=ang*Math.PI/180,ct=1/Math.tan(a),H=CS*Math.sin(a),sg=sig(M);
+ const nx=Math.sin(a),ny=Math.cos(a),dx=-Math.cos(a),dy=Math.sin(a);let pass=0;
+ for(let k=0;k<n;k++){let x=R(),y=from===1?0:H,vy=(from===1?1:-1)*ray(R)*sg,vx=gauss(R)*sg-u;
+  for(let b=0;b<400;b++){const xi=x+y*ct,dxi=vx+vy*ct,kf=Math.floor(xi);let tb=Infinity,side=0;
+   if(dxi>1e-12){tb=(kf+1-xi)/dxi;side=-1}else if(dxi<-1e-12){tb=(kf-xi)/dxi;side=1}
+   const ty=vy>0?(H-y)/vy:vy<0?-y/vy:Infinity;
+   if(ty<=tb){if(vy>0){if(from===1)pass++}else{if(from===2)pass++}break}
+   x+=vx*tb;y+=vy*tb;const vn=ray(R)*sg,vt=gauss(R)*sg;vx=side*nx*vn+dx*vt;vy=side*ny*vn+dy*vt;x+=side*nx*1e-9;y+=side*ny*1e-9;
+   if(y<=0||y>=H){break}}}
+ return pass/n}
+const N=6000;
+function runMC(){MC={};for(const g in GAS){const w12=trans(GAS[g].M,S.u,S.ang,1,N,11),w21=trans(GAS[g].M,S.u,S.ang,2,N,23);MC[g]={w12,w21,K:w12/Math.max(w21,1/N)}}}
+// live animation (px, lab frame)
+const bl=$('bl'),kc=$('kc');let bx=setup(bl,1200,440),kx=setup(kc,600,330);
+const SP=100,Y0=180,VS=0.42;let off=0,mols=[],cnt={f:0,b:0,f0:0,b0:0};const RL=mulberry(77);
+function geo(){const a=S.ang*Math.PI/180;return {a,H:CS*SP*Math.sin(a),ct:1/Math.tan(a)}}
+function spawn(from){const sg=sig(GAS[S.gas].M)*VS,g=geo();return {from,x:RL()*1200,y:from===1?30:Y0+g.H+(400-Y0-g.H)*0.85,vx:gauss(RL)*sg,vy:(from===1?1:-1)*ray(RL)*sg,inRow:false,tr:[]}}
+function initMols(){mols=[];for(let i=0;i<70;i++){const m=spawn(i%2?1:2);m.y=i%2?20+RL()*(Y0-30):Y0+geo().H+10+RL()*(410-Y0-geo().H);mols.push(m)}}
+function stepMol(m,dt){const g=geo(),u=S.u*VS,sg=sig(GAS[S.gas].M)*VS;let rem=dt,guard=0;
+ while(rem>0&&guard++<20){const y=m.y;
+  if(y<Y0||y>Y0+g.H){// free flight outside row
+    let tE=rem;if(y<Y0&&m.vy>0)tE=Math.min(rem,(Y0-y)/m.vy+1e-6);if(y>Y0+g.H&&m.vy<0)tE=Math.min(rem,(Y0+g.H-y)/m.vy+1e-6);
+    m.x+=m.vx*tE;m.y+=m.vy*tE;rem-=tE;
+    if(m.y<12||m.y>428){if(m.y>428&&m.from===1)cnt.f++;if(m.y<12&&m.from===2)cnt.b++;Object.assign(m,spawn(m.from));m.tr=[];return}
+    continue}
+  // inside row: blade frame
+  const xb=m.x-(off+u*(dt-rem)),yy=m.y-Y0,vx=m.vx-u,vy=m.vy;const xi=(xb+yy*g.ct)/SP,dxi=(vx+vy*g.ct)/SP,kf=Math.floor(xi);let tb=Infinity,side=0;
+  if(dxi>1e-9){tb=(kf+1-xi)/dxi;side=-1}else if(dxi<-1e-9){tb=(kf-xi)/dxi;side=1}
+  const ty=vy>0?(g.H-yy)/vy+1e-6:vy<0?-yy/vy+1e-6:Infinity;const t=Math.min(tb,ty,rem);
+  m.x+=m.vx*t;m.y+=m.vy*t;rem-=t;
+  if(t===tb){const nx=Math.sin(g.a),ny=Math.cos(g.a),dx=-Math.cos(g.a),dy=Math.sin(g.a),vn=ray(RL)*sg,vt=gauss(RL)*sg;
+   m.vx=side*nx*vn+dx*vt+u;m.vy=side*ny*vn+dy*vt;m.x+=side*nx*0.01;m.y+=side*ny*0.01;m.hit=0.25}}
+ m.x=((m.x%1200)+1200)%1200}
+function drawBL(){const x=bx,ink=css('--cv-ink'),mu=css('--cv-muted'),g=geo();x.clearRect(0,0,1200,440);x.fillStyle=css('--cv');x.fillRect(0,0,1200,440);
+ x.fillStyle=css('--chip');x.globalAlpha=.6;x.fillRect(0,0,1200,8);x.fillRect(0,432,1200,8);x.globalAlpha=1;
+ font(x,13,600);x.fillStyle=mu;x.textAlign='left';x.fillText(LANG==='en'?'↑ instrument side (high vacuum)':'↑ 儀器端（高真空）',14,26);x.fillText(LANG==='en'?'↓ exhaust side, toward the backing pump':'↓ 排氣端，接前級泵',14,424);
+ x.textAlign='right';x.fillText((LANG==='en'?'blades move → ':'葉片移動 → ')+S.u+' m/s',1186,Y0-12);
+ x.strokeStyle=ink;x.lineWidth=6;x.lineCap='round';for(let i=-2;i<1200/SP+4;i++){const xt=off%SP+i*SP;x.beginPath();x.moveTo(xt,Y0);x.lineTo(xt-g.H*g.ct,Y0+g.H);x.stroke()}
+ x.setLineDash([4,6]);x.strokeStyle=mu;x.lineWidth=1;x.beginPath();x.moveTo(0,Y0);x.lineTo(1200,Y0);x.moveTo(0,Y0+g.H);x.lineTo(1200,Y0+g.H);x.stroke();x.setLineDash([]);
+ for(const m of mols){x.fillStyle=m.from===1?css('--accent2'):css('--accent');x.beginPath();x.arc(m.x,m.y,m.hit>0?7:5,0,7);x.fill()}}
+const GO=['H2','He','H2O','N2','Ar','CO2'];
+function drawKC(){const x=kx,ink=css('--cv-ink'),mu=css('--cv-muted'),grid=css('--cv-grid');x.clearRect(0,0,600,330);x.fillStyle=css('--cv');x.fillRect(0,0,600,330);
+ const L=70,Rr=580,Tt=20,B=280,kmax=Math.max(1.2,...GO.map(g=>Math.log10(MC[g].K)));const top=Math.ceil(kmax*2)/2;
+ const X=s=>L+(s-1)/(7-1)*(Rr-L),Y=k=>B-(k/top)*(B-Tt);
+ font(x,12,500,MONO);x.fillStyle=mu;x.textAlign='right';for(let k=0;k<=top+1e-9;k+=top>3?1:0.5){x.strokeStyle=grid;x.beginPath();x.moveTo(L,Y(k));x.lineTo(Rr,Y(k));x.stroke();x.fillText(Number.isInteger(k)?'10'+sup(k):(10**k).toFixed(1),L-8,Y(k)+4)}
+ x.textAlign='center';for(let s=1;s<=7;s++){x.fillText(s,X(s),B+18)}x.fillText('√M  (√(g/mol))',(L+Rr)/2,B+40);
+ x.save();x.translate(16,(Tt+B)/2);x.rotate(-Math.PI/2);x.fillText(LANG==='en'?'K per stage':'單級 K',0,0);x.restore();
+ // fit line
+ const pts=GO.map(g=>[Math.sqrt(GAS[g].M),Math.log10(MC[g].K)]);const n=pts.length,sx=pts.reduce((a,p)=>a+p[0],0),sy=pts.reduce((a,p)=>a+p[1],0),sxx=pts.reduce((a,p)=>a+p[0]*p[0],0),sxy=pts.reduce((a,p)=>a+p[0]*p[1],0);const b=(n*sxy-sx*sy)/(n*sxx-sx*sx),a0=(sy-b*sx)/n;
+ x.setLineDash([6,6]);x.strokeStyle=mu;x.beginPath();x.moveTo(X(1),Y(Math.max(0,a0+b)));x.lineTo(X(7),Y(Math.min(top,a0+7*b)));x.stroke();x.setLineDash([]);
+ GO.forEach(g=>{const s=Math.sqrt(GAS[g].M),k=Math.log10(MC[g].K),on=g===S.gas;x.fillStyle=on?css('--accent2'):css('--accent');x.beginPath();x.arc(X(s),Y(k),on?9:6,0,7);x.fill();font(x,13,700);x.fillStyle=ink;x.textAlign='center';x.fillText(GAS[g][LANG],X(s),Y(k)-14)})}
+function kStr(k){if(k>1e15)return '> 10¹⁵';return sci(k,2)}
+function notes(){const en=LANG==='en',g=GAS[S.gas],r=S.u/vmp(g.M),m=MC[S.gas],h=MC.H2,n=MC.N2;const o=[];
+ o.push(en?`At ${S.u} m/s the blades move at ${r.toFixed(2)} times the most probable speed of ${g.en}.`:`在 ${S.u} m/s 下，葉片速度是 ${g.zh} 最可能速度的 ${r.toFixed(2)} 倍。`);
+ if(S.u===0)o.push(en?'With the rotor stopped, both directions pass equally well and K = 1: the pump only works because the blades move.':'轉子停住時，兩個方向一樣容易通過，K = 1：泵之所以能抽，就是因為葉片在動。');
+ else o.push(en?`One stage: N₂ is compressed ${n.K.toFixed(1)}×, H₂ only ${h.K.toFixed(2)}×. Over ${S.ns} stages that becomes ${kStr(n.K**S.ns)} versus ${kStr(h.K**S.ns)}.`:`單一級：N₂ 被壓縮 ${n.K.toFixed(1)} 倍，H₂ 只有 ${h.K.toFixed(2)} 倍。${S.ns} 級之後分別是 ${kStr(n.K**S.ns)} 和 ${kStr(h.K**S.ns)}。`);
+ if(S.ang>45)o.push(en?'Steep blades let more gas through in both directions: more pumping speed, less compression.':'葉片越陡，兩個方向都更容易通過：抽速變大，壓縮比變小。');
+ else if(S.ang<25)o.push(en?'Shallow blades block more back-flow: more compression, but less gas gets through. Real pumps use steep blades near the inlet and shallow ones near the exhaust.':'葉片越平，越能擋住回流：壓縮比變大，但能通過的氣體變少。真實的泵在入口端用較陡的葉片，在排氣端用較平的葉片。');
+ return o}
+function refresh(){bx=setup(bl,1200,440);kx=setup(kc,600,330);const m=MC[S.gas],g=GAS[S.gas];
+ ST={vmp:vmp(g.M),ratio:S.u/vmp(g.M),w12:m.w12,w21:m.w21,K:m.K,KN:m.K**S.ns};
+ $('uv').textContent=S.u+' m/s';$('angv').textContent=S.ang+'°';$('nsv').textContent=S.ns;
+ $('sV').textContent=Math.round(ST.vmp)+' m/s';$('sR').textContent=ST.ratio.toFixed(2);$('sW').textContent=(m.w12*100).toFixed(1)+' % / '+(m.w21*100).toFixed(1)+' %';
+ $('sK').textContent=m.K.toFixed(m.K<10?2:1);$('sKN').textContent=kStr(ST.KN);$('sL').textContent=(LANG==='en'?'forward ':'往前 ')+cnt.f+(LANG==='en'?' · back ':' · 往回 ')+cnt.b;
+ $('notes').innerHTML=`<h2>${LANG==='en'?'What the numbers say':'數字告訴我們什麼'}</h2><ul>${notes().map(s=>`<li>${s}</li>`).join('')}</ul>`;drawBL();drawKC()}
+function full(){runMC();refresh()}
+function fillBtns(){$('gases').innerHTML=GO.map(k=>`<button class="btn" type="button" data-g="${k}" aria-pressed="${k===S.gas}">${GAS[k][LANG]} · ${GAS[k].M.toFixed(0)}</button>`).join('');
+ $('gases').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.gas=b.dataset.g;cnt={f:0,b:0};initMols();fillBtns();refresh()})}
+function applyLang(){applyText();fillBtns();refresh()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+let deb;const later=()=>{clearTimeout(deb);deb=setTimeout(full,60)};
+$('u').addEventListener('input',e=>{S.u=+e.target.value;$('uv').textContent=S.u+' m/s';cnt={f:0,b:0};later()});
+$('ang').addEventListener('input',e=>{S.ang=+e.target.value;$('angv').textContent=S.ang+'°';cnt={f:0,b:0};initMols();later()});
+$('ns').addEventListener('input',e=>{S.ns=+e.target.value;refresh()});
+let acc=0;function tick(dt){for(const m of mols){stepMol(m,dt);if(m.hit>0)m.hit-=dt}off+=S.u*VS*dt;drawBL();acc+=dt;if(acc>0.5){acc=0;$('sL').textContent=(LANG==='en'?'forward ':'往前 ')+cnt.f+(LANG==='en'?' · back ':' · 往回 ')+cnt.b}}
+let last=performance.now();function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(!window.__manual)tick(dt);requestAnimationFrame(loop)}
+function set(o){Object.assign(S,o);$('u').value=S.u;$('ang').value=S.ang;$('ns').value=S.ns;cnt={f:0,b:0};initMols();fillBtns();full()}
+window.__vac={S,set,refresh,tick,get ST(){return ST},get MC(){return MC},get cnt(){return cnt},setLang(l){LANG=l;applyLang()}};
+grabEn();initMols();runMC();applyLang();requestAnimationFrame(loop);addEventListener('resize',refresh);
+})();</script>

@@ -1,0 +1,656 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>電灑游離 ESI 模擬</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: instrument console. A wide spray chamber on top, then mechanism zoom, notes and the R–q chart beneath. */
+:root{
+  --bg:#eef1f3; --panel:#ffffff; --fg:#16212b; --muted:#59666f; --line:#d3dae0;
+  --accent:#b4531f; --accent-fg:#ffffff; --chip:#e4e9ed; --chamber:#09111a; --warn:#b42318; --ok:#1f7a4d;
+  --f-display:"Noto Serif TC","Songti TC",serif;
+  --f-body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0c1217; --panel:#131b22; --fg:#e2e8ed; --muted:#97a4af; --line:#25323c;
+  --accent:#f08a4b; --accent-fg:#1a0d05; --chip:#1c262f; --chamber:#060c12; --warn:#ff8a7a; --ok:#5fd39b; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0c1217; --panel:#131b22; --fg:#e2e8ed; --muted:#97a4af; --line:#25323c;
+  --accent:#f08a4b; --accent-fg:#1a0d05; --chip:#1c262f; --chamber:#060c12; --warn:#ff8a7a; --ok:#5fd39b; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.65}
+.wrap{max-width:1280px;margin:0 auto;padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:18px}
+header{display:flex;flex-direction:column;gap:6px}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+h1{font-family:var(--f-display);font-weight:700;font-size:clamp(24px,3.2vw,34px);line-height:1.25;margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:70ch}
+.stages{display:flex;flex-wrap:wrap;gap:6px}
+.stages button{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--panel);color:var(--fg);padding:6px 12px;border-radius:999px;cursor:pointer;display:flex;gap:6px;align-items:baseline}
+.stages button .n{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.stages button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.stages button[aria-pressed="true"] .n{color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.chamber{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+.cv-scroll{overflow-x:auto;background:var(--chamber)}
+#main{display:block;width:100%;min-width:760px;aspect-ratio:1200/440}
+.controls{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px}
+.ctl label{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--fg);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:5px 8px}
+input[type=range]{width:180px;accent-color:var(--accent)}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--fg);padding:6px 12px;cursor:pointer;font-family:var(--f-mono)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.03em}
+.stat .v{font-family:var(--f-mono);font-variant-numeric:tabular-nums;font-size:15px;font-weight:600;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:13px;font-family:var(--f-body);font-weight:700}
+.pill.ok{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.detail{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,.95fr);gap:16px;align-items:start}
+@media (max-width:1100px){.detail{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.detail .chart{grid-column:1/-1;max-width:640px}}
+@media (max-width:720px){.detail{grid-template-columns:minmax(0,1fr)}}
+figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+figure canvas{display:block;width:100%;background:var(--chamber)}
+#inset{aspect-ratio:560/360}
+#chart{aspect-ratio:420/310}
+figcaption{padding:10px 14px;font-size:13px;color:var(--muted)}
+.notes{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;min-width:0}
+.notes h2{font-family:var(--f-display);font-size:21px;margin:0 0 2px;text-wrap:balance}
+.notes .en{font-family:var(--f-mono);font-size:12px;color:var(--accent);letter-spacing:.04em;margin-bottom:10px}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:7px}
+.notes .eq{font-family:var(--f-mono);font-size:13px;background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.notes .dyn{color:var(--accent);font-weight:700}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:2px 24px}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Electrospray Ionization · 教學動畫</div>
+    <h1>電灑游離：從泰勒錐到氣相離子</h1>
+    <p class="lede">上方為整體噴灑腔的即時模擬，液滴的半徑與帶電量依 Rayleigh 公式計算。點選步驟可放大該階段的機制；調整電壓、溶劑與極性，觀察噴灑模式與液滴行為如何改變。</p>
+  </header>
+
+  <nav class="stages" id="stages" aria-label="步驟"></nav>
+
+  <section class="chamber">
+    <div class="cv-scroll"><canvas id="main" aria-label="ESI 噴灑腔模擬"></canvas></div>
+    <div class="controls">
+      <div class="ctl">
+        <button class="btn" id="play" type="button">暫停</button>
+        <button class="btn" id="tour" type="button" aria-pressed="false">自動導覽</button>
+        <button class="btn" id="reset" type="button">重置</button>
+      </div>
+      <div class="ctl"><label for="speed">速度</label>
+        <select id="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+      </div>
+      <div class="ctl"><label for="volt">發射器電壓</label>
+        <input id="volt" type="range" min="0" max="6" step="0.1" value="3.0">
+        <output id="voltOut" class="mono">+3.0 kV</output>
+      </div>
+      <div class="ctl"><label for="solv">溶劑</label>
+        <select id="solv">
+          <option value="water">水 H₂O (γ 72 mN/m)</option>
+          <option value="mix" selected>水/甲醇 1:1 (γ ≈ 35 mN/m)</option>
+          <option value="acn">乙腈 ACN (γ 29 mN/m)</option>
+          <option value="meoh">甲醇 MeOH (γ 23 mN/m)</option>
+        </select>
+      </div>
+      <div class="ctl"><span style="color:var(--muted)">極性</span>
+        <div class="seg"><button id="polPos" type="button" aria-pressed="true">正離子 +</button><button id="polNeg" type="button" aria-pressed="false">負離子 −</button></div>
+      </div>
+    </div>
+    <div class="status">
+      <div class="stat"><span class="k">噴灑模式</span><span class="v" id="sReg">錐噴射</span></div>
+      <div class="stat"><span class="k">起始電壓 V<sub>on</sub>（Smith 式）</span><span class="v" id="sVon">1.70 kV</span></div>
+      <div class="stat"><span class="k">追蹤液滴 R</span><span class="v" id="sR">–</span></div>
+      <div class="stat"><span class="k">電荷 q / Rayleigh 比</span><span class="v" id="sQ">–</span></div>
+      <div class="stat"><span class="k">世代／狀態</span><span class="v" id="sState">–</span></div>
+      <div class="stat"><span class="k">動畫中離子進入入口（顯示粒子）</span><span class="v" id="sTx">–</span></div>
+    </div>
+  </section>
+
+  <section class="detail">
+    <figure class="inset"><canvas id="inset" aria-label="機制放大圖"></canvas><figcaption id="insetCap">機制放大圖</figcaption></figure>
+    <article class="notes" id="notes"></article>
+    <figure class="chart"><canvas id="chart" aria-label="R 對 q 圖"></canvas><figcaption>追蹤液滴的 R–q 軌跡：水平線是溶劑蒸發（電荷不變），垂直落差是庫侖分裂失去約 15% 電荷，虛線表示改追蹤其子液滴。斜線為 Rayleigh 極限 q<sub>R</sub> ∝ R<sup>3/2</sup>。</figcaption></figure>
+  </section>
+
+  <footer>
+    <div>動畫的時間軸經過壓縮，液滴半徑在主畫面以對數比例顯示；電壓區間（脈動、錐噴射、多噴射、電暈）為示意門檻，實際值依發射器幾何、流速與氣氛而定。</div>
+    <ol>
+      <li>Taylor, G. I. <i>Proc. R. Soc. A</i> 1964, 280, 383.</li>
+      <li>Smith, D. P. H. <i>IEEE Trans. Ind. Appl.</i> 1986, IA-22, 527.</li>
+      <li>Iribarne, J. V.; Thomson, B. A. <i>J. Chem. Phys.</i> 1976, 64, 2287.</li>
+      <li>Dole, M. et al. <i>J. Chem. Phys.</i> 1968, 49, 2240.</li>
+      <li>Gomez, A.; Tang, K. <i>Phys. Fluids</i> 1994, 6, 404.</li>
+      <li>Duft, D. et al. <i>Nature</i> 2003, 421, 128.</li>
+      <li>Fernández de la Mora, J. <i>Anal. Chim. Acta</i> 2000, 406, 93.</li>
+      <li>Kebarle, P.; Verkerk, U. H. <i>Mass Spectrom. Rev.</i> 2009, 28, 898.</li>
+      <li>Konermann, L. et al. <i>Anal. Chem.</i> 2013, 85, 2.</li>
+      <li>Van Berkel, G. J.; Kertesz, V. <i>Anal. Chem.</i> 2007, 79, 5510.</li>
+      <li>Cech, N. B.; Enke, C. G. <i>Mass Spectrom. Rev.</i> 2001, 20, 362.</li>
+    </ol>
+    <p><a href="https://minzong38-coder.github.io/seeing-molecules/">全部「看見分子」互動模擬</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · AI 輔助製作</p>
+  </footer>
+</div>
+
+<script>
+(()=>{
+"use strict";
+const E0=8.854e-12, QE=1.602e-19, DEG=Math.PI/180, TH=49.3*DEG;
+const SOLV={
+  water:{n:"水",g:0.072,ev:0.50},
+  mix:{n:"水/甲醇 1:1",g:0.035,ev:0.62},
+  acn:{n:"乙腈",g:0.029,ev:0.72},
+  meoh:{n:"甲醇",g:0.0226,ev:0.80}
+};
+const S={V:3.0,solv:"mix",pol:1,speed:1,playing:true,tour:false,stage:0,tourT:0};
+const PROT_M=15000, PROT_R=0.066*Math.cbrt(PROT_M), ZR=0.078*Math.sqrt(PROT_M);
+const reduceMotion=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+if(reduceMotion) S.playing=false;
+
+const gam=()=>SOLV[S.solv].g;
+const qR=R=>8*Math.PI*Math.sqrt(E0*gam()*Math.pow(R*1e-9,3))/QE;
+function Von(){const rc=50e-6,d=0.01;return Math.sqrt(rc*gam()*Math.cos(TH)/(2*E0))*Math.log(4*d/rc)/1000;}
+function regime(){const r=S.V/Von();if(r<0.85)return"none";if(r<1)return"pulse";if(r<2.2)return"cone";return"multi";}
+const corona=()=>S.V>=(S.pol>0?4.5:3.6);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function fmtR(R){return R>=1000?(R/1000).toFixed(2)+" µm":R>=10?R.toFixed(0)+" nm":R.toFixed(1)+" nm";}
+function fmtQ(q){if(q>=1e4){const e=Math.floor(Math.log10(q));return (q/Math.pow(10,e)).toFixed(2)+"×10"+sup(e)+" e";}return Math.round(q)+" e";}
+function sup(n){return String(n).split("").map(c=>"⁰¹²³⁴⁵⁶⁷⁸⁹"["0123456789".indexOf(c)]||c).join("");}
+
+/* colors (canvas is a dark chamber in both themes, a deliberate instrument view) */
+const C={liquid:[198,220,255],pos:[255,122,82],neg:[80,225,190],text:"#c8d5e1",dim:"#6f8193",metal1:"#9aa6b2",metal2:"#4b5662",analyte:"#ffd166",cluster:"#a9b7c6",prot:"#c792ea",field:"rgba(140,170,210,0.16)",hl:"rgba(255,209,102,0.85)"};
+const chg=()=>S.pol>0?C.pos:C.neg;
+const rgb=(a,al=1)=>`rgba(${a[0]|0},${a[1]|0},${a[2]|0},${al})`;
+const mix=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)];
+const sgn=()=>S.pol>0?"+":"−";
+const FONT='"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
+const MONO='"JetBrains Mono",ui-monospace,monospace';
+
+/* ---------- canvases ---------- */
+function setup(id,lw,lh){const cv=document.getElementById(id);const c=cv.getContext("2d");const o={cv,c,lw,lh,s:1};
+  o.fit=()=>{const dpr=Math.min(window.devicePixelRatio||1,2);const w=cv.clientWidth||lw;cv.width=Math.round(w*dpr);cv.height=Math.round(w*lh/lw*dpr);o.s=cv.width/lw;};o.fit();return o;}
+const M=setup("main",1200,440), I=setup("inset",560,360), G=setup("chart",420,310);
+window.addEventListener("resize",()=>{M.fit();I.fit();G.fit();if(!S.playing)render();});
+
+/* ---------- geometry of main chamber ---------- */
+const MW=1200,MH=440,CY=220,TX=150,TO=18,TI=12,APEX=TX+TO/Math.tan(TH),JX=APEX+44,PLATE=1100,ORIF=11;
+
+/* ---------- simulation state ---------- */
+let drops=[],ions=[],drips=[],idc=0,tObj=null,hist=[],simT=0,spawnAcc=0,tState="",tStateT=0,dripG=0,stats={made:0,inn:0,lost:0},trackWait=0;
+const CAP=1100,ICAP=1400;
+function resetSim(){drops=[];ions=[];drips=[];tObj=null;hist=[];simT=0;spawnAcc=0;stats={made:0,inn:0,lost:0};dripG=0;}
+function track(){return tObj&&!tObj.dead?tObj:null;}
+function setTrack(o,jump){tObj=o;if(!o)return;if(o.type==="d"){if(jump)hist.push({R:o.R,q:o.q,b:true});else hist=[{R:o.R,q:o.q}];}}
+
+function spawnPrimary(x,y,ang,R0,sp){
+  const d={id:++idc,type:"d",x,y,vx:Math.cos(ang)*sp,vy:Math.sin(ang)*sp,R:R0*(0.85+Math.random()*0.3),q:0,gen:0,nS:600+(Math.random()*200|0),nP:2,def:0,fl:0,dead:false};
+  d.q=0.6*qR(d.R);drops.push(d);
+  if(!track()&&trackWait<=0){setTrack(d);tState="蒸發中";}
+}
+function addIon(x,y,vx,vy,kind,z,force){if(!force&&ions.length>ICAP)return null;const o={type:"i",x,y,vx,vy,kind,z,dead:false,age:0};ions.push(o);if(kind!=="corona")stats.made++;return o;}
+function iem(d){
+  const a=Math.random()*Math.PI*2,rr=dispR(d.R)+1;
+  const isT=d===track();const dq=isT?1:Math.max(1,Math.round(d.q*0.12));
+  const kind=d.nS>0?"a":"c";d.nS=Math.max(0,d.nS-dq);d.q-=dq;d.fl=1;
+  const o=addIon(d.x+Math.cos(a)*rr,d.y+Math.sin(a)*rr,d.vx+Math.cos(a)*90,d.vy+Math.sin(a)*90,kind,1,isT);
+  if(isT){tState="離子蒸發 IEM";tStateT=1.2;if(o&&(d.q<1||Math.random()<0.08)){d.dead=true;setTrack(o);}}
+}
+function fission(d){
+  const N=5,R0=d.R;d.R*=Math.cbrt(0.98);const ql=0.15*d.q;d.q-=ql;d.def=1;d.fl=1;
+  const Ro=R0*Math.cbrt(0.02/N);const dir=Math.random()<0.5?0:Math.PI;const base=dir+(Math.random()-0.5)*0.8;
+  const isT=d===track();const allow=drops.length+ions.length<CAP;const kids=[];
+  for(let j=0;j<N;j++){
+    const take=Math.min(d.nS,Math.round(d.nS*0.06+Math.random()*2));d.nS-=take;
+    if(!allow&&!(isT&&j===0))continue;
+    const a=base+(Math.random()-0.5)*0.9,rr=dispR(R0);const sp=90+Math.random()*90;
+    const k={id:++idc,type:"d",x:d.x+Math.cos(a)*rr,y:d.y+Math.sin(a)*rr,vx:d.vx+Math.cos(a)*sp,vy:d.vy+Math.sin(a)*sp+(d.y-CY)*0.12,R:Ro*(0.9+Math.random()*0.2),q:ql/N,gen:d.gen+1,nS:take,nP:(d.nP>0&&Math.random()<0.04)?1:0,def:0,fl:0,dead:false};
+    drops.push(k);kids.push(k);
+  }
+  if(isT){hist.push({R:d.R,q:d.q});tState="庫侖分裂";tStateT=1.0;
+    if(kids.length&&Math.random()<0.6){d.dead=d.dead;tObj=kids[0];hist.push({R:kids[0].R,q:kids[0].q,b:true});}}
+}
+function finish(d){
+  d.dead=true;const isT=d===track();let first=null;
+  if(d.nP>0){const z=Math.max(1,Math.round(d.q));first=addIon(d.x,d.y,d.vx,d.vy,"p",z,true);if(isT){tState="乾燥 → CRM 蛋白離子 "+z+sgn();tStateT=3;hist.push({R:PROT_R,q:z,p:true});}}
+  else{let n=Math.min(Math.round(d.q),3);if(n<1)n=1;for(let k=0;k<n;k++){const a=Math.random()*Math.PI*2;const o=addIon(d.x,d.y,d.vx+Math.cos(a)*60,d.vy+Math.sin(a)*60,d.nS>0?"a":"c",1,isT&&k===0);if(d.nS>0)d.nS--;if(!first)first=o;}
+    if(isT){tState="液滴消失，殘餘電荷成為離子";tStateT=1.5;}}
+  if(isT)tObj=first;
+}
+function dispR(R){return Math.max(0.9,0.9+2.3*Math.log10(Math.max(R,1)));}
+
+function update(dt){
+  simT+=dt;if(trackWait>0)trackWait-=dt;if(tStateT>0)tStateT-=dt;
+  const reg=regime(),r=S.V/Von(),cor=corona();
+  let rate=0;
+  if(reg==="cone"){rate=3.2;}
+  else if(reg==="pulse"){const ph=(simT%0.5)/0.5;rate=ph<0.35?9:0;}
+  else if(reg==="multi"){rate=5.5;}
+  else{dripG+=dt/2.6;if(dripG>=1){dripG=0;drips.push({x:TX+22,y:CY+10,vx:18,vy:0,r:13});}}
+  if(cor){rate*=0.55+Math.random()*0.5;if(Math.random()<14*dt){const a=(Math.random()-0.5)*1.2;addIon(APEX+4,CY+(Math.random()-0.5)*6,Math.cos(a)*240,Math.sin(a)*240,"corona",1);}}
+  spawnAcc+=rate*dt;
+  while(spawnAcc>=1){spawnAcc--;
+    if(drops.length>CAP*1.1)break;
+    if(reg==="multi"){const jets=r>2.8?3:2;const k=Math.floor(Math.random()*jets);const ang=jets===3?[-0.55,0,0.55][k]:[-0.5,0.5][k];
+      const ox=TX+8+Math.cos(ang)*26,oy=CY+Math.sin(ang)*(TO-2)+Math.sin(ang)*22;spawnPrimary(ox,oy,ang+(Math.random()-0.5)*0.25,450,300);}
+    else{const R0=reg==="pulse"?1500:clamp(1250/Math.sqrt(r/1.1),700,1300);spawnPrimary(JX,CY+Math.sin(simT*37)*2,(Math.random()-0.5)*0.45,R0,320+Math.random()*60);}
+  }
+  const k=SOLV[S.solv].ev;
+  for(let i=drops.length-1;i>=0;i--){const d=drops[i];if(d.dead){drops.splice(i,1);continue;}
+    const lr=Math.log10(d.R);const vT=60+35*lr;const drag=d.gen===0?0.9:2.6;
+    d.vx+=(vT-d.vx)*Math.min(1,drag*dt);d.vy-=d.vy*Math.min(1,drag*0.6*dt);
+    const dy=d.y-CY;const mob=clamp(2.3-0.55*lr,0.35,2.3);
+    d.vy+=mob*60*Math.tanh(dy/90)*dt;
+    if(d.x>880)d.vy-=dy*1.2*((d.x-880)/220)*dt*mob;
+    d.x+=d.vx*dt;d.y+=d.vy*dt;if(d.def>0)d.def-=dt*3;if(d.fl>0)d.fl-=dt*4;
+    const Rmin=d.nP>0?PROT_R*1.12:1.1;
+    d.R=Math.max(Rmin,d.R*Math.exp(-k*dt));
+    const lim=qR(d.R);
+    if(d.R<15){const ratio=d.q/lim;if(d.q>=1&&(ratio>=1||Math.random()<7*ratio*ratio*dt))iem(d);}
+    else if(d.q>=lim)fission(d);
+    if(!d.dead&&d.R<=Rmin*1.0001)finish(d);
+    if(!d.dead&&(d.x>=PLATE||d.y<-10||d.y>MH+10)){d.dead=true;if(d===track()){tState=d.x>=PLATE?"撞上入口板（未完全去溶劑）":"飛出畫面";tStateT=1.5;tObj=null;trackWait=0.6;}}
+    if(d.dead)drops.splice(i,1);
+  }
+  for(let i=ions.length-1;i>=0;i--){const o=ions[i];o.age+=dt;
+    const dy=o.y-CY;
+    if(o.x<PLATE){
+      const vT=o.kind==="p"?180:240;o.vx+=(vT-o.vx)*Math.min(1,4*dt);o.vy-=o.vy*Math.min(1,2.5*dt);
+      o.vy+=2.2*55*Math.tanh(dy/90)*dt;
+      if(o.x>800){const f=(o.x-800)/300;o.vy-=dy*f*f*9*dt;}
+      o.x+=o.vx*dt;o.y+=o.vy*dt;
+      if(o.x>=PLATE){if(Math.abs(o.y-CY)<ORIF){o.inn=true;if(o.kind!=="corona")stats.inn++;if(o===track()){tState="已進入質譜入口";tStateT=1.6;}}
+        else{o.dead=true;if(o.kind!=="corona")stats.lost++;if(o===track()){tState="撞上入口板而損失";tStateT=1.6;tObj=null;trackWait=1.2;}}}
+    }else{o.vx=320;o.vy=-dy*6;o.x+=o.vx*dt;o.y+=o.vy*dt;if(o.x>MW+5){o.dead=true;if(o===track()){tObj=null;trackWait=1.0;}}}
+    if(o.y<-10||o.y>MH+10){o.dead=true;if(o===track()){tObj=null;trackWait=0.6;}}
+    if(o.dead)ions.splice(i,1);
+  }
+  for(let i=drips.length-1;i>=0;i--){const p=drips[i];p.vy+=420*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.y>MH+20)drips.splice(i,1);}
+  const t=track();if(t&&t.type==="d"){const last=hist[hist.length-1];if(!last||Math.abs(Math.log(last.R/t.R))>0.01||Math.abs(last.q-t.q)>0.5)hist.push({R:t.R,q:t.q});if(hist.length>3000)hist.splice(1,1);}
+}
+
+/* ---------- main drawing ---------- */
+function metalRect(c,x,y,w,h,vert){const g=vert?c.createLinearGradient(x,0,x+w,0):c.createLinearGradient(0,y,0,y+h);g.addColorStop(0,"#c3ccd5");g.addColorStop(0.45,C.metal1);g.addColorStop(1,C.metal2);c.fillStyle=g;c.fillRect(x,y,w,h);}
+function label(c,txt,x,y,o={}){c.font=`${o.w||500} ${o.s||13}px ${o.mono?MONO:FONT}`;c.textAlign=o.a||"left";c.textBaseline=o.b||"alphabetic";c.fillStyle=o.col||C.text;c.fillText(txt,x,y);}
+const REGION={1:[100,150,150,140,"泰勒錐"],2:[175,170,140,100,"噴射流"],3:[300,40,380,360,"蒸發"],4:[300,40,380,360,"庫侖分裂"],5:[640,30,450,380,"IEM"],6:[640,30,450,380,"CRM"],7:[640,30,450,380,"CEM"],8:[1000,60,200,320,"質譜入口"]};
+
+function drawMain(){
+  const c=M.c;c.setTransform(M.s,0,0,M.s,0,0);
+  c.fillStyle=getComputedStyle(document.documentElement).getPropertyValue("--chamber").trim()||"#09111a";c.fillRect(0,0,MW,MH);
+  const reg=regime(),r=S.V/Von(),cor=corona();
+  // field lines
+  if(S.V>0.2){c.save();c.strokeStyle=C.field;c.lineWidth=1;c.setLineDash([3,6]);
+    for(let i=-5;i<=5;i++){const ey=CY+i*36;c.beginPath();c.moveTo(APEX+3,CY+i*0.8);c.bezierCurveTo(APEX+70,CY+i*12,PLATE-260,ey,PLATE,ey);c.stroke();}
+    c.restore();label(c,S.pol>0?"電場 E →":"電場 E ←",820,CY-196,{col:C.dim,s:12});}
+  // inlet plate + heated capillary
+  metalRect(c,PLATE,20,14,CY-ORIF-20,true);metalRect(c,PLATE,CY+ORIF,14,MH-20-CY-ORIF,true);
+  const hg=c.createLinearGradient(PLATE+14,0,MW,0);hg.addColorStop(0,"#8c5a46");hg.addColorStop(1,"#5b3a30");c.fillStyle=hg;
+  c.fillRect(PLATE+14,CY-ORIF-16,MW-PLATE-14,16);c.fillRect(PLATE+14,CY+ORIF,MW-PLATE-14,16);
+  label(c,"入口板 Counter electrode",PLATE-8,36,{a:"right",col:C.dim,s:12});
+  label(c,"加熱毛細管",PLATE+20,CY-40,{s:12,col:"#e0b19b"});label(c,"MS inlet",PLATE+20,CY-26,{s:12,col:"#e0b19b",mono:true});
+  // emitter tube
+  metalRect(c,-5,CY-TO,TX+5,TO-TI);metalRect(c,-5,CY+TI,TX+5,TO-TI);
+  c.fillStyle=rgb(C.liquid,0.55);c.fillRect(-5,CY-TI,TX+5,TI*2);
+  c.fillStyle=rgb(C.liquid,0.75);
+  if(reg==="cone"||(reg==="pulse"&&(simT%0.5)/0.5<0.35)){
+    c.beginPath();c.moveTo(TX,CY-TO);c.quadraticCurveTo(TX+(APEX-TX)*0.55,CY-TO*0.36,APEX,CY);c.quadraticCurveTo(TX+(APEX-TX)*0.55,CY+TO*0.36,TX,CY+TO);c.closePath();
+    const g=c.createLinearGradient(TX,0,APEX,0);g.addColorStop(0,rgb(C.liquid,0.75));g.addColorStop(1,rgb(chg(),0.95));c.fillStyle=g;c.fill();
+    c.strokeStyle=rgb(chg(),0.95);c.lineWidth=1.8;c.beginPath();c.moveTo(APEX,CY);
+    for(let x=APEX;x<=JX;x+=2){const w=x>JX-14?Math.sin(simT*40+x)*((x-(JX-14))/14)*2:0;c.lineTo(x,CY+w+Math.sin(simT*37)*2*((x-APEX)/(JX-APEX)));}c.stroke();
+  }else if(reg==="pulse"){c.beginPath();c.ellipse(TX,CY,10,TO,0,-Math.PI/2,Math.PI/2);c.fill();}
+  else if(reg==="multi"){c.beginPath();c.ellipse(TX,CY,8,TO,0,-Math.PI/2,Math.PI/2);c.fill();
+    const jets=r>2.8?3:2;const angs=jets===3?[-0.55,0,0.55]:[-0.5,0.5];
+    for(const a of angs){const bx=TX+6,by=CY+Math.sin(a)*(TO-2);const tx=bx+Math.cos(a)*12,ty=by+Math.sin(a)*12;
+      c.fillStyle=rgb(chg(),0.9);c.beginPath();c.moveTo(bx-Math.sin(a)*5,by+Math.cos(a)*5);c.lineTo(tx,ty);c.lineTo(bx+Math.sin(a)*5,by-Math.cos(a)*5);c.fill();
+      c.strokeStyle=rgb(chg(),0.9);c.lineWidth=1.2;c.beginPath();c.moveTo(tx,ty);c.lineTo(tx+Math.cos(a)*16,ty+Math.sin(a)*16);c.stroke();}
+  }else{c.beginPath();c.ellipse(TX,CY+dripG*4,6+dripG*16,TO*(1+dripG*0.35),0,-Math.PI/2,Math.PI/2);c.fill();}
+  for(const p of drips){c.fillStyle=rgb(C.liquid,0.75);c.beginPath();c.arc(p.x,p.y,p.r,0,Math.PI*2);c.fill();}
+  if(cor){const fl=0.35+Math.random()*0.5;const g=c.createRadialGradient(APEX,CY,0,APEX,CY,46);g.addColorStop(0,`rgba(190,140,255,${fl})`);g.addColorStop(1,"rgba(190,140,255,0)");c.fillStyle=g;c.beginPath();c.arc(APEX,CY,46,0,Math.PI*2);c.fill();}
+  // drops
+  const ch=chg();const t=track();
+  for(const d of drops){const rr=dispR(d.R);const ratio=clamp(d.q/qR(d.R),0,1);const col=mix(C.liquid,ch,Math.pow(ratio,2.2));
+    c.fillStyle=rgb(col,d.gen===0?0.85:0.8);c.beginPath();
+    if(d.def>0){c.ellipse(d.x,d.y,rr*(1+0.5*d.def),rr*(1-0.25*d.def),0,0,Math.PI*2);}else c.arc(d.x,d.y,rr,0,Math.PI*2);c.fill();
+    if(d.fl>0&&d===t){c.strokeStyle=rgb(ch,d.fl);c.lineWidth=1;c.beginPath();c.arc(d.x,d.y,rr+3,0,Math.PI*2);c.stroke();}}
+  // ions
+  for(const o of ions){
+    if(o.kind==="p"){c.fillStyle=C.prot;c.shadowColor=C.prot;c.shadowBlur=8;c.beginPath();c.arc(o.x,o.y,3.2,0,Math.PI*2);c.fill();c.shadowBlur=0;}
+    else{c.fillStyle=o.kind==="a"?C.analyte:o.kind==="corona"?"rgba(190,140,255,0.8)":C.cluster;c.fillRect(o.x-1.2,o.y-1.2,2.4,2.4);}}
+  // tracked
+  if(t){const rr=t.type==="d"?dispR(t.R)+6:7;c.save();c.strokeStyle=C.hl;c.lineWidth=1.4;c.setLineDash([3,3]);c.beginPath();c.arc(t.x,t.y,rr,0,Math.PI*2);c.stroke();c.restore();
+    const txt=t.type==="d"?`R ${fmtR(t.R)} · q ${fmtQ(t.q)}`:(t.kind==="p"?`蛋白離子 z = ${t.z}${sgn()}`:t.kind==="a"?(S.pol>0?"[M+H]⁺":"[M−H]⁻"):(S.pol>0?"H⁺(H₂O)ₙ":"OH⁻/Cl⁻ 團簇"));
+    const lx=clamp(t.x+rr+6,10,MW-200),ly=clamp(t.y-rr-6,16,MH-6);label(c,txt,lx,ly,{s:12,col:C.hl,mono:t.type==="d"});}
+  // labels
+  label(c,"發射器 Emitter",14,CY-30,{s:13});
+  label(c,`${sgn()}${S.V.toFixed(1)} kV`,14,CY+40,{s:13,mono:true,w:600,col:rgb(ch,1)});
+  if(reg==="cone"){label(c,"泰勒錐",APEX-14,CY+44,{s:12});c.strokeStyle=C.dim;c.lineWidth=1;c.beginPath();c.moveTo(APEX-6,CY+32);c.lineTo(APEX-3,CY+8);c.stroke();}
+  label(c,"帶電液滴羽流 Charged droplet plume",430,MH-22,{s:13,col:C.dim});
+  // regime message
+  let msg="";if(reg==="none")msg=`電壓低於起始電壓 (V_on ≈ ${Von().toFixed(2)} kV)：液面只鼓起、滴落，沒有噴灑`;
+  else if(reg==="pulse")msg="接近起始電壓：脈動模式 (pulsating)，錐體反覆形成與塌陷";
+  else if(reg==="multi")msg="電壓過高：多噴射模式 (multi-jet)，錐體分裂成數個小噴射";
+  if(cor)msg=(msg?msg+"；":"")+"電暈放電 (corona discharge)：訊號不穩，可能生成氧化產物與背景離子";
+  if(msg){c.font=`500 13px ${FONT}`;const w=c.measureText(msg).width+20;c.fillStyle="rgba(10,16,24,0.85)";c.fillRect(250,14,w,26);c.strokeStyle=cor?"rgba(255,138,122,0.8)":"rgba(255,209,102,0.6)";c.strokeRect(250.5,14.5,w-1,25);label(c,msg,260,32,{s:13,col:cor?"#ffb4a8":"#ffe2a0"});}
+  // legend
+  const lg=[[rgb(C.liquid),"液滴（顏色越橘越接近 q_R）"],[C.analyte,S.pol>0?"分析物離子 [M+H]⁺":"分析物離子 [M−H]⁻"],[C.cluster,"溶劑團簇離子"],[C.prot,"蛋白質離子 (CRM)"]];
+  if(S.pol<0)lg[0][1]="液滴（顏色越綠越接近 q_R）";
+  let lx=14;const ly=MH-46;c.font=`400 12px ${FONT}`;
+  lg.forEach(([col,t],i)=>{const y=ly+(i%2)*18,x=lx+(i>1?250:0);c.fillStyle=col;c.beginPath();c.arc(x+5,y-4,4,0,Math.PI*2);c.fill();label(c,t,x+14,y,{s:12,col:C.dim,w:400});});
+  // stage highlight
+  const R=REGION[S.stage];if(R){c.save();c.strokeStyle="rgba(255,209,102,0.7)";c.setLineDash([6,5]);c.lineWidth=1.3;c.strokeRect(R[0],R[1],R[2],R[3]);c.restore();
+    c.font=`700 12px ${FONT}`;const w=c.measureText(R[4]).width+14;c.fillStyle="rgba(255,209,102,0.92)";c.fillRect(R[0],R[1]-20,w,20);label(c,R[4],R[0]+7,R[1]-6,{s:12,w:700,col:"#1b1406"});}
+}
+
+/* ---------- R–q chart ---------- */
+function drawChart(){
+  const c=G.c;c.setTransform(G.s,0,0,G.s,0,0);const W=420,H=310,l=56,r=14,t=18,b=44;
+  c.fillStyle=getComputedStyle(document.documentElement).getPropertyValue("--chamber").trim()||"#09111a";c.fillRect(0,0,W,H);
+  const Rmax=3000,qmax=1e6;const x=R=>l+(Math.log10(Rmax)-Math.log10(R))/Math.log10(Rmax)*(W-l-r);const y=q=>H-b-Math.log10(Math.max(q,1))/Math.log10(qmax)*(H-t-b);
+  c.fillStyle="rgba(255,209,102,0.08)";c.fillRect(x(15),t,x(1)-x(15),H-t-b);label(c,"IEM 區",x(15)+4,t+14,{s:11,col:"#e7c66f"});
+  c.strokeStyle="rgba(140,160,185,0.15)";c.lineWidth=1;
+  [1,10,100,1000].forEach(R=>{c.beginPath();c.moveTo(x(R),t);c.lineTo(x(R),H-b);c.stroke();label(c,R>=1000?"1 µm":R+" nm",x(R),H-b+16,{a:"center",s:11,col:C.dim,mono:true});});
+  [1,10,100,1e3,1e4,1e5,1e6].forEach((q,i)=>{c.beginPath();c.moveTo(l,y(q));c.lineTo(W-r,y(q));c.stroke();label(c,i===0?"1":"10"+sup(i),l-6,y(q)+4,{a:"right",s:11,col:C.dim,mono:true});});
+  label(c,"液滴半徑 R（← 大　　小 →）",l+(W-l-r)/2,H-8,{a:"center",s:12,col:C.text});
+  c.save();c.translate(14,t+(H-t-b)/2);c.rotate(-Math.PI/2);label(c,"電荷 q (e)",0,0,{a:"center",s:12,col:C.text});c.restore();
+  // rayleigh
+  c.beginPath();let first=true;for(let lr=Math.log10(Rmax);lr>=0;lr-=0.05){const R=Math.pow(10,lr);const px=x(R),py=y(qR(R));if(first){c.moveTo(px,py);first=false;}else c.lineTo(px,py);}
+  const path=new Path2D();path.moveTo(x(Rmax),t);
+  for(let lr=Math.log10(Rmax);lr>=0;lr-=0.05){const R=Math.pow(10,lr);path.lineTo(x(R),Math.max(t,y(qR(R))));}
+  path.lineTo(x(1),t);path.closePath();c.fillStyle=rgb(chg(),0.09);c.fill(path);
+  c.strokeStyle=rgb(chg(),0.9);c.lineWidth=1.6;c.stroke();
+  label(c,"q > q_R 不穩定",x(1500),t+16,{s:11,col:rgb(chg(),0.95)});
+  label(c,"q_R = 8π(ε₀γR³)^½",x(30)-4,y(qR(30))+22,{s:11,col:rgb(chg(),0.95),mono:true,a:"right"});
+  // history
+  c.lineWidth=1.6;
+  for(let i=1;i<hist.length;i++){const p=hist[i-1],q=hist[i];if(q.p){c.setLineDash([2,3]);c.strokeStyle=C.prot;}else if(q.b){c.setLineDash([3,3]);c.strokeStyle="rgba(255,209,102,0.6)";}else{c.setLineDash([]);c.strokeStyle=C.hl;}
+    c.beginPath();c.moveTo(x(p.R),y(p.q));c.lineTo(x(q.R),y(q.q));c.stroke();}
+  c.setLineDash([]);
+  const tr=track();const last=hist[hist.length-1];
+  if(last){const cx=x(last.R),cy=y(last.q);c.fillStyle=last.p?C.prot:C.hl;c.beginPath();c.arc(cx,cy,4,0,Math.PI*2);c.fill();
+    if(last.p)label(c,`z = ${Math.round(last.q)}${sgn()}`,cx-8,cy-8,{s:11,col:C.prot,a:"right",mono:true});}
+  if(!hist.length)label(c,"等待新的初生液滴…",W/2,H/2,{a:"center",s:12,col:C.dim});
+}
+
+/* ---------- inset mechanism animations ---------- */
+const INS={st:{},prev:0,t:0};
+function chargeDot(c,x,y,r,col,sign){c.fillStyle=rgb(col,0.95);c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();c.fillStyle="#0b1117";c.font=`700 ${Math.round(r*1.6)}px ${MONO}`;c.textAlign="center";c.textBaseline="middle";c.fillText(sign,x,y+0.5);}
+function arrow(c,x1,y1,x2,y2,col,w=2){c.strokeStyle=col;c.fillStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();const a=Math.atan2(y2-y1,x2-x1);c.beginPath();c.moveTo(x2,y2);c.lineTo(x2-9*Math.cos(a-0.4),y2-9*Math.sin(a-0.4));c.lineTo(x2-9*Math.cos(a+0.4),y2-9*Math.sin(a+0.4));c.fill();}
+function drop(c,x,y,R,al=0.8){const g=c.createRadialGradient(x-R*0.3,y-R*0.3,R*0.1,x,y,R);g.addColorStop(0,rgb([230,240,255],al));g.addColorStop(1,rgb(C.liquid,al*0.75));c.fillStyle=g;c.beginPath();c.arc(x,y,R,0,Math.PI*2);c.fill();}
+
+function inOverview(c,t){
+  const cy=170;const items=[[70,0,"發射器\n泰勒錐"],[175,46,"初生液滴\n~1 µm"],[305,24,"子液滴\n~100 nm"],[405,12,"奈米液滴\n~10 nm"],[495,4,"氣相離子"]];
+  c.fillStyle=rgb(C.liquid,0.7);c.beginPath();c.moveTo(20,cy-30);c.lineTo(70,cy);c.lineTo(20,cy+30);c.fill();
+  for(let i=1;i<items.length;i++){const [x,R]=items[i];if(i<4){drop(c,x,cy,R);const n=i===1?14:i===2?9:6;for(let k=0;k<n;k++){const a=k/n*Math.PI*2+t*0.3;chargeDot(c,x+Math.cos(a)*R,cy+Math.sin(a)*R,i===3?3:4,chg(),sgn());}}
+    else{[[0,-14],[10,8],[-8,16]].forEach(([dx,dy],j)=>chargeDot(c,x+dx+Math.sin(t*2+j)*3,cy+dy,5,j===0?[255,209,102]:chg(),sgn()));}
+    const ax=items[i-1][0]+items[i-1][1]+10,bx=x-R-12;arrow(c,ax,cy,bx,cy,"rgba(200,215,230,0.55)",1.5);
+    const pp=((t*0.6+i*0.25)%1);c.fillStyle=C.hl;c.beginPath();c.arc(lerp(ax,bx,pp),cy,2.5,0,Math.PI*2);c.fill();}
+  items.forEach(([x,,s])=>s.split("\n").forEach((ln,j)=>label(c,ln,x,cy+80+j*18,{a:"center",s:13,col:j?C.dim:C.text,mono:j>0})));
+  label(c,"蒸發 ⇄ 庫侖分裂，反覆數次",240,cy-80,{a:"center",s:13,col:"#ffe2a0"});
+  c.strokeStyle="rgba(255,209,102,0.5)";c.setLineDash([4,4]);c.beginPath();c.moveTo(150,cy-64);c.quadraticCurveTo(290,cy-110,430,cy-40);c.stroke();c.setLineDash([]);
+  label(c,"IEM / CRM / CEM",470,cy-60,{a:"center",s:12,col:C.text,mono:true});
+  label(c,"溶液中的離子 → 氣相離子",280,40,{a:"center",s:15,w:700});
+}
+function inCone(c,t,st){
+  const cy=180,ri=82,TXi=300,ap=TXi+ri/Math.tan(TH);const T=9,tt=t%T;
+  if(!st.ions){const R=rng(7);st.ions=[];for(let i=0;i<46;i++){const cat=i%2===0;const sx=15+R()*(TXi-30),sy=cy-ri+10+R()*(ri*2-20);let tx,ty;
+      const excess=(cat&&S.pol>0)||(!cat&&S.pol<0);
+      if(excess&&R()<0.7){const u=0.08+R()*0.85,side=R()<0.5?-1:1;const bx=lerp(TXi,ap,u),by=cy+side*ri*(1-u);tx=bx-7;ty=by-side*6;}
+      else if(!excess){tx=Math.max(14,sx-60-R()*90);ty=sy+(sy<cy?-1:1)*R()*20;ty=clamp(ty,cy-ri+8,cy+ri-8);}
+      else{tx=sx;ty=sy;}
+      st.ions.push({cat,sx,sy,tx,ty,ph:R()*6});}}
+  c.fillStyle=rgb(C.liquid,0.35);c.fillRect(0,cy-ri,TXi,ri*2);
+  c.beginPath();c.moveTo(TXi,cy-ri);c.quadraticCurveTo(TXi+(ap-TXi)*0.55,cy-ri*0.36,ap,cy);c.quadraticCurveTo(TXi+(ap-TXi)*0.55,cy+ri*0.36,TXi,cy+ri);c.closePath();
+  const g=c.createLinearGradient(TXi,0,ap,0);g.addColorStop(0,rgb(C.liquid,0.35));g.addColorStop(1,rgb(chg(),0.5));c.fillStyle=g;c.fill();
+  metalRect(c,-5,cy-ri-18,TXi+5,18);metalRect(c,-5,cy+ri,TXi+5,18);
+  c.strokeStyle=rgb(chg(),0.9);c.lineWidth=4;c.beginPath();c.moveTo(ap,cy);c.lineTo(470,cy);c.stroke();
+  for(let k=0;k<4;k++){const x=470+((tt*70+k*30)%110);drop(c,x,cy+Math.sin(x*0.08)*3,5,0.8);chargeDot(c,x+4,cy-4,2.5,chg(),"");}
+  // angle
+  c.strokeStyle="rgba(255,226,160,0.8)";c.lineWidth=1;c.setLineDash([4,4]);c.beginPath();c.moveTo(ap-90,cy);c.lineTo(ap+10,cy);c.stroke();c.setLineDash([]);
+  c.beginPath();c.arc(ap,cy,44,Math.PI,Math.PI+TH);c.stroke();label(c,"49.3°",ap-56,cy-12,{s:12,col:"#ffe2a0",mono:true,a:"right"});
+  let p;if(tt<0.8)p=0;else if(tt<4.3)p=ease((tt-0.8)/3.5);else if(tt<7.5)p=1;else p=1-ease((tt-7.5)/1.5);
+  for(const o of st.ions){const x=lerp(o.sx,o.tx,p)+Math.sin(t*2+o.ph)*1.5,y=lerp(o.sy,o.ty,p)+Math.cos(t*2.3+o.ph)*1.5;
+    chargeDot(c,x,y,5.5,o.cat?C.pos:C.neg,o.cat?"+":"−");}
+  // electrochem
+  for(let k=0;k<6;k++){const bx=40+k*42,ph=((t*0.7+k*0.37)%1);const top=k%2===0;const y=top?cy-ri+3+ph*16:cy+ri-3-ph*16;c.strokeStyle=`rgba(230,240,255,${0.7*(1-ph)})`;c.lineWidth=1;c.beginPath();c.arc(bx,y,2+ph*2,0,Math.PI*2);c.stroke();}
+  label(c,S.pol>0?"金屬界面氧化：2H₂O → O₂ + 4H⁺ + 4e⁻":"金屬界面還原：2H₂O + 2e⁻ → H₂ + 2OH⁻",8,cy-ri-26,{s:12,col:"#ffe2a0"});
+  label(c,`過量${S.pol>0?"正":"負"}電荷富集於液面`,ap-20,cy+ri+36,{s:12,a:"center",col:rgb(chg(),1)});
+  label(c,"電泳電荷分離",14,cy+ri+36,{s:12,col:C.text});
+  if(S.pol>0)arrow(c,420,58,530,58,"rgba(200,215,230,0.8)");else arrow(c,530,58,420,58,"rgba(200,215,230,0.8)");
+  label(c,"E",475,48,{a:"center",s:14,w:700,mono:true});
+  label(c,"噴射流",470,cy-16,{s:12,col:C.dim});
+}
+function inJet(c,t){
+  const cy=170,r0=10,lam=9.02*r0,v=40;const a=x=>0.03*Math.exp(x/85);const xb=85*Math.log(1/0.03);
+  c.fillStyle=rgb(C.liquid,0.75);c.beginPath();
+  const pts=[];for(let x=0;x<=xb;x+=2){const r=Math.max(0.5,r0*(1+a(x)*Math.sin(2*Math.PI*(x-v*t)/lam)));pts.push([x,r]);}
+  c.moveTo(0,cy-pts[0][1]);pts.forEach(([x,r])=>c.lineTo(x,cy-r));for(let i=pts.length-1;i>=0;i--)c.lineTo(pts[i][0],cy+pts[i][1]);c.closePath();c.fill();
+  const Rd=Math.cbrt(0.75*r0*r0*lam);
+  for(let n=-2;n<12;n++){const xc=v*t%lam+lam*(n+0.25)+Math.floor(v*t/lam)*0;const X=((v*t)%lam)+lam*(n+0.25);
+    if(X>xb+Rd*0.3&&X<600){drop(c,X,cy,Rd,0.8);for(let k=0;k<6;k++){const an=k/6*Math.PI*2+0.4;chargeDot(c,X+Math.cos(an)*Rd,cy+Math.sin(an)*Rd,3,chg(),"");}}
+    const Xs=((v*t)%lam)+lam*(n+0.75);if(Xs>xb+12&&Xs<600){drop(c,Xs,cy,4,0.8);}}
+  // lambda bracket
+  const base=((v*t)%lam);let c1=base+lam*0.25;while(c1>xb-lam*1.6)c1-=lam;while(c1<xb-lam*2.2)c1+=lam;const c2=c1+lam;
+  c.strokeStyle="rgba(255,226,160,0.85)";c.lineWidth=1;c.beginPath();c.moveTo(c1,cy-40);c.lineTo(c1,cy-48);c.lineTo(c2,cy-48);c.lineTo(c2,cy-40);c.stroke();
+  label(c,"λ ≈ 4.5 d_jet",(c1+c2)/2,cy-56,{a:"center",s:12,col:"#ffe2a0",mono:true});
+  label(c,"d_drop ≈ 1.9 d_jet",470,cy+Rd+30,{a:"center",s:12,col:"#ffe2a0",mono:true});
+  label(c,"衛星液滴 satellite",480,cy-Rd-34,{a:"center",s:12,col:C.dim});
+  label(c,"← 錐尖射出的噴射流",8,cy+48,{s:12,col:C.dim});
+  label(c,"Rayleigh–Plateau 不穩定：表面擾動成長，噴射流斷裂成帶電液滴",280,40,{a:"center",s:13});
+  label(c,"(時間與尺寸為示意，非真實比例)",280,330,{a:"center",s:11,col:C.dim});
+}
+function inEvap(c,t,st){
+  const T=6,tt=t%T,cx=195,cy=185,R0=130;const Rend=R0*Math.pow(0.6,2/3);
+  const p=clamp(tt/4.3,0,1);const R=R0*Math.pow(Rend/R0,p);const ratio=0.6*Math.pow(R0/R,1.5);
+  if(!st.v||tt<st.prev){st.v=[];}st.prev=tt;
+  if(tt<4.3&&Math.random()<0.6){const a=Math.random()*Math.PI*2;st.v.push({a,d:R,s:0});}
+  drop(c,cx,cy,R,0.75);
+  for(const m of st.v){m.d+=1.6;m.s+=1;c.fillStyle=`rgba(198,220,255,${Math.max(0,0.7-m.s/70)})`;c.beginPath();c.arc(cx+Math.cos(m.a)*m.d,cy+Math.sin(m.a)*m.d,2,0,Math.PI*2);c.fill();}
+  st.v=st.v.filter(m=>m.s<70);
+  const n=20;for(let k=0;k<n;k++){const a=k/n*Math.PI*2+t*0.15;chargeDot(c,cx+Math.cos(a)*R,cy+Math.sin(a)*R,5.5,chg(),sgn());}
+  for(let k=0;k<4;k++){const a=k*Math.PI/2+Math.PI/4;const L=18+40*ratio*ratio;arrow(c,cx+Math.cos(a)*(R+8),cy+Math.sin(a)*(R+8),cx+Math.cos(a)*(R+8+L),cy+Math.sin(a)*(R+8+L),rgb(chg(),0.9));
+    const b=k*Math.PI/2;arrow(c,cx+Math.cos(b)*(R+48),cy+Math.sin(b)*(R+48),cx+Math.cos(b)*(R+10),cy+Math.sin(b)*(R+10),"rgba(160,200,255,0.9)");}
+  label(c,"庫侖斥力",395,70,{s:13,col:rgb(chg(),1)});label(c,"表面張力 γ",395,92,{s:13,col:"#a0c8ff"});
+  label(c,"蒸發：R 變小、q 不變",395,128,{s:12,col:C.text});label(c,"電荷密度 ∝ q/R² 上升",395,148,{s:12,col:C.dim});
+  // gauge
+  const gx=395,gy=210,gw=140;label(c,"q / q_R",gx,gy-10,{s:12,mono:true});c.fillStyle="rgba(255,255,255,0.08)";c.fillRect(gx,gy,gw,14);
+  c.fillStyle=rgb(chg(),0.9);c.fillRect(gx,gy,gw*clamp(ratio,0,1),14);label(c,(ratio*100).toFixed(0)+"%",gx+gw,gy+34,{a:"right",s:14,mono:true,w:600});
+  if(tt>4.3){const fl=0.5+0.5*Math.sin(t*12);label(c,"達到 Rayleigh 極限",cx,40,{a:"center",s:15,w:700,col:`rgba(255,226,160,${0.6+0.4*fl})`});}
+  label(c,"q_R = 8π(ε₀γR³)^½",395,290,{s:13,mono:true,col:"#ffe2a0"});
+}
+function inFission(c,t,st){
+  const T=6.8,tt=t%T,cx=230,cy=180,R=95;
+  let e=0,tipR=0,tipL=0;
+  if(tt>1.2&&tt<2.6){const p=ease((tt-1.2)/1.4);e=0.3*p;tipR=p;tipL=p*0.6;}
+  else if(tt>=2.6&&tt<3.4){e=0.3;tipR=1;tipL=0.6;}
+  else if(tt>=3.4&&tt<4.4){const p=1-ease((tt-3.4)/1.0);e=0.3*p;tipR=p;tipL=p*0.6;}
+  const shape=th=>{const P2=(3*Math.cos(th)**2-1)/2;let r=R*(1+e*P2*0.9);r+=tipR*44*Math.exp(-Math.pow(th/0.16,2));const tl=Math.atan2(Math.sin(th-Math.PI),Math.cos(th-Math.PI));r+=tipL*30*Math.exp(-Math.pow(tl/0.16,2));return r;};
+  c.beginPath();for(let k=0;k<=240;k++){const th=k/240*Math.PI*2;const r=shape(th);const x=cx+Math.cos(th)*r,y=cy+Math.sin(th)*r;k?c.lineTo(x,y):c.moveTo(x,y);}c.closePath();
+  const g=c.createRadialGradient(cx-30,cy-30,10,cx,cy,R*1.3);g.addColorStop(0,"rgba(230,240,255,0.8)");g.addColorStop(1,rgb(C.liquid,0.6));c.fillStyle=g;c.fill();
+  const n=22;for(let k=0;k<n;k++){const th=k/n*Math.PI*2+0.07;const r=shape(th);chargeDot(c,cx+Math.cos(th)*r,cy+Math.sin(th)*r,5,chg(),sgn());}
+  if(!st.k||tt<st.prev){st.k=[];st.done=false;}st.prev=tt;
+  if(tt>=2.6&&!st.done){st.done=true;for(let i=0;i<9;i++)st.k.push({x:cx+R*1.38+44,y:cy,vx:110+i*18,vy:(Math.random()-0.5)*40,d:i*0.07});for(let i=0;i<5;i++)st.k.push({x:cx-R*1.38-30,y:cy,vx:-(90+i*14),vy:(Math.random()-0.5)*30,d:i*0.08});}
+  for(const k of st.k){const age=tt-2.6-k.d;if(age<0)continue;const x=k.x+k.vx*age,y=k.y+k.vy*age;if(x<-10||x>570)continue;drop(c,x,y,8,0.85);chargeDot(c,x+5,y-5,3,chg(),"");}
+  label(c,"母液滴 Parent",cx,cy+R+26,{a:"center",s:13});
+  if(tt>2.6){label(c,"子液滴 Offspring",470,cy-60,{a:"center",s:13,col:"#ffe2a0"});label(c,"R ≈ R_parent / 10",470,cy-42,{a:"center",s:12,mono:true,col:C.dim});}
+  label(c,"每次分裂：失去 ~2% 質量、~15% 電荷",280,40,{a:"center",s:14,w:700});
+  label(c,"不均勻分裂 (uneven fission)，兩極可同時射出細噴流 (Duft 2003)",280,345,{a:"center",s:12,col:C.dim});
+}
+function inIEM(c,t,st){
+  const T=6,tt=t%T,cx=200,cy=200,R=118;
+  drop(c,cx,cy,R,0.75);
+  const n=13;for(let k=0;k<n;k++){const a=k/n*Math.PI*2+0.9;chargeDot(c,cx+Math.cos(a)*R,cy+Math.sin(a)*R,6,chg(),sgn());}
+  for(let k=0;k<12;k++){const a=k/12*Math.PI*2;c.strokeStyle="rgba(255,209,102,0.25)";c.lineWidth=1;c.beginPath();c.moveTo(cx+Math.cos(a)*(R+10),cy+Math.sin(a)*(R+10));c.lineTo(cx+Math.cos(a)*(R+26),cy+Math.sin(a)*(R+26));c.stroke();}
+  const p=tt<1?0:tt<3.6?ease((tt-1)/2.6):1;const ix=cx+R-4+p*220,iy=cy-4-p*30;
+  const shell=6;for(let k=0;k<shell;k++){const a=k/shell*Math.PI*2+t*0.6;const keep=k<3||p<0.45;const sx=keep?ix+Math.cos(a)*16:lerp(ix+Math.cos(a)*16,cx+R*0.9,clamp((p-0.45)*3,0,1));const sy=keep?iy+Math.sin(a)*16:lerp(iy+Math.sin(a)*16,cy+Math.sin(a)*20,clamp((p-0.45)*3,0,1));
+    c.fillStyle="rgba(150,200,255,0.9)";c.beginPath();c.arc(sx,sy,4.5,0,Math.PI*2);c.fill();}
+  chargeDot(c,ix,iy,9,[255,209,102],sgn());
+  label(c,S.pol>0?"[M+H]⁺(H₂O)ₙ":"[M−H]⁻(H₂O)ₙ",ix,iy-26,{a:"center",s:12,mono:true,col:"#ffe2a0"});
+  label(c,"R ≲ 10–20 nm 的奈米液滴",cx,cy+R+34,{a:"center",s:13});
+  label(c,"表面電場 E ≈ 10⁹ V/m",cx,cy-R-22,{a:"center",s:12,mono:true,col:"#ffe2a0"});
+  // energy diagram
+  const ex=385,ey=230,ew=160,eh=92;c.strokeStyle="rgba(200,215,230,0.4)";c.strokeRect(ex,ey,ew,eh);
+  c.strokeStyle="#ffe2a0";c.lineWidth=1.5;c.beginPath();for(let i=0;i<=40;i++){const u=i/40;const yv=ey+eh-14-(Math.exp(-Math.pow((u-0.45)/0.15,2))*56)+u*18;i?c.lineTo(ex+8+u*(ew-16),yv):c.moveTo(ex+8+u*(ew-16),yv);}c.stroke();
+  const u=p;const by=ey+eh-14-(Math.exp(-Math.pow((u-0.45)/0.15,2))*56)+u*18;c.fillStyle=C.analyte;c.beginPath();c.arc(ex+8+u*(ew-16),by-5,4,0,Math.PI*2);c.fill();
+  label(c,"ΔG‡",ex+ew*0.45,ey+16,{a:"center",s:11,mono:true,col:"#ffe2a0"});label(c,"離子–液滴距離 →",ex+ew/2,ey+eh+16,{a:"center",s:11,col:C.dim});
+}
+function inCRM(c,t,st){
+  const T=7.5,tt=t%T,cx=260,cy=190,Rp=34;const R0=135;
+  const p=tt<0.8?0:tt<5.2?ease((tt-0.8)/4.4):1;const R=lerp(R0,Rp+3,p);
+  if(!st.ej||tt<st.prev){st.ej=[];st.n=16;}st.prev=tt;
+  const nTarget=Math.min(16,Math.max(9,Math.round(9*Math.pow(R/(Rp+3),1.5))));
+  while(st.n>nTarget){st.n--;const a=Math.random()*Math.PI*2;st.ej.push({a,t0:tt,r0:R});}
+  if(p<1)drop(c,cx,cy,R,0.7);
+  c.beginPath();for(let k=0;k<=60;k++){const th=k/60*Math.PI*2;const r=Rp*(1+0.08*Math.sin(5*th)+0.05*Math.sin(9*th+1));const x=cx+Math.cos(th)*r,y=cy+Math.sin(th)*r;k?c.lineTo(x,y):c.moveTo(x,y);}c.closePath();
+  c.fillStyle="rgba(199,146,234,0.9)";c.fill();c.strokeStyle="rgba(240,220,255,0.8)";c.lineWidth=1;c.stroke();
+  for(let k=0;k<st.n;k++){const a=k/st.n*Math.PI*2+0.3;const rr=Math.max(R,Rp+3);chargeDot(c,cx+Math.cos(a)*rr,cy+Math.sin(a)*rr,5.5,chg(),sgn());}
+  for(const e of st.ej){const age=tt-e.t0;const d=e.r0+age*160;if(d>330)continue;chargeDot(c,cx+Math.cos(e.a)*d,cy+Math.sin(e.a)*d,4.5,[169,183,198],sgn());}
+  label(c,"摺疊態蛋白 (15 kDa)",cx,cy+R0+30,{a:"center",s:13,col:"#e3c6f5"});
+  label(c,"溶劑蒸發至乾，殘餘電荷留在蛋白上",280,36,{a:"center",s:14,w:700});
+  label(c,"多餘電荷以小離子 (IEM) 帶走",430,80,{a:"center",s:12,col:C.dim});
+  if(p>=1){label(c,`z ≈ 0.078√M ≈ ${ZR.toFixed(1)}`,cx,cy-Rp-30,{a:"center",s:14,mono:true,w:600,col:"#ffe2a0"});label(c,S.pol>0?`[M+${st.n}H]${st.n}+`:`[M−${st.n}H]${st.n}−`,cx,cy+Rp+28,{a:"center",s:13,mono:true,col:"#e3c6f5"});}
+}
+function inCEM(c,t,st){
+  const T=8.5,tt=t%T,cx=180,cy=190,R=110,N=26,sp=8;
+  if(!st.coil){const r=rng(11);st.coil=[];let x=cx-20,y=cy;for(let i=0;i<N;i++){const a=r()*Math.PI*2;x+=Math.cos(a)*14;y+=Math.sin(a)*14;const dx=x-cx,dy=y-cy,d=Math.hypot(dx,dy);if(d>R-22){x=cx+dx/d*(R-22);y=cy+dy/d*(R-22);}st.coil.push([x,y]);}}
+  drop(c,cx,cy,R,0.7);
+  const n=11;for(let k=0;k<n;k++){const a=k/n*Math.PI*2+1.2;chargeDot(c,cx+Math.cos(a)*R,cy+Math.sin(a)*R,5,chg(),sgn());}
+  const exitX=cx+R,t0=1.4,dtb=0.17;const nOut=clamp((tt-t0)/dtb,0,N);const sep=tt>t0+N*dtb+0.6?(tt-(t0+N*dtb+0.6))*90:0;
+  const pos=[];for(let i=0;i<N;i++){const ti=t0+i*dtb;let x,y;
+    if(tt<ti){const pull=clamp((tt-(ti-1.4))/1.4,0,1);const target=[exitX-8-(i-nOut)*3,cy];x=lerp(st.coil[i][0],target[0],ease(pull)*0.85);y=lerp(st.coil[i][1],target[1],ease(pull)*0.85);}
+    else{x=exitX+sp*(nOut-i)+sep;y=cy+Math.sin(i*0.9+t*2)*3;}
+    pos.push([x,y,tt>=ti]);}
+  c.strokeStyle="rgba(199,146,234,0.9)";c.lineWidth=3;c.beginPath();pos.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.stroke();
+  pos.forEach(([x,y,out],i)=>{c.fillStyle=i%4===0?"#8fd18f":"#c792ea";c.beginPath();c.arc(x,y,4.5,0,Math.PI*2);c.fill();if(out&&i%3===1)chargeDot(c,x,y-11,4.5,chg(),sgn());});
+  label(c,"展開（變性）蛋白鏈",cx,cy+R+30,{a:"center",s:13,col:"#e3c6f5"});
+  label(c,"疏水鏈段移至液面，一端先被拉出，逐段逸出",280,36,{a:"center",s:14,w:700});
+  if(tt>t0+6*dtb)label(c,"沿途帶走大量電荷 → 高價數",440,cy+60,{a:"center",s:12,col:"#ffe2a0"});
+  label(c,"● 疏水殘基",470,330,{s:11,col:"#8fd18f"});
+}
+function inInlet(c,t,st){
+  const cy=180,PX=300;
+  if(!st.p){st.p=[];st.acc=0;}
+  st.acc+=st.dt*7;while(st.acc>=1){st.acc--;const y0=cy+(Math.random()-0.5)*260;const ok=Math.abs(y0-cy)<70||Math.random()<0.25;st.p.push({x:-10,y:y0,ok,big:Math.random()<0.12,shed:0,dead:false,hit:0});}
+  metalRect(c,PX,0,14,cy-18,true);metalRect(c,PX,cy+18,14,360-cy-18,true);
+  const hg=c.createLinearGradient(0,cy-34,0,cy+34);hg.addColorStop(0,"#a0634b");hg.addColorStop(1,"#5e3a2f");c.fillStyle=hg;c.fillRect(PX+14,cy-34,250,16);c.fillRect(PX+14,cy+18,250,16);
+  label(c,"加熱毛細管 250–350 °C",PX+30,cy-46,{s:12,col:"#e0b19b"});
+  label(c,"大氣壓 ~760 Torr",20,28,{s:12,col:C.dim,mono:true});label(c,"~1 Torr",PX+30,28,{s:12,col:C.dim,mono:true});
+  for(let k=0;k<5;k++){const x=PX-30-((t*60+k*40)%160);arrow(c,x,cy-70+k*35,x+18,cy-70+k*35+(cy-(cy-70+k*35))*0.12,"rgba(160,190,220,0.25)",1);}
+  for(const o of st.p){if(o.dead)continue;
+    if(o.hit>0){o.hit+=st.dt;if(o.hit>0.8)o.dead=true;}
+    else{const vx=o.big?90:150;o.x+=vx*st.dt;const near=clamp((o.x-120)/(PX-120),0,1);if(o.ok)o.y+=(cy-o.y)*near*near*4*st.dt*(o.big?0.3:1);
+      if(o.x>=PX-6&&o.x<PX+10&&Math.abs(o.y-cy)>14){o.hit=0.01;o.x=PX-6;}
+      if(o.x>PX+10)o.shed+=st.dt*2.5;if(o.x>580)o.dead=true;}
+    const al=o.hit>0?1-o.hit/0.8:1;
+    if(o.big){drop(c,o.x,o.y,9,0.7*al);chargeDot(c,o.x+6,o.y-6,3,chg(),"");continue;}
+    const nsol=Math.max(0,4-Math.floor(o.shed*4));for(let k=0;k<4;k++){const a=k/4*Math.PI*2+o.y;const off=k<nsol?7:7+(o.shed*40);const sa=k<nsol?0.85*al:Math.max(0,0.85-o.shed)*al;c.fillStyle=`rgba(150,200,255,${sa})`;c.beginPath();c.arc(o.x+Math.cos(a)*off,o.y+Math.sin(a)*off,2.6,0,Math.PI*2);c.fill();}
+    c.fillStyle=`rgba(255,209,102,${al})`;c.beginPath();c.arc(o.x,o.y,4.2,0,Math.PI*2);c.fill();}
+  st.p=st.p.filter(o=>!o.dead);
+  label(c,"去溶劑化 / 去簇 (declustering)",PX+140,cy+64,{a:"center",s:12,col:"#ffe2a0"});
+  label(c,"多數離子撞上入口板而損失",150,345,{a:"center",s:12,col:C.dim});
+}
+const INSETS=[inOverview,inCone,inJet,inEvap,inFission,inIEM,inCRM,inCEM,inInlet];
+function drawInset(dt){
+  const c=I.c;c.setTransform(I.s,0,0,I.s,0,0);c.fillStyle=getComputedStyle(document.documentElement).getPropertyValue("--chamber").trim()||"#09111a";c.fillRect(0,0,560,360);
+  INS.st.dt=dt;INSETS[S.stage](c,INS.t,INS.st);
+}
+
+/* ---------- stage content ---------- */
+const STAGES=[
+ {n:"全程",t:"全程概觀",en:"ESI OVERVIEW",cap:"尺寸遞減的液滴家族：從 µm 到 nm，最後釋出氣相離子。",
+  html:()=>`<ul><li>ESI 不是「製造」離子，而是把溶液中已存在的離子（或可被質子化、去質子化的分子）轉移到氣相。</li>
+  <li>三個階段：(1) 高電壓下液面形成泰勒錐並噴出帶電液滴；(2) 液滴在<b>蒸發</b>與<b>庫侖分裂</b>之間反覆循環，尺寸由 µm 降到 nm；(3) 奈米液滴經 IEM、CRM 或 CEM 釋出氣相離子，被吸入質譜入口。</li>
+  <li>典型條件：發射器 ±2 至 5 kV、距入口約 1 至 3 cm、流速 1 至 1000 µL/min；nanoESI 約 20 至 500 nL/min。</li>
+  <li>主畫面中黃色虛線圈為「追蹤液滴」，下方讀數與右側 R–q 圖會即時記錄它的命運。</li></ul>`},
+ {n:"1",t:"泰勒錐與電荷分離",en:"TAYLOR CONE · ELECTROPHORETIC CHARGE SEPARATION",cap:"電場穿透液體，正負離子分離；過量電荷聚集在錐面。",
+  html:()=>`<ul><li>強電場使溶液中正負離子發生電泳分離：${S.pol>0?"正模式下陽離子（H⁺、Na⁺、[M+H]⁺）富集於彎月面，陰離子被拉回毛細管內":"負模式下陰離子富集於彎月面，陽離子被拉回毛細管內"}。</li>
+  <li>電應力與表面張力平衡時，液面成為泰勒錐，理論半頂角 <span class="eq">49.3°</span>（Taylor, 1964）。</li>
+  <li>電荷守恆靠金屬/溶液界面的電化學反應維持，ESI 源本質上是一個受控電流的電解池（Van Berkel）。${S.pol>0?"正模式為氧化":"負模式為還原"}，可能改變 pH 或氧化敏感分析物。</li>
+  <li>起始電壓 <span class="eq">V<sub>on</sub> ≈ (r<sub>c</sub>γcos49.3°/2ε₀)<sup>½</sup> ln(4d/r<sub>c</sub>)</span>（Smith, 1986）。以 r<sub>c</sub> = 50 µm、d = 1 cm、${SOLV[S.solv].n}計算，V<sub>on</sub> ≈ <span class="dyn">${Von().toFixed(2)} kV</span>。表面張力大的純水需要較高電壓，因此較難噴且較易放電。</li></ul>`},
+ {n:"2",t:"噴射流斷裂成液滴",en:"JET BREAKUP · RAYLEIGH–PLATEAU INSTABILITY",cap:"噴射流表面的擾動成長，斷裂成大小相近的帶電液滴與衛星液滴。",
+  html:()=>`<ul><li>錐尖射出細噴射流，直徑遠小於毛細管內徑。</li>
+  <li>Rayleigh–Plateau（varicose）不穩定性使波長約 4.5 倍噴流直徑的擾動成長最快，噴流斷裂成直徑約 1.9 倍噴流直徑的液滴，並伴隨較小的衛星液滴。</li>
+  <li>電荷較高時噴流末端也會出現扭擺（whipping / kink），使羽流展開。</li>
+  <li>初生液滴：傳統 ESI 約 1 至 2 µm，nanoESI 約 100 至 200 nm，帶電量低於 Rayleigh 極限。依 Fernández de la Mora 標度律，液滴尺寸約隨流速的 1/3 次方增加，這是 nanoESI 去溶劑化快、離子化效率高、基質耐受度較好的原因。</li></ul>`},
+ {n:"3",t:"溶劑蒸發",en:"SOLVENT EVAPORATION",cap:"R 變小、q 不變，q/q_R 上升，直到達到 Rayleigh 極限。",
+  html:()=>`<ul><li>液滴飛行時溶劑蒸發，體積縮小而電荷幾乎不變，表面電荷密度上升。</li>
+  <li>當庫侖斥力等於表面張力時達到 Rayleigh 極限：<span class="eq">q<sub>R</sub> = 8π(ε₀γR³)<sup>½</sup></span>。</li>
+  <li>以目前溶劑（${SOLV[S.solv].n}，γ = ${(gam()*1000).toFixed(1)} mN/m）計算：R = 1 µm 時 q<sub>R</sub> ≈ <span class="dyn">${fmtQ(qR(1000))}</span>；R = 10 nm 時僅約 <span class="dyn">${fmtQ(qR(10))}</span>。</li>
+  <li>加熱的去溶劑氣體（N₂）與溶劑揮發性決定蒸發速度。切換溶劑時，主畫面的蒸發速度與右圖 Rayleigh 線都會改變。</li></ul>`},
+ {n:"4",t:"庫侖分裂",en:"COULOMB FISSION",cap:"液滴變形成長形，從尖端射出一串高電荷密度的子液滴。",
+  html:()=>`<ul><li>達到 Rayleigh 極限時，液滴變形並從尖端射出細噴流，分裂成許多小子液滴（不均勻分裂）。</li>
+  <li>每次分裂，母液滴約失去 <b>2% 質量</b>、<b>15% 電荷</b>（Gomez &amp; Tang, 1994）。子液滴半徑約為母液滴的 1/10 量級，電荷/質量比約為母液滴的 7 倍。</li>
+  <li>子液滴取自表面層，表面活性分析物較容易進入子液滴而被偵測（Cech &amp; Enke），這是離子抑制與基質效應的來源之一。</li>
+  <li>母液滴與子液滴繼續蒸發、再分裂，形成液滴家族。右圖中水平線為蒸發、垂直落差為分裂。</li></ul>`},
+ {n:"5",t:"離子蒸發模型 IEM",en:"ION EVAPORATION MODEL",cap:"奈米液滴表面電場極高，溶劑化的小離子越過能障直接脫離。",
+  html:()=>`<ul><li>R 約小於 10 至 20 nm 時，液面電場可達約 10⁹ V/m，足以讓溶劑化小離子越過能障直接脫離液滴（Iribarne &amp; Thomson, 1976）。</li>
+  <li>主要適用於小分子與無機離子，例如 ${S.pol>0?"[M+H]⁺、[M+Na]⁺":"[M−H]⁻、Cl⁻"}。</li>
+  <li>IEM 同時帶走電荷，使奈米液滴維持在 Rayleigh 極限以下；在主畫面中，R &lt; 15 nm 的液滴改以 IEM 取代分裂。</li>
+  <li>表面活性高、溶劑化自由能低的離子 IEM 效率較高，這與 ESI 響應因子差異直接相關。</li></ul>`},
+ {n:"6",t:"帶電殘基模型 CRM",en:"CHARGED RESIDUE MODEL",cap:"溶劑蒸發至乾，殘餘電荷留在摺疊態蛋白上。",
+  html:()=>`<ul><li>大型球狀分析物（摺疊態蛋白、非共價複合物）留在液滴中，溶劑蒸發至乾，殘餘電荷落在分析物上（Dole, 1968）。</li>
+  <li>電荷數接近同尺寸水滴的 Rayleigh 電荷：<span class="eq">z<sub>R</sub> ≈ 0.078 √M</span>（M 以 Da 計；Fernández de la Mora, 2000）。</li>
+  <li>本動畫的蛋白設為 15 kDa，z<sub>R</sub> ≈ <span class="dyn">${ZR.toFixed(1)}</span>。例如細胞色素 c（12.4 kDa）z<sub>R</sub> ≈ 8.7，原態 MS 實驗主要觀察到 6+、7+。</li>
+  <li>這是原態質譜（native MS）能保留低電荷態、反映溶液構形的基礎。主畫面中，含蛋白的液滴乾燥後成為紫色的 CRM 離子。</li></ul>`},
+ {n:"7",t:"鏈噴射模型 CEM",en:"CHAIN EJECTION MODEL",cap:"展開蛋白的一端先被拉出液滴，逐段逸出並帶走大量電荷。",
+  html:()=>`<ul><li>變性（展開）蛋白的疏水鏈段暴露並移至液面，一端先被拉出液滴，接著逐段逸出，同時帶走大量電荷（Konermann 等，2013，分子動力學模擬）。</li>
+  <li>結果是高價數、寬的電荷態分布，可解釋變性條件下的電荷態遠高於 CRM 預測。</li>
+  <li>CEM 可視為 IEM 在高分子鏈上的延伸：先逸出的鏈段承接電荷，後段依序被拉出。</li>
+  <li>此機制只示於放大圖，主畫面僅模擬 IEM 與 CRM。</li></ul>`},
+ {n:"8",t:"進入質譜",en:"ATMOSPHERE-TO-VACUUM INTERFACE",cap:"氣流與電場把離子帶入加熱毛細管，同時除去殘餘溶劑。",
+  html:()=>`<ul><li>離子與殘餘液滴在電場與氣流牽引下進入加熱毛細管或取樣孔，壓力由大氣壓降到約 1 Torr。</li>
+  <li>加熱、逆向氣流（curtain gas）與源內碰撞去除殘餘溶劑與加成物（declustering）；未完全去溶劑的大液滴多撞上入口板。</li>
+  <li>多數離子在大氣壓區擴散損失。傳統 ESI 的整體離子利用效率常低於 1%，nanoESI 與低壓介面（如 Smith 團隊的 SPIN）可大幅提高。</li>
+  <li>動畫中的入口比例只反映此模擬的幾何，不代表真實傳輸效率，但可看出羽流擴散與入口孔大小的關係。</li></ul>`}
+];
+const nav=document.getElementById("stages");
+STAGES.forEach((s,i)=>{const b=document.createElement("button");b.type="button";b.id="st"+i;b.innerHTML=(i?`<span class="n">${s.n}</span>`:"")+s.t;b.onclick=()=>{setStage(i);setTour(false);};nav.appendChild(b);});
+function setStage(i){S.stage=i;S.tourT=0;INS.t=0;INS.st={};STAGES.forEach((_,k)=>document.getElementById("st"+k).setAttribute("aria-pressed",k===i?"true":"false"));renderNotes();if(!S.playing)render();}
+function renderNotes(){const s=STAGES[S.stage];document.getElementById("notes").innerHTML=`<h2>${s.t}</h2><div class="en">${s.en}</div>${s.html()}`;document.getElementById("insetCap").textContent=s.cap;}
+
+/* ---------- controls ---------- */
+const $=id=>document.getElementById(id);
+$("play").onclick=()=>{S.playing=!S.playing;$("play").textContent=S.playing?"暫停":"播放";};
+function setTour(on){S.tour=on;$("tour").setAttribute("aria-pressed",on?"true":"false");S.tourT=0;}
+$("tour").onclick=()=>{setTour(!S.tour);if(S.tour&&!S.playing){S.playing=true;$("play").textContent="暫停";}};
+$("reset").onclick=()=>{resetSim();if(!S.playing)render();};
+$("speed").onchange=e=>S.speed=+e.target.value;
+$("volt").oninput=e=>{S.V=+e.target.value;$("voltOut").textContent=`${sgn()}${S.V.toFixed(1)} kV`;statusStatic();if(S.stage===1)renderNotes();if(!S.playing)render();};
+$("solv").onchange=e=>{S.solv=e.target.value;statusStatic();renderNotes();hist=[];tObj=null;if(!S.playing)render();};
+function setPol(p){S.pol=p;$("polPos").setAttribute("aria-pressed",p>0?"true":"false");$("polNeg").setAttribute("aria-pressed",p<0?"true":"false");$("voltOut").textContent=`${sgn()}${S.V.toFixed(1)} kV`;INS.st={};resetSim();renderNotes();statusStatic();if(!S.playing)render();}
+$("polPos").onclick=()=>setPol(1);$("polNeg").onclick=()=>setPol(-1);
+const REGN={none:["未噴灑（滴落）","warn"],pulse:["脈動模式","warn"],cone:["錐噴射 cone-jet","ok"],multi:["多噴射 multi-jet","warn"]};
+function statusStatic(){const reg=regime();let h=`<span class="pill ${REGN[reg][1]}">${REGN[reg][0]}</span>`;if(corona())h+=` <span class="pill warn">電暈放電</span>`;$("sReg").innerHTML=h;
+  $("sVon").textContent=`${Von().toFixed(2)} kV · ${(S.V/Von()).toFixed(2)}×`;}
+let stTimer=0;
+function statusLive(){const t=track();
+  if(t&&t.type==="d"){const lim=qR(t.R);$("sR").textContent=fmtR(t.R);$("sQ").textContent=`${fmtQ(t.q)} · ${(t.q/lim*100).toFixed(0)}%`;$("sState").textContent=`第 ${t.gen} 代 · ${tStateT>0?tState:(t.R<15?"IEM 區":"蒸發中")}`;}
+  else if(t){$("sR").textContent=t.kind==="p"?`蛋白 ${(PROT_M/1000).toFixed(0)} kDa`:"氣相離子";$("sQ").textContent=t.kind==="p"?`z = ${t.z}${sgn()}`:`z = 1${sgn()}`;$("sState").textContent=tStateT>0?tState:"飛向入口";}
+  else{$("sR").textContent="–";$("sQ").textContent="–";$("sState").textContent=tStateT>0?tState:"選取下一個液滴…";}
+  $("sTx").textContent=stats.made?`${stats.inn} / ${stats.made}（${(stats.inn/stats.made*100).toFixed(0)}%）`:"–";}
+
+/* ---------- loop ---------- */
+function render(dt=0){drawMain();drawInset(dt);drawChart();}
+let last=performance.now();
+function frame(now){let dt=Math.min(0.05,(now-last)/1000);last=now;
+  if(S.playing){const d=dt*S.speed;const steps=Math.ceil(d/0.02);for(let i=0;i<steps;i++)update(d/steps);INS.t+=d;
+    if(S.tour){S.tourT+=dt;if(S.tourT>13){setStage((S.stage+1)%STAGES.length);}}
+    render(d);stTimer+=dt;if(stTimer>0.1){stTimer=0;statusLive();}}
+  requestAnimationFrame(frame);}
+setStage(0);statusStatic();
+// warm the chamber so the first frame already shows a developed plume
+for(let i=0;i<350;i++)update(0.02);
+render(0);statusLive();
+requestAnimationFrame(frame);
+})();
+</script>
+
+</body></html>

@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}</style></head><body>
+<title>Liquid–Liquid Extraction Simulator</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+#cart{min-width:640px;aspect-ratio:1200/540}
+.bars{padding:14px 16px 4px;display:flex;flex-direction:column;gap:10px}
+.brow{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:12px;align-items:center}
+.bl{font-size:14px;font-weight:600}
+.btrack{display:flex;height:28px;border-radius:6px;overflow:hidden;background:var(--chip);border:1px solid var(--line)}
+.btrack span{display:flex;align-items:center;justify-content:center;font:600 12px var(--mono);color:#fff;white-space:nowrap;overflow:hidden}
+.seg0{background:#b5553c}.seg1{background:#c99a3a}.seg2{background:var(--accent)}.seg3{background:#6b7680}
+.bleg{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--muted);padding-top:4px}
+.bleg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.btn:disabled{opacity:.45;cursor:default}
+@media (max-width:600px){.brow{grid-template-columns:minmax(0,1fr)}}
+.btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.val{min-width:9ch}
+.big{font:700 22px var(--mono)!important}
+
+#ld{min-width:640px;aspect-ratio:1200/300}
+.btrack span{min-width:0}
+.seg2{background:#6b7680}.seg3{background:var(--accent)}.seg4{background:#8a6bb8}
+</style>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · Sample preparation</span>
+      <h1 data-i="h1">Liquid–Liquid Extraction: pH, log P and Many Small Portions</h1>
+      <p class="lede" data-i="lede">Shake an aqueous sample with an organic solvent and let the analyte choose a layer. Change the pH, the analyte's pKa and log P, the solvent volume and the number of extractions, and see how much ends up in the combined extract.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card" id="benchCard">
+    <div class="card-h"><h2 data-i="cH">1 · The separatory funnel</h2><span class="sub" data-i="cS">Each orange dot is 2.5 % of the analyte; grey dots are a polar matrix compound. After each shake the organic layer goes into the combined extract and fresh solvent is added.</span></div>
+    <div class="controls first"><div class="ctl presets" id="presets"></div></div>
+    <div class="cv-scroll"><canvas id="cart" aria-label="Separatory funnel and combined extract"></canvas></div>
+    <div class="controls">
+      <button class="btn primary" type="button" id="shake" data-i="shake">Shake and separate</button>
+      <button class="btn" type="button" id="all" data-i="all">Run all extractions</button>
+      <button class="btn" type="button" id="reset" data-i="reset">Reset</button>
+    </div>
+    <div class="controls">
+      <div class="ctl"><span class="lab" data-i="lTy">Analyte</span><span class="seg" id="ty" role="group" aria-label="Analyte type"></span></div>
+      <div class="ctl"><label for="pk" data-i="lPka">pKa</label><input type="range" id="pk" min="2" max="12" step="0.1" value="4.5"><span class="val" id="pkV"></span></div>
+      <div class="ctl"><label for="lp" data-i="lLp">log P (neutral form)</label><input type="range" id="lp" min="-1" max="4" step="0.01" value="0.48"><span class="val" id="lpV"></span></div>
+      <div class="ctl"><label for="ph" data-i="lPh">Aqueous pH</label><input type="range" id="ph" min="1" max="13" step="0.1" value="2"><span class="val" id="phV"></span></div>
+      <div class="ctl"><label for="vo" data-i="lVo">Total organic solvent</label><input type="range" id="vo" min="10" max="300" step="10" value="100"><span class="val" id="voV"></span></div>
+      <div class="ctl"><label for="n" data-i="lN">Number of extractions</label><input type="range" id="n" min="1" max="5" step="1" value="1"><span class="val" id="nV"></span></div>
+    </div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="stD">Distribution ratio D</span><span class="v" id="sD"></span></div>
+      <div class="stat"><span class="k" data-i="stPer">Each extraction removes</span><span class="v" id="sPer"></span></div>
+      <div class="stat"><span class="k" data-i="stRec">Recovery in combined extract</span><span class="v big" id="sRec"></span></div>
+      <div class="stat"><span class="k" data-i="stVer">Verdict</span><span class="v" id="sVer"></span></div>
+    </div>
+  </section>
+
+  <section class="card" id="ldCard">
+    <div class="card-h"><h2 data-i="dH">2 · log D across the pH scale</h2><span class="sub" data-i="dS">Only the neutral form enters the organic layer, so D falls as the analyte becomes charged. The dashed line marks your pH.</span></div>
+    <div class="cv-scroll"><canvas id="ld" aria-label="log D versus pH"></canvas></div>
+    <figcaption data-i="dC">For an acid, work two pH units below the pKa; for a base, two units above it. Then D is within about 1 % of K_D.</figcaption>
+  </section>
+
+  <section class="card" id="splitCard">
+    <div class="card-h"><h2 data-i="bH">3 · One big portion or several small ones?</h2><span class="sub" data-i="bS">Same total solvent, split into 1 to 5 portions, for the current D.</span></div>
+    <div id="bars" class="bars"></div>
+  </section>
+
+  <section class="detail">
+    <div class="card notes" id="notes"></div>
+    <section class="card formula">
+      <h3 data-i="fH">The model behind the numbers</h3>
+      <div class="row"><span class="eqb">acid: D = K_D / (1 + 10^(pH − pKa))</span><span class="eqb">base: D = K_D / (1 + 10^(pKa − pH))</span><span class="eqb">fraction left in water after n portions = [V_aq / (V_aq + D·V_org/n)]ⁿ</span></div>
+      <p data-i="fP">K_D (here 10^logP) is the partition coefficient of the neutral form. D is what you actually measure: total concentration in the organic layer over total concentration in the water. The aqueous volume is 100 mL.</p>
+    </section>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">K_D versus D</h3><p data-i="e1">K_D belongs to one chemical form and does not change with pH. D counts every form, so it drops when the analyte picks up a charge and stays in the water.</p></div>
+    <div class="card"><h3 data-i="e2H">Many small portions</h3><p data-i="e2">Each extraction leaves the same fraction behind, so the fractions multiply. Splitting the solvent into portions always helps, most when D is small.</p></div>
+    <div class="card"><h3 data-i="e3H">SLE: LLE without shaking</h3><p data-i="e3">Supported liquid extraction spreads the aqueous sample over diatomaceous earth and lets the organic solvent flow through. Same partitioning, no emulsions, and it fits a 96-well plate.</p></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">Equilibrium is reached in every shake, the two liquids do not dissolve in each other, and volumes do not change.</li>
+      <li data-i="sm2">Ion pairs, salting out and emulsions are ignored. Real log P values depend on the solvent; octanol–water values are only a guide.</li>
+      <li data-i="sm3">The polar matrix compound is a neutral molecule with log P −1 and is not affected by pH.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol>
+      <li>Bylda, C.; Thiele, R.; Kobold, U.; Volmer, D. A. Recent advances in sample preparation techniques to overcome difficulties encountered during quantitative analysis of small molecules from biofluids using LC-MS/MS. Analyst 2014, 139, 2265. doi:10.1039/c4an00094c (free to read)</li>
+      <li>Pan, J.; Jiang, X.; Chen, Y.-L. Automatic supported liquid extraction (SLE) coupled with HILIC-MS/MS: an application to method development and validation of erlotinib in human plasma. Pharmaceutics 2010, 2, 105–118. doi:10.3390/pharmaceutics2020105 (free to read)</li>
+      <li>Skoog, D. A.; West, D. M.; Holler, F. J.; Crouch, S. R. Fundamentals of Analytical Chemistry, 9th ed.; Brooks/Cole, 2014 (partition, distribution ratio and multiple extractions).</li>
+    </ol>
+  </footer>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · 樣品前處理',h1:'液液萃取：pH、log P 與少量多次',
+lede:'把水溶液樣品和有機溶劑一起搖，讓分析物自己選一層。改變 pH、分析物的 pKa 與 log P、溶劑體積和萃取次數，看看最後有多少進到合併的萃取液。',
+cH:'1 · 分液漏斗',cS:'每個橘點代表 2.5 % 的分析物，灰點是極性基質。每次搖完，有機層倒進合併萃取液，再加入新鮮溶劑。',
+shake:'搖一搖並分層',all:'一次跑完所有萃取',reset:'重設',lTy:'分析物',lPka:'pKa',lLp:'log P（中性形式）',lPh:'水相 pH',lVo:'有機溶劑總量',lN:'萃取次數',
+stD:'分配比 D',stPer:'每次萃取取出',stRec:'合併萃取液的回收率',stVer:'判讀',
+dH:'2 · 不同 pH 下的 log D',dS:'只有中性形式會進入有機層，所以分析物一帶電，D 就下降。虛線是你設定的 pH。',dC:'酸要在比 pKa 低 2 個單位的 pH 萃取，鹼要高 2 個單位；這時 D 和 K_D 只差約 1 %。',
+bH:'3 · 一次用完，還是分幾次？',bS:'溶劑總量相同，分成 1 到 5 份，依目前的 D 計算。',
+fH:'數字背後的模型',fP:'K_D（這裡等於 10^logP）是中性形式的分配係數。D 是實際量到的值：有機層中的總濃度除以水層中的總濃度。水相體積為 100 mL。',
+e1H:'K_D 與 D',e1:'K_D 屬於單一化學形式，不隨 pH 改變。D 把所有形式都算進去，所以分析物帶電、留在水裡時，D 就變小。',
+e2H:'少量多次',e2:'每次萃取都留下相同比例在水中，所以這些比例會連乘。把溶劑分成幾份一定比較好，D 越小差別越大。',
+e3H:'SLE：不用搖的液液萃取',e3:'支撐式液體萃取把水溶液樣品攤在矽藻土上，再讓有機溶劑流過去。分配原理相同，但不會乳化，也能做成 96 孔盤。',
+smH:'這個模型簡化了什麼',sm1:'每次搖都達到平衡，兩種液體互不相溶，體積不變。',sm2:'忽略離子對、鹽析與乳化。真實的 log P 和溶劑有關，正辛醇／水的數值只能當參考。',sm3:'極性基質是 log P −1 的中性分子，不受 pH 影響。',
+hub:'看見分子：全部互動模擬',ai:'本頁由 AI 輔助製作。'}};
+document.querySelectorAll('[data-i]').forEach(el=>{TX.en[el.dataset.i]=el.textContent});
+let LANG=/zh/.test(location.hash)?'zh':'en';const t=k=>TX[LANG][k]??TX.en[k];
+const CV={en:{ty:{acid:'Weak acid',base:'Weak base',neutral:'Neutral'},aq:'water, 100 mL',org:'organic',ext:'Combined extract',ready:'Press “Shake and separate”',shaking:'shaking…',settling:'layers separating…',draining:'organic layer → extract',
+ done:n=>`${n} extraction${n>1?'s':''} done`,ver:{ok:'Essentially complete',mid:'Partial recovery',low:'Most stays in the water'},port:n=>`${n} × ${''}`,
+ pre:{k3one:'K = 3, one portion',k3three:'K = 3, three portions',acidlow:'Acid at pH 2',acidhigh:'Acid at pH 7',base:'Base at pH 11'}},
+ zh:{ty:{acid:'弱酸',base:'弱鹼',neutral:'中性'},aq:'水，100 mL',org:'有機層',ext:'合併萃取液',ready:'按「搖一搖並分層」',shaking:'搖晃中…',settling:'分層中…',draining:'有機層 → 萃取液',
+ done:n=>`已完成 ${n} 次萃取`,ver:{ok:'幾乎完全萃取',mid:'部分回收',low:'大部分留在水裡'},
+ pre:{k3one:'K = 3，一次萃取',k3three:'K = 3，分三次',acidlow:'酸，在 pH 2',acidhigh:'酸，在 pH 7',base:'鹼，在 pH 11'}}};
+const c=k=>CV[LANG][k];
+
+/* ---------- model ---------- */
+const VAQ=100,NA=40,NM=20,LPM=-1;
+const S={ty:'acid',pka:4.5,lp:0.48,ph:2,vo:100,n:1,pre:'k3one'};
+const fneu=()=>S.ty==='acid'?1/(1+Math.pow(10,S.ph-S.pka)):S.ty==='base'?1/(1+Math.pow(10,S.pka-S.ph)):1;
+const Dof=()=>Math.pow(10,S.lp)*fneu();
+const qOf=(D,n)=>VAQ/(VAQ+D*S.vo/n);
+const recOf=(D,n)=>1-Math.pow(qOf(D,n),n);
+let st;
+function fresh(){st={k:0,anim:null,aOrg:new Array(NA).fill(-1),mOrg:new Array(NM).fill(-1)}}
+fresh();
+const RNG=(s=>()=>(s=s*16807%2147483647)/2147483647)(5);const PA=[...Array(NA)].map(()=>[RNG(),RNG()]),PM=[...Array(NM)].map(()=>[RNG(),RNG()]);
+function run(){if(st.anim)finish();if(st.k>=S.n)return;const k=st.k;const D=Dof(),Dm=Math.pow(10,LPM);
+ const leftA=Math.round(NA*Math.pow(qOf(D,S.n),k+1)),leftM=Math.round(NM*Math.pow(qOf(Dm,S.n),k+1));
+ let inAq=st.aOrg.map((v,i)=>v<0?i:-1).filter(i=>i>=0);const moveA=inAq.slice(0,Math.max(0,inAq.length-leftA));
+ let inAqM=st.mOrg.map((v,i)=>v<0?i:-1).filter(i=>i>=0);const moveM=inAqM.slice(0,Math.max(0,inAqM.length-leftM));
+ st.anim={k,t:0,d:4.2,moveA,moveM};refreshBtns()}
+function finish(){const a=st.anim;if(!a)return;a.moveA.forEach(i=>st.aOrg[i]=a.k);a.moveM.forEach(i=>st.mOrg[i]=a.k);st.k=a.k+1;st.anim=null;refreshBtns();refresh()}
+function step(dt){const a=st.anim;if(!a)return;a.t+=dt;if(a.t>=a.d)finish()}
+
+/* ---------- drawing ---------- */
+const cv=$('cart'),lv=$('ld');let g,gl;
+function isDark(){return matchMedia('(prefers-color-scheme: dark)').matches&&document.documentElement.dataset.theme!=='light'||document.documentElement.dataset.theme==='dark'}
+function size(){const d=Math.min(2,devicePixelRatio||1);let r=cv.getBoundingClientRect();cv.width=r.width*d;cv.height=r.height*d;g=cv.getContext('2d');g.setTransform(d*r.width/1200,0,0,d*r.height/540,0,0);
+ r=lv.getBoundingClientRect();lv.width=r.width*d;lv.height=r.height*d;gl=lv.getContext('2d');gl.setTransform(d*r.width/1200,0,0,d*r.height/300,0,0)}
+function txt(G,s,x,y,o={}){G.font=`${o.w||600} ${o.sz||18}px Inter, "Noto Sans TC", sans-serif`;G.fillStyle=o.col||css('--cv-ink');G.textAlign=o.al||'center';G.textBaseline='middle';G.fillText(s,x,y)}
+function hexd(G,x,y,r,col){G.beginPath();for(let k=0;k<6;k++){const an=k*Math.PI/3+Math.PI/6;G.lineTo(x+r*1.15*Math.cos(an),y+r*1.15*Math.sin(an))}G.closePath();G.fillStyle=col;G.fill();G.lineWidth=1.3;G.strokeStyle=css('--cv-ink');G.stroke()}
+function cir(G,x,y,r,col){G.beginPath();G.arc(x,y,r,0,7);G.fillStyle=col;G.fill();G.lineWidth=1.3;G.strokeStyle=css('--cv-ink');G.stroke()}
+const FX=300,FT=70,FB=440;
+function funnelPath(G){G.beginPath();G.moveTo(FX-22,FT);G.lineTo(FX-22,FT+30);G.bezierCurveTo(FX-170,FT+70,FX-175,FT+230,FX-120,FT+290);G.lineTo(FX-12,FB-40);G.lineTo(FX-12,FB);G.lineTo(FX+12,FB);G.lineTo(FX+12,FB-40);G.lineTo(FX+120,FT+290);G.bezierCurveTo(FX+175,FT+230,FX+170,FT+70,FX+22,FT+30);G.lineTo(FX+22,FT);G.closePath()}
+function draw(){if(!g)return;const ink=css('--cv-ink'),mut=css('--cv-muted');g.clearRect(0,0,1200,540);g.fillStyle=css('--cv');g.fillRect(0,0,1200,540);
+ const a=st.anim,ph=a?a.t:0;const shakeP=a?Math.min(1,ph/1.6):0,settle=a?Math.min(1,Math.max(0,(ph-1.6)/1.0)):1,drain=a?Math.min(1,Math.max(0,(ph-2.8)/1.2)):0;
+ const vo=S.vo/S.n,tot=VAQ+vo,liqTop=FB-40-(FB-40-FT-60)*Math.min(1,tot/260),aqTop=FB-40-(FB-40-liqTop)*VAQ/tot;
+ const orgShown=st.k<S.n||a?1-drain:0;const curTop=orgShown>0?liqTop+(aqTop-liqTop)*(1-orgShown):aqTop;
+ const wob=a&&ph<1.6?Math.sin(ph*22)*0.12*Math.sin(Math.PI*shakeP):0;
+ g.save();g.translate(FX,(FT+FB)/2);g.rotate(wob);g.translate(-FX,-(FT+FB)/2);
+ g.fillStyle=css('--panel');funnelPath(g);g.fill();g.save();funnelPath(g);g.clip();
+ const aqCol=isDark()?'#1f3a4a':'#cfe6ef',orgCol=isDark()?'#4a4224':'#fff0bf';
+ if(a&&ph<1.6){g.fillStyle=`color-mix(in srgb, ${aqCol} 60%, ${orgCol})`;g.fillRect(FX-200,curTop,400,FB-curTop)}
+ else{g.fillStyle=aqCol;g.fillRect(FX-200,aqTop,400,FB-aqTop);if(orgShown>0){g.fillStyle=orgCol;g.fillRect(FX-200,curTop,400,aqTop-curTop)}}
+ // dots
+ const posIn=(p,top,bot,w)=>[FX+(p[0]-0.5)*w,top+8+p[1]*(bot-top-16)];
+ const place=(arr,P,moving,i,kind)=>{const inOrg=arr[i]>=0;if(inOrg&&arr[i]<(a?a.k:st.k))return null;
+  const mv=moving&&moving.includes(i);const toOrg=inOrg||mv;
+  const wAq=180,wOrg=230;const pa=posIn(P[i],aqTop,FB-60,wAq),po=posIn(P[i],curTop,aqTop,wOrg);
+  if(a&&ph<1.6){const mix=posIn(P[i],curTop,FB-60,wAq);return [mix[0]+Math.sin(ph*9+i)*14,mix[1]+Math.cos(ph*7+i*2)*14]}
+  if(a&&mv){if(drain>0)return null;const from=posIn(P[i],curTop,FB-60,wAq);const to=po;const e=settle;return [from[0]+(to[0]-from[0])*e,from[1]+(to[1]-from[1])*e]}
+  if(a){const from=posIn(P[i],curTop,FB-60,wAq);return [from[0]+(pa[0]-from[0])*settle,from[1]+(pa[1]-from[1])*settle]}
+  return toOrg?null:pa};
+ const aCol=css('--accent2'),mCol=isDark()?'#8b98a3':'#aab3bb';
+ for(let i=0;i<NM;i++){const p=place(st.mOrg,PM,a&&a.moveM,i);if(p)cir(g,p[0],p[1],5,mCol)}
+ for(let i=0;i<NA;i++){const p=place(st.aOrg,PA,a&&a.moveA,i);if(p)hexd(g,p[0],p[1],5.5,aCol)}
+ g.restore();g.lineWidth=3;g.strokeStyle=ink;funnelPath(g);g.stroke();
+ g.fillStyle=css('--bead');g.fillRect(FX-28,FT-26,56,26);g.strokeRect(FX-28,FT-26,56,26);
+ g.fillRect(FX-34,FB-26,68,14);g.strokeRect(FX-34,FB-26,68,14);g.beginPath();g.moveTo(FX-8,FB);g.lineTo(FX-4,FB+60);g.lineTo(FX+4,FB+60);g.lineTo(FX+8,FB);g.stroke();
+ g.restore();
+ if(!(a&&ph<1.6)){txt(g,c('aq'),FX+190,(aqTop+FB-40)/2,{al:'left',sz:16,col:mut});if(orgShown>0.5)txt(g,`${c('org')}, ${vo.toFixed(vo<10?1:0)} mL`,FX+190,(curTop+aqTop)/2,{al:'left',sz:16,col:mut})}
+ txt(g,a?(ph<1.6?c('shaking'):ph<2.8?c('settling'):c('draining')):st.k?c('done')(st.k):c('ready'),FX,30,{sz:18,w:700});
+ // extract flask
+ const EX=880,EY=150;const fp=()=>{g.beginPath();g.moveTo(EX-30,EY);g.lineTo(EX-30,EY+90);g.lineTo(EX-130,EY+300);g.quadraticCurveTo(EX-140,EY+320,EX-110,EY+320);g.lineTo(EX+110,EY+320);g.quadraticCurveTo(EX+140,EY+320,EX+130,EY+300);g.lineTo(EX+30,EY+90);g.lineTo(EX+30,EY);g.closePath()};g.fillStyle=css('--panel');fp();g.fill();
+ const nIn=(arr)=>arr.filter(v=>v>=0&&v<st.k).length;let ea=nIn(st.aOrg),em=nIn(st.mOrg);
+ if(a&&drain>0.6){ea+=a.moveA.length;em+=a.moveM.length}
+ const nl=st.k+(drain>0.6?1:0);if(nl>0){g.save();fp();g.clip();const hh=Math.min(170,25+nl*28);g.fillStyle=orgCol;g.fillRect(EX-150,EY+320-hh,300,hh);g.restore()}fp();g.lineWidth=3;g.strokeStyle=ink;g.stroke();
+ let n=0;for(let i=0;i<ea;i++){hexd(g,EX-80+(n%10)*17,EY+305-Math.floor(n/10)*16,5.5,aCol);n++}for(let i=0;i<em;i++){cir(g,EX-80+(n%10)*17,EY+305-Math.floor(n/10)*16,5,mCol);n++}
+ txt(g,c('ext'),EX,EY+350,{sz:19,w:700,col:css('--accent')});
+ if(a&&drain>0){g.strokeStyle=css('--accent');g.lineWidth=2;g.setLineDash([4,6]);g.beginPath();g.moveTo(FX+120,FT+100);g.quadraticCurveTo(600,40,EX,EY-10);g.stroke();g.setLineDash([])}
+ txt(g,`${Math.round(ea/NA*100)} %`,EX,EY-40,{sz:30,w:800,col:aCol});
+ // legend + portions
+ hexd(g,1010,200,7,aCol);txt(g,LANG==='zh'?'分析物':'analyte',1024,200,{al:'left',sz:16});cir(g,1010,232,6,mCol);txt(g,LANG==='zh'?'極性基質':'polar matrix',1024,232,{al:'left',sz:16});
+ for(let k=0;k<S.n;k++){const x=1010+k*30,y=300;g.beginPath();g.arc(x,y,10,0,7);g.fillStyle=k<st.k?css('--accent'):css('--chip');g.fill();g.strokeStyle=ink;g.lineWidth=1.5;g.stroke()}
+ txt(g,`${S.n} × ${(S.vo/S.n).toFixed(S.vo/S.n<10?1:0)} mL`,1010,334,{al:'left',sz:16,col:mut});drawLd()}
+function drawLd(){if(!gl)return;const G=gl,mut=css('--cv-muted');G.clearRect(0,0,1200,300);G.fillStyle=css('--cv');G.fillRect(0,0,1200,300);
+ const x0=90,x1=1160,y0=250,y1=30,lo=-4,hi=4.5,X=p=>x0+(p-1)/12*(x1-x0),Y=v=>y0-(Math.max(lo,Math.min(hi,v))-lo)/(hi-lo)*(y0-y1);
+ G.strokeStyle=css('--cv-grid');G.lineWidth=1;for(let p=1;p<=13;p++){G.beginPath();G.moveTo(X(p),y1);G.lineTo(X(p),y0);G.stroke();txt(G,String(p),X(p),y0+18,{sz:13,col:mut,w:500})}
+ for(let v=-4;v<=4;v+=2){G.beginPath();G.moveTo(x0,Y(v));G.lineTo(x1,Y(v));G.stroke();txt(G,String(v),x0-10,Y(v),{al:'right',sz:13,col:mut,w:500})}
+ txt(G,'log D',x0,y1-14,{al:'left',sz:14,col:mut});txt(G,'pH',x1,y0+36,{al:'right',sz:14,col:mut});
+ G.strokeStyle=css('--accent');G.lineWidth=2;G.setLineDash([3,4]);G.beginPath();G.moveTo(x0,Y(0));G.lineTo(x1,Y(0));G.stroke();G.setLineDash([]);txt(G,'D = 1',x1-4,Y(0)-12,{al:'right',sz:13,col:css('--accent')});
+ const sv=S.ph;G.strokeStyle=css('--accent2');G.lineWidth=4;G.beginPath();for(let k=0;k<=240;k++){S.ph=1+12*k/240;G.lineTo(X(S.ph),Y(Math.log10(Dof())))}G.stroke();S.ph=sv;
+ G.strokeStyle=css('--cv-ink');G.lineWidth=2;G.setLineDash([6,5]);G.beginPath();G.moveTo(X(S.ph),y1);G.lineTo(X(S.ph),y0);G.stroke();G.setLineDash([]);
+ const v=Math.log10(Dof());G.beginPath();G.arc(X(S.ph),Y(v),7,0,7);G.fillStyle=css('--accent2');G.fill();txt(G,`log D ${v.toFixed(2)}`,X(S.ph)+12,Y(v)-16,{al:'left',sz:15,w:700})}
+
+/* ---------- outputs ---------- */
+const pct=x=>x>0.995&&x<1?'99.5 %':x>=1?'100 %':x<0.005?(x>0?'< 1 %':'0 %'):(x*100).toFixed(x<0.1?1:0)+' %';
+function refresh(){const D=Dof(),rec=recOf(D,S.n),per=1-qOf(D,S.n);
+ $('pkV').textContent=S.pka.toFixed(1);$('lpV').textContent=S.lp.toFixed(2)+` (K_D ${Math.pow(10,S.lp).toPrecision(2)})`;$('phV').textContent=S.ph.toFixed(1);$('voV').textContent=S.vo+' mL';$('nV').textContent=S.n+' × '+(S.vo/S.n).toFixed(S.vo/S.n<10?1:0)+' mL';
+ $('pk').disabled=S.ty==='neutral';
+ $('sD').textContent=D<0.01?D.toExponential(1):D.toPrecision(3);$('sPer').textContent=pct(per)+(LANG==='zh'?' 的剩餘量':' of what is left');$('sRec').textContent=pct(rec);
+ let v,cl;if(rec>0.97){v=c('ver').ok;cl='ok'}else if(rec>0.5){v=c('ver').mid;cl='mid'}else{v=c('ver').low;cl='warn'}$('sVer').innerHTML=`<span class="pill ${cl}">${v}</span>`;
+ $('bars').innerHTML=[1,2,3,4,5].map(n=>{const r=recOf(D,n);return `<div class="brow"><span class="bl">${n} × ${(S.vo/n).toFixed(S.vo/n<10?1:0)} mL${n===S.n?' ★':''}</span><div class="btrack"><span class="seg3" style="width:${(r*100).toFixed(2)}%">${r>0.12?pct(r):''}</span></div></div>`}).join('');
+ const L=[],zh=LANG==='zh',f=fneu();
+ if(S.ty!=='neutral'&&f<0.9)L.push(zh?`在 pH ${S.ph.toFixed(1)}，只有 ${pct(f)} 的分析物是中性的，所以 D 只有 K_D 的 ${pct(f)}。${S.ty==='acid'?'把 pH 調到 pKa 以下 2 個單位。':'把 pH 調到 pKa 以上 2 個單位。'}`:`At pH ${S.ph.toFixed(1)} only ${pct(f)} of the analyte is neutral, so D is just ${pct(f)} of K_D. ${S.ty==='acid'?'Move the pH two units below the pKa.':'Move the pH two units above the pKa.'}`);
+ const r1=recOf(D,1),rn=recOf(D,Math.max(S.n,3));
+ if(S.n===1&&rn-r1>0.05)L.push(zh?`同樣 ${S.vo} mL 分三次用，回收率會從 ${pct(r1)} 提高到 ${pct(recOf(D,3))}。`:`Splitting the same ${S.vo} mL into three portions raises recovery from ${pct(r1)} to ${pct(recOf(D,3))}.`);
+ if(D<0.3)L.push(zh?'D 太小：分析物太極性或太帶電，液液萃取很難把它拿出來，考慮 SPE。':'D is too small: the analyte is too polar or too charged for LLE. Consider SPE instead.');
+ if(!L.length)L.push(zh?`D = ${D.toPrecision(3)}，分 ${S.n} 次萃取後，${pct(rec)} 的分析物進入有機層，極性基質幾乎都留在水裡。`:`With D = ${D.toPrecision(3)} and ${S.n} portion${S.n>1?'s':''}, ${pct(rec)} of the analyte moves to the organic phase while the polar matrix stays in the water.`);
+ $('notes').innerHTML=`<h2>${zh?'現在發生什麼事':'What is happening'}</h2><ul>${L.map(s=>`<li>${s}</li>`).join('')}</ul>`;draw()}
+function refreshBtns(){$('shake').disabled=st.k>=S.n&&!st.anim}
+const PRE={k3one:{ty:'neutral',lp:0.48,ph:7,vo:100,n:1},k3three:{ty:'neutral',lp:0.48,ph:7,vo:100,n:3},acidlow:{ty:'acid',pka:4.5,lp:2,ph:2.5,vo:60,n:3},acidhigh:{ty:'acid',pka:4.5,lp:2,ph:7,vo:60,n:3},base:{ty:'base',pka:9,lp:2,ph:11,vo:60,n:3}};
+function fillBtns(){$('presets').innerHTML=Object.keys(PRE).map(k=>`<button class="btn" type="button" data-p="${k}" aria-pressed="${k===S.pre}">${c('pre')[k]}</button>`).join('');
+ $('presets').querySelectorAll('button').forEach(b=>b.onclick=()=>set(Object.assign({pre:b.dataset.p},PRE[b.dataset.p])));
+ $('ty').innerHTML=['acid','base','neutral'].map(k=>`<button type="button" data-k="${k}" aria-pressed="${k===S.ty}">${c('ty')[k]}</button>`).join('');
+ $('ty').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.ty=b.dataset.k;S.pre=null;fresh();fillBtns();refreshBtns();refresh()})}
+const IDS=['pka','lp','ph','vo','n'];const EL=k=>$(k==='pka'?'pk':k);
+function sync(){IDS.forEach(k=>EL(k).value=S[k])}
+function set(o){Object.assign(S,o);sync();fresh();fillBtns();refreshBtns();refresh()}
+IDS.forEach(k=>EL(k).addEventListener('input',e=>{S[k]=+e.target.value;S.pre=null;fresh();fillBtns();refreshBtns();refresh()}));
+$('shake').onclick=()=>run();
+let auto=false;$('all').onclick=()=>{fresh();auto=true;run()};
+$('reset').onclick=()=>{auto=false;fresh();refreshBtns();refresh()};
+function applyLang(){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{const v=t(el.dataset.i);if(typeof v==='string')el.textContent=v});
+ $('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh');fillBtns();refreshBtns();refresh()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+let last=performance.now();function loop(now){const dt=Math.min(0.05,(now-last)/1000);last=now;if(!window.__simManual){if(st.anim){step(dt);draw()}else if(auto&&st.k<S.n)run();else auto=false}requestAnimationFrame(loop)}
+window.__sim={S,set,run,PRE,get st(){return st},busy:()=>!!st.anim,tick(dt){step(dt);draw()},setLang(l){LANG=l;applyLang()},recOf,Dof};
+const ro=new ResizeObserver(()=>{size();draw()});ro.observe(cv);ro.observe(lv);size();sync();applyLang();requestAnimationFrame(loop);
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);
+new MutationObserver(refresh).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+}
+</script>
+
+</body></html>

@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}</style></head><body>
+<title>MCP Readout Simulator</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+
+.btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.val{min-width:9ch}
+.big{font:700 22px var(--mono)!important}
+
+canvas.cv{min-width:640px}
+.btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.seg2{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}.seg2 button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:5px 11px;cursor:pointer}.seg2 button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px}
+</style>
+<div class="wrap">
+<header><div class="t"><span data-i="eyebrow" class="eyebrow">Seeing Molecules · Interactive simulation · Ion detectors</span><h1 data-i="h1">Microchannel Plates in Time-of-Flight: TDC or ADC?</h1><p data-i="lede" class="lede">A microchannel plate turns each arriving ion into a fast pulse. A time-to-digital converter (TDC) records only that a pulse arrived; an analog-to-digital converter (ADC) records the whole waveform. Make the peak stronger and watch the TDC undercount it.</p></div>
+<div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div></header>
+<section class="card"><div class="card-h"><h2 data-i="c1H">1 · One time-of-flight shot</h2><span data-i="c1S" class="sub">Ions of one m/z hit the MCP within a few nanoseconds. Top: the analog waveform the ADC digitizes. Bottom: the hits the TDC registers, then the dead time (shaded).</span></div>
+<div class="controls first"><div class="ctl presets" id="presets"></div></div>
+<div class="cv-scroll"><canvas class="cv" id="cv1"></canvas></div>
+<div class="controls"><div class="ctl"><label for="mu" data-i="lmu">Ions per shot (peak)</label><input type="range" id="mu" min="-2" max="1.3" step="0.01"><span class="val" id="muv"></span></div>
+<div class="ctl"><label for="dt" data-i="ldt">TDC dead time</label><input type="range" id="dt" min="0.5" max="10" step="0.5"><span class="val" id="dtv"></span></div></div><div class="status"><div class="stat"><span class="k" data-i="st0">TDC area / true</span><span class="v" id="sT"></span></div><div class="stat"><span class="k" data-i="st1">ADC area / true</span><span class="v" id="sA"></span></div><div class="stat"><span class="k" data-i="st2">TDC peak shift</span><span class="v" id="sS"></span></div><div class="stat"><span class="k" data-i="st3">Verdict</span><span class="v" id="sV"></span></div></div></section>
+<section class="card"><div class="card-h"><h2 data-i="c2H">2 · Peak after 20,000 shots</h2><span data-i="c2S" class="sub">Dashed: the true arrival distribution. The TDC peak is too small and shifted early when several ions arrive in one shot.</span></div><div class="cv-scroll"><canvas class="cv" id="cv2"></canvas></div></section>
+<section class="card notes" id="notes"></section>
+<section class="card formula"><h3 data-i="fH">Why the TDC undercounts</h3><div class="row"><span class="eqb">P(≥1 ion) = 1 − e<sup>−λ</sup></span><span class="eqb">ADC ∝ λ</span></div><p data-i="fP">With λ ions expected in one time bin, a TDC can register at most one, with probability 1 − e^−λ, and then it is blind for the dead time. An ADC adds up the signal, so its area stays proportional to λ until the detector or digitizer saturates.</p></section>
+<section class="explain"><div class="card"><h3 data-i="e0H">Millions of channels</h3><p data-i="e0">Each channel is a tiny channel multiplier about 10 µm wide. A chevron stack of two plates gives a gain of about a million and pulses shorter than about a nanosecond.</p></div><div class="card"><h3 data-i="e1H">TDC: simple and sensitive</h3><p data-i="e1">Perfect for weak signals: every ion becomes one clean count with very precise timing.</p></div><div class="card"><h3 data-i="e2H">ADC: wide dynamic range</h3><p data-i="e2">Recording the waveform lets many simultaneous ions add up correctly. Many modern TOF instruments use ADCs, or combine both.</p></div></section>
+<section class="card simp"><h3 data-i="smH">What this model simplifies</h3><ul><li data-i="sm0">The peak is Gaussian (σ = 1 ns), sampled in 0.25 ns bins; MCP pulse heights vary randomly but their mean is fixed.</li><li data-i="sm1">The ADC is treated as ideal; real ADCs also saturate and add noise.</li></ul></section>
+<footer><div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div><ol><li>Wiza, J. L. Microchannel plate detectors. Nucl. Instrum. Methods 1979, 162, 587–601. doi:10.1016/0029-554X(79)90734-1</li><li>Fehre, K. et al. Absolute ion detection efficiencies of microchannel plates and funnel microchannel plates for multi-coincidence detection. Rev. Sci. Instrum. 2018, 89, 045112. doi:10.1063/1.5022564</li><li>Koppenaal, D. W. et al. MS detectors. Anal. Chem. 2005, 77, 418A–427A. doi:10.1021/ac053495p</li></ol></footer>
+</div>
+<script>
+(()=>{
+const TX={en:{},zh:{"eyebrow": "看見分子 · 互動模擬 · 離子偵測器", "h1": "飛行時間質譜的微通道板：TDC 還是 ADC？", "lede": "微通道板把每個到達的離子變成一個快速脈衝。時間數位轉換器（TDC）只記錄「有脈衝到達」，類比數位轉換器（ADC）則記錄整段波形。讓峰變強，看看 TDC 怎麼把它數少了。", "st0": "TDC 面積 / 真實", "st1": "ADC 面積 / 真實", "st2": "TDC 峰位移", "st3": "判斷", "c1H": "1 · 一次飛行時間測量", "c1S": "同一個 m/z 的離子在幾奈秒內打到 MCP。上方：ADC 數位化的類比波形。下方：TDC 記錄到的事件，以及之後的死時間（陰影）。", "lmu": "每次射擊的離子數（整個峰）", "ldt": "TDC 死時間", "c2H": "2 · 累積 20,000 次後的峰", "c2S": "虛線是真實的到達分布。當一次射擊有好幾個離子到達時，TDC 的峰會太小，而且往前偏。", "fH": "TDC 為什麼會數少", "fP": "如果一個時間區間預期有 λ 個離子，TDC 最多只記一個，機率是 1 − e^−λ，而且之後的死時間內看不見。ADC 把訊號加總，所以面積一直和 λ 成正比，直到偵測器或數位器飽和。", "e0H": "數百萬個通道", "e0": "每個通道都是約 10 µm 寬的小型通道倍增器。兩片疊成 chevron，增益約一百萬倍，脈衝短於約一奈秒。", "e1H": "TDC：簡單又靈敏", "e1": "很適合弱訊號：每個離子變成一個乾淨的計數，時間也非常精確。", "e2H": "ADC：動態範圍寬", "e2": "記錄波形讓同時到達的多個離子正確相加。許多現代 TOF 儀器使用 ADC，或兩者並用。", "smH": "這個模型簡化了什麼", "sm0": "峰形為高斯分布（σ = 1 ns），以 0.25 ns 為一個區間；MCP 脈衝高度隨機變動，但平均值固定。", "sm1": "ADC 視為理想；真實的 ADC 也會飽和並增加雜訊。", "hub": "看見分子：全部互動模擬", "ai": "本頁由 AI 輔助製作。"}};
+const S={mu:-1,dt:3,pre:'weak'};
+const PRE={weak:{en:'Weak peak (0.1 ion/shot)',zh:'弱峰（每次 0.1 個）',s:{mu:-1,dt:3}},one:{en:'1 ion/shot',zh:'每次 1 個',s:{mu:0,dt:3}},strong:{en:'Strong peak (10 ions/shot)',zh:'強峰（每次 10 個）',s:{mu:1,dt:3}},fast:{en:'Strong, short dead time',zh:'強峰、短死時間',s:{mu:1,dt:0.5}}};
+const SL=[['mu','mu',v=>(+Math.pow(10,v).toPrecision(2))+''],['dt','dt',v=>v.toFixed(1)+' ns']];
+const NB=60,BW=0.25,SIG=1;const prof=[];for(let i=0;i<NB;i++){const tt=(i-NB/2+0.5)*BW;prof.push(Math.exp(-tt*tt/(2*SIG*SIG)))}const ps=prof.reduce((a,b)=>a+b,0);
+let C={},shot=null,tm=0;
+function onChange(){sim();shot=one()}
+function sim(){const mu=Math.pow(10,S.mu);const lam=prof.map(p=>p/ps*mu);const tdc=new Array(NB).fill(0),adc=new Array(NB).fill(0);const NS=20000;R=rnd();const dn=Math.round(S.dt/BW);
+ for(let s=0;s<NS;s++){let blind=-1;for(let i=0;i<NB;i++){const k=poisson(lam[i]);if(k>0){for(let j=0;j<k;j++)adc[i]+=0.6+0.8*R();if(i>blind){tdc[i]+=1;blind=i+dn-1}}}}
+ const tru=lam.map(l=>l*NS);const sum=a=>a.reduce((x,y)=>x+y,0);const cen=a=>a.reduce((x,y,i)=>x+y*i,0)/sum(a);C={mu,lam,tdc,adc,tru,rT:sum(tdc)/sum(tru),rA:sum(adc)/sum(tru),sh:(cen(tdc)-cen(tru))*BW}}
+function one(){const out=[];for(let i=0;i<NB;i++){const k=poisson(C.lam[i]);for(let j=0;j<k;j++)out.push({i:i+R(),h:0.6+0.8*R()})}return out.sort((a,b)=>a.i-b.i)}
+function calc(){}
+function stats(){$('sT').innerHTML=(C.rT*100).toFixed(0)+' %'+(C.rT<0.9?' <span class="pill warn">'+L('undercounts','數少了')+'</span>':' <span class="pill ok">OK</span>');$('sA').innerHTML=(C.rA*100).toFixed(0)+' % <span class="pill ok">OK</span>';$('sS').textContent=C.sh.toFixed(2)+' ns';$('sV').textContent=C.rT>0.9?L('TDC is fine here','這裡用 TDC 就可以'):L('use the ADC','改用 ADC')}
+function notes(){const n=[];n.push(L(`On average ${(+C.mu.toPrecision(2))} ions of this m/z arrive per shot.`,`每次射擊平均有 ${(+C.mu.toPrecision(2))} 個這個 m/z 的離子到達。`));
+ n.push(C.rT>0.9?L('Ions rarely arrive together, so the TDC counts almost every one.','離子很少同時到達，所以 TDC 幾乎每個都數到。'):L(`Several ions often arrive within the ${S.dt} ns dead time. The TDC counts only the first, so the peak shrinks to ${(C.rT*100).toFixed(0)} % and its centre moves early by ${Math.abs(C.sh).toFixed(2)} ns, which also shifts the measured mass slightly.`,`常有好幾個離子落在 ${S.dt} ns 死時間內，TDC 只數第一個，所以峰縮小到 ${(C.rT*100).toFixed(0)} %，中心也往前移 ${Math.abs(C.sh).toFixed(2)} ns，量到的質量也會稍微偏移。`));
+ n.push(L('The ADC adds the pulse heights, so its area stays correct.','ADC 把脈衝高度加總，所以面積保持正確。'));return n}
+function step(dt){tm+=dt;if(tm>2.2){tm=0;shot=one()}}
+function drawAnim(){const x=cvs('cv1',380);const o={x0:80,w:1060};const tx=i=>o.x0+i/NB*o.w;const vis=clamp(tm/1.2);
+ x.strokeStyle=css('--cv-ink');x.lineWidth=1.5;x.beginPath();x.moveTo(o.x0,200);x.lineTo(o.x0+o.w,200);x.stroke();x.beginPath();x.moveTo(o.x0,330);x.lineTo(o.x0+o.w,330);x.stroke();
+ txt(x,L('ADC: waveform','ADC：波形'),o.x0,40,{sz:14,c:css('--accent'),w:600});txt(x,L('TDC: hits','TDC：事件'),o.x0,240,{sz:14,c:css('--accent2'),w:600});
+ const sh=(shot||[]).filter(p=>p.i/NB<=vis);x.strokeStyle=css('--accent');x.lineWidth=2.5;x.beginPath();for(let k=0;k<=600;k++){const ii=k/600*NB;if(ii/NB>vis)break;let v=0;sh.forEach(p=>{const d=(ii-p.i)*BW;if(d>-0.3)v+=p.h*Math.exp(-Math.pow(d/0.25,2))});const px=tx(ii),py=200-Math.min(150,v*45);k?x.lineTo(px,py):x.moveTo(px,py)}x.stroke();
+ let blind=-1;const dn=S.dt/BW;sh.forEach(p=>{if(p.i>blind){x.strokeStyle=css('--accent2');x.lineWidth=4;x.beginPath();x.moveTo(tx(p.i),330);x.lineTo(tx(p.i),270);x.stroke();x.fillStyle=css('--accent2');x.globalAlpha=0.15;x.fillRect(tx(p.i),265,Math.min(dn,NB-p.i)/NB*o.w,65);x.globalAlpha=1;blind=p.i+dn}else{x.strokeStyle=css('--warn');x.lineWidth=2;x.setLineDash([4,4]);x.beginPath();x.moveTo(tx(p.i),330);x.lineTo(tx(p.i),290);x.stroke();x.setLineDash([])}});
+ txt(x,L(`${(shot||[]).length} ions this shot`,`這次 ${(shot||[]).length} 個離子`),o.x0+o.w,40,{a:'right',sz:15,mono:1,w:600});txt(x,L('time →','時間 →'),o.x0+o.w,355,{a:'right',sz:13,c:css('--cv-muted')});
+ txt(x,L('dashed red = missed by TDC','紅色虛線 = TDC 漏掉'),o.x0+o.w,250,{a:'right',sz:13,c:css('--warn')})}
+function drawChart(){const x=cvs('cv2',380);const o={x0:80,y0:30,w:1060,h:290};const mx=Math.max(...C.tru,...C.adc)*1.1;const tx=i=>o.x0+(i+0.5)/NB*o.w,ty=v=>o.y0+o.h-v/mx*o.h;
+ x.strokeStyle=css('--cv-ink');x.lineWidth=1.5;x.beginPath();x.moveTo(o.x0,o.y0);x.lineTo(o.x0,o.y0+o.h);x.lineTo(o.x0+o.w,o.y0+o.h);x.stroke();
+ const line=(a,c,w,d)=>{x.strokeStyle=c;x.lineWidth=w;x.setLineDash(d||[]);x.beginPath();a.forEach((v,i)=>i?x.lineTo(tx(i),ty(v)):x.moveTo(tx(i),ty(v)));x.stroke();x.setLineDash([])};
+ line(C.tru,css('--cv-ink'),2,[6,6]);line(C.adc,css('--accent'),3);line(C.tdc,css('--accent2'),3);
+ txt(x,L('true','真實'),o.x0+o.w-10,o.y0+20,{a:'right',sz:14,w:600});txt(x,'ADC',o.x0+o.w-10,o.y0+42,{a:'right',sz:14,w:600,c:css('--accent')});txt(x,'TDC',o.x0+o.w-10,o.y0+64,{a:'right',sz:14,w:600,c:css('--accent2')});
+ for(let s=-6;s<=6;s+=2)txt(x,s+' ns',o.x0+(s/BW+NB/2)/NB*o.w,o.y0+o.h+20,{a:'center',sz:13,mono:1,c:css('--cv-muted')})}
+function drawAll(){drawAnim();drawChart()}
+
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+document.querySelectorAll('[data-i]').forEach(el=>{TX.en[el.dataset.i]=el.innerHTML});
+let LANG=/zh/.test(location.hash)?'zh':'en';const t=k=>TX[LANG][k]??TX.en[k];const L=(en,zh)=>LANG==='en'?en:zh;
+const SUP={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};const sup=n=>String(n).split('').map(c=>SUP[c]||c).join('');
+function sci(v,d=2){if(!isFinite(v))return '–';if(v===0)return '0';const e=Math.floor(Math.log10(Math.abs(v)));if(e>=-2&&e<=3)return (+v.toPrecision(d)).toLocaleString('en');const m=v/Math.pow(10,e);return (+m.toFixed(d-1))+' × 10'+sup(e)}
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));const lerp=(a,b,f)=>a+(b-a)*f;
+function rnd(){let s=12345;return()=>{s=(s*16807)%2147483647;return s/2147483647}}let R=rnd();
+function gauss(){let u=0,v=0;while(!u)u=R();while(!v)v=R();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+function poisson(l){if(l>30)return Math.max(0,Math.round(l+Math.sqrt(l)*gauss()));let k=0,p=1,Lm=Math.exp(-l);do{k++;p*=R()}while(p>Lm);return k-1}
+function cvs(id,H){const cv=$(id);const w=cv.clientWidth||1200;const d=window.devicePixelRatio||1;cv.width=Math.round(w*d);cv.height=Math.round(w*H/1200*d);cv.style.aspectRatio='1200/'+H;const x=cv.getContext('2d');x.setTransform(w*d/1200,0,0,w*d/1200,0,0);x.lineJoin='round';x.lineCap='round';return x}
+function txt(x,s,px,py,o={}){x.save();x.font=`${o.w||500} ${o.sz||16}px ${o.mono?'"JetBrains Mono",monospace':'Inter,"Noto Sans TC",sans-serif'}`;x.fillStyle=o.c||css('--cv-ink');x.textAlign=o.a||'left';x.textBaseline=o.b||'alphabetic';x.fillText(s,px,py);x.restore()}
+function rr(x,px,py,w,h,r){x.beginPath();x.roundRect?x.roundRect(px,py,w,h,r):x.rect(px,py,w,h)}
+function axesLog(x,o){/*o:{x0,y0,w,h,xmin,xmax,ymin,ymax,xl,yl,xlog,ylog}*/const g=css('--cv-grid'),m=css('--cv-muted');x.save();x.strokeStyle=g;x.lineWidth=1;
+ const tx=v=>o.x0+(( (o.xlog?Math.log10(v):v)-o.xmin)/(o.xmax-o.xmin))*o.w,ty=v=>o.y0+o.h-(((o.ylog?Math.log10(v):v)-o.ymin)/(o.ymax-o.ymin))*o.h;
+ if(o.xlog)for(let e=Math.ceil(o.xmin);e<=o.xmax;e+=(o.xstep||1)){const px=o.x0+(e-o.xmin)/(o.xmax-o.xmin)*o.w;x.beginPath();x.moveTo(px,o.y0);x.lineTo(px,o.y0+o.h);x.stroke();txt(x,'10'+sup(e),px,o.y0+o.h+18,{a:'center',sz:13,c:m,mono:1})}
+ if(o.ylog)for(let e=Math.ceil(o.ymin);e<=o.ymax;e+=(o.ystep||1)){const py=o.y0+o.h-(e-o.ymin)/(o.ymax-o.ymin)*o.h;x.beginPath();x.moveTo(o.x0,py);x.lineTo(o.x0+o.w,py);x.stroke();txt(x,'10'+sup(e),o.x0-8,py+4,{a:'right',sz:13,c:m,mono:1})}
+ x.strokeStyle=css('--cv-ink');x.lineWidth=1.5;x.beginPath();x.moveTo(o.x0,o.y0);x.lineTo(o.x0,o.y0+o.h);x.lineTo(o.x0+o.w,o.y0+o.h);x.stroke();
+ if(o.xl)txt(x,o.xl,o.x0+o.w,o.y0+o.h+38,{a:'right',sz:14,c:m});if(o.yl)txt(x,o.yl,o.x0,o.y0-10,{sz:14,c:m});x.restore();return {tx,ty}}
+let PREK=null;
+function fillUI(){if(typeof PRE!=='undefined'&&$('presets')){$('presets').innerHTML=Object.keys(PRE).map(k=>`<button class="btn" type="button" data-p="${k}" aria-pressed="${k===S.pre}">${PRE[k][LANG]}</button>`).join('');$('presets').querySelectorAll('button').forEach(b=>b.onclick=()=>set(Object.assign({pre:b.dataset.p},PRE[b.dataset.p].s)))}
+ (typeof SEG!=='undefined'?SEG:[]).forEach(([gid,key,opts])=>{const g=$(gid);g.innerHTML=opts.map(o=>`<button type="button" data-v="${o[0]}" aria-pressed="${String(S[key])===String(o[0])}">${LANG==='en'?o[1]:o[2]}</button>`).join('');g.querySelectorAll('button').forEach(b=>b.onclick=()=>{const v=b.dataset.v;S[key]=isNaN(+v)?(v==='true'?true:v==='false'?false:v):+v;S.pre=null;onChange&&onChange(key);fillUI();refresh()})});
+ (typeof SL!=='undefined'?SL:[]).forEach(([id,key])=>{$(id).value=S[key]})}
+function set(o){Object.assign(S,o);if(!('pre' in o))S.pre=null;onChange&&onChange('*');fillUI();refresh()}
+(typeof SL!=='undefined'?SL:[]).forEach(([id,key])=>$(id).addEventListener('input',e=>{S[key]=+e.target.value;S.pre=null;onChange&&onChange(key);fillUI();refresh()}));
+function applyLang(){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{const v=t(el.dataset.i);if(typeof v==='string')el.innerHTML=v});$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh');fillUI();refresh()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+function refresh(){(typeof SL!=='undefined'?SL:[]).forEach(([id,key,fmt])=>{const v=$(id+'v');if(v)v.innerHTML=fmt(S[key])});calc();stats();const n=$('notes');if(n)n.innerHTML=`<h2>${L('What is happening','現在發生什麼事')}</h2><ul>${notes().map(s=>`<li>${s}</li>`).join('')}</ul>`;drawAll()}
+let lastT=performance.now();function loop(now){const dt=Math.min(0.05,(now-lastT)/1000);lastT=now;if(!window.__manual){step(dt);drawAnim()}requestAnimationFrame(loop)}
+window.__sim={get S(){return S},set,refresh,tick(dt){step(dt);drawAnim()},setLang(l){LANG=l;applyLang()},PRE:typeof PRE!=='undefined'?PRE:{}};
+onChange&&onChange('*');applyLang();requestAnimationFrame(loop);addEventListener('resize',refresh);
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);new MutationObserver(refresh).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+})();
+</script>
+
+</body></html>

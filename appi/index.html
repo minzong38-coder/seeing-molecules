@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}</style></head><body>
+<title>APPI Simulator</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* APPI companion: same console layout as the ESI and APCI pages. Chamber with lamp on top; ionization-energy ladder, live spectrum and notes beneath. */
+:root{
+  --bg:#eef0f4; --panel:#ffffff; --fg:#16212b; --muted:#59666f; --line:#d3d9e2;
+  --accent:#5a46b4; --accent-fg:#ffffff; --chip:#e5e8ef; --chamber:#09111a; --warn:#b42318; --ok:#1f7a4d;
+  --f-display:"Noto Serif TC","Songti TC",serif;
+  --f-body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0c1117; --panel:#131a22; --fg:#e2e8ed; --muted:#97a4af; --line:#25303c;
+  --accent:#a998ff; --accent-fg:#140c2e; --chip:#1c2530; --chamber:#060c12; --warn:#ff8a7a; --ok:#5fd39b; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0c1117; --panel:#131a22; --fg:#e2e8ed; --muted:#97a4af; --line:#25303c;
+  --accent:#a998ff; --accent-fg:#140c2e; --chip:#1c2530; --chamber:#060c12; --warn:#ff8a7a; --ok:#5fd39b; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.65;margin:0}
+.wrap{max-width:1280px;margin:0 auto;padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:18px}
+header{display:flex;flex-direction:column;gap:6px}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+h1{font-family:var(--f-display);font-weight:700;font-size:clamp(24px,3.2vw,34px);line-height:1.25;margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.stages{display:flex;flex-wrap:wrap;gap:6px}
+.stages button{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--panel);color:var(--fg);padding:6px 12px;border-radius:999px;cursor:pointer;display:flex;gap:6px;align-items:baseline}
+.stages button .n{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.stages button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.stages button[aria-pressed="true"] .n{color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.chamber{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+.cv-scroll{overflow-x:auto;background:var(--chamber)}
+#main{display:block;width:100%;min-width:760px;aspect-ratio:1200/440}
+.controls{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--fg);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--fg);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.03em}
+.stat .v{font-family:var(--f-mono);font-variant-numeric:tabular-nums;font-size:15px;font-weight:600;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:13px;font-family:var(--f-body);font-weight:700}
+.pill.ok{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,#c58a00 20%,transparent);color:#a06d00}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .pill.mid{color:#f2c14e}}
+:root[data-theme="dark"] .pill.mid{color:#f2c14e}
+.detail{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,.95fr);gap:16px;align-items:start}
+@media (max-width:1100px){.detail{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.detail .chart{grid-column:1/-1;max-width:640px}}
+@media (max-width:720px){.detail{grid-template-columns:minmax(0,1fr)}}
+figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+figure canvas{display:block;width:100%;background:var(--chamber)}
+#ladder{aspect-ratio:560/360}
+#chart{aspect-ratio:420/310}
+figcaption{padding:10px 14px;font-size:13px;color:var(--muted)}
+.notes{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;min-width:0}
+.notes h2{font-family:var(--f-display);font-size:21px;margin:0 0 2px;text-wrap:balance}
+.notes .en{font-family:var(--f-mono);font-size:12px;color:var(--accent);letter-spacing:.04em;margin-bottom:10px}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:7px}
+.notes .eq{font-family:var(--f-mono);font-size:13px;background:var(--chip);padding:1px 6px;border-radius:4px}
+.notes .dyn{color:var(--accent);font-weight:700}
+.simp{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px;font-family:var(--f-display)}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:2px 24px}
+</style>
+<div class="wrap">
+  <header>
+    <span class="eyebrow">Seeing Molecules · Interactive simulation</span>
+    <h1>Atmospheric Pressure Photoionization (APPI)</h1>
+    <p class="lede">A krypton lamp sends 10.0 and 10.6 eV photons into the vaporized LC eluent. Only molecules with a lower ionization energy (IE) can lose an electron. Pick a solvent, a dopant and an analyte, and watch which ions reach the mass spectrometer.</p>
+  </header>
+
+  <section class="chamber">
+    <div class="cv-scroll"><canvas id="main" width="1200" height="440" aria-label="APPI source chamber animation"></canvas></div>
+    <div class="controls">
+      <div class="ctl"><button class="btn" id="play" type="button" aria-pressed="true">Pause</button><button class="btn" id="reset" type="button">Reset</button></div>
+      <div class="ctl"><span class="lab">Krypton lamp</span><button class="btn" id="lamp" type="button" aria-pressed="true">Lamp: on</button></div>
+      <div class="ctl"><label for="solv">Solvent</label>
+        <select id="solv">
+          <option value="acn">Acetonitrile (aprotic)</option>
+          <option value="meoh" selected>Methanol (protic)</option>
+          <option value="mix">Water/MeOH 1:1 (protic)</option>
+        </select></div>
+      <div class="ctl"><label for="dop">Dopant</label>
+        <select id="dop">
+          <option value="none">None (direct APPI)</option>
+          <option value="tol" selected>Toluene (IE 8.83 eV)</option>
+          <option value="ani">Anisole (IE 8.20 eV)</option>
+          <option value="ace">Acetone (IE 9.70 eV)</option>
+        </select></div>
+      <div class="ctl"><label for="an">Analyte</label>
+        <select id="an">
+          <option value="anth" selected>Anthracene (IE 7.44, PA 877)</option>
+          <option value="naph">Naphthalene (IE 8.14, PA 803)</option>
+          <option value="benz">Benzene (IE 9.24, PA 750)</option>
+          <option value="tea">Triethylamine (IE 7.53, PA 982)</option>
+          <option value="acoh">Acetic acid (IE 10.65, PA 784)</option>
+        </select></div>
+    </div>
+    <div class="status">
+      <div class="stat"><span class="k">Photon energy</span><span class="v" id="sPh">10.0 / 10.6 eV</span></div>
+      <div class="stat"><span class="k">Solvent ionized by lamp?</span><span class="v" id="sSolv"></span></div>
+      <div class="stat"><span class="k">Dopant</span><span class="v" id="sDop"></span></div>
+      <div class="stat"><span class="k">Main analyte ion</span><span class="v" id="sIon"></span></div>
+      <div class="stat"><span class="k">Relative analyte signal</span><span class="v" id="sSig"></span></div>
+    </div>
+  </section>
+
+  <section class="detail">
+    <figure><canvas id="ladder" width="560" height="360" aria-label="Ionization energy ladder"></canvas><figcaption>Ionization energy ladder. Anything below the purple lamp line can be photoionized. Charge exchange from a dopant works only downhill: IE(analyte) &lt; IE(dopant).</figcaption></figure>
+    <div class="notes" id="notes"></div>
+    <figure class="chart"><canvas id="chart" width="420" height="310" aria-label="Simulated mass spectrum"></canvas><figcaption>Simulated spectrum, normalized to the base peak. Gold = analyte ions, teal = dopant ions, blue = solvent cluster ions.</figcaption></figure>
+  </section>
+
+  <section class="simp">
+    <h3>What this model simplifies</h3>
+    <ul>
+      <li>Ion yields are illustrative ratios, not measured sensitivities.</li>
+      <li>The protic route is reduced to one proton-affinity threshold per solvent.</li>
+      <li>Negative-ion APPI (electron capture, O₂⁻• chemistry) is not simulated.</li>
+      <li>Solvent photon absorption is shown qualitatively; real losses depend on lamp, path length and flow.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a></div>
+    <div>IE and PA values: NIST Chemistry WebBook and Hunter &amp; Lias evaluations, rounded. Lamp energies: krypton resonance lines, 10.0 and 10.6 eV.</div>
+    <ol>
+      <li>Robb, D. B.; Covey, T. R.; Bruins, A. P. Anal. Chem. 2000, 72, 3653.</li>
+      <li>Kauppila, T. J. et al. Anal. Chem. 2002, 74, 5470.</li>
+      <li>Raffaelli, A.; Saba, A. Mass Spectrom. Rev. 2003, 22, 318.</li>
+      <li>Hunter, E. P. L.; Lias, S. G. J. Phys. Chem. Ref. Data 1998, 27, 413.</li>
+      <li>Linstrom, P. J.; Mallard, W. G., Eds. NIST Chemistry WebBook, SRD 69.</li>
+    </ol>
+  </footer>
+</div>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const LAMP=[10.0,10.6];
+const SOLV={acn:{n:'Acetonitrile',IE:12.19,p:0.15,thr:800,cl:[[42,'CH₃CN·H⁺'],[83,'(CH₃CN)₂H⁺']]},
+  meoh:{n:'Methanol',IE:10.85,p:0.7,thr:840,cl:[[33,'CH₃OH₂⁺'],[65,'(CH₃OH)₂H⁺']]},
+  mix:{n:'Water/MeOH 1:1',IE:10.85,p:0.85,thr:850,cl:[[33,'CH₃OH₂⁺'],[51,'CH₃OH₂⁺(H₂O)'],[65,'(CH₃OH)₂H⁺']]}};
+const DOP={none:null,tol:{n:'Toluene',IE:8.83,m:92,lab:'C₇H₈⁺•',acet:false},ani:{n:'Anisole',IE:8.20,m:108,lab:'C₇H₈O⁺•',acet:false},ace:{n:'Acetone',IE:9.70,m:59,lab:'[Acetone+H]⁺',acet:true}};
+const AN={anth:{n:'Anthracene',IE:7.44,PA:877.3,M:178},naph:{n:'Naphthalene',IE:8.14,PA:802.9,M:128},benz:{n:'Benzene',IE:9.24,PA:750.4,M:78},tea:{n:'Triethylamine',IE:7.53,PA:981.8,M:101},acoh:{n:'Acetic acid',IE:10.65,PA:783.7,M:60}};
+const S={lamp:true,solv:'meoh',dop:'tol',an:'anth',playing:true};
+function model(){const sv=SOLV[S.solv],d=DOP[S.dop],a=AN[S.an];const hv=LAMP[1];
+  const r={direct:0,ce:0,pt:0,dion:0,solvIon:false,why:''};if(!S.lamp){r.why='Lamp off: no photons, no ions.';return r}
+  r.solvIon=sv.IE<hv; const canDirect=a.IE<hv;
+  r.direct=canDirect?0.08:0;
+  let p=sv.p; if(d&&d.acet)p=Math.max(p,0.8);
+  const thr=d&&d.acet?812:sv.thr;
+  if(d&&d.IE<hv){r.dion=1;r.ce=a.IE<d.IE?0.9*(1-p):0;r.pt=a.PA>thr?0.9*p:0;}
+  else{r.pt=canDirect&&a.PA>thr?r.direct*p:0}
+  r.thr=thr;r.p=p;return r}
+function ions(){const m=model(),a=AN[S.an],sv=SOLV[S.solv],d=DOP[S.dop];const peaks=[];
+  const mr=m.direct*(1-(m.dion?0:m.p*0.5))+m.ce, mh=m.pt;
+  sv.cl.forEach(([z,l],i)=>peaks.push({mz:z,h:S.lamp?(m.dion?0.18:0.05)*(i?0.6:1)*(0.4+m.p):0,c:'#6aa8ff',l}));
+  if(d&&S.lamp)peaks.push({mz:d.m,h:m.dion?(d.acet?0.6:0.45):0,c:'#3fbfa7',l:d.lab});
+  peaks.push({mz:a.M,h:mr,c:'#f2b705',l:'M⁺•'});peaks.push({mz:a.M+1,h:mh,c:'#f2b705',l:'[M+H]⁺'});
+  if(mr>0)peaks.push({mz:a.M+1,h:mr*0.15*a.M/100,c:'#f2b705',l:''});
+  return {peaks,mr,mh,m}}
+/* chamber animation */
+const cv=$('main'),g=cv.getContext('2d');const W=1200,H=440;const parts=[];let tAcc=0;
+function rnd(a,b){return a+Math.random()*(b-a)}
+function spawn(){const r=Math.random();const kind=r<0.8?'s':(r<0.93&&S.dop!=='none'?'d':'a');parts.push({x:150,y:rnd(170,270),vx:rnd(110,150),vy:rnd(-12,12),k:kind,st:0,fl:0})}
+function step(dt){tAcc+=dt;while(tAcc>0.03){tAcc-=0.03;spawn()}const I=ions();const m=I.m;
+  for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.fl>0)p.fl-=dt;
+    const inBeam=S.lamp&&p.x>480&&p.x<720;
+    if(inBeam&&p.st===0){
+      if(p.k==='s'&&Math.random()<0.6*dt){p.fl=0.25}
+      if(p.k==='d'&&m.dion&&Math.random()<3*dt){p.st=1}
+      if(p.k==='a'&&m.direct&&Math.random()<0.25*dt){p.st=2}}
+    if(p.k==='a'&&p.st===0&&p.x>560&&S.lamp&&m.dion){if(Math.random()<(m.ce*2.2)*dt)p.st=2;else if(Math.random()<(m.pt*2.2)*dt)p.st=3}
+    if(p.k==='s'&&p.st===0&&p.x>560&&m.dion&&Math.random()<m.p*0.25*dt)p.st=4;
+    if(p.st&&p.x>760){p.vy+=(220-p.y)*dt*1.2}
+  }
+  for(let i=parts.length-1;i>=0;i--)if(parts[i].x>1110)parts.splice(i,1);
+}
+function draw(t){g.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--chamber').trim()||'#09111a';g.fillRect(0,0,W,H);
+  g.fillStyle='#2a3542';g.fillRect(20,170,130,100);g.strokeStyle='#d36b4a';g.lineWidth=3;for(let x=28;x<150;x+=14){g.beginPath();g.moveTo(x,166);g.lineTo(x+8,158);g.stroke();g.beginPath();g.moveTo(x,274);g.lineTo(x+8,282);g.stroke()}
+  g.fillStyle='#9fb0c2';g.font='13px JetBrains Mono, monospace';g.fillText('Heated nebulizer',22,150);g.fillText('vaporized eluent →',22,300);
+  g.fillStyle='#8a94a6';g.fillRect(1110,60,22,130);g.fillRect(1110,250,22,130);g.fillText('MS inlet',1090,410);
+  // lamp
+  g.fillStyle=S.lamp?'#b9a2f2':'#555c66';g.strokeStyle='#e7defc';g.lineWidth=2;g.beginPath();g.roundRect(530,26,140,60,18);g.fill();g.stroke();
+  g.fillStyle='#e7defc';g.fillText('Kr lamp '+(S.lamp?'10.0 / 10.6 eV':'off'),526,18+0);
+  if(S.lamp){g.strokeStyle='rgba(185,162,242,0.85)';g.lineWidth=2.5;for(let k=0;k<6;k++){const x0=500+k*40;g.beginPath();for(let i=0;i<=40;i++){const u=i/40;const yy=92+u*260;g.lineTo(x0+Math.sin(u*28+t*9+k)*6,yy)}g.stroke()}
+    const gr=g.createLinearGradient(0,90,0,360);gr.addColorStop(0,'rgba(185,162,242,0.18)');gr.addColorStop(1,'rgba(185,162,242,0)');g.fillStyle=gr;g.fillRect(480,90,240,270)}
+  for(const p of parts){let col='#5b6776',r=3.2;if(p.k==='d'){col='#3fbfa7';r=4.2}if(p.k==='a'){col='#f2b705';r=5.5}
+    if(p.fl>0){g.fillStyle='rgba(185,162,242,0.6)';g.beginPath();g.arc(p.x,p.y,8,0,7);g.fill()}
+    g.fillStyle=p.st===4?'#6aa8ff':col;g.beginPath();g.arc(p.x,p.y,p.st?r+1.5:r,0,7);g.fill();
+    if(p.st){g.strokeStyle='#fff';g.lineWidth=1.6;g.beginPath();g.arc(p.x,p.y,r+4,0,7);g.stroke()}}
+  const I=ions();g.font='14px JetBrains Mono, monospace';
+  [['● solvent','#5b6776'],['● dopant / dopant ion','#3fbfa7'],['● analyte / analyte ion (ringed)','#f2b705'],['● solvent cluster ion','#6aa8ff']].forEach(([s,c],i)=>{g.fillStyle=c;g.fillText(s,22,350+i*20)});
+  g.fillStyle='#e7defc';g.font='15px Noto Sans TC, sans-serif';g.fillText(statusLine(I),760,40);
+}
+function statusLine(I){const m=I.m;if(!S.lamp)return'Lamp off: nothing is ionized';if(I.mr<0.01&&I.mh<0.01)return'Analyte barely ionized';return(I.mr>=I.mh?'Main ion: M⁺• (charge exchange)':'Main ion: [M+H]⁺ (proton transfer)')}
+/* ladder */
+const lc=$('ladder'),l=lc.getContext('2d');
+function ladder(){const css=getComputedStyle(document.documentElement);l.fillStyle=css.getPropertyValue('--chamber').trim()||'#09111a';l.fillRect(0,0,560,360);
+  const y=v=>330-(v-6.5)/(13-6.5)*300;l.strokeStyle='#4a5563';l.lineWidth=1;l.fillStyle='#9fb0c2';l.font='12px JetBrains Mono, monospace';
+  for(let v=7;v<=13;v++){l.beginPath();l.moveTo(50,y(v));l.lineTo(540,y(v));l.globalAlpha=.35;l.stroke();l.globalAlpha=1;l.fillText(v+' eV',8,y(v)+4)}
+  if(S.lamp){l.strokeStyle='#b9a2f2';l.setLineDash([8,6]);l.lineWidth=2;[10.0,10.6].forEach(v=>{l.beginPath();l.moveTo(50,y(v));l.lineTo(540,y(v));l.stroke()});l.setLineDash([]);l.fillStyle='#b9a2f2';l.fillText('Kr photons',460,y(10.6)-6)}
+  const sv=SOLV[S.solv],d=DOP[S.dop],a=AN[S.an];
+  const bar=(x,v,c,t1,t2)=>{l.fillStyle=c;l.fillRect(x,y(v)-3,120,6);l.font='13px Noto Sans TC, sans-serif';l.fillText(t1,x,y(v)-10);l.font='12px JetBrains Mono, monospace';l.fillText(v.toFixed(2)+' eV',x+126,y(v)+4)};
+  bar(60,sv.IE,'#6aa8ff','Solvent: '+sv.n,'');if(d)bar(220,d.IE,'#3fbfa7','Dopant: '+d.n,'');bar(380,a.IE,'#f2b705','Analyte: '+a.n,'');
+  if(d&&S.lamp&&d.IE<10.6){const ok=a.IE<d.IE;l.strokeStyle=ok?'#5fd39b':'#ff8a7a';l.lineWidth=2.5;l.beginPath();l.moveTo(345,y(d.IE));l.lineTo(375,y(a.IE));l.stroke();l.fillStyle=ok?'#5fd39b':'#ff8a7a';l.font='13px Noto Sans TC, sans-serif';l.fillText(ok?'charge exchange ✓':'uphill ✗',300,y(Math.max(d.IE,a.IE))-26)}
+}
+/* spectrum */
+const sc=$('chart'),s=sc.getContext('2d');
+function spec(){const css=getComputedStyle(document.documentElement);s.fillStyle=css.getPropertyValue('--chamber').trim()||'#09111a';s.fillRect(0,0,420,310);
+  const I=ions();const mx=Math.max(1e-6,...I.peaks.map(p=>p.h));const X=v=>40+v/200*360,Y=h=>260-h/mx*210;
+  s.strokeStyle='#9fb0c2';s.lineWidth=1.5;s.beginPath();s.moveTo(40,260);s.lineTo(400,260);s.stroke();s.fillStyle='#9fb0c2';s.font='11px JetBrains Mono, monospace';
+  for(let v=0;v<=200;v+=50){s.fillText(String(v),X(v)-8,276)}s.fillText('m/z',380,296);
+  if(mx<1e-5){s.fillStyle='#9fb0c2';s.font='14px Noto Sans TC, sans-serif';s.fillText('No ions: turn the lamp on',120,140);return}
+  const PK=I.peaks.filter(p=>p.h>0);PK.forEach(p=>{s.strokeStyle=p.c;s.lineWidth=4;s.beginPath();s.moveTo(X(p.mz),260);s.lineTo(X(p.mz),Y(p.h));s.stroke()});
+  const boxes=[];s.font='11px Noto Sans TC, sans-serif';
+  PK.slice().sort((a,b)=>b.h-a.h).forEach(p=>{if(!p.l||p.h/mx<=0.12)return;const t=p.l+' '+p.mz,w=s.measureText(t).width;
+    const tall=PK.some(q=>q!==p&&q.h>p.h&&Math.abs(X(q.mz)-X(p.mz))<w/2+6);
+    let x=tall?X(p.mz)-w-6:X(p.mz)-w/2,yy=tall?Y(p.h)+10:Y(p.h)-6;
+    x=Math.max(2,Math.min(x,418-w));
+    while(boxes.some(b=>x<b.x+b.w&&x+w>b.x&&yy-11<b.y&&yy>b.y-11))yy-=13;
+    boxes.push({x,y:yy,w});s.fillStyle=p.c;s.fillText(t,x,yy)});
+}
+function notes(){const I=ions(),m=I.m,sv=SOLV[S.solv],d=DOP[S.dop],a=AN[S.an];const li=[];
+  if(!S.lamp){li.push('The lamp is off. APPI has no other ionizing source, so nothing is ionized.')}
+  else{
+  li.push(`<b>${sv.n}</b> has IE ${sv.IE.toFixed(2)} eV, above the 10.6 eV photons, so it is not ionized; it still absorbs light, which is why direct APPI is inefficient.`);
+  li.push(`<b>${a.n}</b>: IE ${a.IE.toFixed(2)} eV ${a.IE<10.6?'< 10.6 eV, so direct photoionization is possible (weak).':'> 10.6 eV, so the lamp cannot ionize it directly.'}`);
+  if(d){li.push(`<b>${d.n}</b> (IE ${d.IE.toFixed(2)} eV) is ionized by the lamp. ${d.acet?'Acetone ions mostly form protonated acetone, which acts by proton transfer (PA of acetone ≈ 812 kJ/mol).':'Its radical cations can pass their charge to analytes with a lower IE.'}`);
+    li.push(a.IE<d.IE&&!d.acet?`Charge exchange is downhill: ${a.IE.toFixed(2)} < ${d.IE.toFixed(2)} eV → <span class="eq">M⁺•</span>.`:`Charge exchange is not favored (IE(analyte) ≥ IE(dopant)${d.acet?', or the dopant acts mainly as a proton donor':''}).`);
+    li.push(`Protic share in this solvent ≈ <span class="dyn">${Math.round(m.p*100)}%</span>. Proton transfer needs PA(analyte) > about ${m.thr} kJ/mol here; ${a.n} PA ${a.PA.toFixed(0)} kJ/mol → ${a.PA>m.thr?'<span class="eq">[M+H]⁺</span> possible.':'no [M+H]⁺.'}`)}
+  else li.push('No dopant: only the few analyte molecules that absorb a photon themselves are ionized. Add a dopant to multiply the signal.');}
+  $('notes').innerHTML=`<h2>What is happening</h2><div class="en">DOPANT-ASSISTED APPI</div><ul>${li.map(x=>'<li>'+x+'</li>').join('')}</ul>`;
+  $('sSolv').innerHTML=S.lamp?(SOLV[S.solv].IE<10.6?'<span class="pill warn">Yes</span>':'<span class="pill ok">No</span>'):'—';
+  $('sDop').textContent=d?`${d.n}, IE ${d.IE.toFixed(2)} eV`:'None';
+  const mi=I.mr<0.01&&I.mh<0.01?'none':(I.mr>=I.mh?`M⁺• m/z ${a.M}`:`[M+H]⁺ m/z ${a.M+1}`);$('sIon').textContent=mi;
+  const sig=I.mr+I.mh;$('sSig').innerHTML=sig<0.01?'<span class="pill warn">almost none</span>':sig<0.2?'<span class="pill mid">weak</span>':'<span class="pill ok">strong</span>';
+  $('sPh').textContent=S.lamp?'10.0 / 10.6 eV':'lamp off';}
+function refresh(){ladder();spec();notes()}
+$('lamp').onclick=()=>{S.lamp=!S.lamp;$('lamp').setAttribute('aria-pressed',S.lamp);$('lamp').textContent='Lamp: '+(S.lamp?'on':'off');refresh()};
+$('solv').onchange=e=>{S.solv=e.target.value;refresh()};$('dop').onchange=e=>{S.dop=e.target.value;refresh()};$('an').onchange=e=>{S.an=e.target.value;refresh()};
+$('play').onclick=()=>{S.playing=!S.playing;$('play').setAttribute('aria-pressed',S.playing);$('play').textContent=S.playing?'Pause':'Play'};
+$('reset').onclick=()=>{parts.length=0};
+let last=performance.now();function frame(now){const dt=Math.min(0.05,(now-last)/1000);last=now;if(S.playing)step(dt);draw(now/1000);requestAnimationFrame(frame)}
+for(let i=0;i<300;i++)step(0.02);refresh();requestAnimationFrame(frame);
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);
+})();
+</script>
+
+</body></html>

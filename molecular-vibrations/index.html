@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}</style></head><body>
+<title>Molecular Vibration Simulator</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+#tube{min-width:640px;aspect-ratio:1200/360}
+#ruler{min-width:720px;aspect-ratio:1200/300}
+.btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.val{min-width:9ch}
+.big{font:700 22px var(--mono)!important}
+
+.figs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:0;border-top:1px solid var(--line)}
+@media (max-width:860px){.figs{grid-template-columns:minmax(0,1fr)}}
+.figs>div{min-width:0;display:flex;flex-direction:column}
+.figs>div+div{border-left:1px solid var(--line)}
+@media (max-width:860px){.figs>div+div{border-left:0;border-top:1px solid var(--line)}}
+.plab{font:600 13px var(--body);color:var(--muted);padding:8px 16px 0}
+footer{color:var(--muted);font-size:13px}
+footer ol{padding-left:1.2em}
+footer a{color:var(--accent)}
+@media (max-width:860px){.figs{grid-template-columns:minmax(0,1fr)!important}.figs>div+div{border-left:0!important;border-top:1px solid var(--line)}}
+</style>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span data-i="eyebrow" class="eyebrow">Seeing Molecules · Interactive simulation · Spectroscopy</span>
+      <h1 data-i="h1">Molecular Vibrations: Which Bonds Absorb Infrared Light?</h1>
+      <p data-i="lede" class="lede">Treat a bond as a spring between two atoms. Change the masses and the bond stiffness and watch the absorption move along the infrared axis. Then switch to carbon dioxide and see which vibrations change the dipole moment.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+  <section class="card" id="main">
+    <div class="card-h"><h2 data-i="h2a">1 · Pick a bond or a CO₂ vibration</h2><span class="sub" data-i="s2a">The motion is slowed down about ten trillion times. Wavenumbers use the harmonic spring model; real bonds are slightly lower.</span></div>
+    <div class="controls first"><div class="ctl presets" id="presets"></div></div>
+    <div class="figs" style="grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)"><div><div class="plab"><span data-i="f_mol">Vibrating molecule</span></div><canvas id="mol" aria-label="Vibrating molecule"></canvas></div><div><div class="plab"><span data-i="f_dip">Net dipole moment vs time</span></div><canvas id="dip" aria-label="Net dipole moment vs time"></canvas><div class="plab"><span data-i="f_sp">Where it absorbs (transmittance)</span></div><canvas id="sp" aria-label="Where it absorbs (transmittance)"></canvas></div></div>
+    <div class="controls"><button class="btn primary" id="play" type="button"></button><div class="ctl" id="w_m1"><label for="m1"><span data-i="l_m1">Mass of atom 1 (u)</span></label><input type="range" id="m1" min="1" max="40" step="1"><span class="val" id="m1v"></span></div><div class="ctl" id="w_m2"><label for="m2"><span data-i="l_m2">Mass of atom 2 (u)</span></label><input type="range" id="m2" min="1" max="40" step="1"><span class="val" id="m2v"></span></div><div class="ctl" id="w_k"><label for="k"><span data-i="l_k">Bond stiffness k (N/m)</span></label><input type="range" id="k" min="100" max="2500" step="10"><span class="val" id="kv"></span></div><div class="ctl" id="w_polar"><input type="checkbox" id="polar"><label for="polar"><span data-i="l_polar">Polar bond (unequal charges)</span></label></div></div>
+    <div class="status"><div class="stat"><span class="k"><span data-i="st_sMu">Reduced mass μ</span></span><span class="v" id="sMu"></span></div><div class="stat"><span class="k"><span data-i="st_sNu">Wavenumber ν̃</span></span><span class="v big" id="sNu"></span></div><div class="stat"><span class="k"><span data-i="st_sL">Wavelength λ</span></span><span class="v" id="sL"></span></div><div class="stat"><span class="k"><span data-i="st_sF">Vibrations per second</span></span><span class="v" id="sF"></span></div><div class="stat"><span class="k"><span data-i="st_sA">Infrared</span></span><span class="v" id="sA"></span></div></div>
+  </section>
+  <section class="explain"><div class="card"><h3 data-i="e0h">Spring model</h3><p data-i="e0">ν̃ = (1/2πc)·√(k/μ), with μ = m₁m₂/(m₁+m₂). A stiffer bond (bigger k) or lighter atoms (smaller μ) give a higher wavenumber.</p></div><div class="card"><h3 data-i="e1h">Isotopes</h3><p data-i="e1">Replacing H with D roughly doubles the hydrogen mass. The reduced mass of C–D is about 1.86 times that of C–H, so the stretch drops by about √1.86 ≈ 1.36, from about 3000 to 2200 cm⁻¹.</p></div><div class="card"><h3 data-i="e2h">Selection rule</h3><p data-i="e2">Light&#x27;s electric field can only drive a vibration that changes the dipole moment. N₂ and O₂ have no IR absorption; polar bonds such as C=O and O–H absorb strongly.</p></div><div class="card"><h3 data-i="e3h">Carbon dioxide</h3><p data-i="e3">The symmetric stretch (about 1388 cm⁻¹) keeps the dipoles cancelled and is IR inactive. The asymmetric stretch (2349 cm⁻¹) and the bend (667 cm⁻¹) change the dipole and absorb.</p></div></section>
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance. Force constants are typical textbook values; the harmonic model is a teaching simplification.</span></div>
+    <ol><li>Baker, M. J. et al. Using Fourier transform IR spectroscopy to analyze biological materials. Nat. Protoc. 2014, 9, 1771–1791. doi:10.1038/nprot.2014.110</li><li>Skoog, D. A.; West, D. M.; Holler, F. J.; Crouch, S. R. Fundamentals of Analytical Chemistry, 9th ed.; Brooks/Cole, 2014 (infrared absorption).</li></ol>
+  </footer>
+</div><script>
+{
+
+const $=id=>document.getElementById(id);const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function setup(cv,h){const r=window.devicePixelRatio||1,w=cv.clientWidth||600;cv.width=w*r;cv.height=h*r;cv.style.height=h+'px';const c=cv.getContext('2d');c.setTransform(r,0,0,r,0,0);c.fillStyle=css('--cv');c.fillRect(0,0,w,h);return[c,w,h]}
+function fmt(v,u){const a=Math.abs(v);return (a>=100?v.toFixed(0):a>=10?v.toFixed(1):v.toFixed(2))+(u?' '+u:'')}
+function rrect(c,x,y,w,h,r){c.beginPath();c.roundRect(x,y,w,h,r)}
+function txt(c,s,x,y,o={}){c.font=(o.w||'600')+' '+(o.sz||13)+'px Inter,"Noto Sans TC",sans-serif';c.fillStyle=o.col||css('--cv-ink');c.textAlign=o.al||'left';c.textBaseline=o.bl||'alphabetic';c.fillText(s,x,y)}
+function plotAxes(c,L,R,Tp,B,o={}){c.strokeStyle=css('--cv-grid');c.lineWidth=1;(o.gy||[]).forEach(v=>{const y=B-(B-Tp)*v;c.beginPath();c.moveTo(L,y);c.lineTo(R,y);c.stroke()});c.strokeStyle=css('--cv-muted');c.beginPath();c.moveTo(L,Tp);c.lineTo(L,B);c.lineTo(R,B);c.stroke();
+ if(o.xl)txt(c,o.xl,(L+R)/2,B+30,{al:'center',col:css('--cv-muted'),w:'500',sz:12});if(o.yl){c.save();c.translate(12,(Tp+B)/2);c.rotate(-Math.PI/2);txt(c,o.yl,0,0,{al:'center',col:css('--cv-muted'),w:'500',sz:12});c.restore()}}
+function wl2rgb(nm,a=1){let r=0,g=0,b=0;if(nm<440){r=-(nm-440)/60;b=1}else if(nm<490){g=(nm-440)/50;b=1}else if(nm<510){g=1;b=-(nm-510)/20}else if(nm<580){r=(nm-510)/70;g=1}else if(nm<645){r=1;g=-(nm-645)/65}else{r=1}
+ let f=nm<420?0.35+0.65*(nm-380)/40:nm>700?0.35+0.65*(780-nm)/80:1;f=Math.max(0.3,Math.min(1,f));if(nm<380||nm>780){r=g=b=0.6;f=1}return `rgba(${Math.round(255*r*f)},${Math.round(255*g*f)},${Math.round(255*b*f)},${a})`}
+
+const ZH={"f_mol": "振動中的分子", "f_dip": "淨偶極矩對時間", "f_sp": "吸收位置（穿透率）", "l_m1": "原子 1 質量 (u)", "l_m2": "原子 2 質量 (u)", "l_k": "鍵的硬度 k (N/m)", "l_polar": "極性鍵（兩端電荷不同）", "st_sMu": "折合質量 μ", "st_sNu": "波數 ν̃", "st_sL": "波長 λ", "st_sF": "每秒振動次數", "st_sA": "紅外吸收", "e0h": "彈簧模型", "e0": "ν̃ = (1/2πc)·√(k/μ)，其中 μ = m₁m₂/(m₁+m₂)。鍵越硬（k 越大）或原子越輕（μ 越小），波數越高。", "e1h": "同位素", "e1": "把 H 換成 D，氫的質量約變兩倍。C–D 的折合質量約為 C–H 的 1.86 倍，所以伸縮波數約降為 1/√1.86 ≈ 1/1.36，從約 3000 降到約 2200 cm⁻¹。", "e2h": "選律", "e2": "光的電場只能驅動會改變偶極矩的振動。N₂、O₂ 沒有紅外吸收；C=O、O–H 這類極性鍵則吸收很強。", "e3h": "二氧化碳", "e3": "對稱伸縮（約 1388 cm⁻¹）兩邊偶極仍抵消，不吸收紅外光；不對稱伸縮（2349 cm⁻¹）與彎曲（667 cm⁻¹）會改變偶極，所以會吸收。", "hub": "全部「看見分子」互動模擬", "ai": "AI 輔助製作。力常數為教科書典型值；簡諧模型是教學上的簡化。", "eyebrow": "看見分子 · 互動模擬 · 光譜", "h1": "分子振動：哪些鍵會吸收紅外光？", "lede": "把化學鍵看成連著兩個原子的彈簧。改變原子質量和鍵的硬度，看吸收位置在紅外光譜上怎麼移動；再切到二氧化碳，看哪些振動會改變偶極矩。", "h2a": "1 · 選一個鍵或一種 CO₂ 振動", "s2a": "動畫把振動放慢了約十兆倍。波數用簡諧彈簧模型計算，真實的鍵會稍微低一些。"};
+const EN={};document.querySelectorAll('[data-i]').forEach(e=>EN[e.dataset.i]=e.textContent);
+const CT=[{"id": "play", "type": "play", "key": "play"}, {"id": "m1", "type": "range", "key": "m1"}, {"id": "m2", "type": "range", "key": "m2"}, {"id": "k", "type": "range", "key": "k"}, {"id": "polar", "type": "check", "key": "polar"}];
+const AMU=1.66054e-27,CL=2.99792e10;
+const EL={1:'H',2:'D',12:'C',13:'¹³C',14:'N',16:'O',19:'F',35:'Cl'};
+const M={S:{pre:'CH',m1:12,m2:1,k:500,polar:true,mode:'di',play:true,t:0},
+PRE:{CH:{mode:'di',m1:12,m2:1,k:500,polar:true},CD:{mode:'di',m1:12,m2:2,k:500,polar:true},CO:{mode:'di',m1:12,m2:16,k:1200,polar:true},OH:{mode:'di',m1:16,m2:1,k:720,polar:true},CN:{mode:'di',m1:12,m2:14,k:1900,polar:true},NN:{mode:'di',m1:14,m2:14,k:2240,polar:false},CO2s:{mode:'s'},CO2a:{mode:'a'},CO2b:{mode:'b'}},
+T:{en:{play:'Play',pause:'Pause',pre:{CH:'C–H',CD:'C–D',CO:'C=O',OH:'O–H',CN:'C≡N',NN:'N≡N',CO2s:'CO₂ symmetric stretch',CO2a:'CO₂ asymmetric stretch',CO2b:'CO₂ bend'},act:'IR active',ina:'IR inactive',none:'no absorption',nod:'no dipole change',wn:'wavenumber (cm⁻¹)',fg:'functional group region',fp:'fingerprint',time:'time'},
+ zh:{play:'播放',pause:'暫停',pre:{CH:'C–H',CD:'C–D',CO:'C=O',OH:'O–H',CN:'C≡N',NN:'N≡N',CO2s:'CO₂ 對稱伸縮',CO2a:'CO₂ 不對稱伸縮',CO2b:'CO₂ 彎曲'},act:'會吸收紅外光',ina:'不吸收紅外光',none:'沒有吸收',nod:'偶極矩不變',wn:'波數 (cm⁻¹)',fg:'官能基區',fp:'指紋區',time:'時間'}},
+fmt:{m1:v=>v+' u',m2:v=>v+' u',k:v=>v+' N/m'},
+vis(){const d=this.S.mode=='di';return{m1:d,m2:d,k:d,polar:d}},
+mu(){const S=this.S;return S.m1*S.m2/(S.m1+S.m2)},
+nu(){const S=this.S;if(S.mode=='s')return 1388;if(S.mode=='a')return 2349;if(S.mode=='b')return 667;return Math.sqrt(S.k/(this.mu()*AMU))/(2*Math.PI*CL)},
+active(){const S=this.S;return S.mode=='di'?S.polar:S.mode!='s'},
+tick(dt){if(!this.S.play)return false;this.S.t+=dt;return true},
+ph(){return this.S.t*TAU2*(0.5+this.nu()/2500)},
+draw(){const S=this.S,t=this.T[S.lang];const ink=css('--cv-ink'),mut=css('--cv-muted'),acc=css('--accent'),a2=css('--accent2');
+ // molecule
+ {const[c,w,h]=setup($('mol'),330);const cy=150,sw=Math.sin(this.ph());const cx=w/2,sc=Math.min(1,w/560);const ball=(x,y,m,lab,col)=>{const r=(12+10*Math.cbrt(m))*sc;c.fillStyle=col;c.strokeStyle=ink;c.lineWidth=2;c.beginPath();c.arc(x,y,r,0,7);c.fill();c.stroke();txt(c,lab,x,y+1,{al:'center',bl:'middle',sz:Math.round(r*0.8),w:'800',col:'#23303a'});return r};
+  const spr=(x1,y1,x2,y2)=>{const L=Math.hypot(x2-x1,y2-y1),an=Math.atan2(y2-y1,x2-x1);c.save();c.translate(x1,y1);c.rotate(an);c.strokeStyle=mut;c.lineWidth=2.5;c.beginPath();c.moveTo(0,0);for(let i=0;i<=56;i++){const u=i/56;c.lineTo(L*(0.12+0.76*u),Math.sin(u*7*TAU2)*8)}c.lineTo(L,0);c.stroke();c.restore()};
+  if(S.mode=='di'){const A=46*sc,x1=cx-110*sc-A*sw*S.m2/(S.m1+S.m2),x2=cx+110*sc+A*sw*S.m1/(S.m1+S.m2);spr(x1,cy,x2,cy);const l1=EL[S.m1]||S.m1+' u',l2=EL[S.m2]||S.m2+' u';
+   const ec=m=>m<=2?'#fffaf0':m==14?'#8fb1d6':m==16?'#e98a6a':m==35?'#9fcf8a':'#b8c0c8';ball(x1,cy,S.m1,l1,ec(S.m1));ball(x2,cy,S.m2,l2,ec(S.m2));
+   if(S.polar){txt(c,'δ−',x1,cy-62,{al:'center',sz:16,w:'800',col:'#4a7fb5'});txt(c,'δ+',x2,cy-62,{al:'center',sz:16,w:'800',col:'#d94f3d'});const L=(x2-x1)*0.6;c.strokeStyle='#7a5cc4';c.lineWidth=4;c.beginPath();c.moveTo(cx-L/2,cy+80);c.lineTo(cx+L/2,cy+80);c.stroke();c.fillStyle='#7a5cc4';c.beginPath();c.moveTo(cx-L/2-10,cy+80);c.lineTo(cx-L/2+4,cy+72);c.lineTo(cx-L/2+4,cy+88);c.fill();txt(c,'μ dipole',cx,cy+106,{al:'center',sz:13,col:'#7a5cc4'})}
+   else txt(c,t.nod,cx,cy+90,{al:'center',sz:14,col:mut})}
+  else{let o1=[-160,0],cc=[0,0],o2=[160,0];const m=S.mode;if(m=='s'){o1[0]-=28*sw;o2[0]+=28*sw}if(m=='a'){o1[0]+=22*sw;o2[0]+=22*sw;cc[0]-=30*sw}if(m=='b'){o1[1]+=26*sw;o2[1]+=26*sw;cc[1]-=36*sw}
+   const P=p=>[cx+p[0]*sc,cy+p[1]*sc];const A=P(o1),B=P(cc),D=P(o2);spr(...A,...B);spr(...B,...D);ball(...A,16,'O','#e98a6a');ball(...B,12,'C','#b8c0c8');ball(...D,16,'O','#e98a6a');
+   // bond dipole arrows (C→O, δ+ on C)
+   const ar=(p,q,col)=>{const mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2+52,dx=(q[0]-p[0])*0.35,dy=(q[1]-p[1])*0.35;c.strokeStyle=col;c.fillStyle=col;c.lineWidth=3;c.beginPath();c.moveTo(mx-dx,my-dy);c.lineTo(mx+dx,my+dy);c.stroke();c.beginPath();c.arc(mx+dx,my+dy,4,0,7);c.fill()};ar(B,A,'#7a5cc4');ar(B,D,'#7a5cc4');
+   const net=m=='s'?0:sw;txt(c,(S.lang=='zh'?'淨偶極 ':'net dipole ')+(m=='s'?'= 0':(net>=0?'+':'−')+Math.abs(net).toFixed(2)),cx,cy+120,{al:'center',sz:14,w:'700',col:'#7a5cc4'})}
+  txt(c,t.pre[S.pre]||'',14,24,{sz:15,w:'700'})}
+ // dipole plot
+ {const[c,w,h]=setup($('dip'),170);const L=40,R=w-12,Tp=12,B=h-36,ym=(Tp+B)/2;plotAxes(c,L,R,Tp,B,{xl:t.time});c.strokeStyle=css('--cv-grid');c.beginPath();c.moveTo(L,ym);c.lineTo(R,ym);c.stroke();
+  const act=this.active();const f=0.5+this.nu()/2500;c.strokeStyle='#7a5cc4';c.lineWidth=2.5;c.beginPath();for(let i=0;i<=300;i++){const tt=S.t-4+4*i/300;const v=act?Math.sin(tt*TAU2*f):0;const px=L+(R-L)*i/300,py=ym-v*(B-Tp)*0.4;i?c.lineTo(px,py):c.moveTo(px,py)}c.stroke();
+  if(!act)txt(c,t.nod,(L+R)/2,ym-14,{al:'center',sz:13,col:mut})}
+ // spectrum
+ {const[c,w,h]=setup($('sp'),170);const L=40,R=w-12,Tp=14,B=h-40;const X=n=>L+(4000-n)/3600*(R-L);c.fillStyle='rgba(31,122,140,.07)';c.fillRect(L,Tp,X(1500)-L,B-Tp);c.fillStyle='rgba(217,130,43,.10)';c.fillRect(X(1500),Tp,R-X(1500),B-Tp);
+  plotAxes(c,L,R,Tp,B,{xl:t.wn});c.fillStyle=mut;c.font='11px Inter,sans-serif';c.textAlign='center';[4000,3000,2000,1500,1000,400].forEach(n=>c.fillText(n,X(n),B+13));txt(c,t.fg,X(2750),Tp+12,{al:'center',sz:11,col:mut});txt(c,t.fp,X(950),Tp+12,{al:'center',sz:11,col:mut});
+  const nu=this.nu(),act=this.active();c.strokeStyle=acc;c.lineWidth=2.5;c.beginPath();for(let i=0;i<=500;i++){const n=4000-3600*i/500;const v=act?0.85*Math.exp(-(((n-nu)/30)**2)):0;const px=X(n),py=Tp+20+(B-Tp-24)*v;i?c.lineTo(px,py):c.moveTo(px,py)}c.stroke();
+  if(nu<=4000&&nu>=400){c.strokeStyle=a2;c.setLineDash([4,4]);c.beginPath();c.moveTo(X(nu),Tp);c.lineTo(X(nu),B);c.stroke();c.setLineDash([]);txt(c,Math.round(nu)+' cm⁻¹'+(act?'':' · '+t.none),X(nu)+(nu<1200?-6:6),B-8,{al:nu<1200?'right':'left',sz:12,w:'700',col:a2})}}
+},
+stats(){const S=this.S,t=this.T[S.lang],nu=this.nu();return{sMu:S.mode=='di'?this.mu().toFixed(3)+' u':'—',sNu:Math.round(nu)+' cm⁻¹',sL:(1e4/nu).toFixed(2)+' µm',sF:(nu*CL/1e13).toFixed(1)+' × 10¹³ s⁻¹',sA:this.active()?'<span class="pill ok">'+t.act+'</span>':'<span class="pill warn">'+t.ina+'</span>'}}};
+const TAU2=Math.PI*2;
+
+const S=M.S;S.lang='en';
+function sync(){CT.forEach(c=>{const e=$(c.id);if(!e||c.type=='button'||c.type=='play')return;if(c.type=='check')e.checked=!!S[c.key];else if(document.activeElement!==e||c.type=='select')e.value=S[c.key];const v=$(c.id+'v');if(v&&M.fmt&&M.fmt[c.key])v.textContent=M.fmt[c.key](S[c.key])});
+ document.querySelectorAll('#presets .btn').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k==S.pre));if($('play'))$('play').textContent=S.play?M.T[S.lang].pause:M.T[S.lang].play;
+ if(M.vis){const v=M.vis();for(const k in v){const e=$('w_'+k)||$(k);if(e)e.hidden=!v[k]}}}
+function refresh(){sync();M.draw();const st=M.stats();for(const k in st){const e=$(k);if(e)e.innerHTML=st[k]}}
+function set(o){if(o.pre&&M.PRE[o.pre])Object.assign(S,M.PRE[o.pre]);Object.assign(S,o);if(M.onset)M.onset(o);refresh()}
+function tick(dt){if(M.tick&&M.tick(dt))refresh()}
+$('presets').innerHTML=Object.keys(M.PRE).map(k=>`<button type="button" class="btn" data-k="${k}"></button>`).join('');
+function lang(l){S.lang=l;const D=l=='zh'?ZH:EN;document.querySelectorAll('[data-i]').forEach(e=>{if(D[e.dataset.i])e.textContent=D[e.dataset.i]});$('lgEn').setAttribute('aria-pressed',l=='en');$('lgZh').setAttribute('aria-pressed',l=='zh');document.querySelectorAll('#presets .btn').forEach(b=>b.textContent=M.T[l].pre[b.dataset.k]);document.documentElement.lang=l=='zh'?'zh-Hant':'en';refresh()}
+$('presets').onclick=e=>{const k=e.target.dataset.k;if(k)set({pre:k})};
+CT.forEach(c=>{const e=$(c.id);if(!e)return;if(c.type=='range')e.oninput=()=>set({[c.key]:+e.value});else if(c.type=='select')e.onchange=()=>set({[c.key]:isNaN(+e.value)?e.value:+e.value});else if(c.type=='check')e.onchange=()=>set({[c.key]:e.checked});else if(c.type=='play')e.onclick=()=>set({play:!S.play});else if(c.type=='button')e.onclick=()=>{M.btn&&M.btn(c.id);refresh()}});
+$('lgEn').onclick=()=>lang('en');$('lgZh').onclick=()=>lang('zh');
+if(M.init)M.init();if(S.pre&&M.PRE[S.pre])Object.assign(S,M.PRE[S.pre]);lang(location.hash=='#zh'?'zh':'en');
+const ro=new ResizeObserver(()=>refresh());ro.observe($('main'));
+let last=null;function loop(ts){if(!window.__manual){if(last!=null)tick(Math.min(.05,(ts-last)/1000))}last=ts;requestAnimationFrame(loop)}requestAnimationFrame(loop);
+window.__sim={S,M,set,tick,refresh};
+}
+</script>
+</body></html>

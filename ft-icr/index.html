@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}</style></head><body>
+<title>FT-ICR Mass Analyzer</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+@media (max-width:520px){input[type=range]{width:130px}}
+#icr{min-width:820px;aspect-ratio:1200/680}
+#rv{min-width:560px;aspect-ratio:640/260}
+.btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.dyn{font-weight:600;color:var(--accent)}
+.val{min-width:7ch}
+</style>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · Mass analyzers</span>
+      <h1 data-i="h1">FT-ICR: Ultrahigh Resolution from a Strong Magnet</h1>
+      <p class="lede" data-i="lede">In a strong magnetic field an ion moves in a circle, and the number of turns per second depends only on its m/z and the field. FT-ICR listens to that circling. Excite the ions so each m/z orbits as one tight packet, record the current they induce, and Fourier-transform it. Then turn up the magnet and see why FT-ICR holds the resolution record.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card">
+    <div class="card-h"><h2 data-i="icH">From circling ions to a spectrum in four steps</h2><span class="sub" data-i="icS">① the cell seen along the magnetic field: excite, detect, dephase ② image current on the detection plates ③ the whole transient ④ Fourier transform: each cyclotron frequency is one m/z.</span></div>
+    <div class="controls first"><div class="ctl presets" id="pre"></div><div class="ctl"><button class="btn primary" id="exc" type="button" data-i="excB">Excite again</button></div></div>
+    <div class="cv-scroll"><canvas id="icr" aria-label="FT-ICR cell, image current, transient and spectrum"></canvas></div>
+    <div class="controls"><span class="lab" data-i="lblB">Magnet</span><div class="ctl presets" id="bs"></div></div>
+    <div class="controls">
+      <div class="ctl"><label for="T" data-i="lblT">Transient length</label><input type="range" id="T" min="1.3" max="3.6" step="0.01" value="2.7"><span class="val" id="Tv"></span></div>
+      <div class="ctl"><label for="tau" data-i="lblTau">Signal decay time (vacuum quality)</label><input type="range" id="tau" min="-1.3" max="1.3" step="0.01" value="1"><span class="val" id="tauv"></span></div>
+      <div class="ctl"><label for="n" data-i="lblN">Ions per packet</label><input type="range" id="n" min="1" max="4" step="0.05" value="3"><span class="val" id="nv"></span></div>
+    </div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="stF">Cyclotron frequencies</span><span class="v" id="sF"></span></div>
+      <div class="stat"><span class="k" id="kR"></span><span class="v" id="sR"></span></div>
+      <div class="stat"><span class="k" data-i="stSep">Close peaks resolved?</span><span class="v" id="sSep"></span></div>
+      <div class="stat"><span class="k" data-i="stOrb">Orbitrap, same transient, same m/z</span><span class="v" id="sOrb"></span></div>
+    </div>
+  </section>
+
+  <section class="detail">
+    <section class="card">
+      <div class="card-h"><h2 data-i="rvH">Resolving power: magnet and m/z</h2><span class="sub" data-i="rvS">Fixed transient length. Solid lines: FT-ICR at each field, R ∝ B/(m/z). Dashed: an Orbitrap with the illustrative constant of the previous episode, R ∝ 1/√(m/z).</span></div>
+      <div class="cv-scroll"><canvas id="rv" aria-label="Resolving power against m/z for several magnetic fields"></canvas></div>
+    </section>
+    <div class="card notes" id="notes"></div>
+  </section>
+
+  <section class="detail">
+    <div class="card formula">
+      <h3 data-i="fH">The cyclotron equation</h3>
+      <div class="row"><span class="eqb">f = zeB / (2π m)</span><span class="eqb">f [Hz] ≈ 1.5356 × 10⁷ · B[T] / (m/z)</span></div>
+      <p data-i="f1">The magnetic force zevB is always at right angles to the motion, so the ion goes round in a circle. Faster ions make bigger circles but take the same time per turn, so the frequency depends only on m/z and B. At 21 T an ion of m/z 500 circles about 645,000 times per second.</p>
+      <div class="row"><span class="eqb">R = m/Δm = f / Δf ∝ B · T / (m/z)</span></div>
+      <p data-i="f2">Because f is inversely proportional to m/z, Δm/m = Δf/f. Peak width in frequency is set by how long the signal lasts (about 1.2/T), and frequency itself grows with B. So a stronger magnet raises R in direct proportion, and a 21 T magnet gives three times the resolution of a 7 T magnet in the same time. A stronger field also holds more ions before space charge distorts the frequencies.</p>
+    </div>
+    <div class="card formula">
+      <h3 data-i="gH">Excite, detect, dephase</h3>
+      <p data-i="g1">Ions enter with small orbits and random positions on them, so their currents cancel: nothing is detected. A radio-frequency sweep drives each m/z at its own cyclotron frequency; the ions absorb energy, spiral out to a larger radius and, crucially, move together as one packet. The packet passes the detection plates once per turn and induces an alternating image current.</p>
+      <p data-i="g2">Collisions with residual gas and small field imperfections slowly spread each packet around the orbit. When the ions are spread evenly, the current is gone. That is why FT-ICR cells run at about 10⁻⁹ torr or better, and why the decay time, not only the recording time, limits resolution.</p>
+    </div>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">Born from NMR</h3><p data-i="e1">Comisarow and Marshall borrowed the idea of Fourier-transform NMR in 1974: excite everything at once, record one time signal, and let the Fourier transform sort out all frequencies together. A scan through frequencies one by one would take far longer.</p><span class="who">Comisarow &amp; Marshall 1974</span></div>
+    <div class="card"><h3 data-i="e2H">Where it is unbeatable</h3><p data-i="e2">Crude oil, dissolved organic matter and other mixtures with tens of thousands of components contain pairs such as C₃ versus SH₄, only 3.4 mDa apart. Resolving them at every m/z needs R in the hundreds of thousands or more, which is FT-ICR territory. It is also used to read isotope patterns of intact proteins.</p><span class="who">Marshall &amp; Hendrickson 2008</span></div>
+    <div class="card"><h3 data-i="e3H">The price</h3><p data-i="e3">A superconducting magnet must be kept cold with liquid helium, occupies a room and costs far more than a benchtop instrument. Long transients mean few spectra per second. Much of the everyday high-resolution work therefore moved to the Orbitrap, while FT-ICR remains the tool for the hardest mixtures.</p></div>
+    <div class="card"><h3 data-i="e4H">The 21 tesla record</h3><p data-i="e4">The 21 T FT-ICR at the US National High Magnetic Field Laboratory was built as a shared national facility. Its field gives proportionally higher resolution, mass accuracy and ion capacity than lower-field systems.</p><span class="who">Hendrickson et al. 2015</span></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">Frequencies are the unperturbed cyclotron frequencies. Real cells add trapping and magnetron shifts and small space-charge shifts that calibration removes.</li>
+      <li data-i="sm2">All packets are excited to the same radius and start in phase; the signal decays exponentially with the chosen decay time. The motion in step ① is slowed down about a million times and its excitation is shortened.</li>
+      <li data-i="sm3">The spectrum is the exact magnitude Fourier transform with a rectangular window; commercial software applies apodization and may use absorption-mode processing.</li>
+      <li data-i="sm4">The Orbitrap comparison uses f = 680 kHz × √(200/(m/z)) from the previous page and the same transient length.</li>
+      <li data-i="sm5">Ions: C₂₉H₄₅⁺ and C₂₆H₄₉S⁺ (a C₃ versus SH₄ pair); a simplified ubiquitin 10+ isotope envelope with Poisson-shaped intensities; caffeine, MRFA and a fluorinated calibrant ion.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol id="refs">
+      <li>Comisarow, M. B.; Marshall, A. G. Fourier transform ion cyclotron resonance spectroscopy. Chem. Phys. Lett. 1974, 25, 282–283.</li>
+      <li>Marshall, A. G.; Hendrickson, C. L.; Jackson, G. S. Fourier transform ion cyclotron resonance mass spectrometry: a primer. Mass Spectrom. Rev. 1998, 17, 1–35.</li>
+      <li>Marshall, A. G.; Hendrickson, C. L. High-resolution mass spectrometers. Annu. Rev. Anal. Chem. 2008, 1, 579–599. doi:10.1146/annurev.anchem.1.031207.112945</li>
+      <li>Hendrickson, C. L. et al. 21 Tesla Fourier transform ion cyclotron resonance mass spectrometer: a national resource for ultrahigh resolution mass analysis. J. Am. Soc. Mass Spectrom. 2015, 26, 1626–1632. doi:10.1007/s13361-015-1182-2</li>
+    </ol>
+  </footer>
+</div>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · 質量分析器',h1:'FT-ICR：強磁場帶來超高解析度',
+lede:'在強磁場中，離子會繞圓圈運動，而每秒繞幾圈只取決於它的 m/z 和磁場。FT-ICR 聽的就是這個繞圈。先激發離子，讓每種 m/z 繞成一個緊密的離子團，記錄它們感應出的電流，再做傅立葉轉換。然後把磁場調強，看看為什麼 FT-ICR 保持解析度的紀錄。',
+icH:'四個步驟：從繞圈的離子到質譜',icS:'① 沿磁場方向看離子室：激發、偵測、去相干 ② 偵測板上的影像電流 ③ 整段暫態訊號 ④ 傅立葉轉換：每個迴旋頻率對應一個 m/z。',
+excB:'重新激發',lblB:'磁場',lblT:'暫態長度',lblTau:'訊號衰減時間（真空度）',lblN:'每團離子數',stF:'迴旋頻率',stSep:'相近的峰分得開嗎？',stOrb:'Orbitrap，同樣暫態、同樣 m/z',
+rvH:'解析度：磁場與 m/z',rvS:'暫態長度固定。實線：各磁場下的 FT-ICR，R ∝ B/(m/z)。虛線：用上一集示意常數的 Orbitrap，R ∝ 1/√(m/z)。',
+fH:'迴旋方程式',f1:'磁力 zevB 永遠和運動方向垂直，所以離子繞圓圈。跑得快的離子圈子比較大，但繞一圈的時間一樣，所以頻率只取決於 m/z 和 B。在 21 T 下，m/z 500 的離子每秒繞約 645,000 圈。',
+f2:'因為 f 與 m/z 成反比，Δm/m = Δf/f。頻率上的峰寬由訊號持續多久決定（約 1.2/T），而頻率本身隨 B 增加。所以磁場越強，R 等比例提高：同樣時間內，21 T 的解析度是 7 T 的三倍。強磁場也能容納更多離子，空間電荷才不會讓頻率走樣。',
+gH:'激發、偵測、去相干',g1:'離子剛進來時軌道很小，在軌道上的位置也是亂的，電流互相抵消，什麼都偵測不到。射頻掃頻以各 m/z 自己的迴旋頻率推動它們；離子吸收能量，螺旋向外到較大的半徑，而且最關鍵的是，它們會一起移動成一團。離子團每繞一圈經過偵測板一次，感應出交流影像電流。',
+g2:'和殘餘氣體的碰撞，以及電場的小缺陷，會讓每一團離子在軌道上慢慢散開。等離子均勻散開，電流就消失了。所以 FT-ICR 離子室要在約 10⁻⁹ torr 或更低的壓力下運作，限制解析度的也不只是記錄時間，還有訊號衰減時間。',
+e1H:'從 NMR 借來的想法',e1:'Comisarow 與 Marshall 在 1974 年借用了傅立葉轉換 NMR 的想法：一次激發所有離子，記錄一段時間訊號，再讓傅立葉轉換一起分出所有頻率。若一個頻率一個頻率掃描，要花的時間多得多。',
+e2H:'無可取代的地方',e2:'原油、溶解有機質這類含有上萬種成分的混合物，裡面有像 C₃ 與 SH₄ 這種只差 3.4 mDa 的峰對。要在每個 m/z 都分開它們，R 需要數十萬以上，這正是 FT-ICR 的領域。它也用來解讀完整蛋白質的同位素圖形。',
+e3H:'代價',e3:'超導磁鐵要用液態氦保持低溫，佔一整個房間，價格遠高於桌上型儀器。暫態很長，所以每秒能取的質譜很少。因此日常的高解析工作大多轉到 Orbitrap，而 FT-ICR 仍是處理最困難混合物的工具。',
+e4H:'21 特斯拉的紀錄',e4:'美國國家強磁場實驗室的 21 T FT-ICR 是作為全國共用設施而建造的。它的磁場讓解析度、質量準確度與離子容量都比低磁場系統等比例提高。',
+smH:'這個模型簡化了什麼',sm1:'頻率為未受擾動的迴旋頻率。真實的離子室還有捕捉電場與磁控運動造成的偏移，以及小的空間電荷偏移，這些靠校正消除。',
+sm2:'所有離子團都被激發到同樣半徑、同相位起跑；訊號依所選的衰減時間指數衰減。步驟 ① 的運動放慢約一百萬倍，激發過程也縮短了。',
+sm3:'質譜是精確的傅立葉轉換絕對值，使用矩形窗；商用軟體會加窗函數，也可能用吸收模式處理。',
+sm4:'Orbitrap 比較用上一頁的 f = 680 kHz × √(200/(m/z))，暫態長度相同。',
+sm5:'離子：C₂₉H₄₅⁺ 與 C₂₆H₄₉S⁺（C₃ 對 SH₄ 的峰對）；簡化的泛素 10+ 同位素包絡，強度用 Poisson 形狀；咖啡因、MRFA 與含氟校正離子。',
+hub:'看見分子：全部互動模擬',ai:'本頁由 AI 輔助製作。'}};
+document.querySelectorAll('[data-i]').forEach(el=>{TX.en[el.dataset.i]=el.textContent});
+let LANG='en';const t=k=>TX[LANG][k]??TX.en[k];
+const CV={en:{pre:['C₃ vs SH₄ (petroleum)','Ubiquitin 10+ isotopes','Three ions far apart'],p1:'① ICR cell, looking along B',p2:'② image current, first 20 µs',p3:'③ whole transient',p4:'④ Fourier transform → mass spectrum',
+ sum:'sum = what the amplifier sees',t_us:'time (µs)',t_ms:'time (ms)',mz:'m/z',khz:'frequency (kHz)',exc:'excitation plates',det:'detection plates',
+ ph:['before excitation: small random orbits, no net signal','excitation: RF sweep drives each m/z outward','detection: coherent packets induce current','dephasing: packets spread, signal fades'],
+ rAt:'R at m/z {m}',yes:'yes',no:'no, merged',part:'partly',notesH:'What is happening',orb:'Orbitrap',B:'magnetic field B points out of the screen'},
+ zh:{pre:['C₃ 對 SH₄（石油）','泛素 10+ 同位素','三個相距很遠的離子'],p1:'① ICR 離子室，沿著 B 看',p2:'② 影像電流，前 20 µs',p3:'③ 整段暫態訊號',p4:'④ 傅立葉轉換 → 質譜',
+ sum:'總和 = 放大器看到的訊號',t_us:'時間（µs）',t_ms:'時間（ms）',mz:'m/z',khz:'頻率（kHz）',exc:'激發板',det:'偵測板',
+ ph:['激發前：軌道小而且位置雜亂，沒有淨訊號','激發：射頻掃頻把每種 m/z 往外推','偵測：同步的離子團感應出電流','去相干：離子團散開，訊號變弱'],
+ rAt:'m/z {m} 的 R',yes:'分開',no:'沒有，合在一起',part:'部分分開',notesH:'現在發生什麼事',orb:'Orbitrap',B:'磁場 B 垂直螢幕向外'}};
+const c=k=>CV[LANG][k];const fmt=(s,o)=>s.replace(/\{(\w+)\}/g,(_,k)=>o[k]);
+const BS=[7,9.4,12,15,21];
+const S={pre:0,B:12,logT:2.7,logTau:1,logN:3};
+const fOf=m=>1.5356e7*S.B/m,mOf=f=>1.5356e7*S.B/f,fOrb=m=>680e3*Math.sqrt(200/m);
+const COL=['#1f7a8c','#d9822b','#6a52c4','#c0423b','#2f7a4d'];
+const ub=[];{const lam=4.9;let p=Math.exp(-lam);for(let k=0;k<=12;k++){if(k>0)p*=lam/k;ub.push({m:856.969+k*0.10034,w:p/0.18,lab:k?'+'+k:'mono'})}}
+const PRE=[{ions:[{m:393.35160,w:1,lab:'C₂₉H₄₅⁺'},{m:393.35497,w:0.7,lab:'C₂₆H₄₉S⁺'}],lo:393.344,hi:393.362,pair:[0,1]},
+ {ions:ub,lo:856.8,hi:858.3,pair:[4,5],many:true},
+ {ions:[{m:195.0877,w:1,lab:'195.09'},{m:524.2650,w:0.8,lab:'524.26'},{m:1221.9906,w:0.6,lab:'1221.99'}],lo:150,hi:1300,pair:null}];
+const T=()=>10**S.logT/1000,TAU=()=>10**S.logTau;
+function specAt(f,ions,Tt,tau,fo=fOf){let re=0,im=0;for(const io of ions){const fi=fo(io.m),A=io.w*10**S.logN;const a=1/tau,b=2*Math.PI*(fi-f);
+  const eR=Math.exp(-a*Tt)*Math.cos(b*Tt),eI=Math.exp(-a*Tt)*Math.sin(b*Tt);const nr=1-eR,ni=-eI;const d=a*a+b*b;re+=A*(nr*a-ni*b)/d;im+=A*(nr*b+ni*a)/d}return[re,im]}
+let nseed=1;const nr=()=>{nseed=(nseed*16807)%2147483647;return nseed/2147483647};
+const gauss=()=>Math.sqrt(-2*Math.log(nr()+1e-12))*Math.cos(2*Math.PI*nr());
+function spectrum(P,N){const Tt=T(),tau=TAU(),pts=[];const fl=fOf(P.hi),fh=fOf(P.lo);for(let i=0;i<=N;i++)pts.push(fl+(fh-fl)*i/N);P.ions.forEach(io=>pts.push(fOf(io.m)));pts.sort((a,b)=>a-b);
+  const sig=4*Math.sqrt(Tt);return pts.map(f=>{nseed=(Math.floor(f*1000)%2147483646)+1;const[re,im]=specAt(f,P.ions,Tt,tau);return{f,m:mOf(f),a:Math.hypot(re+sig*gauss(),im+sig*gauss())}})}
+function fwhmF(f0){const Tt=T(),tau=TAU();const one=f=>{const a=1/tau,b=2*Math.PI*(f0-f);const e=Math.exp(-a*Tt);const nrr=1-e*Math.cos(b*Tt),ni=-e*Math.sin(b*Tt);return Math.hypot(nrr,ni)/Math.hypot(a,b)};
+  const a0=one(f0);let lo=0,hi=50/Tt;for(let k=0;k<50;k++){const mid=(lo+hi)/2;if(one(f0+mid)>a0/2)lo=mid;else hi=mid}return 2*lo}
+const Rof=m=>fOf(m)/fwhmF(fOf(m)),RorbOf=m=>fOrb(m)/(2*fwhmF(fOrb(m)));
+function setup(id,W,H){const cv=$(id);cv.width=W*2;cv.height=H*2;const g=cv.getContext('2d');g.setTransform(2,0,0,2,0,0);return g}
+const go=setup('icr',1200,680),gr=setup('rv',640,260);
+const Fn=(s,w=400)=>`${w} ${s}px Inter,"Noto Sans TC",system-ui,sans-serif`;
+function txt(g,s,x,y,col,al='left',sz=13,w=500){g.fillStyle=col;g.font=Fn(sz,w);g.textAlign=al;g.textBaseline='middle';g.fillText(s,x,y)}
+let tA=0,last=performance.now();
+const PK=[];for(let i=0;i<60;i++)PK.push({ph:Math.random()*6.283,r0:6+Math.random()*10,d:(Math.random()-0.5)});
+function panel1(g,x0,y0,w,h){const mut=css('--cv-muted'),ink=css('--cv-ink');txt(g,c('p1'),x0+10,y0+14,ink,'left',13,700);
+  const cx=x0+w/2,cy=y0+h/2+16,R=118;
+  // cell plates: 4 quadrants
+  g.lineWidth=10;[[0,'exc'],[Math.PI/2,'det'],[Math.PI,'exc'],[3*Math.PI/2,'det']].forEach(([a,k])=>{g.strokeStyle=k==='det'?css('--accent'):css('--colwall');g.globalAlpha=k==='det'?0.6:0.45;g.beginPath();g.arc(cx,cy,R,a-0.62,a+0.62);g.stroke()});g.globalAlpha=1;g.lineWidth=1;
+  txt(g,c('det'),cx,cy-R-18,css('--accent'),'center',11,700);txt(g,c('exc'),cx+R+14,cy+R*0.62+16,mut,'right',11,600);
+  txt(g,'⊙ B',x0+w-20,y0+14,ink,'right',13,700);
+  // phases: 0-1.6 before, 1.6-3.2 excite, then detect, dephasing grows
+  const tt=tA%14;const phase=tt<1.6?0:tt<3.2?1:tt<8?2:3;const ex=Math.min(1,Math.max(0,(tt-1.6)/1.6));const deph=Math.max(0,tt-3.2)/(TAU()*3+0.5);
+  const P=PRE[S.pre];const show=P.many?P.ions.filter((_,i)=>i>=3&&i<=6):P.ions.slice(0,3);
+  show.forEach((io,k)=>{const fv=fOf(io.m)/fOf(P.ions[0].m)*0.8;const rr=(16+ex*(R*0.72-16))*(1-k*0.06);
+    PK.forEach((p,i)=>{if(i%show.length!==k)return;const spread=phase===0?p.ph:(1-ex)*p.ph+ex*(p.d*0.5+p.d*deph*6);const ang=2*Math.PI*fv*tt*0.9+spread;const r=phase===0?p.r0:rr;
+      g.fillStyle=COL[k%COL.length];g.beginPath();g.arc(cx+Math.cos(ang)*r,cy+Math.sin(ang)*r,3,0,7);g.fill()})});
+  txt(g,c('ph')[phase],cx,y0+h-14,ink,'center',12,700)}
+function panel2(g,x0,y0,w,h){const mut=css('--cv-muted'),ink=css('--cv-ink');txt(g,c('p2'),x0+10,y0+14,ink,'left',13,700);
+  const P=PRE[S.pre],X0=x0+40,X1=x0+w-20,ym=y0+h/2+10,hh=h/2-40,tw=20e-6;let mx=0;P.ions.forEach(io=>mx+=io.w);
+  g.strokeStyle=css('--cv-grid');g.beginPath();g.moveTo(X0,ym);g.lineTo(X1,ym);g.stroke();for(let k=0;k<=4;k++)txt(g,String(k*5),X0+k/4*(X1-X0),y0+h-12,mut,'center',10);txt(g,c('t_us'),X1,y0+h-26,mut,'right',10,600);
+  if(!P.many)P.ions.forEach((io,k)=>{g.strokeStyle=COL[k];g.globalAlpha=0.55;g.beginPath();for(let i=0;i<=600;i++){const tt=tw*i/600;const v=io.w*Math.sin(2*Math.PI*fOf(io.m)*tt);const x=X0+i/600*(X1-X0),y=ym-v/mx*hh*0.5;i?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()});
+  g.globalAlpha=1;g.strokeStyle=ink;g.lineWidth=1.6;g.beginPath();for(let i=0;i<=1200;i++){const tt=tw*i/1200;let v=0;for(const io of P.ions)v+=io.w*Math.sin(2*Math.PI*fOf(io.m)*tt);const x=X0+i/1200*(X1-X0),y=ym-v/mx*hh;i?g.lineTo(x,y):g.moveTo(x,y)}g.stroke();
+  txt(g,c('sum'),X1,y0+34,ink,'right',11,700)}
+function panel3(g,x0,y0,w,h){const mut=css('--cv-muted'),ink=css('--cv-ink');txt(g,c('p3'),x0+10,y0+14,ink,'left',13,700);
+  const P=PRE[S.pre],X0=x0+40,X1=x0+w-20,ym=y0+h/2+6,hh=h/2-44,Tt=T(),tau=TAU();let mx=0;P.ions.forEach(io=>mx+=io.w);
+  g.fillStyle=css('--accent');g.globalAlpha=0.55;nseed=7;
+  for(let px=0;px<=X1-X0;px++){let lo=Infinity,hi=-Infinity;for(let j=0;j<40;j++){const tt=(px+nr())/(X1-X0)*Tt;let v=0;for(const io of P.ions)v+=io.w*Math.sin(2*Math.PI*fOf(io.m)*tt);v*=Math.exp(-tt/tau);lo=Math.min(lo,v);hi=Math.max(hi,v)}
+    g.fillRect(X0+px,ym-hi/mx*hh,1,(hi-lo)/mx*hh)}g.globalAlpha=1;
+  for(let k=0;k<=4;k++)txt(g,(Tt*1000*k/4).toFixed(Tt<0.1?1:0),X0+k/4*(X1-X0),y0+h-12,mut,'center',10);txt(g,c('t_ms'),X1,y0+h-26,mut,'right',10,600)}
+function panel4(g,x0,y0,w,h){const mut=css('--cv-muted'),ink=css('--cv-ink');txt(g,c('p4'),x0+10,y0+14,ink,'left',13,700);
+  const P=PRE[S.pre],X0=x0+40,X1=x0+w-20,y1=y0+h-40,yt=y0+44,XM=m=>X0+(m-P.lo)/(P.hi-P.lo)*(X1-X0);const sp=spectrum(P,1600);let mx=0;sp.forEach(p=>mx=Math.max(mx,p.a));
+  const span=P.hi-P.lo,st=span<0.05?0.005:span<3?0.25:200,dec=st<0.01?3:st<1?2:0;
+  g.strokeStyle=css('--cv-grid');for(let m=Math.ceil(P.lo/st)*st;m<=P.hi+1e-9;m+=st){const x=XM(m);g.beginPath();g.moveTo(x,yt);g.lineTo(x,y1);g.stroke();txt(g,m.toFixed(dec),x,y1+12,mut,'center',10);txt(g,(fOf(m)/1000).toFixed(span<0.05?3:1),x,yt-8,mut,'center',9)}
+  txt(g,c('mz'),X1,y1+26,mut,'right',10,600);txt(g,c('khz'),X1,yt-20,mut,'right',9,600);
+  if(!P.many)P.ions.forEach((io,k)=>{g.strokeStyle=COL[k];g.setLineDash([3,4]);g.beginPath();g.moveTo(XM(io.m),yt);g.lineTo(XM(io.m),y1);g.stroke();g.setLineDash([]);txt(g,io.lab,XM(io.m),yt+10+k*13,COL[k],XM(io.m)>X1-60?'right':'center',10,700)});
+  const pts=sp.map(p=>[XM(p.m),y1-p.a/mx*(y1-yt)*0.9]).filter(p=>p[0]>=X0-1&&p[0]<=X1+1).sort((a,b)=>a[0]-b[0]);
+  g.beginPath();g.moveTo(pts[0][0],y1);pts.forEach(p=>g.lineTo(p[0],p[1]));g.lineTo(pts[pts.length-1][0],y1);g.closePath();g.fillStyle=css('--accent');g.globalAlpha=0.16;g.fill();g.globalAlpha=1;
+  g.strokeStyle=css('--accent');g.lineWidth=1.6;g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke()}
+function drawAll(){const g=go;g.fillStyle=css('--cv');g.fillRect(0,0,1200,680);g.strokeStyle=css('--cv-grid');g.lineWidth=1;g.beginPath();g.moveTo(600,10);g.lineTo(600,670);g.moveTo(10,340);g.lineTo(1190,340);g.stroke();
+  panel1(g,0,0,600,340);panel2(g,600,0,600,340);panel3(g,0,340,600,340);panel4(g,600,340,600,340)}
+function drawRv(){const g=gr,W=640,H=260,X0=60,X1=620,y0=24,y1=210,mut=css('--cv-muted');g.fillStyle=css('--cv');g.fillRect(0,0,W,H);
+  const Tt=T(),k=Tt/1.207;// ICR R≈fT/1.207 (no decay); Orbitrap R≈fT/2.414
+  const RM=1.5356e7*21/100*k*1.05;const XM=m=>X0+(Math.log(m)-Math.log(100))/(Math.log(2000)-Math.log(100))*(X1-X0),YR=r=>y1-r/RM*(y1-y0);
+  g.strokeStyle=css('--cv-grid');[100,200,400,800,1600,2000].forEach(m=>{g.beginPath();g.moveTo(XM(m),y0);g.lineTo(XM(m),y1);g.stroke();txt(g,String(m),XM(m),y1+14,mut,'center',11)});
+  for(let q=0;q<=4;q++){const r=RM*q/4;g.beginPath();g.moveTo(X0,YR(r));g.lineTo(X1,YR(r));g.stroke();txt(g,r>=1e6?(r/1e6).toFixed(1)+'M':Math.round(r/1000)+'k',X0-6,YR(r),mut,'right',11)}
+  txt(g,c('mz'),X1,y1+32,mut,'right',11,600);
+  BS.forEach((B,i)=>{g.strokeStyle=B===S.B?css('--accent'):css('--cv-muted');g.lineWidth=B===S.B?2.4:1;g.beginPath();for(let j=0;j<=80;j++){const m=100*20**(j/80);const r=1.5356e7*B/m*k;j?g.lineTo(XM(m),YR(r)):g.moveTo(XM(m),YR(r))}g.stroke();
+    txt(g,B+' T',XM(120),YR(1.5356e7*B/120*k),B===S.B?css('--accent'):mut,'left',10,700)});
+  g.strokeStyle=css('--accent2');g.setLineDash([5,4]);g.lineWidth=1.6;g.beginPath();for(let j=0;j<=80;j++){const m=100*20**(j/80);const r=fOrb(m)*k/2;j?g.lineTo(XM(m),YR(r)):g.moveTo(XM(m),YR(r))}g.stroke();g.setLineDash([]);
+  txt(g,c('orb'),XM(1500),YR(fOrb(1500)*k/2)-10,css('--accent2'),'center',11,700)}
+function resolved(){const P=PRE[S.pre];if(!P.pair)return null;const A=P.ions[P.pair[0]],B=P.ions[P.pair[1]];return Rof(A.m)/((A.m+B.m)/2/Math.abs(B.m-A.m))}
+function notes(){const en=LANG==='en',L=[],P=PRE[S.pre],Tt=T(),tau=TAU();const m0=P.ions[0].m,R=Rof(m0),Ro=RorbOf(m0);
+  L.push(en?`At <span class="dyn">${S.B} T</span>, m/z ${m0.toFixed(2)} circles at ${(fOf(m0)/1000).toFixed(1)} kHz. Over ${(Tt*1000).toFixed(0)} ms that gives R ≈ ${Math.round(R).toLocaleString('en')}, ${(R/Ro).toFixed(1)} times what the Orbitrap reaches with the same recording time at this m/z.`
+   :`在 <span class="dyn">${S.B} T</span> 下，m/z ${m0.toFixed(2)} 以 ${(fOf(m0)/1000).toFixed(1)} kHz 繞圈。記錄 ${(Tt*1000).toFixed(0)} ms 得到 R ≈ ${Math.round(R).toLocaleString('en')}，是同樣記錄時間下 Orbitrap 在這個 m/z 的 ${(R/Ro).toFixed(1)} 倍。`);
+  if(tau<Tt*0.7)L.push(en?`The packets dephase in about ${(tau*1000).toFixed(0)} ms, before the recording ends. Extra recording time adds mostly noise; better vacuum would help more.`:`離子團約 ${(tau*1000).toFixed(0)} ms 就去相干，比記錄結束還早。多記錄的時間大多只增加雜訊；改善真空會更有效。`);
+  if(P.pair){const A=P.ions[P.pair[0]],B=P.ions[P.pair[1]];const need=(A.m+B.m)/2/Math.abs(B.m-A.m);const v=R/need;
+    L.push(S.pre===0?(en?`C₃ and SH₄ differ by 3.4 mDa, so R ≈ ${Math.round(need).toLocaleString('en')} is needed at m/z 393. `+(v>=1.4?'They are cleanly separated.':v>=0.9?'They are only partly separated.':'They merge into one peak, and the formula assignment would be wrong.'):`C₃ 和 SH₄ 相差 3.4 mDa，在 m/z 393 需要 R ≈ ${Math.round(need).toLocaleString('en')}。`+(v>=1.4?'現在分得很清楚。':v>=0.9?'現在只部分分開。':'現在合成一根峰，分子式就會判錯。'))
+     :(en?`Isotope peaks of a 10+ ion are only 0.1 apart in m/z, so R ≈ ${Math.round(need).toLocaleString('en')} is needed to count them. `+(v>=1.4?'Each isotope peak stands alone, so the charge state and monoisotopic mass can be read directly.':'They blur into one envelope; the charge cannot be read from the spacing.'):`10+ 離子的同位素峰在 m/z 上只差 0.1，需要 R ≈ ${Math.round(need).toLocaleString('en')} 才數得出來。`+(v>=1.4?'每一根同位素峰都獨立，可以直接讀出電荷數和單一同位素質量。':'它們糊成一個包絡，無法由間距讀出電荷數。')))}
+  return L}
+function refresh(){const P=PRE[S.pre],Tt=T(),tau=TAU();drawAll();drawRv();
+  $('Tv').textContent=(Tt>=1?Tt.toFixed(2)+' s':(Tt*1000).toFixed(0)+' ms');$('tauv').textContent=(tau>=1?tau.toFixed(1)+' s':(tau*1000).toFixed(0)+' ms');$('nv').textContent=Math.round(10**S.logN).toLocaleString('en');
+  const shown=P.many?[P.ions[0]]:P.ions;$('sF').textContent=shown.map(io=>(fOf(io.m)/1000).toFixed(S.pre===0?3:1)).join(' · ')+' kHz';
+  $('kR').textContent=fmt(c('rAt'),{m:P.ions[0].m.toFixed(0)});$('sR').textContent='≈ '+Math.round(Rof(P.ions[0].m)).toLocaleString('en');
+  const v=resolved();$('sSep').innerHTML=v==null?'—':`<span class="pill ${v>=1.4?'ok':v>=0.9?'mid':'warn'}">${v>=1.4?c('yes'):v>=0.9?c('part'):c('no')}</span>`;
+  $('sOrb').textContent='R ≈ '+Math.round(RorbOf(P.ions[0].m)).toLocaleString('en');
+  $('notes').innerHTML=`<h2>${c('notesH')}</h2><ul>${notes().map(s=>`<li>${s}</li>`).join('')}</ul>`}
+function fill(){$('pre').innerHTML=c('pre').map((s,i)=>`<button class="btn" type="button" data-p="${i}" aria-pressed="${i===S.pre}">${s}</button>`).join('');$('pre').querySelectorAll('button').forEach(b=>b.onclick=()=>set({pre:+b.dataset.p}));
+  $('bs').innerHTML=BS.map(B=>`<button class="btn" type="button" data-b="${B}" aria-pressed="${B===S.B}">${B} T</button>`).join('');$('bs').querySelectorAll('button').forEach(b=>b.onclick=()=>set({B:+b.dataset.b}))}
+function set(o){Object.assign(S,o);$('T').value=S.logT;$('tau').value=S.logTau;$('n').value=S.logN;fill();refresh()}
+function loop(n){const dt=(n-last)/1000;last=n;tA+=dt;const g=go;g.save();g.beginPath();g.rect(0,0,599,339);g.clip();g.fillStyle=css('--cv');g.fillRect(0,0,599,339);panel1(g,0,0,600,340);g.restore();requestAnimationFrame(loop)}
+$('T').addEventListener('input',e=>{S.logT=+e.target.value;refresh()});$('tau').addEventListener('input',e=>{S.logTau=+e.target.value;refresh()});$('n').addEventListener('input',e=>{S.logN=+e.target.value;refresh()});
+$('exc').onclick=()=>{tA=0};
+function applyLang(){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{const v=t(el.dataset.i);if(typeof v==='string')el.textContent=v});
+  $('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh');fill();refresh()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+window.__ma6={S,set,refresh,Rof,setAnim:v=>{tA=v}};
+applyLang();requestAnimationFrame(loop);
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);
+new MutationObserver(refresh).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+})();
+</script>
+
+</body></html>

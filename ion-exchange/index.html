@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}</style></head><body>
+<title>Ion-Exchange Chromatography</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+/* Same visual system as the C18 simulator and the Seeing Molecules hub: cream panels, teal accent, Fraunces headings.
+   Top: the solvent program (%B vs time). Middle: the column with the mobile-phase composition drawn along it and the bands moving, then the chromatogram on the same time axis. Bottom: live notes and four short explainers. */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --resin:#e6d6b8; --resin2:#d8c39c;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --resin:#4a4030; --resin2:#3a3226;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --resin:#4a4030; --resin2:#3a3226;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+#mol{min-width:720px;aspect-ratio:1200/420}
+#zch{min-width:720px;aspect-ratio:1200/250}
+#prog{min-width:720px;aspect-ratio:1200/170}
+#col{min-width:720px;aspect-ratio:1200/120}
+#chrom{min-width:720px;aspect-ratio:1200/290}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+@media (max-width:520px){input[type=range]{width:130px}}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · LC separation</span>
+      <h1 data-i="h1">Ion-Exchange Chromatography: Charges Trading Places</h1>
+      <p class="lede"><span data-i="lede">Proteins carry positive and negative charges, and their net charge depends on pH. An ion exchanger holds fixed charges on its surface. Choose the exchanger, the buffer pH and the salt concentration, and watch which proteins stick, which pass straight through, and how a salt gradient releases them one by one.</span></p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card">
+    <div class="card-h"><h2 data-i="molH">1 · At the resin surface</h2><span class="sub" data-i="molS">Fixed charged groups on the resin, each paired with a small counterion. A protein can bind only by pushing counterions off.</span></div>
+    <div class="cv-scroll"><canvas id="mol" aria-label="Resin surface with fixed charges, counterions and proteins"></canvas></div>
+    <div class="controls">
+      <div class="ctl"><button class="btn" id="play" type="button" data-i="pause">Pause</button></div>
+      <div class="ctl"><span class="lab" data-i="lblEx">Exchanger</span><div class="seg" role="group"><button type="button" id="xC" aria-pressed="true" data-i="cat">Cation (–SO₃⁻)</button><button type="button" id="xA" aria-pressed="false" data-i="ani">Anion (–N⁺(CH₃)₃)</button></div></div>
+      <div class="ctl"><label for="ph" data-i="lblPh">Buffer pH</label><input type="range" id="ph" min="3" max="10" step="0.1" value="7"><span class="val" id="phV"></span></div>
+      <div class="ctl"><label for="salt" data-i="lblSalt">NaCl</label><input type="range" id="salt" min="0" max="100" step="1" value="40"><span class="val" id="saltV"></span></div>
+      <div class="ctl"><label for="foc" data-i="lblFoc">Watch protein</label><select id="foc"></select></div>
+    </div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="stZ">Net charge at this pH</span><span class="v" id="sZ"></span></div>
+      <div class="stat"><span class="k" data-i="stZc">Charges touching the resin (Z)</span><span class="v" id="sZc"></span></div>
+      <div class="stat"><span class="k" data-i="stK">Retention factor k</span><span class="v" id="sK"></span></div>
+      <div class="stat"><span class="k" data-i="stB">Molecules bound now</span><span class="v" id="sB"></span></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><h2 data-i="zH">2 · Net charge vs pH</h2><span class="sub" data-i="zS">Each protein is neutral at its isoelectric point (pI). Below pI it is positive, above pI negative.</span></div>
+    <div class="cv-scroll"><canvas id="zch" aria-label="Net charge versus pH for each protein"></canvas></div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><h2 data-i="colH">3 · Column and chromatogram</h2><span class="sub" data-i="colS">100 × 4.6 mm, 1 mL/min, t₀ = 1.0 min. All eight proteins injected together at the buffer pH above.</span></div>
+    <div class="controls first">
+      <div class="ctl"><span class="lab" data-i="lblMode">Elution</span><div class="seg" role="group"><button type="button" id="mIso" aria-pressed="false" data-i="iso">Fixed salt</button><button type="button" id="mGrad" aria-pressed="true" data-i="grad">Salt gradient</button></div></div>
+      <div class="ctl gbox"><label for="c0" data-i="lblC0">Start NaCl</label><input type="range" id="c0" min="0" max="60" step="1" value="0"><span class="val" id="c0V"></span></div>
+      <div class="ctl gbox"><label for="c1" data-i="lblC1">End NaCl</label><input type="range" id="c1" min="20" max="100" step="1" value="80"><span class="val" id="c1V"></span></div>
+      <div class="ctl gbox"><label for="tg" data-i="lblTg">Gradient time</label><input type="range" id="tg" min="5" max="60" step="1" value="20"><span class="val" id="tgV"></span></div>
+      <div class="ctl" id="isoNote"><span class="lab" data-i="isoNote">Uses the NaCl slider in section 1.</span></div>
+    </div>
+    <div class="cv-scroll"><canvas id="prog" aria-label="Salt concentration versus time"></canvas></div>
+    <div class="cv-scroll"><canvas id="col" aria-label="Column with protein bands"></canvas></div>
+    <div class="cv-scroll"><canvas id="chrom" aria-label="Chromatogram"></canvas></div>
+    <div class="controls">
+      <div class="ctl"><button class="btn primary" id="inj" type="button" data-i="inject">Inject</button></div>
+      <div class="ctl"><label for="np" data-i="lblN">Plate number N</label><select id="np"><option value="1000">1 000</option><option value="3000" selected>3 000</option><option value="10000">10 000</option></select></div>
+      <div class="ctl"><input type="checkbox" id="ghost" checked><label for="ghost" data-i="lblGhost">Keep previous run as a grey trace</label></div>
+      <div class="ctl"><span class="lab" id="clock"></span></div>
+    </div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="stFt">Pass straight through (not bound)</span><span class="v" id="sFt"></span></div>
+      <div class="stat"><span class="k" data-i="stRun">Last peak elutes at</span><span class="v" id="sRun"></span></div>
+      <div class="stat"><span class="k" data-i="stRs">Worst resolution among bound proteins</span><span class="v" id="sRs"></span></div>
+      <div class="stat"><span class="k" data-i="stEl">Salt at elution, followed protein</span><span class="v" id="sEl"></span></div>
+    </div>
+  </section>
+
+  <section class="card notes" id="notes"></section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">Ions trade places</h3><p data-i="e1">Every fixed charge on the resin is always paired with an opposite charge. At low salt, a protein with Z charges facing the resin can replace Z small counterions and stay. Raising the salt floods the surface with counterions and pushes the protein back off. That is why retention falls steeply with salt: log k = log K − Z·log c.</p><span class="who">Kopaciewicz, Rounds, Fausnaugh &amp; Regnier 1983</span></div>
+    <div class="card"><h3 data-i="e2H">pH decides who binds</h3><p data-i="e2">Below its pI a protein is positive and binds a cation exchanger; above its pI it is negative and binds an anion exchanger. Near the pI the net charge is small and binding is weak. Real proteins can still bind a little on the "wrong" side of the pI, because their charges are not spread evenly and one patch can face the resin.</p></div>
+    <div class="card"><h3 data-i="e3H">Strong and weak exchangers</h3><p data-i="e3">Sulfonate (S, SP) and quaternary ammonium (Q) groups stay charged over the whole working pH range, so they are called strong exchangers. Carboxymethyl (CM) and diethylaminoethyl (DEAE) are weak exchangers: their own charge changes with pH, which adds another way to tune selectivity. "Strong" describes the group's charge, not how tightly it binds.</p></div>
+    <div class="card"><h3 data-i="e4H">Small ions: ion chromatography</h3><p data-i="e4">The same exchange separates small ions such as chloride, nitrate and sulfate in water. In 1975 Small, Stevens and Bauman added a suppressor after the column that turns the eluent into a weakly conducting form, so a conductivity detector can see the analyte ions. This became modern ion chromatography.</p><span class="who">Small, Stevens &amp; Bauman 1975; Haddad 2001</span></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">pI values are approximate literature values; reported pIs vary with isoform and method.</li>
+      <li data-i="sm2">Net charge follows a smooth curve through the pI. Real titration curves come from each protein's amino acids.</li>
+      <li data-i="sm3">Z is set to 40% of the net charge, with no binding when the net charge has the wrong sign. Real proteins bind through charge patches.</li>
+      <li data-i="sm4">K is the same for every protein, so only Z sets the order. Real selectivity also depends on protein size, shape and the resin.</li>
+      <li data-i="sm5">Buffer capacity, pH shifts during the gradient, protein aggregation and column loading are left out.</li>
+      <li data-i="sm6">Proteins, ions and resin groups are not drawn to scale; a real protein is several nanometres across.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol>
+      <li>Kopaciewicz, W.; Rounds, M. A.; Fausnaugh, J.; Regnier, F. E. Retention model for high-performance ion-exchange chromatography. J. Chromatogr. 1983, 266, 3–21. doi:10.1016/S0021-9673(01)90875-1</li>
+      <li>Small, H.; Stevens, T. S.; Bauman, W. C. Novel ion exchange chromatographic method using conductimetric detection. Anal. Chem. 1975, 47, 1801–1809.</li>
+      <li>Haddad, P. R. Ion Chromatography Retrospective. Anal. Chem. 2001, 73, 266A–273A.</li>
+      <li>Skoog, D. A.; West, D. M.; Holler, F. J.; Crouch, S. R. Fundamentals of Analytical Chemistry, 9th ed. Brooks/Cole, 2014 (ion-exchange chromatography).</li>
+    </ol>
+  </footer>
+</div>
+
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const TX={
+en:{eyebrow:'Seeing Molecules · Interactive simulation · LC separation',h1:'Ion-Exchange Chromatography: Charges Trading Places',
+lede:'Proteins carry positive and negative charges, and their net charge depends on pH. An ion exchanger holds fixed charges on its surface. Choose the exchanger, the buffer pH and the salt concentration, and watch which proteins stick, which pass straight through, and how a salt gradient releases them one by one.',
+molH:'1 · At the resin surface',molS:'Fixed charged groups on the resin, each paired with a small counterion. A protein can bind only by pushing counterions off.',
+pause:'Pause',play:'Play',lblEx:'Exchanger',cat:'Cation (–SO₃⁻)',ani:'Anion (–N⁺(CH₃)₃)',lblPh:'Buffer pH',lblSalt:'NaCl',lblFoc:'Watch protein',
+stZ:'Net charge at this pH',stZc:'Charges touching the resin (Z)',stK:'Retention factor k',stB:'Molecules bound now',
+zH:'2 · Net charge vs pH',zS:'Each protein is neutral at its isoelectric point (pI). Below pI it is positive, above pI negative.',
+colH:'3 · Column and chromatogram',colS:'100 × 4.6 mm, 1 mL/min, t₀ = 1.0 min. All eight proteins injected together at the buffer pH above.',
+lblMode:'Elution',iso:'Fixed salt',grad:'Salt gradient',lblC0:'Start NaCl',lblC1:'End NaCl',lblTg:'Gradient time',isoNote:'Uses the NaCl slider in section 1.',
+inject:'Inject',lblN:'Plate number N',lblGhost:'Keep previous run as a grey trace',
+stFt:'Pass straight through (not bound)',stRun:'Last peak elutes at',stRs:'Worst resolution among bound proteins',stEl:'Salt at elution, followed protein',
+e1H:'Ions trade places',e1:'Every fixed charge on the resin is always paired with an opposite charge. At low salt, a protein with Z charges facing the resin can replace Z small counterions and stay. Raising the salt floods the surface with counterions and pushes the protein back off. That is why retention falls steeply with salt: log k = log K − Z·log c.',
+e2H:'pH decides who binds',e2:'Below its pI a protein is positive and binds a cation exchanger; above its pI it is negative and binds an anion exchanger. Near the pI the net charge is small and binding is weak. Real proteins can still bind a little on the "wrong" side of the pI, because their charges are not spread evenly and one patch can face the resin.',
+e3H:'Strong and weak exchangers',e3:'Sulfonate (S, SP) and quaternary ammonium (Q) groups stay charged over the whole working pH range, so they are called strong exchangers. Carboxymethyl (CM) and diethylaminoethyl (DEAE) are weak exchangers: their own charge changes with pH, which adds another way to tune selectivity. "Strong" describes the group\'s charge, not how tightly it binds.',
+e4H:'Small ions: ion chromatography',e4:'The same exchange separates small ions such as chloride, nitrate and sulfate in water. In 1975 Small, Stevens and Bauman added a suppressor after the column that turns the eluent into a weakly conducting form, so a conductivity detector can see the analyte ions. This became modern ion chromatography.',
+smH:'What this model simplifies',sm1:'pI values are approximate literature values; reported pIs vary with isoform and method.',
+sm2:'Net charge follows a smooth curve through the pI. Real titration curves come from each protein\'s amino acids.',
+sm3:'Z is set to 40% of the net charge, with no binding when the net charge has the wrong sign. Real proteins bind through charge patches.',
+sm4:'K is the same for every protein, so only Z sets the order. Real selectivity also depends on protein size, shape and the resin.',
+sm5:'Buffer capacity, pH shifts during the gradient, protein aggregation and column loading are left out.',
+sm6:'Proteins, ions and resin groups are not drawn to scale; a real protein is several nanometres across.',
+hub:'All Seeing Molecules simulations',ai:'Made with AI assistance.',
+cvMobile:'Mobile phase (buffer + NaCl)',cvResin:'Resin bead',cvFixed:'fixed group',cvCounter:'counterion',cvFree:'free salt ions',cvCount:(n,N)=>`Bound now: ${n}/${N}`,
+cvBinds:'binds the cation exchanger',cvBindsA:'binds the anion exchanger',cvCharge:'net charge',
+cvSalt:'NaCl (mM)',cvInject:'inject',cvDet:'UV 280 nm',cvTime:'time (min)',cvPrev:'previous run',cvFT:'flow-through',cvNotEl:n=>`${n} still bound after 60 min`,
+clockRun:t=>`Run time ${t} min`,clockDone:'Run finished. Press Inject to watch it again.',notesH:'What is happening',min:'min',notEl:'> 60 min',none:'none',
+},
+zh:{eyebrow:'Seeing Molecules · 互動模擬 · LC 分離機制',h1:'離子交換層析：電荷交換位置',
+lede:'蛋白質同時帶正電與負電基團，淨電荷隨 pH 改變。離子交換樹脂表面有固定的帶電基團。選擇交換樹脂、緩衝液 pH 與鹽濃度，看哪些蛋白質會被吸住、哪些直接流過，以及鹽梯度如何把它們一個一個沖下來。',
+molH:'1 · 樹脂表面',molS:'樹脂上的固定帶電基團，每一個都配一個小的反離子。蛋白質必須把反離子推開，才能結合上去。',
+pause:'暫停',play:'播放',lblEx:'交換樹脂',cat:'陽離子（–SO₃⁻）',ani:'陰離子（–N⁺(CH₃)₃）',lblPh:'緩衝液 pH',lblSalt:'NaCl',lblFoc:'觀察的蛋白質',
+stZ:'此 pH 下的淨電荷',stZc:'接觸樹脂的電荷數（Z）',stK:'滯留因子 k',stB:'目前結合的分子',
+zH:'2 · 淨電荷與 pH',zS:'每個蛋白質在等電點（pI）時淨電荷為零。pH 低於 pI 帶正電，高於 pI 帶負電。',
+colH:'3 · 管柱與層析圖',colS:'100 × 4.6 mm，1 mL/min，t₀ = 1.0 分鐘。八種蛋白質在上方設定的 pH 下一起注射。',
+lblMode:'沖提方式',iso:'固定鹽濃度',grad:'鹽梯度',lblC0:'起始 NaCl',lblC1:'終止 NaCl',lblTg:'梯度時間',isoNote:'使用第 1 區的 NaCl 滑桿。',
+inject:'注射',lblN:'理論板數 N',lblGhost:'保留上一次結果（灰色線）',
+stFt:'直接流過（未結合）',stRun:'最後一支峰流出時間',stRs:'結合蛋白質之間的最差解析度',stEl:'追蹤蛋白質流出時的鹽濃度',
+e1H:'離子交換位置',e1:'樹脂上的每個固定電荷，旁邊一定配著一個相反電荷。鹽濃度低時，一個有 Z 個電荷朝向樹脂的蛋白質，可以取代 Z 個小反離子而留下來。提高鹽濃度，表面充滿反離子，蛋白質就被推回移動相。所以滯留隨鹽濃度急遽下降：log k = log K − Z·log c。',
+e2H:'pH 決定誰會結合',e2:'pH 低於 pI 時蛋白質帶正電，會結合陽離子交換樹脂；高於 pI 時帶負電，會結合陰離子交換樹脂。接近 pI 時淨電荷很小，結合很弱。實際的蛋白質在 pI 的「另一側」仍可能有些許結合，因為電荷分布不均，某一塊帶電區域可以朝向樹脂。',
+e3H:'強與弱交換樹脂',e3:'磺酸基（S、SP）與四級銨（Q）在整個常用 pH 範圍內都帶電，稱為強交換樹脂。羧甲基（CM）與二乙胺乙基（DEAE）是弱交換樹脂，它們本身的電荷會隨 pH 改變，多了一個調整選擇性的方法。「強」指的是基團的帶電狀態，不是結合得多緊。',
+e4H:'小離子：離子層析',e4:'同樣的交換原理也能分離水中的氯離子、硝酸根、硫酸根等小離子。1975 年 Small、Stevens 與 Bauman 在管柱後加上抑制器，把沖提液轉成導電度很低的形式，讓導電度偵測器看得到分析物離子，這就是現代離子層析的開端。',
+smH:'這個模型簡化了什麼',sm1:'pI 是文獻的概略值；不同異構體與量測方法會得到不同的 pI。',
+sm2:'淨電荷沿一條通過 pI 的平滑曲線變化。實際的滴定曲線由各蛋白質的胺基酸組成決定。',
+sm3:'Z 設為淨電荷的 40%，淨電荷符號不對時完全不結合。實際蛋白質是靠局部帶電區域結合。',
+sm4:'每個蛋白質的 K 相同，所以只有 Z 決定順序。實際的選擇性還和蛋白質大小、形狀及樹脂有關。',
+sm5:'未納入緩衝容量、梯度中的 pH 變化、蛋白質聚集與管柱負載量。',
+sm6:'蛋白質、離子與樹脂基團未依比例繪製；真實蛋白質有好幾奈米大。',
+hub:'所有 Seeing Molecules 互動模擬',ai:'本頁以 AI 輔助製作。',
+cvMobile:'移動相（緩衝液 + NaCl）',cvResin:'樹脂顆粒',cvFixed:'固定基團',cvCounter:'反離子',cvFree:'游離鹽離子',cvCount:(n,N)=>`目前結合：${n}/${N}`,
+cvBinds:'會結合陽離子交換樹脂',cvBindsA:'會結合陰離子交換樹脂',cvCharge:'淨電荷',
+cvSalt:'NaCl（mM）',cvInject:'注射',cvDet:'UV 280 nm',cvTime:'時間（分鐘）',cvPrev:'上一次',cvFT:'直接流出',cvNotEl:n=>`60 分鐘後仍有 ${n} 個結合在管柱上`,
+clockRun:t=>`分析時間 ${t} 分鐘`,clockDone:'分析結束。按「注射」再看一次。',notesH:'正在發生什麼',min:'分鐘',notEl:'> 60 分鐘',none:'無',
+}};
+let LANG='en';const t=k=>TX[LANG][k];
+/* ---------- model ----------
+   Net charge z(pH) = zmax·tanh((pI − pH)/1.5). Contact charges Z = 0.4·z when z has the sign that the exchanger attracts, else 0.
+   Stoichiometric displacement: log k = log K − Z·log10(c / 1 M), with log K = −1.3 for all proteins (so Z = 0 gives k = 0.05). */
+const PR=[
+ {id:'myo',en:'Myoglobin',zh:'肌紅蛋白',pI:7.2,zm:6,c:'#b0458f'},
+ {id:'rna',en:'Ribonuclease A',zh:'核糖核酸酶 A',pI:9.6,zm:6,c:'#1f8a8c'},
+ {id:'chy',en:'Chymotrypsinogen A',zh:'胰凝乳蛋白酶原 A',pI:9.1,zm:8,c:'#d9822b'},
+ {id:'cyt',en:'Cytochrome c',zh:'細胞色素 c',pI:10.2,zm:10,c:'#c4473f'},
+ {id:'lys',en:'Lysozyme',zh:'溶菌酶',pI:11.0,zm:11,c:'#6a52c4'},
+ {id:'ova',en:'Ovalbumin',zh:'卵白蛋白',pI:4.6,zm:14,c:'#a0663a'},
+ {id:'blg',en:'β-Lactoglobulin',zh:'β-乳球蛋白',pI:5.2,zm:10,c:'#3f8a3a'},
+ {id:'bsa',en:'BSA',zh:'牛血清白蛋白',pI:4.8,zm:18,c:'#5f7187'}];
+const T0=1.0,TMAX=60,LOGK=-1.3,FZ=0.4;
+const S={ex:'C',pH:7.0,salt:40,mode:'grad',c0:0,c1:80,tG:20,N:3000,foc:'lys',ghost:true,prev:null,playing:!matchMedia('(prefers-reduced-motion: reduce)').matches,run:{t:0,active:false}};
+const mM=v=>10+v*9.9;                // slider 0..100 -> 10..1000 mM
+const nm=a=>a[LANG];
+const zNet=(a,pH)=>a.zm*Math.tanh((a.pI-pH)/1.5);
+const zCon=a=>{const z=zNet(a,S.pH);const s=S.ex==='C'?z:-z;return s>0?FZ*s:0};
+const kAt=(a,cmM)=>Math.pow(10,Math.min(8,LOGK+zCon(a)*(-Math.log10(cmM/1000))));
+function prog(tau){if(S.mode==='iso')return mM(S.salt);const a=mM(S.c0),b=mM(S.c1);if(tau<=0)return a;if(tau<S.tG)return a+(b-a)*tau/S.tG;return b}
+const cAt=(x,tt)=>prog(tt-x*T0);
+function simulate(a){const H=1/S.N,dt=0.003;let x=0,tt=0,s2=0;const tr=[];
+  const v=(x,tt)=>1/(T0*(1+kAt(a,cAt(x,tt))));let n=0;
+  while(x<1&&tt<TMAX){const vv=v(x,tt),e=2e-3,xa=Math.max(0,x-e),dv=(v(x+e,tt)-v(xa,tt))/(x+e-xa);
+    s2+=(H*vv+2*s2*dv)*dt;x+=vv*dt;tt+=dt;if(++n%10===0)tr.push([tt,Math.min(x,1),Math.sqrt(s2)])}
+  const ve=v(1,tt);return{a,tr:tt,el:x>=1,sig:Math.sqrt(s2)/ve,cEl:cAt(1,tt),bound:zCon(a)>0,traj:tr}}
+let R=[];
+function recompute(){R=PR.map(simulate).sort((p,q)=>p.tr-q.tr)}
+function lastEl(){const e=R.filter(p=>p.el);return e.length?e[e.length-1].tr:T0}
+function tview(){const end=S.mode==='grad'?Math.max(lastEl(),S.tG*0.5):lastEl();return Math.min(TMAX,Math.max(4,end*1.1+0.4))}
+/* ---------- canvases ---------- */
+function setup(id,W,H){const c=$(id);c.width=W*2;c.height=H*2;const g=c.getContext('2d');g.setTransform(2,0,0,2,0,0);return g}
+const W=1200,X0=70,X1=1160;
+const gm=setup('mol',W,420),gz=setup('zch',W,250),gp=setup('prog',W,170),gc=setup('col',W,120),gh=setup('chrom',W,290);
+/* ---- molecular view ---- */
+const YS=318;            // resin top surface
+const sites=[];for(let x=34;x<W;x+=44)sites.push({x,occ:null});
+const NP=9,TM=1.4;const prots=[];const free=[];const flyers=[];
+const ex=m=>-Math.log(1-Math.random())*m;
+const focA=()=>PR.find(a=>a.id===S.foc);
+function nFree(){return Math.round(8+mM(S.salt)/1000*70)}
+function syncFree(){const n=nFree();while(free.length<n)free.push({x:Math.random()*W,y:30+Math.random()*(YS-80),s:Math.random()<.5?1:-1,ph:Math.random()*6.3});free.length=n}
+function resetProts(){for(const s of sites)s.occ=null;prots.length=0;const a=focA(),k=kAt(a,mM(S.salt)),f=k/(1+k);
+  for(let i=0;i<NP;i++){const p={x:(i+0.5)*W/NP+(Math.random()-.5)*60,y:60+Math.random()*150,st:'m',clk:ex(TM),rot:Math.random()*6.3,my:0};
+    if(Math.random()<f&&bindP(p,false))p.clk=ex(Math.min(k,500)*TM);prots.push(p)}}
+const nSites=()=>Math.max(1,Math.min(4,Math.round(zCon(focA()))));
+function bindP(p,anim){const need=nSites();const free_=sites.filter(s=>!s.occ);if(free_.length<need)return false;
+  free_.sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x));const c=free_[0];let idx=sites.indexOf(c);
+  // take a contiguous block of free sites around the closest one
+  let lo=idx,hi=idx;while(hi-lo+1<need){if(hi+1<sites.length&&!sites[hi+1].occ)hi++;else if(lo-1>=0&&!sites[lo-1].occ)lo--;else return false}
+  p.sites=[];for(let i=lo;i<=hi;i++){sites[i].occ=p;p.sites.push(sites[i]);if(anim)flyers.push({x:sites[i].x,y:YS-12,vy:-60-Math.random()*40,vx:(Math.random()-.5)*30,life:1.6,up:true})}
+  p.st='b';p.tx=(sites[lo].x+sites[hi].x)/2;p.ty=YS-34;return true}
+function releaseP(p){for(const s of p.sites||[]){s.occ=null;flyers.push({x:s.x+(Math.random()-.5)*40,y:YS-140,vy:90,vx:0,life:1.2,up:false,tx:s.x})}p.sites=null;p.st='m';p.my=60+Math.random()*150}
+function stepMol(dt){const a=focA(),k=kAt(a,mM(S.salt));
+  for(const f of free){f.ph+=dt;f.x+=dt*(70+20*Math.sin(f.ph*1.3));f.y+=Math.sin(f.ph*2.1)*14*dt;if(f.x>W)f.x-=W;f.y=Math.max(28,Math.min(YS-56,f.y))}
+  for(const p of prots){p.clk-=dt;p.rot+=dt*(p.st==='m'?0.8:0.1);
+    if(p.st==='m'){p.x+=dt*70;if(Math.abs(p.my-p.y)<4)p.my=50+Math.random()*(YS-140);p.y+=(p.my-p.y)*Math.min(1,dt*0.8);if(p.x>W+40)p.x-=W+80;
+      if(p.clk<=0){if(zCon(a)>0&&Math.random()<1&&p.y>YS-170&&bindP(p,true))p.clk=ex(Math.min(k,500)*TM);else{p.clk=ex(TM);p.my=YS-90}}}
+    else{p.x+=(p.tx-p.x)*Math.min(1,dt*5);p.y+=(p.ty-p.y)*Math.min(1,dt*5);if(p.clk<=0||zCon(a)<=0){releaseP(p);p.clk=ex(TM)}}}
+  for(const f of flyers){f.life-=dt;f.y+=f.vy*dt;f.x+=f.vx*dt;if(!f.up&&f.y>YS-12){f.y=YS-12;f.life=Math.min(f.life,0.15)}}
+  for(let i=flyers.length-1;i>=0;i--)if(flyers[i].life<=0)flyers.splice(i,1)}
+function ion(g,x,y,sgn,r,al=1){g.globalAlpha=al;g.fillStyle=sgn>0?'#d98a2b':'#3f8fcf';g.beginPath();g.arc(x,y,r,0,7);g.fill();g.fillStyle='#fff';g.font=`700 ${Math.round(r*1.5)}px Inter, sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(sgn>0?'+':'−',x,y+0.5);g.textAlign='left';g.textBaseline='alphabetic';g.globalAlpha=1}
+function drawProt(g,p,a){const r=30,z=zNet(a,S.pH);g.save();g.translate(p.x,p.y);
+  g.fillStyle=a.c+'33';g.strokeStyle=a.c;g.lineWidth=2.5;g.beginPath();for(let i=0;i<=24;i++){const th=i/24*6.283,rr=r*(1+0.09*Math.sin(3*th+1.3)+0.06*Math.cos(5*th));g.lineTo(rr*Math.cos(th),rr*Math.sin(th))}g.closePath();g.fill();g.stroke();
+  // 10 surface charges; fraction positive follows net charge
+  const nP=Math.round(5+5*z/a.zm*0.9),M=10;
+  for(let i=0;i<M;i++){const th=p.rot+i/M*6.283;const pos=i<nP;// put the charges matching the exchanger at the bottom when bound
+    let ang=th;if(p.st==='b'){const want=(S.ex==='C')===pos;ang=want?Math.PI/2+(i-(pos?0:nP))*0.32-0.6:-Math.PI/2+(i-(pos?0:nP))*0.4-0.8}
+    const x=r*0.78*Math.cos(ang),y=r*0.78*Math.sin(ang);g.fillStyle=pos?'#c0392b':'#2f6fb0';g.font='700 15px Inter, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(pos?'+':'−',x,y)}
+  g.restore();g.textAlign='left';g.textBaseline='alphabetic'}
+function drawMol(){const g=gm;g.fillStyle=css('--cv');g.fillRect(0,0,W,420);
+  // resin
+  const rg=g.createLinearGradient(0,YS,0,420);rg.addColorStop(0,css('--resin'));rg.addColorStop(1,css('--resin2'));g.fillStyle=rg;g.fillRect(0,YS,W,420-YS);
+  g.fillStyle=css('--cv-muted');g.font='600 13px Inter, Noto Sans TC, sans-serif';g.fillText(t('cvResin'),16,404);g.fillText(t('cvMobile'),16,22);
+  const fixS=S.ex==='C'?-1:1;
+  for(const s of sites){g.strokeStyle=css('--colwall');g.lineWidth=2;g.beginPath();g.moveTo(s.x,YS+14);g.lineTo(s.x,YS);g.stroke();ion(g,s.x,YS,fixS,8);if(!s.occ)ion(g,s.x,YS-17,-fixS,6.5)}
+  for(const f of free)ion(g,f.x,f.y,f.s,5,0.75);
+  for(const f of flyers)ion(g,f.x,f.y,-fixS,6.5,Math.max(0,Math.min(1,f.life*1.5)));
+  const a=focA();for(const p of prots)drawProt(g,p,a);
+  // legend
+  let lx=W-520;const ly=22;g.font='12px Inter, Noto Sans TC, sans-serif';ion(g,lx,ly-4,fixS,7);g.fillStyle=css('--cv-ink');g.fillText(t('cvFixed'),lx+12,ly);lx+=g.measureText(t('cvFixed')).width+34;
+  ion(g,lx,ly-4,-fixS,6);g.fillStyle=css('--cv-ink');g.fillText(t('cvCounter'),lx+12,ly);lx+=g.measureText(t('cvCounter')).width+34;
+  ion(g,lx,ly-4,1,4.5,0.75);ion(g,lx+12,ly-4,-1,4.5,0.75);g.fillStyle=css('--cv-ink');g.fillText(t('cvFree'),lx+24,ly);
+  const nb=prots.filter(p=>p.st==='b').length;g.font='600 13px JetBrains Mono, monospace';g.fillStyle=css('--cv-ink');const k=kAt(a,mM(S.salt));
+  g.fillText(t('cvCount')(nb,NP)+'   k/(1+k) = '+Math.round(k/(1+k)*100)+'%',16,44);
+}
+/* ---- charge vs pH ---- */
+function drawZ(){const g=gz;g.fillStyle=css('--cv');g.fillRect(0,0,W,250);const x0=70,x1=1030,y0=16,y1=214,pmin=3,pmax=12,zmin=-18,zmax=12;
+  const X=v=>x0+(v-pmin)/(pmax-pmin)*(x1-x0),Y=v=>y1-(v-zmin)/(zmax-zmin)*(y1-y0);
+  g.fillStyle=css('--accent');g.globalAlpha=0.08;if(S.ex==='C')g.fillRect(x0,y0,x1-x0,Y(0)-y0);else g.fillRect(x0,Y(0),x1-x0,y1-Y(0));g.globalAlpha=1;
+  g.fillStyle=css('--accent');g.font='600 12px Inter, Noto Sans TC, sans-serif';g.fillText(S.ex==='C'?t('cvBinds'):t('cvBindsA'),x0+60,S.ex==='C'?y0+14:y1-8);
+  g.strokeStyle=css('--cv-grid');g.lineWidth=1;g.fillStyle=css('--cv-muted');g.font='12px JetBrains Mono, monospace';
+  for(let v=pmin;v<=pmax;v++){g.beginPath();g.moveTo(X(v),y0);g.lineTo(X(v),y1);g.stroke();g.fillText(String(v),X(v)-4,y1+16)}
+  for(let v=-15;v<=10;v+=5){g.beginPath();g.moveTo(x0,Y(v));g.lineTo(x1,Y(v));g.stroke();g.fillText((v>0?'+':'')+v,x0-32,Y(v)+4)}
+  g.strokeStyle=css('--cv-ink');g.beginPath();g.moveTo(x0,Y(0));g.lineTo(x1,Y(0));g.stroke();
+  g.fillText('pH',x1-20,y1+32);g.save();g.translate(14,(y0+y1)/2);g.rotate(-Math.PI/2);g.textAlign='center';g.fillText(t('cvCharge'),0,0);g.restore();g.save();g.beginPath();g.rect(x0,y0,x1-x0,y1-y0);g.clip();
+  for(const a of PR){g.strokeStyle=a.c;g.lineWidth=a.id===S.foc?3.4:1.8;g.beginPath();for(let v=pmin;v<=pmax;v+=0.05)g.lineTo(X(v),Y(zNet(a,v)));g.stroke();
+    g.fillStyle=a.c;g.beginPath();g.arc(X(a.pI),Y(0),a.id===S.foc?5:3.5,0,7);g.fill()}g.restore();
+  g.strokeStyle=css('--accent2');g.setLineDash([5,4]);g.lineWidth=1.5;g.beginPath();g.moveTo(X(S.pH),y0);g.lineTo(X(S.pH),y1);g.stroke();g.setLineDash([]);
+  g.fillStyle=css('--accent2');g.font='600 12px JetBrains Mono, monospace';g.fillText('pH '+S.pH.toFixed(1),X(S.pH)+5,y0+12);
+  // legend at right
+  g.font='12px Inter, Noto Sans TC, sans-serif';PR.forEach((a,i)=>{const y=y0+8+i*25;g.fillStyle=a.c;g.fillRect(x1+14,y-5,12,4);g.fillStyle=a.id===S.foc?css('--cv-ink'):css('--cv-muted');g.font=(a.id===S.foc?'600 ':'')+'11px Inter, Noto Sans TC, sans-serif';const s=nm(a).replace('Chymotrypsinogen A','Chymotrypsinogen');g.fillText(s+'  '+a.pI,x1+30,y)});
+}
+/* ---- program, column, chromatogram ---- */
+let TV=10;const XT=v=>X0+v/TV*(X1-X0);
+function axis(g,y0,y1){const step=TV>30?10:TV>12?5:TV>6?2:1;g.strokeStyle=css('--cv-grid');g.lineWidth=1;g.fillStyle=css('--cv-muted');g.font='12px JetBrains Mono, monospace';
+  for(let v=0;v<=TV+1e-9;v+=step){g.beginPath();g.moveTo(XT(v),y0);g.lineTo(XT(v),y1);g.stroke();g.fillText(String(v),XT(v)-4,y1+16)}}
+function drawProg(){const g=gp;g.fillStyle=css('--cv');g.fillRect(0,0,W,170);const y0=30,y1=142,Y=v=>y1-v/1000*(y1-y0);axis(g,y0,y1);
+  g.fillStyle=css('--cv-muted');g.font='12px JetBrains Mono, monospace';for(const v of [0,500,1000]){g.strokeStyle=css('--cv-grid');g.beginPath();g.moveTo(X0,Y(v));g.lineTo(X1,Y(v));g.stroke();g.fillText(String(v),X0-40,Y(v)+4)}
+  g.fillText(t('cvSalt'),X0,14);
+  g.strokeStyle=css('--accent');g.lineWidth=3;g.beginPath();for(let v=0;v<=TV;v+=TV/600)g.lineTo(XT(v),Y(prog(v)));g.stroke();
+  if(S.run.t<TV){g.strokeStyle=css('--accent2');g.lineWidth=1.5;g.beginPath();g.moveTo(XT(S.run.t),y0);g.lineTo(XT(S.run.t),y1);g.stroke()}}
+function lerpTraj(p,tt){const T=p.traj;if(!T.length||tt<=0)return[0,Math.sqrt(1/S.N)*0.15];let lo=0,hi=T.length-1;if(tt>=T[hi][0])return null;
+  while(hi-lo>1){const m=(lo+hi)>>1;if(T[m][0]<tt)lo=m;else hi=m}const A=T[lo],B=T[hi],u=(tt-A[0])/(B[0]-A[0]||1);return[A[1]+(B[1]-A[1])*u,A[2]+(B[2]-A[2])*u]}
+function mixCol(a,b,u){const pa=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];const A=pa(a),B=pa(b);return`rgb(${A.map((v,i)=>Math.round(v+(B[i]-v)*u)).join(',')})`}
+function drawCol(){const g=gc;g.fillStyle=css('--cv');g.fillRect(0,0,W,120);const cx0=X0+40,cx1=X1-110,cy=52,ch=40,tt=S.run.t;
+  for(let i=0;i<200;i++){const x=i/200,c=cAt(x+0.0025,tt);g.fillStyle=mixCol(css('--weak'),css('--strong'),0.12+0.75*Math.min(1,c/1000));g.fillRect(cx0+x*(cx1-cx0),cy-ch/2,(cx1-cx0)/200+1,ch)}
+  for(const p of R){const q=lerpTraj(p,tt);if(!q)continue;const [x,sx]=q;const px=cx0+x*(cx1-cx0),hw=Math.max(2.5,2*sx*(cx1-cx0));
+    const gr=g.createLinearGradient(px-hw,0,px+hw,0);gr.addColorStop(0,p.a.c+'00');gr.addColorStop(0.5,p.a.c+(p.a.id===S.foc?'ff':'cc'));gr.addColorStop(1,p.a.c+'00');g.fillStyle=gr;g.fillRect(px-hw,cy-ch/2+3,2*hw,ch-6);
+    if(p.a.id===S.foc){g.fillStyle=p.a.c;g.font='600 12px Inter, Noto Sans TC, sans-serif';const s=nm(p.a);g.fillText(s,Math.min(cx1-g.measureText(s).width,Math.max(cx0,px-g.measureText(s).width/2)),cy-ch/2-8)}}
+  g.strokeStyle=css('--colwall');g.lineWidth=2.5;g.strokeRect(cx0,cy-ch/2,cx1-cx0,ch);g.fillStyle=css('--colwall');g.fillRect(cx0-40,cy-3,40,6);g.fillRect(cx1,cy-3,30,6);
+  g.lineWidth=2;g.fillStyle=css('--panel');g.beginPath();g.roundRect(cx1+30,cy-24,80,48,8);g.fill();g.stroke();g.fillStyle=css('--cv-ink');g.font='600 12px Inter, Noto Sans TC, sans-serif';g.fillText(t('cvDet'),cx1+36,cy+5);
+  g.fillStyle=css('--cv-muted');g.font='12px Inter, Noto Sans TC, sans-serif';g.fillText(t('cvInject'),cx0-40,cy-12);
+  g.font='11px JetBrains Mono, monospace';g.fillText(`NaCl: ${Math.round(cAt(0,tt))} mM → ${Math.round(cAt(1,tt))} mM`,cx0,cy+ch/2+18)}
+function drawChrom(){const g=gh;g.fillStyle=css('--cv');g.fillRect(0,0,W,290);const y0=26,y1=244,tt=S.run.t;axis(g,y0,y1);
+  g.strokeStyle=css('--cv-ink');g.lineWidth=1;g.beginPath();g.moveTo(X0,y1);g.lineTo(X1,y1);g.stroke();g.fillStyle=css('--cv-muted');g.font='12px Inter, Noto Sans TC, sans-serif';g.fillText(t('cvTime'),X1-80,y1+36);
+  const sigF=(P,v)=>{let s=0;for(const p of P){if(!p.el)continue;s+=1/(p.sig*Math.sqrt(2*Math.PI))*Math.exp(-((v-p.tr)**2)/(2*p.sig*p.sig))}return s};
+  let mx=0;for(const p of R)if(p.el&&p.tr<=TV)mx=Math.max(mx,sigF(R,p.tr));const G=S.ghost&&S.prev?S.prev:null;if(G)for(const p of G)if(p.el&&p.tr<=TV)mx=Math.max(mx,sigF(G,p.tr));if(!mx)mx=1;
+  const Y=v=>y1-v/mx*(y1-y0-16);
+  if(G){g.strokeStyle=css('--cv-muted');g.globalAlpha=0.55;g.lineWidth=1.3;g.setLineDash([4,3]);g.beginPath();for(let v=0;v<=TV;v+=TV/1600)g.lineTo(XT(v),Y(sigF(G,v)));g.stroke();g.setLineDash([]);g.globalAlpha=1;g.fillStyle=css('--cv-muted');g.fillText('- - '+t('cvPrev'),X0+6,y0-8)}
+  for(const p of R){if(!p.el||p.tr-4*p.sig>tt)continue;g.fillStyle=p.a.c;g.globalAlpha=p.a.id===S.foc?0.45:0.22;g.beginPath();g.moveTo(XT(Math.max(0,p.tr-4*p.sig)),y1);
+    for(let v=Math.max(0,p.tr-4*p.sig);v<=Math.min(tt,p.tr+4*p.sig);v+=Math.max(TV/2400,p.sig/12)){g.lineTo(XT(v),Y(1/(p.sig*Math.sqrt(2*Math.PI))*Math.exp(-((v-p.tr)**2)/(2*p.sig*p.sig))))}
+    g.lineTo(XT(Math.min(tt,p.tr+4*p.sig)),y1);g.closePath();g.fill();g.globalAlpha=1}
+  g.strokeStyle=css('--cv-ink');g.lineWidth=1.6;g.beginPath();for(let v=0;v<=Math.min(tt,TV);v+=Math.min(TV/2400,0.004))g.lineTo(XT(v),Y(sigF(R,v)));g.stroke();
+  g.font='600 12px Inter, Noto Sans TC, sans-serif';const boxes=[];const ft=R.filter(p=>p.el&&!p.bound);
+  if(ft.length&&ft[0].tr<=tt){const p=ft[0];const txt=t('cvFT')+' ('+ft.length+')';const w=g.measureText(txt).width;const x=Math.min(X1-w,XT(p.tr)+8);const y=Math.max(14,Y(sigF(R,p.tr))+12);boxes.push({x,y,w});g.fillStyle=css('--cv-muted');g.fillText(txt,x,y)}
+  for(const p of R){if(!p.el||!p.bound||p.tr>tt||p.tr>TV)continue;const txt=nm(p.a);const w=g.measureText(txt).width;let x=Math.min(X1-w,Math.max(2,XT(p.tr)-w/2));let y=Y(sigF(R,p.tr))-8;
+    while(boxes.some(b=>x<b.x+b.w+4&&x+w+4>b.x&&Math.abs(y-b.y)<14))y-=15;if(y<14)y=14;boxes.push({x,y,w});g.fillStyle=p.a.c;g.fillText(txt,x,y)}
+  const ne=R.filter(p=>!p.el).length;if(ne){g.fillStyle=css('--warn');g.font='600 13px Inter, Noto Sans TC, sans-serif';const s=t('cvNotEl')(ne);g.fillText(s,X1-g.measureText(s).width,y0-8)}
+  $('clock').textContent=S.run.active?t('clockRun')(tt.toFixed(1)):t('clockDone')}
+/* ---------- stats & notes ---------- */
+function fk(k){return k>=1e4?'> 10⁴':k>=100?k.toFixed(0):k>=10?k.toFixed(1):k.toFixed(2)}
+function refresh(){TV=tview();const a=focA(),z=zNet(a,S.pH),Z=zCon(a),k=kAt(a,mM(S.salt));const m=t('min');
+  $('sZ').textContent=(z>0?'+':'')+z.toFixed(1);$('sZc').textContent=Z.toFixed(1);$('sK').textContent=fk(k);$('sB').textContent=Math.round(k/(1+k)*100)+'%';
+  const ft=R.filter(p=>!p.bound);$('sFt').textContent=ft.length?ft.map(p=>nm(p.a)).join(', '):t('none');
+  const el=R.filter(p=>p.el);$('sRun').textContent=el.length===R.length?lastEl().toFixed(1)+' '+m:t('notEl');
+  const bd=R.filter(p=>p.el&&p.bound);let worst=null;for(let i=1;i<bd.length;i++){const p=bd[i-1],q=bd[i];const rs=(q.tr-p.tr)/(2*(p.sig+q.sig));if(!worst||rs<worst.rs)worst={rs,p,q}}
+  $('sRs').innerHTML=worst?`<span class="pill ${worst.rs>=1.5?'ok':worst.rs>=1?'mid':'warn'}">${worst.rs.toFixed(2)}</span> ${nm(worst.p.a)} / ${nm(worst.q.a)}`:'–';
+  const f=R.find(p=>p.a.id===S.foc);$('sEl').textContent=f.bound&&f.el?Math.round(f.cEl)+' mM':f.bound?t('notEl'):'–';
+  $('notes').innerHTML=`<h2>${t('notesH')}</h2><ul>${notes(a,z,Z,k,f).map(x=>'<li>'+x+'</li>').join('')}</ul>`;
+  $('phV').textContent=S.pH.toFixed(1);$('saltV').textContent=Math.round(mM(S.salt))+' mM';$('c0V').textContent=Math.round(mM(S.c0))+' mM';$('c1V').textContent=Math.round(mM(S.c1))+' mM';$('tgV').textContent=S.tG+' '+m;
+  drawZ();drawProg();drawCol();drawChrom()}
+function notes(a,z,Z,k,f){const n=nm(a),en=LANG==='en',L=[];const exN=S.ex==='C'?(en?'cation exchanger':'陽離子交換樹脂'):(en?'anion exchanger':'陰離子交換樹脂');
+  const sign=z>0.3?(en?'positive':'正'):z<-0.3?(en?'negative':'負'):(en?'almost neutral':'接近中性');
+  L.push(en?`At pH ${S.pH.toFixed(1)}, <b>${n}</b> (pI ${a.pI}) has a net charge of <span class="dyn">${(z>0?'+':'')+z.toFixed(1)}</span>: it is ${sign}.`
+    :`在 pH ${S.pH.toFixed(1)}，<b>${n}</b>（pI ${a.pI}）的淨電荷約 <span class="dyn">${(z>0?'+':'')+z.toFixed(1)}</span>，帶${sign}電。`);
+  if(Z<=0){const other=S.ex==='C'?(en?'anion exchanger':'陰離子交換樹脂'):(en?'cation exchanger':'陽離子交換樹脂');const dir=S.ex==='C'?(en?'below':'低於'):(en?'above':'高於');
+    L.push(en?`The ${exN} has the same sign of charge, so ${n} is not held and passes straight through with the flow-through. To retain it, move the pH ${dir} ${a.pI}, or switch to the ${other}.`
+      :`${exN}帶的電荷和它同號，所以${n}不會被留住，跟著直接流出的部分離開。要留住它，可以把 pH 調到${dir} ${a.pI}，或改用${other}。`)}
+  else{L.push(en?`About <span class="dyn">${Z.toFixed(1)}</span> of its charges can face the ${exN} at once. To bind, it must push that many counterions (${S.ex==='C'?'Na⁺':'Cl⁻'}) off the resin. At ${Math.round(mM(S.salt))} mM NaCl, k = <span class="dyn">${fk(k)}</span>.`
+      :`它約有 <span class="dyn">${Z.toFixed(1)}</span> 個電荷可以同時朝向${exN}。要結合，就得把同樣數目的反離子（${S.ex==='C'?'Na⁺':'Cl⁻'}）從樹脂上推開。在 ${Math.round(mM(S.salt))} mM NaCl 下，k = <span class="dyn">${fk(k)}</span>。`);
+    const k2=kAt(a,mM(S.salt)*2);L.push(en?`Doubling the salt divides k by 2^Z ≈ <span class="dyn">${(k/k2).toFixed(1)}×</span>. Proteins with more contact charges respond more steeply, which is why a salt gradient spreads them out.`
+      :`鹽濃度加倍，k 就除以 2^Z ≈ <span class="dyn">${(k/k2).toFixed(1)} 倍</span>。接觸電荷越多的蛋白質，對鹽越敏感，所以鹽梯度能把它們依序分開。`);
+    if(Math.abs(z)<2)L.push(en?`The pH is close to the pI, so the net charge is small and binding is weak. Moving the pH one unit further from the pI strengthens binding a lot.`:`pH 很接近 pI，淨電荷小，結合很弱。把 pH 再往遠離 pI 的方向移一個單位，結合會強很多。`)}
+  if(S.mode==='grad'&&f.bound)L.push(f.el?(en?`In the salt gradient, ${n} stays at the column inlet until the salt reaches about <span class="dyn">${Math.round(f.cEl)} mM</span> at the outlet, then elutes at <span class="dyn">${f.tr.toFixed(1)} min</span>.`:`在鹽梯度中，${n} 一直停在管柱入口，直到出口鹽濃度約 <span class="dyn">${Math.round(f.cEl)} mM</span> 時才流出，時間 <span class="dyn">${f.tr.toFixed(1)} 分鐘</span>。`)
+    :(en?`${n} is still bound at the end of the run. Raise the end salt.`:`分析結束時 ${n} 仍結合在管柱上。請提高終止鹽濃度。`));
+  if(S.mode==='iso'){const nb=R.filter(p=>p.bound).length;L.push(en?`With one fixed salt concentration, proteins with small Z come out near t₀ while those with large Z stay much longer or never elute. Protein IEX is almost always run with a salt gradient (or a pH gradient).`
+    :`固定鹽濃度時，Z 小的蛋白質接近 t₀ 就流出，Z 大的停留很久甚至出不來。蛋白質的離子交換幾乎都用鹽梯度（或 pH 梯度）沖提。`)}
+  return L}
+/* ---------- controls ---------- */
+function setEx(x){S.ex=x;$('xC').setAttribute('aria-pressed',x==='C');$('xA').setAttribute('aria-pressed',x==='A')}
+function setMode(m){S.mode=m;$('mIso').setAttribute('aria-pressed',m==='iso');$('mGrad').setAttribute('aria-pressed',m==='grad');document.querySelectorAll('.gbox').forEach(e=>e.hidden=m!=='grad');$('isoNote').hidden=m!=='iso'}
+function sync(){$('ph').value=S.pH;$('salt').value=S.salt;$('c0').value=S.c0;$('c1').value=S.c1;$('tg').value=S.tG}
+function changed(run){if(S.ghost&&R.length)S.prev=R;recompute();S.run=run?{t:0,active:true}:{t:1e9,active:false};refresh()}
+function applyLang(){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';
+  document.querySelectorAll('[data-i]').forEach(el=>{const v=TX[LANG][el.dataset.i];if(typeof v==='string')el.textContent=v});
+  $('play').textContent=S.playing?t('pause'):t('play');$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh');
+  const cur=S.foc;$('foc').innerHTML=PR.map(a=>`<option value="${a.id}">${nm(a)} (pI ${a.pI})</option>`).join('');$('foc').value=cur;refresh()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+$('xC').onclick=()=>{setEx('C');resetProts();changed(true)};$('xA').onclick=()=>{setEx('A');resetProts();changed(true)};
+let dragStart=null;const startDrag=()=>{if(!dragStart&&S.ghost)dragStart=R};const endDrag=()=>{if(dragStart){S.prev=dragStart;dragStart=null}S.run={t:0,active:true}};
+for(const id of ['ph','salt','c0','c1','tg']){$(id).addEventListener('pointerdown',startDrag);$(id).addEventListener('keydown',startDrag);$(id).addEventListener('change',endDrag)}
+const live=()=>{recompute();S.run={t:1e9,active:false};refresh()};
+$('ph').oninput=e=>{S.pH=+e.target.value;live()};
+$('salt').oninput=e=>{S.salt=+e.target.value;syncFree();live()};
+$('c0').oninput=e=>{S.c0=+e.target.value;if(S.c1<S.c0+10){S.c1=Math.min(100,S.c0+10);$('c1').value=S.c1}live()};
+$('c1').oninput=e=>{S.c1=+e.target.value;if(S.c0>S.c1-10){S.c0=Math.max(0,S.c1-10);$('c0').value=S.c0}live()};
+$('tg').oninput=e=>{S.tG=+e.target.value;live()};
+$('mIso').onclick=()=>{setMode('iso');changed(true)};$('mGrad').onclick=()=>{setMode('grad');changed(true)};
+$('np').onchange=e=>{S.N=+e.target.value;changed(true)};
+$('foc').onchange=e=>{S.foc=e.target.value;resetProts();refresh()};
+$('ghost').onchange=e=>{S.ghost=e.target.checked;if(!S.ghost)S.prev=null;refresh()};
+$('play').onclick=()=>{S.playing=!S.playing;$('play').textContent=S.playing?t('pause'):t('play')};
+$('inj').onclick=()=>{S.run={t:0,active:true}};
+let last=performance.now();
+function frame(now){const dt=Math.min(0.05,(now-last)/1000);last=now;if(S.playing)stepMol(dt);drawMol();
+  if(S.run.active){S.run.t+=dt*TV/12;if(S.run.t>=TV){S.run.t=TV;S.run.active=false}drawProg();drawCol();drawChrom()}
+  requestAnimationFrame(frame)}
+window.__iex={S,setEx,setMode,sync,changed,refresh,resetProts,syncFree,get R(){return R},inject:()=>{S.run={t:0,active:true}}};
+setEx('C');setMode('grad');sync();syncFree();recompute();resetProts();for(let i=0;i<150;i++)stepMol(0.03);S.run={t:tview(),active:false};applyLang();requestAnimationFrame(frame);
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);
+new MutationObserver(refresh).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+})();
+</script>
+
+</body></html>

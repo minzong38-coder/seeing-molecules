@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}</style></head><body>
+<title>Seeing Molecules Simulations</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+/* Layout: one centered column; header with title, language switch and a faux mass spectrum strip;
+   a category bar (All / Mass Spectrometry / Separation / ...); then one section per category,
+   each split into groups (ion sources, analyzers, LC, GC) with a card grid.
+   To add a category: append to CATS. To add a simulation: append to SIMS with cat + group. */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --sep:#6a8f3a; --sepchip:#edf3e4; --prep:#8a4f7d; --prepchip:#f3e8f0;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif; --body:"Inter","Noto Sans TC",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --sep:#a6cf72; --sepchip:#26331d; --prep:#d99ac8; --prepchip:#3a2535; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --sep:#a6cf72; --sepchip:#26331d; --prep:#d99ac8; --prepchip:#3a2535; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 var(--body);overflow-x:clip}
+html[lang="zh-Hant"] body{line-height:1.7}
+.wrap{max-width:1040px;margin:0 auto;padding-block:32px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:28px}
+header{display:grid;gap:12px}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.yt{display:inline-flex;align-items:center;gap:8px;font:600 14px/1 var(--body);text-decoration:none;color:var(--panel);background:var(--accent2);border-radius:999px;padding:11px 16px;min-height:42px}
+.yt:hover{filter:brightness(1.06)}
+.yt svg{width:18px;height:18px;flex:none}
+html[lang="zh-Hant"] .t-en,html:not([lang="zh-Hant"]) .t-zh{display:none}
+footer a{color:var(--accent)}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px}
+.brand{font:500 13px/1.2 var(--mono);color:var(--accent)}
+.brandlink{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink)}
+.logo{width:56px;height:56px;border-radius:12px;display:block;flex:none}
+.brandtext{display:grid;gap:3px}
+.brandtext b{font:700 18px/1.1 var(--display)}
+.lang{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--panel)}
+.lang button{font:600 14px/1 var(--body);border:0;background:none;color:var(--muted);padding:9px 14px;border-radius:999px;cursor:pointer;min-height:36px}
+.lang button[aria-pressed="true"]{background:var(--accent);color:var(--panel)}
+h1{font:700 clamp(30px,5vw,46px)/1.1 var(--display);margin:0;text-wrap:balance;letter-spacing:-.01em}
+.lede{margin:0;max-width:64ch;color:var(--muted)}
+.spec{width:100%;height:56px;display:block}
+.spec path{fill:none;stroke:var(--accent);stroke-width:1.5}
+.spec line{stroke:var(--line);stroke-width:1}
+nav.cats{display:flex;flex-wrap:wrap;gap:8px;position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:10px;border-bottom:1px solid var(--line)}
+nav.cats button{font:600 15px/1 var(--body);border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:10px 14px;border-radius:8px;cursor:pointer;min-height:42px;display:inline-flex;gap:8px;align-items:center}
+nav.cats button .n{font:500 12px/1 var(--mono);color:var(--muted)}
+nav.cats button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+nav.cats button[aria-pressed="true"] .n{color:var(--bg);opacity:.75}
+section.cat{display:grid;gap:22px}
+.cathead{display:grid;gap:4px;border-left:5px solid var(--c);padding-left:14px}
+.cathead h2{font:700 clamp(24px,3.6vw,32px)/1.15 var(--display);margin:0}
+.cathead p{margin:0;color:var(--muted);max-width:64ch}
+.group{display:grid;gap:14px}
+.group h3{font:600 17px/1.3 var(--body);margin:0;color:var(--c);display:flex;align-items:baseline;gap:10px}
+.group h3 .n{font:500 12px var(--mono);color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px;display:grid;gap:10px;align-content:start;min-width:0}
+.card h4{font:600 21px/1.25 var(--display);margin:0}
+.card .full{font:500 13px/1.35 var(--mono);color:var(--muted)}
+.card p{margin:0;color:var(--muted);font-size:15px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0}
+.tags li{font:500 12px/1.2 var(--mono);background:var(--chipc);color:var(--ink);padding:6px 8px;border-radius:4px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:4px}
+a.btn{display:inline-block;background:var(--c);color:var(--panel);text-decoration:none;font-weight:600;font-size:15px;padding:9px 16px;border-radius:6px}
+a.btn:hover{filter:brightness(1.08)}
+a:focus-visible,button:focus-visible{outline:3px solid var(--accent2);outline-offset:2px}
+.meta{font:12px/1.3 var(--mono);color:var(--muted)}
+footer{border-top:1px solid var(--line);padding-top:18px;color:var(--muted);font-size:14px;display:grid;gap:6px}
+footer b{color:var(--ink)}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="top">
+      <a class="brandlink" href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener"><img class="logo" alt="Seeing Molecules logo" width="56" height="56" src="data:image/png;base64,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"><span class="brandtext"><b id="chname">Seeing Molecules</b><span class="brand">@SeeingMolecules</span></span></a>
+      <div class="actions"><a class="yt" href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="4.5" width="21" height="15" rx="4.5" fill="currentColor" opacity=".25"/><path d="M10 8.6v6.8l5.8-3.4z" fill="currentColor"/></svg><span class="t-en">Watch on YouTube</span><span class="t-zh">到 YouTube 看影片</span></a>
+      <div class="lang" role="group" aria-label="Language">
+        <button type="button" data-lang="en" aria-pressed="true">English</button>
+        <button type="button" data-lang="zh" aria-pressed="false">中文</button>
+      </div></div>
+    </div>
+    <h1 id="h1">Interactive Simulations</h1>
+    <p class="lede" id="lede"></p>
+    <svg class="spec" viewBox="0 0 1000 56" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="54" x2="1000" y2="54"></line><path id="spec"></path></svg>
+  </header>
+
+  <nav class="cats" id="cats" aria-label="Categories"></nav>
+
+  <main id="list" style="display:grid;gap:40px"></main>
+
+  <footer id="foot"></footer>
+</div>
+
+<script>
+{
+// ---- Categories: add a new object here to create a new section (e.g. spectroscopy, electrochemistry). ----
+const CATS = [
+  { id:"ms", color:"var(--accent)", chip:"var(--chip)",
+    en:{name:"Mass Spectrometry", text:"How molecules become ions, and how ions are sorted by mass-to-charge ratio."},
+    zh:{name:"質譜", text:"分子如何變成離子，以及離子如何依質荷比被分開。"},
+    groups:[
+      {id:"ion", en:"Ion sources", zh:"游離源"},
+      {id:"ma",  en:"Mass analyzers", zh:"質量分析器"},
+      {id:"vac", en:"Vacuum systems", zh:"真空系統"},
+      {id:"det", en:"Ion detectors", zh:"離子偵測器"} ] },
+  { id:"sep", color:"var(--sep)", chip:"var(--sepchip)",
+    en:{name:"Separation", text:"Why molecules travel through a column at different speeds, in liquid and gas chromatography."},
+    zh:{name:"分離", text:"分子為什麼在管柱裡跑得快慢不同：液相層析與氣相層析。"},
+    groups:[
+      {id:"lc", en:"Liquid chromatography (LC)", zh:"液相層析 LC"},
+      {id:"gc", en:"Gas chromatography (GC)", zh:"氣相層析 GC"} ] },
+  { id:"spec", color:"var(--accent2)", chip:"var(--chip)",
+    en:{name:"Spectroscopy", text:"How light and molecules interact, and how an instrument turns that into a spectrum."},
+    zh:{name:"光譜", text:"光與分子如何作用，以及儀器如何把它變成一張光譜。"},
+    groups:[
+      {id:"uv", en:"UV-Vis", zh:"紫外可見光譜 UV-Vis"},
+      {id:"ir", en:"Infrared (IR / FTIR)", zh:"紅外光譜 IR / FTIR"} ] },
+  { id:"prep", color:"var(--prep)", chip:"var(--prepchip)",
+    en:{name:"Sample Preparation", text:"How analytes are pulled out of a messy sample, cleaned up and concentrated before they reach the instrument."},
+    zh:{name:"樣品前處理", text:"分析物如何從複雜樣品中被取出、淨化並濃縮，再送進儀器。"},
+    groups:[
+      {id:"ext", en:"Extraction and cleanup", zh:"萃取與淨化"} ] },
+];
+
+// ---- Simulations: add one object per new page. bi:true = page has its own English/Chinese switch. ----
+const A="https://minzong38-coder.github.io/seeing-molecules/";
+const SIMS = [
+  { cat:"ms", group:"ion", url:A+"esi/", added:"2026-11", bi:false,
+    en:{name:"ESI Simulator", full:"Electrospray Ionization", text:"Follow a charged droplet from the Taylor cone through solvent evaporation and Coulomb fission to gas-phase ions. Change the spray voltage, solvent and polarity.", tags:["Taylor cone","Rayleigh limit","IEM / CRM","spray voltage"]},
+    zh:{name:"ESI 電灑游離模擬", full:"Electrospray Ionization", text:"從泰勒錐出發，跟著帶電液滴經歷溶劑蒸發與庫侖分裂，最後變成氣相離子。可調噴灑電壓、溶劑與正負極性。", tags:["泰勒錐","Rayleigh 極限","IEM / CRM","噴灑電壓"]} },
+  { cat:"ms", group:"ion", url:A+"apci/", added:"2026-11", bi:false,
+    en:{name:"APCI Simulator", full:"Atmospheric Pressure Chemical Ionization", text:"Vaporize the eluent, strike the corona discharge and follow the reagent-ion chain. Compare proton affinities, try a dopant and switch to negative mode.", tags:["corona discharge","proton affinity","dopant","negative mode"]},
+    zh:{name:"APCI 大氣壓化學游離模擬", full:"Atmospheric Pressure Chemical Ionization", text:"先把沖提液氣化，點燃電暈放電，追蹤試劑離子的反應鏈。比較質子親和力、加入摻雜劑，也能切到負離子模式。", tags:["電暈放電","質子親和力","摻雜劑","負離子模式"]} },
+  { cat:"ms", group:"ion", url:A+"appi/", added:"2026-11", bi:false,
+    en:{name:"APPI Simulator", full:"Atmospheric Pressure Photoionization", text:"Switch on the krypton lamp and see which molecules can be photoionized. Compare ionization energies, add a dopant and watch charge exchange or proton transfer take over.", tags:["krypton lamp","ionization energy","dopant","charge exchange"]},
+    zh:{name:"APPI 大氣壓光游離模擬", full:"Atmospheric Pressure Photoionization", text:"打開氪燈，看哪些分子能被光游離。比較游離能，加入摻雜劑後觀察電荷交換或質子轉移如何接手。", tags:["氪燈","游離能","摻雜劑","電荷交換"]} },
+  { cat:"ms", group:"ma", url:A+"analyzer-scorecard/", added:"2026-11", bi:true,
+    en:{name:"Analyzer Scorecard Simulator", full:"How to Judge a Mass Analyzer", text:"Turn resolving power up and down until close peaks split, see what ppm accuracy does to a formula search, and scan a magnetic sector.", tags:["resolving power","ppm accuracy","isotope fine structure","magnetic sector"]},
+    zh:{name:"質量分析器評分模擬", full:"How to Judge a Mass Analyzer", text:"調高調低解析力，看相鄰峰何時分開；看 ppm 準確度如何影響分子式搜尋；再掃描一次磁場扇區。", tags:["解析力","ppm 準確度","同位素精細結構","磁場扇區"]} },
+  { cat:"ms", group:"ma", url:A+"quadrupole/", added:"2026-11", bi:true,
+    en:{name:"Quadrupole Simulator", full:"Quadrupole Mass Filter", text:"Follow an ion between four rods, move it around the Mathieu stability diagram and tilt the scan line to trade resolution for transmission.", tags:["Mathieu a–q diagram","RF/DC ratio","scan line","unit resolution"]},
+    zh:{name:"四極柱模擬", full:"Quadrupole Mass Filter", text:"跟著離子穿過四根電極，在 Mathieu 穩定圖上移動，調整掃描線斜率，在解析度與穿透率之間取捨。", tags:["Mathieu a–q 圖","RF/DC 比","掃描線","單位解析度"]} },
+  { cat:"ms", group:"ma", url:A+"time-of-flight/", added:"2026-11", bi:true,
+    en:{name:"Time-of-Flight Simulator", full:"Time-of-Flight Mass Analyzer", text:"Race ions down a flight tube, then add a reflectron and delayed extraction and watch the peaks sharpen.", tags:["t ∝ √(m/z)","reflectron","delayed extraction","energy spread"]},
+    zh:{name:"飛行時間模擬", full:"Time-of-Flight Mass Analyzer", text:"讓離子在飛行管裡賽跑，再加上反射器與延遲引出，看峰形如何變銳利。", tags:["t ∝ √(m/z)","反射器","延遲引出","能量分散"]} },
+  { cat:"ms", group:"ma", url:A+"ion-trap/", added:"2026-11", bi:true,
+    en:{name:"Ion Trap Simulator", full:"Quadrupole Ion Trap", text:"Store ions, ramp the RF to eject them in order of m/z, fill the trap too full, and isolate and fragment one ion step by step for MSⁿ.", tags:["mass-selective instability","space charge / AGC","MSⁿ","low-mass cutoff"]},
+    zh:{name:"離子阱模擬", full:"Quadrupole Ion Trap", text:"把離子關進阱裡，掃描 RF 依 m/z 依序彈出；故意裝太滿看看；再一步步隔離、碎裂單一離子做 MSⁿ。", tags:["質量選擇不穩定","空間電荷 / AGC","MSⁿ","低質量截止"]} },
+  { cat:"ms", group:"ma", url:A+"orbitrap/", added:"2026-11", bi:true,
+    en:{name:"Orbitrap Simulator", full:"Orbitrap: from Motion to Spectrum", text:"Watch ions orbit and oscillate, record the image current, and let the Fourier transform turn the transient into a mass spectrum. Longer transients, sharper peaks.", tags:["axial frequency","image current","Fourier transform","transient length"]},
+    zh:{name:"Orbitrap 模擬", full:"Orbitrap: from Motion to Spectrum", text:"看離子繞行與軸向振盪，記錄鏡像電流，再用傅立葉轉換把暫態訊號變成質譜。暫態越長，峰越窄。", tags:["軸向頻率","鏡像電流","傅立葉轉換","暫態長度"]} },
+  { cat:"ms", group:"ma", url:A+"ft-icr/", added:"2026-11", bi:true,
+    en:{name:"FT-ICR Simulator", full:"Fourier-Transform Ion Cyclotron Resonance", text:"Spin ions in a superconducting magnet, excite them into a coherent packet and resolve pairs only millidaltons apart. Change the field from 7 to 21 tesla.", tags:["cyclotron frequency","magnetic field B","resolving power","petroleomics"]},
+    zh:{name:"FT-ICR 模擬", full:"Fourier-Transform Ion Cyclotron Resonance", text:"讓離子在超導磁場中迴旋，激發成同步的離子團，分開只差幾 mDa 的峰。磁場可從 7 T 調到 21 T。", tags:["迴旋頻率","磁場 B","解析力","石油組學"]} },
+  { cat:"ms", group:"ma", url:A+"tandem-ms/", added:"2026-11", bi:true,
+    en:{name:"Tandem MS Simulator", full:"QqQ, Q-TOF and Q-Orbitrap", text:"Run product ion, precursor ion, neutral loss and MRM scans on one sample, then swap the last stage for a TOF or Orbitrap.", tags:["MRM","precursor / neutral loss scan","collision cell","accurate-mass MS/MS"]},
+    zh:{name:"串聯質譜模擬", full:"QqQ, Q-TOF and Q-Orbitrap", text:"對同一個樣品做產物離子、前驅離子、中性丟失與 MRM 掃描，再把最後一段換成 TOF 或 Orbitrap。", tags:["MRM","前驅離子／中性丟失掃描","碰撞室","精確質量 MS/MS"]} },
+  { cat:"ms", group:"ma", url:A+"analyzer-selector/", added:"2026-11", bi:true,
+    en:{name:"Analyzer Selector", full:"Which Mass Analyzer Should You Choose?", text:"Tick what your experiment needs, or start from a real scenario, and see which analyzer fits and why on a radar chart.", tags:["radar chart","typical figures","hybrids","choosing by application"]},
+    zh:{name:"質量分析器怎麼選", full:"Which Mass Analyzer Should You Choose?", text:"勾選實驗需求，或從實際情境開始，用雷達圖看哪一種分析器最合適、為什麼。", tags:["雷達圖","典型規格","混合式儀器","依應用選擇"]} },
+  { cat:"ms", group:"vac", url:A+"mean-free-path/", added:"2026-12", bi:true,
+    en:{name:"Mean Free Path Simulator", full:"Why a Mass Spectrometer Needs a Vacuum", text:"Lower the pressure, stretch the flight path and change the gas, and count how many ions reach the detector without a collision. A log pressure ruler shows the vacuum ranges.", tags:["mean free path λ","e^(−L/λ)","Torr / mbar / Pa","vacuum ranges"]},
+    zh:{name:"平均自由路徑模擬", full:"Why a Mass Spectrometer Needs a Vacuum", text:"降低壓力、拉長飛行距離、換一種氣體，數數有多少離子能不碰撞地抵達偵測器。對數壓力尺標出各真空分區。", tags:["平均自由路徑 λ","e^(−L/λ)","Torr / mbar / Pa","真空分區"]} },
+  { cat:"ms", group:"vac", url:A+"pump-down/", added:"2026-12", bi:true,
+    en:{name:"Pump-Down Simulator", full:"How Do We Pump Down from Atmosphere?", text:"Pick a diaphragm, scroll, rotary vane or turbo pump and watch the pressure fall from one atmosphere on log axes, with flow regime, wall outgassing, bake-out and a small leak.", tags:["pump-down curve","viscous vs molecular flow","outgassing ~1/t","bake-out"]},
+    zh:{name:"抽真空曲線模擬", full:"How Do We Pump Down from Atmosphere?", text:"選隔膜泵、渦卷泵、旋轉葉片泵或渦輪泵，看壓力從一大氣壓往下掉，並看流動型態、器壁放氣、烘烤與小漏的影響。", tags:["抽氣曲線","黏滯流與分子流","放氣約 1/t","烘烤"]} },
+  { cat:"ms", group:"vac", url:A+"turbo-pump/", added:"2026-12", bi:true,
+    en:{name:"Turbo Pump Simulator", full:"How Does a Turbomolecular Pump Work?", text:"Molecules bounce off a moving blade row. Change the gas, blade speed, angle and number of stages and read the compression ratio from a Monte Carlo model.", tags:["blade row","Monte Carlo","compression ratio","why H₂ is hard"]},
+    zh:{name:"渦輪分子泵模擬", full:"How Does a Turbomolecular Pump Work?", text:"分子在移動的葉片列間彈跳。改變氣體、葉片速度、角度與級數，從蒙地卡羅模型讀出壓縮比。", tags:["葉片列","蒙地卡羅","壓縮比","氫氣為什麼難抽"]} },
+  { cat:"ms", group:"vac", url:A+"vacuum-gauges/", added:"2026-12", bi:true,
+    en:{name:"Vacuum Gauge Explorer", full:"How Do We Measure a Vacuum?", text:"Four gauges on one chamber: capacitance manometer, Pirani, cold cathode and Bayard–Alpert. Move the pressure and change the gas to see ranges, gas factors, the X-ray limit and filament burnout.", tags:["Pirani","cold cathode","Bayard–Alpert","gas correction"]},
+    zh:{name:"真空計比較", full:"How Do We Measure a Vacuum?", text:"同一個腔體上的四支真空計：電容式、皮拉尼、冷陰極、Bayard–Alpert。移動壓力、換氣體，看量程、氣體修正、X 光下限與燈絲燒斷。", tags:["皮拉尼","冷陰極","Bayard–Alpert","氣體修正"]} },
+  { cat:"ms", group:"vac", url:A+"differential-pumping/", added:"2026-12", bi:true,
+    en:{name:"Differential Pumping Simulator", full:"From Atmosphere to the Analyzer in a Few Centimeters", text:"Size the inlet and skimmer and choose pumps to see the pressure staircase from atmosphere to the analyzer, ion transmission with a funnel and RF guide, and a pulsed DAPI inlet.", tags:["differential pumping","ion funnel","pressure staircase","DAPI"]},
+    zh:{name:"差動抽氣模擬", full:"From Atmosphere to the Analyzer in a Few Centimeters", text:"調整入口與錐形分離器孔徑、選泵，看從大氣壓到分析器的壓力階梯、加上離子漏斗與 RF 導引的離子傳輸，以及脈衝式 DAPI 入口。", tags:["差動抽氣","離子漏斗","壓力階梯","DAPI"]} },
+  { cat:"ms", group:"vac", url:A+"analyzer-vacuum/", added:"2026-12", bi:true,
+    en:{name:"Analyzer Vacuum Explorer", full:"How Much Vacuum Does Each Analyzer Need?", text:"Compare the ion's flight distance during one measurement with its mean free path for quadrupole, TOF, ion trap, Orbitrap and FT-ICR, and see collisions shorten a transient and cut resolution.", tags:["mean free path","Orbitrap transient","FT-ICR","resolution"]},
+    zh:{name:"分析器與真空", full:"How Much Vacuum Does Each Analyzer Need?", text:"比較四極桿、TOF、離子阱、Orbitrap、FT-ICR 在一次量測中離子飛行的距離和平均自由路徑，看碰撞怎麼讓暫態訊號變短、解析度下降。", tags:["平均自由路徑","Orbitrap 暫態訊號","FT-ICR","解析度"]} },
+  { cat:"ms", group:"vac", url:A+"leak-detective/", added:"2026-12", bi:true,
+    en:{name:"Background Spectrum Detective", full:"Is My Mass Spec Leaking?", text:"Six background spectra to diagnose: air leak, water, a clean baked system, pump oil, methanol and acetone. Then spray helium or argon on flanges to find the leak.", tags:["residual gas","28 : 32 ≈ 4 : 1","pump oil","leak hunt"]},
+    zh:{name:"背景質譜偵探", full:"Is My Mass Spec Leaking?", text:"六張背景質譜要診斷：空氣漏、水氣、乾淨且烘烤過、幫浦油、甲醇、丙酮。接著對法蘭噴氦或氬，找出漏點。", tags:["殘餘氣體","28 : 32 ≈ 4 : 1","幫浦油","抓漏"]} },
+  { cat:"ms", group:"det", url:A+"plate-vs-electrometer/", added:"2026-12", bi:true,
+    en:{name:"Plate vs Electrometer", full:"Early Ion Detection: Photographic Plate and Electrometer", text:"Record a neon isotope beam on a photographic plate and with an electrometer. See why plate darkening saturates while a current reading stays linear.", tags:["photographic plate", "electrometer", "²⁰Ne / ²²Ne", "linear response"]},
+    zh:{name:"照相乾板 vs 靜電計", full:"早期離子偵測：照相乾板與靜電計", text:"把氖同位素離子束記錄在照相乾板上，也用靜電計量電流。看乾板變黑為何會飽和，而電流讀值保持線性。", tags:["照相乾板", "靜電計", "²⁰Ne / ²²Ne", "線性響應"]} },
+  { cat:"ms", group:"det", url:A+"faraday-cup/", added:"2026-12", bi:true,
+    en:{name:"Faraday Cup Simulator", full:"Faraday Cup and Electrometer", text:"Send an ion current into a Faraday cup, choose the feedback resistor and switch the suppressor. Watch Johnson noise, response time and secondary-electron loss.", tags:["Faraday cup", "feedback resistor", "Johnson noise", "suppressor"]},
+    zh:{name:"法拉第杯模擬", full:"Faraday Cup and Electrometer", text:"讓離子電流打進法拉第杯，選擇回饋電阻、開關抑制電極，看 Johnson 雜訊、響應時間與二次電子流失。", tags:["法拉第杯", "回饋電阻", "Johnson 雜訊", "抑制電極"]} },
+  { cat:"ms", group:"det", url:A+"electron-multiplier/", added:"2026-12", bi:true,
+    en:{name:"Electron Multiplier Simulator", full:"Discrete-Dynode Electron Multiplier", text:"Set the secondary-electron yield and the number of dynodes, then raise the ion rate. Compare pulse counting with analog mode and see dead time bend the response.", tags:["gain G = δⁿ", "pulse counting", "dead time", "analog mode"]},
+    zh:{name:"電子倍增器模擬", full:"Discrete-Dynode Electron Multiplier", text:"設定二次電子產率與打拿極數目，再提高離子速率。比較脈衝計數與類比模式，看死時間如何讓響應彎曲。", tags:["增益 G = δⁿ", "脈衝計數", "死時間", "類比模式"]} },
+  { cat:"ms", group:"det", url:A+"channel-multiplier/", added:"2026-12", bi:true,
+    en:{name:"Channeltron Simulator", full:"Continuous-Dynode Channel Electron Multiplier", text:"Bend the channel, raise the voltage and the pressure. See why a curved channel stops ion feedback and how gain and pulse height change.", tags:["continuous dynode", "channel curvature", "ion feedback", "pulse height"]},
+    zh:{name:"通道式電子倍增器模擬", full:"Continuous-Dynode Channel Electron Multiplier", text:"彎曲通道、提高電壓與壓力，看彎曲通道為何能抑制離子回饋，以及增益與脈衝高度如何變化。", tags:["連續打拿極", "通道彎曲", "離子回饋", "脈衝高度"]} },
+  { cat:"ms", group:"det", url:A+"mcp-readout/", added:"2026-12", bi:true,
+    en:{name:"MCP Readout Simulator", full:"Microchannel Plate with TDC and ADC Readout", text:"Fire many TOF shots at an MCP and read them with a time-to-digital or analog-to-digital converter. Raise the ions per shot and watch the TDC saturate.", tags:["microchannel plate", "TDC", "ADC", "dead time"]},
+    zh:{name:"MCP 讀出模擬", full:"Microchannel Plate with TDC and ADC Readout", text:"對 MCP 打上兩萬發 TOF，再用 TDC 或 ADC 讀出。提高每發的離子數，看 TDC 如何飽和。", tags:["微通道板", "TDC", "ADC", "死時間"]} },
+  { cat:"ms", group:"det", url:A+"conversion-dynode/", added:"2026-12", bi:true,
+    en:{name:"Conversion Dynode Simulator", full:"Conversion Dynode and Daly Detector", text:"Raise m/z and watch slow, heavy ions stop producing secondary electrons. Switch on a conversion dynode and see the signal come back.", tags:["ion velocity", "secondary electrons", "conversion dynode", "Daly detector"]},
+    zh:{name:"轉換打拿極模擬", full:"Conversion Dynode and Daly Detector", text:"提高 m/z，看又慢又重的離子為何打不出二次電子；打開轉換打拿極，看訊號回來。", tags:["離子速度", "二次電子", "轉換打拿極", "Daly 偵測器"]} },
+  { cat:"ms", group:"det", url:A+"array-vs-scanning/", added:"2026-12", bi:true,
+    en:{name:"Array vs Scanning Simulator", full:"Array Detectors versus a Scanning Detector", text:"Shorten the ion burst, change the scan cycle and the number of masses. See a scanning detector miss transient signals that an array records in full.", tags:["array detector", "duty cycle", "transient signal", "simultaneous detection"]},
+    zh:{name:"陣列 vs 掃描模擬", full:"Array Detectors versus a Scanning Detector", text:"縮短離子脈衝、調整掃描週期與質量數目，看掃描式偵測器如何漏掉短暫訊號，而陣列偵測器能完整記錄。", tags:["陣列偵測器", "工作週期", "暫態訊號", "同時偵測"]} },
+  { cat:"ms", group:"det", url:A+"image-current/", added:"2026-12", bi:true,
+    en:{name:"Image Current Simulator", full:"Image Current Detection and Charge Detection", text:"Let ions oscillate past a pickup plate, record the image current and Fourier-transform it. A longer transient separates close frequencies.", tags:["image current", "Fourier transform", "transient length", "charge detection"]},
+    zh:{name:"影像電流模擬", full:"Image Current Detection and Charge Detection", text:"讓離子在感應板旁振盪，記錄影像電流並做傅立葉轉換。暫態越長，越能分開相近的頻率。", tags:["影像電流", "傅立葉轉換", "暫態長度", "電荷偵測"]} },
+  { cat:"ms", group:"det", url:A+"detector-selector/", added:"2026-12", bi:true,
+    en:{name:"Detector Selector", full:"Which Ion Detector Should You Choose?", text:"Tick what your experiment needs and compare six detectors on dynamic range, speed, sensitivity, lifetime and cost.", tags:["dynamic range", "sensitivity", "lifetime", "choosing by application"]},
+    zh:{name:"離子偵測器怎麼選", full:"Which Ion Detector Should You Choose?", text:"勾選實驗需求，比較六種偵測器的動態範圍、速度、靈敏度、壽命與成本。", tags:["動態範圍", "靈敏度", "壽命", "依應用選擇"]} },
+  { cat:"sep", group:"lc", url:A+"c18-column/", added:"2026-11", bi:true,
+    en:{name:"C18 Column Simulator", full:"Reversed-Phase Liquid Chromatography", text:"Zoom into one pore of a C18 column. Change the organic solvent share and analyte polarity, and watch retention, band migration and the chromatogram change.", tags:["hydrophobic effect","partition vs adsorption","retention factor k","%B"]},
+    zh:{name:"逆相 C18 管柱模擬", full:"Reversed-Phase Liquid Chromatography", text:"放大到 C18 管柱的一個孔洞裡。調整有機溶劑比例與分析物極性，看滯留、色帶移動與層析圖如何改變。", tags:["疏水效應","分配 vs 吸附","滯留因子 k","%B"]} },
+  { cat:"sep", group:"lc", url:A+"gradient-elution/", added:"2026-11", bi:true,
+    en:{name:"Gradient Elution Simulator", full:"Isocratic vs Gradient Elution", text:"Run eight compounds with a fixed mobile phase or a rising %B. See the general elution problem, band compression and the effect of dwell volume.", tags:["general elution problem","gradient k*","band compression","dwell volume"]},
+    zh:{name:"等度與梯度沖提模擬", full:"Isocratic vs Gradient Elution", text:"用固定組成或逐漸升高 %B 的移動相分離八個化合物，看一般沖提問題、色帶壓縮與滯留體積的影響。", tags:["一般沖提問題","梯度 k*","色帶壓縮","滯留體積"]} },
+  { cat:"sep", group:"lc", url:A+"ion-exchange/", added:"2026-11", bi:true,
+    en:{name:"Ion-Exchange Simulator", full:"Ion-Exchange Chromatography", text:"Pick a cation or anion exchanger and a buffer pH, and watch proteins push counterions off the resin. Release them one by one with a salt gradient.", tags:["pI and net charge","counterion displacement","salt gradient","SCX / SAX"]},
+    zh:{name:"離子交換層析模擬", full:"Ion-Exchange Chromatography", text:"選擇陽離子或陰離子交換樹脂與緩衝液 pH，看蛋白質如何把相對離子擠下樹脂，再用鹽梯度逐一沖提出來。", tags:["pI 與淨電荷","相對離子置換","鹽梯度","SCX / SAX"]} },
+  { cat:"sep", group:"lc", url:A+"size-exclusion/", added:"2026-11", bi:true,
+    en:{name:"Size-Exclusion Simulator", full:"Size-Exclusion Chromatography", text:"Watch molecules explore pores they fit into. Big ones come out first, everything elutes between V₀ and Vₜ, and shape fools the calibration curve.", tags:["pore size","K_d","calibration curve","antibody aggregates"]},
+    zh:{name:"粒徑排除層析模擬", full:"Size-Exclusion Chromatography", text:"看分子鑽進它塞得進去的孔洞。大分子先出來，所有成分都在 V₀ 到 Vₜ 之間流出，而分子形狀會騙過校正曲線。", tags:["孔徑","K_d","校正曲線","抗體聚集體"]} },
+  { cat:"sep", group:"lc", url:A+"affinity/", added:"2026-11", bi:true,
+    en:{name:"Affinity Simulator", full:"Affinity Chromatography", text:"Load, wash and elute a His-tagged protein on Ni–NTA or an antibody on Protein A. Try overloading the column or washing too gently.", tags:["His-tag / IMAC","Protein A","breakthrough","imidazole / low pH"]},
+    zh:{name:"親和層析模擬", full:"Affinity Chromatography", text:"在 Ni–NTA 上純化 His 標籤蛋白，或在 Protein A 上純化抗體：上樣、清洗、沖提。也可以試試管柱超載或清洗太溫和。", tags:["His 標籤 / IMAC","Protein A","穿透","咪唑 / 低 pH"]} },
+  { cat:"sep", group:"gc", url:A+"gc-column/", added:"2026-11", bi:true,
+    en:{name:"GC Capillary Column Simulator", full:"Inside a Gas Chromatography Column", text:"Zoom into a fused-silica capillary and watch molecules dissolve into the PDMS film and escape back into the gas. Change the oven temperature and film thickness.", tags:["partition K","phase ratio β","boiling point","film thickness"]},
+    zh:{name:"GC 毛細管柱模擬", full:"Inside a Gas Chromatography Column", text:"放大到熔融石英毛細管內，看分子溶進 PDMS 膜、再逃回氣相。可調整烘箱溫度與膜厚。", tags:["分配係數 K","相比 β","沸點","膜厚"]} },
+  { cat:"sep", group:"gc", url:A+"gc-temperature-programming/", added:"2026-11", bi:true,
+    en:{name:"Temperature Programming Simulator", full:"Isothermal vs Programmed GC", text:"Run n-alkanes C8 to C20 isothermally and with an oven ramp. See exponential spacing turn into even spacing and broad humps turn into sharp peaks.", tags:["oven ramp","elution temperature","general elution problem","linear retention index"]},
+    zh:{name:"程式升溫模擬", full:"Isothermal vs Programmed GC", text:"用恆溫與程式升溫分別分離 C8 到 C20 正烷類。看指數拉開的間距變得均勻，寬鈍的峰變得尖銳。", tags:["升溫速率","沖提溫度","一般沖提問題","線性滯留指數"]} },
+  { cat:"sep", group:"gc", url:A+"gc-stationary-phase/", added:"2026-11", bi:true,
+    en:{name:"Stationary Phase Simulator", full:"GC Stationary-Phase Polarity", text:"Put the five McReynolds probes on five films, from PDMS to PEG, and watch the elution order change. Every shift reads as a retention index.", tags:["McReynolds constants","Kováts index","selectivity","WAX vs PDMS"]},
+    zh:{name:"固定相極性模擬", full:"GC Stationary-Phase Polarity", text:"把五個 McReynolds 探針分子放到從 PDMS 到 PEG 的五種固定相上，看出峰順序如何改變，每個位移都能用滯留指數讀出。", tags:["McReynolds 常數","Kováts 指數","選擇性","WAX vs PDMS"]} },
+  { cat:"sep", group:"gc", url:A+"golay/", added:"2026-11", bi:true,
+    en:{name:"Golay Equation Simulator", full:"Carrier Gas and Column Efficiency", text:"Plot plate height against gas velocity for nitrogen, helium and hydrogen. Change the bore and film and see a difficult pair resolve or merge.", tags:["Golay equation","H₂ vs He vs N₂","optimum velocity","column i.d."]},
+    zh:{name:"Golay 方程式模擬", full:"Carrier Gas and Column Efficiency", text:"畫出氮氣、氦氣、氫氣的板高對線速度曲線。改變管柱內徑與膜厚，看一對難分的峰是分開還是合併。", tags:["Golay 方程式","H₂ vs He vs N₂","最佳線速度","管柱內徑"]} },
+  { cat:"spec", group:"uv", url:A+"beer-lambert/", added:"2026-12", bi:true,
+    en:{"name": "Beer–Lambert Simulator", "full": "Beer–Lambert Law", "text": "Choose permanganate, a blue dye or NADH, change concentration, path length and wavelength, and watch transmittance fall exponentially while absorbance rises in a straight line.", "tags": ["A = εbc", "transmittance", "λmax", "path length"]},
+    zh:{"name": "比爾-朗伯定律模擬", "full": "Beer–Lambert Law", "text": "選擇過錳酸根、藍色色素或 NADH，改變濃度、光徑與波長，看穿透度呈指數下降、吸光度呈直線上升。", "tags": ["A = εbc", "穿透度", "λmax", "光徑"]} },
+  { cat:"spec", group:"uv", url:A+"spectrophotometer-builder/", added:"2026-12", bi:true,
+    en:{"name": "Spectrophotometer Builder", "full": "Build a UV-Vis Spectrophotometer", "text": "Pick the lamps, cuvette, solvent and beam design, and see where the instrument stops working: lamp switch-over, cell and solvent cut-offs, and lamp drift in single-beam mode.", "tags": ["D₂ and tungsten lamps", "cuvette cut-off", "solvent cut-off", "double beam"]},
+    zh:{"name": "分光光度計組裝模擬", "full": "Build a UV-Vis Spectrophotometer", "text": "挑選光源、樣品槽、溶劑與光路設計，看儀器在哪裡失效：換燈波長、樣品槽與溶劑截止波長，以及單光束的光源漂移。", "tags": ["氘燈與鎢燈", "樣品槽截止", "溶劑截止", "雙光束"]} },
+  { cat:"spec", group:"uv", url:A+"grating-slit/", added:"2026-12", bi:true,
+    en:{"name": "Grating and Slit Simulator", "full": "Gratings and Slits", "text": "Change the groove density and slit width, compare sharp and broad bands, and see the second order overlap the first.", "tags": ["grating equation", "spectral bandwidth", "slit width", "diffraction orders"]},
+    zh:{"name": "光柵與狹縫模擬", "full": "Gratings and Slits", "text": "改變刻線密度與狹縫寬度，比較尖銳與寬的吸收帶，並看第二級如何與第一級重疊。", "tags": ["光柵方程式", "光譜頻寬", "狹縫寬度", "繞射級數"]} },
+  { cat:"spec", group:"uv", url:A+"light-detectors/", added:"2026-12", bi:true,
+    en:{"name": "Light Detector Simulator", "full": "Scanning or Array Detectors", "text": "Compare a scanning PMT, a photodiode, a diode array and a cooled CCD. Change light level, scan speed and pixel spacing, and measure a sample that fades during the scan.", "tags": ["PMT gain", "diode array", "CCD", "scan time"]},
+    zh:{"name": "光偵測器模擬", "full": "Scanning or Array Detectors", "text": "比較掃描式 PMT、光二極體、二極體陣列與冷卻 CCD。改變光量、掃描速度與像素間距，並量測一個在掃描中褪色的樣品。", "tags": ["PMT 增益", "二極體陣列", "CCD", "掃描時間"]} },
+  { cat:"spec", group:"uv", url:A+"beer-law-deviations/", added:"2026-12", bi:true,
+    en:{"name": "Beer's Law Deviation Simulator", "full": "When Beer's Law Breaks Down", "text": "Bend the calibration line with stray light, a wide bandwidth, an unbuffered indicator or a dimerizing dye, then find the absorbance range with the smallest error.", "tags": ["stray light", "polychromatic light", "chemical deviations", "optimum absorbance"]},
+    zh:{"name": "比爾定律偏差模擬", "full": "When Beer's Law Breaks Down", "text": "用雜散光、寬頻寬、未緩衝指示劑或會二聚化的染料把檢量線弄彎，再找出誤差最小的吸光度範圍。", "tags": ["雜散光", "多色光", "化學偏差", "最佳吸光度"]} },
+  { cat:"spec", group:"ir", url:A+"molecular-vibrations/", added:"2026-12", bi:true,
+    en:{"name": "Molecular Vibration Simulator", "full": "Which Bonds Absorb IR?", "text": "Animate stretching and bending modes, change bond strength and atom masses, and see which vibrations change the dipole moment and show up in the IR spectrum.", "tags": ["Hooke's law", "reduced mass", "selection rule", "CO₂ modes"]},
+    zh:{"name": "分子振動模擬", "full": "Which Bonds Absorb IR?", "text": "播放伸縮與彎曲振動，改變鍵強度與原子質量，看哪些振動會改變偶極矩、出現在紅外光譜中。", "tags": ["虎克定律", "折合質量", "選擇律", "CO₂ 振動模式"]} },
+  { cat:"spec", group:"ir", url:A+"michelson-interferometer/", added:"2026-12", bi:true,
+    en:{name:"Interferometer Simulator", full:"Michelson Interferometer and FTIR", text:"Move the mirror and watch one IR line trace a cosine, two lines make beats and broadband light build an interferogram with a centerburst. Add a sample and the HeNe laser sampling points.", tags:["optical path difference δ","interferogram","centerburst","HeNe laser"]},
+    zh:{name:"麥克森干涉儀模擬", full:"Michelson Interferometer and FTIR", text:"移動動鏡，看單一 IR 譜線畫出餘弦、兩條譜線形成拍頻、寬頻光組成帶中心爆發的干涉圖。再放入樣品，打開 HeNe 雷射取樣點。", tags:["光程差 δ","干涉圖","中心爆發","HeNe 雷射"]} },
+  { cat:"spec", group:"ir", url:A+"fourier-transform/", added:"2026-12", bi:true,
+    en:{"name": "Fourier Transform Simulator", "full": "From Interferogram to Spectrum", "text": "Change the mirror travel and apodization and watch the Fourier transform turn an interferogram into a spectrum, with resolution set by the maximum path difference.", "tags": ["resolution 1/δmax", "apodization", "interferogram", "FFT"]},
+    zh:{"name": "傅立葉轉換模擬", "full": "From Interferogram to Spectrum", "text": "改變動鏡行程與切趾函數，看傅立葉轉換把干涉圖變成光譜，解析度由最大光程差決定。", "tags": ["解析度 1/δmax", "切趾", "干涉圖", "FFT"]} },
+  { cat:"spec", group:"ir", url:A+"ir-detectors/", added:"2026-12", bi:true,
+    en:{"name": "IR Detector Simulator", "full": "DTGS or MCT?", "text": "Compare a room-temperature DTGS and a liquid-nitrogen-cooled MCT detector: noise, scan speed, and saturation at high light levels.", "tags": ["DTGS", "MCT", "scan speed", "saturation"]},
+    zh:{"name": "紅外偵測器模擬", "full": "DTGS or MCT?", "text": "比較室溫 DTGS 與液態氮冷卻的 MCT 偵測器：雜訊、掃描速度，以及強光下的飽和。", "tags": ["DTGS", "MCT", "掃描速度", "飽和"]} },
+  { cat:"spec", group:"ir", url:A+"atr/", added:"2026-12", bi:true,
+    en:{"name": "ATR Simulator", "full": "How Deep Does the Evanescent Wave Reach?", "text": "Choose the crystal, angle and sample, and see the penetration depth grow at low wavenumber and near the critical angle.", "tags": ["penetration depth", "evanescent wave", "critical angle", "diamond vs ZnSe vs Ge"]},
+    zh:{"name": "ATR 模擬", "full": "How Deep Does the Evanescent Wave Reach?", "text": "選擇晶體、入射角與樣品，看穿透深度在低波數與接近臨界角時變大。", "tags": ["穿透深度", "漸逝波", "臨界角", "鑽石、ZnSe、Ge"]} },
+  { cat:"prep", group:"ext", url:A+"spe/", added:"2026-12", bi:true,
+    en:{name:"SPE Cartridge Simulator", full:"Solid-Phase Extraction: Condition, Load, Wash, Elute", text:"Run the four SPE steps on a C18 cartridge and watch the analyte, salts and matrix move as bands. Skip conditioning, wash too strong or overload the bed, and see recovery and the enrichment factor change.", tags:["breakthrough","wash strength","elution volume","recovery / enrichment"]},
+    zh:{name:"固相萃取 SPE 模擬", full:"Solid-Phase Extraction: Condition, Load, Wash, Elute", text:"在 C18 小管上跑完 SPE 四步驟，看分析物、鹽類與基質如何以色帶移動。試試跳過條件化、清洗太強或上樣過量，看回收率與濃縮倍數如何改變。", tags:["穿透","清洗強度","沖提體積","回收率／濃縮倍數"]} },
+  { cat:"prep", group:"ext", url:A+"mixed-mode-spe/", added:"2026-12", bi:true,
+    en:{name:"Mixed-Mode SPE Simulator", full:"Catch and Release with pH", text:"Choose MCX, MAX or C18 and set the pH and organic content of each step. Watch a basic drug, an acidic drug and a neutral interference get held or washed away.", tags:["MCX / MAX","pKa ± 2","100 % methanol wash","ion exchange + reversed phase"]},
+    zh:{name:"混合型 SPE 模擬", full:"Catch and Release with pH", text:"選 MCX、MAX 或 C18，設定每一步的 pH 與有機比例，看鹼性藥物、酸性藥物與中性干擾物被留住還是洗掉。", tags:["MCX / MAX","pKa ± 2","100 % 甲醇清洗","離子交換＋逆相"]} },
+  { cat:"prep", group:"ext", url:A+"liquid-liquid-extraction/", added:"2026-12", bi:true,
+    en:{name:"Separatory Funnel Simulator", full:"Liquid–Liquid Extraction: pH, K_D and Portions", text:"Shake an acid or a base between water and an organic solvent. Change the pH and the number of portions, and see why three small extractions beat one big one.", tags:["K_D vs D","pH and pKa","multiple extractions","SLE"]},
+    zh:{name:"分液漏斗模擬", full:"Liquid–Liquid Extraction: pH, K_D and Portions", text:"讓酸或鹼在水與有機溶劑之間分配。改變 pH 與萃取次數，看為什麼少量多次勝過一次大量。", tags:["K_D 與 D","pH 與 pKa","多次萃取","SLE"]} },
+  { cat:"prep", group:"ext", url:A+"protein-precipitation/", added:"2026-12", bi:true,
+    en:{name:"Suppression Zone Detective", full:"Protein Precipitation and Phospholipids", text:"Inject a plasma extract during post-column infusion and find the suppression valleys. Move the analyte, lengthen the gradient or remove phospholipids, and watch the matrix effect change.", tags:["post-column infusion","m/z 184","phospholipid removal","matrix effect"]},
+    zh:{name:"抑制區偵探", full:"Protein Precipitation and Phospholipids", text:"柱後灌注時注入血漿萃取液，找出抑制谷。移動分析物、拉長梯度或去除磷脂，看基質效應如何改變。", tags:["柱後灌注","m/z 184","磷脂去除","基質效應"]} },
+  { cat:"prep", group:"ext", url:A+"spme/", added:"2026-12", bi:true,
+    en:{name:"SPME Vial Simulator", full:"Solid-Phase Microextraction", text:"Expose a fibre in headspace or direct immersion. Change temperature, salt, stirring and coating, and follow the extraction-time profile toward equilibrium.", tags:["headspace vs immersion","equilibrium","temperature trap","PDMS / PA"]},
+    zh:{name:"SPME 小瓶模擬", full:"Solid-Phase Microextraction", text:"在頂空或直接浸入模式下暴露纖維。改變溫度、加鹽、攪拌與塗層，看萃取時間曲線如何走向平衡。", tags:["頂空與浸入","平衡","溫度陷阱","PDMS / PA"]} },
+  { cat:"prep", group:"ext", url:A+"tip-desalting/", added:"2026-12", bi:true,
+    en:{name:"Tip Desalting Simulator", full:"ZipTip and StageTip", text:"Choose load passes, washes, acid and %ACN for a C18 pipette tip, then read the predicted mass spectrum with its sodium adducts.", tags:["C18 tip","sodium adducts","TFA vs formic acid","capacity"]},
+    zh:{name:"吸頭去鹽模擬", full:"ZipTip and StageTip", text:"為 C18 吸頭選擇吸放次數、清洗次數、酸與沖提 %ACN，再看預測質譜與鈉加成峰。", tags:["C18 吸頭","鈉加成峰","TFA 與甲酸","容量"]} },
+  { cat:"prep", group:"ext", url:A+"derivatization/", added:"2026-12", bi:true,
+    en:{name:"Derivatization Bench", full:"Silylation and Methoximation for GC–MS", text:"Dry, methoximate and silylate glucose, alanine, palmitic acid or cholesterol. See the GC peaks, the mass arithmetic (+72 per TMS) and the EI ions.", tags:["TMS +72","m/z 73","methoximation","keep it dry"]},
+    zh:{name:"衍生化工作台", full:"Silylation and Methoximation for GC–MS", text:"把葡萄糖、丙胺酸、棕櫚酸或膽固醇乾燥、甲氧胺化、矽烷化，看 GC 峰、質量計算（每個 TMS +72）與 EI 離子。", tags:["TMS +72","m/z 73","甲氧胺化","保持乾燥"]} },
+  { cat:"prep", group:"ext", url:A+"matrix-effect/", added:"2026-12", bi:true,
+    en:{name:"Matrix Effect Lab", full:"Three Vials, Six Lots, Internal Standards", text:"Measure matrix effect, recovery and process efficiency with three vials, repeat in six matrix lots, and compare no internal standard, an analogue and a stable-isotope labelled standard.", tags:["ME = B/A","RE = C/B","six lots ±15 %","SIL internal standard"]},
+    zh:{name:"基質效應實驗室", full:"Three Vials, Six Lots, Internal Standards", text:"用三支小瓶量基質效應、回收率與整體效率，在六批基質中重複，比較無內標、類似物內標與穩定同位素標記內標。", tags:["ME = B/A","RE = C/B","六批 ±15 %","標記內標"]} },
+];
+
+const UI = {
+  en:{h1:"Interactive Simulations", all:"All",
+    lede:"Hands-on models of how mass spectrometry, chromatography, spectroscopy and sample preparation work. Move the sliders, switch solvents and polarity, and watch ions form or molecules separate. Each simulation goes with a video on the channel.",
+    open:"Open simulation", added:"Added", lang:{true:"English / 中文", false:"English only"},
+    foot:"<span><b>For students and teachers.</b> Free to use in class. The models are simplified for teaching; numbers are illustrative, not instrument specifications.</span><span>Made with AI assistance for the Seeing Molecules channel. New simulations are added to this page as they are released.</span><span>YouTube: <a href=\"https://www.youtube.com/@SeeingMolecules\" target=\"_blank\" rel=\"noopener\">youtube.com/@SeeingMolecules</a></span>"},
+  zh:{h1:"互動模擬", all:"全部",
+    lede:"用動手操作的模型看懂質譜、層析、光譜與樣品前處理。拖動滑桿、切換溶劑與極性，看離子怎麼形成、分子怎麼分開。每個模擬都搭配頻道上的一支影片。",
+    open:"開啟模擬", added:"新增於", lang:{true:"英文 / 中文", false:"僅英文版"},
+    foot:"<span><b>給學生與老師。</b>可免費用於課堂。模型為教學而簡化，數值僅供示意，並非儀器規格。</span><span>由 AI 輔助製作，屬於「看見分子 Seeing Molecules」頻道。新的模擬上線後會加到這一頁。</span><span>YouTube 頻道：<a href=\"https://www.youtube.com/@SeeingMolecules\" target=\"_blank\" rel=\"noopener\">youtube.com/@SeeingMolecules</a></span>"}
+};
+
+let lang="en", cat="all";
+try{ const s=localStorage.getItem('sm-hub-lang'); if(s==='zh'||s==='en') lang=s; else if((navigator.language||'').toLowerCase().startsWith('zh')) lang='zh'; }catch(e){}
+const h=location.hash.slice(1); if(h==='zh'||h==='en') lang=h;
+
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function render(){
+  const u=UI[lang];
+  document.documentElement.lang = lang==='zh'?'zh-Hant':'en';
+  document.title = lang==='zh'?'看見分子 互動模擬':'Seeing Molecules Simulations';
+  document.getElementById('h1').textContent=u.h1;
+  document.getElementById('chname').textContent = lang==='zh'?'看見分子 Seeing Molecules':'Seeing Molecules';
+  document.getElementById('lede').textContent=u.lede;
+  document.getElementById('foot').innerHTML=u.foot;
+  document.querySelectorAll('.lang button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.lang===lang)));
+
+  const tabs=[{id:'all',name:u.all,n:SIMS.length}, ...CATS.map(c=>({id:c.id,name:c[lang].name,n:SIMS.filter(s=>s.cat===c.id).length}))];
+  document.getElementById('cats').innerHTML=tabs.map(t=>`<button type="button" data-cat="${t.id}" aria-pressed="${t.id===cat}">${esc(t.name)}<span class="n">${t.n}</span></button>`).join('');
+
+  document.getElementById('list').innerHTML=CATS.filter(c=>cat==='all'||cat===c.id).map(c=>{
+    const groups=c.groups.map(g=>{
+      const items=SIMS.filter(s=>s.cat===c.id&&s.group===g.id);
+      if(!items.length) return '';
+      return `<div class="group"><h3>${esc(g[lang])}<span class="n">${items.length}</span></h3><div class="grid">${items.map(s=>{
+        const t=s[lang];
+        return `<article class="card"><h4>${esc(t.name)}</h4><span class="full">${esc(t.full)}</span><p>${esc(t.text)}</p><ul class="tags">${t.tags.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><div class="row"><a class="btn" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(u.open)}</a><span class="meta">${esc(u.lang[s.bi])} · ${esc(u.added)} ${esc(s.added)}</span></div></article>`;
+      }).join('')}</div></div>`;
+    }).join('');
+    return `<section class="cat" id="cat-${c.id}" style="--c:${c.color};--chipc:${c.chip}"><div class="cathead"><h2>${esc(c[lang].name)}</h2><p>${esc(c[lang].text)}</p></div>${groups}</section>`;
+  }).join('');
+}
+
+document.querySelector('.lang').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  lang=b.dataset.lang; try{localStorage.setItem('sm-hub-lang',lang)}catch(err){}
+  render();
+});
+document.getElementById('cats').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  cat=b.dataset.cat; render();
+});
+window.addEventListener('hashchange',()=>{const x=location.hash.slice(1); if(x==='zh'||x==='en'){lang=x;render();}});
+
+render();
+
+// decorative stick spectrum
+let d='';const peaks=[[90,.35],[180,.6],[260,.25],[410,1],[470,.45],[560,.3],[700,.75],[760,.4],[880,.55]];
+for(const [x,hh] of peaks){d+=`M${x} 54V${54-hh*48}`}
+document.getElementById('spec').setAttribute('d',d);
+}
+</script>
+
+
+</body></html>

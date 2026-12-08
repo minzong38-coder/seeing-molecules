@@ -1,0 +1,282 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pump-Down Simulator</title>
+<meta name="claude:search" content="Interactive pump-down curve for a vacuum chamber, from atmosphere to high vacuum. Pick a diaphragm, scroll, rotary vane or rotary vane plus turbo pump, toggle bakeout and a small leak, and watch pressure versus time on log axes with viscous and molecular flow regimes. Bilingual English and Traditional Chinese teaching page about mass spectrometer vacuum systems.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+#pd{min-width:640px;aspect-ratio:1200/440}
+#ch{min-width:320px;aspect-ratio:600/330}
+.btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.big{font:700 22px var(--mono)!important}
+</style>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · Vacuum systems</span>
+      <h1 data-i="h1">Pumping Down from Atmosphere</h1>
+      <p class="lede" data-i="lede">Pick a pump, start from one atmosphere and watch the pressure fall. Early on the pump removes the gas in the volume; later the curve flattens because water keeps coming off the walls. Add a turbo pump, bake the chamber or open a small leak and see which gas load sets the final pressure.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+  <section class="card">
+    <div class="card-h"><h2 data-i="pdH">1 · The pump-down curve</h2><span class="sub" data-i="pdS">Pressure against time on log scales. The coloured band under the curve shows the flow regime in a 4 cm pumping line. The grey curve is the same system without bake-out.</span></div>
+    <div class="controls first"><div class="ctl presets" id="pumps"></div></div>
+    <div class="cv-scroll"><canvas id="pd" aria-label="Pump-down curve"></canvas></div>
+    <div class="controls">
+      <div class="ctl"><label for="vol" data-i="lblV">Chamber volume</label><input type="range" id="vol" min="0" max="2" step="0.01" value="1"><span class="val" id="volv"></span></div>
+      <div class="ctl"><input type="checkbox" id="bake"><label for="bake" data-i="lblBake">Chamber has been baked</label></div>
+      <div class="ctl"><input type="checkbox" id="leak"><label for="leak" data-i="lblLeak">Small leak (10⁻⁶ Torr·L/s)</label></div>
+      <div class="ctl"><button class="btn primary" id="run" type="button" data-i="run">Pump down</button></div>
+    </div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="stT">Time</span><span class="v big" id="sT"></span></div>
+      <div class="stat"><span class="k" data-i="stP">Pressure</span><span class="v big" id="sP"></span></div>
+      <div class="stat"><span class="k" data-i="stF">Flow regime (Knudsen number)</span><span class="v" id="sF"></span></div>
+      <div class="stat"><span class="k" data-i="stG">Main gas source right now</span><span class="v" id="sG"></span></div>
+      <div class="stat"><span class="k" data-i="stR">Reached 10⁻⁵ Torr after</span><span class="v" id="sR"></span></div>
+      <div class="stat"><span class="k" data-i="stU">Pressure after 24 h</span><span class="v" id="sU"></span></div>
+    </div>
+  </section>
+  <section class="detail">
+    <section class="card">
+      <div class="card-h"><h2 data-i="chH">2 · Inside the pumping line</h2><span class="sub" data-i="chS">Viscous flow: molecules collide mostly with each other and move together. Molecular flow: they only hit the walls and reach the pump by chance.</span></div>
+      <div class="cv-scroll"><canvas id="ch" aria-label="Molecules in the pumping line"></canvas></div>
+    </section>
+    <div class="card notes" id="notes"></div>
+  </section>
+  <section class="card formula">
+    <h3 data-i="fH">The model</h3>
+    <div class="row"><span class="eqb">V · dp/dt = −S (p − p_ult) + Q_walls(t) + Q_leak</span><span class="eqb">ultimate: p → p_ult + Q/S</span><span class="eqb">Kn = λ / D</span></div>
+    <p data-i="fP">V is the chamber volume, S the pumping speed and Q the gas load in Torr·L/s. While the volume gas dominates, pressure falls exponentially with time constant V/S. Later the wall outgassing, mostly water, falls only as 1/t, and the pressure follows it. Kn below 0.01 is viscous flow, above 0.5 molecular flow.</p>
+  </section>
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">Rotary vane pump</h3><p data-i="e1">An off-centre rotor with sliding vanes traps a pocket of gas, squeezes it and pushes it out through an oil-sealed valve. Two stages in series reach about 10⁻³ Torr. The oil seals and lubricates, but its vapour can creep back toward the instrument, and the oil needs changing.</p></div>
+    <div class="card"><h3 data-i="e2H">Scroll pump</h3><p data-i="e2">Two interleaved spirals, one fixed and one orbiting, carry crescent-shaped pockets of gas toward the centre and compress them. No oil touches the gas, so the vacuum stays clean. The ultimate pressure is a little higher than an oil pump and the tip seals wear.</p></div>
+    <div class="card"><h3 data-i="e3H">Why no single pump does it all</h3><p data-i="e3">Roughing pumps work by pushing gas that behaves like a fluid. Below about 10⁻³ Torr there is too little gas to push; a molecule reaches the pump only if it happens to fly into it. High-vacuum pumps such as the turbomolecular pump work in that regime, but they need a roughing pump behind them.</p></div>
+    <div class="card"><h3 data-i="e4H">Why the last decade takes all night</h3><p data-i="e4">Water sticks to metal walls and leaves slowly. Its outgassing rate drops roughly as 1/t, so the pressure creeps down for hours. Heating the chamber (bake-out) drives the water off and can lower the final pressure by orders of magnitude.</p></div>
+  </section>
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">Pumps are described by a constant speed S₀ and an ultimate pressure. Typical values used: diaphragm 0.5 L/s to 1 Torr, scroll 4 L/s to 10⁻² Torr, two-stage rotary vane 4 L/s to 10⁻³ Torr, turbo 250 L/s to 10⁻⁹ Torr. Real speed curves differ by model.</li>
+      <li data-i="sm2">Wall outgassing: 2 × 10⁻⁹ Torr·L s⁻¹ cm⁻² after 1 h, falling as 1/t, from a chamber surface that scales with volume (2000 cm² for 10 L). Baking divides it by 100. Real values depend strongly on material and history.</li>
+      <li data-i="sm3">The turbo pump is treated as an extra speed in parallel that switches on below 1 Torr. In reality it sits in series, backed by the roughing pump.</li>
+      <li data-i="sm4">Kn uses the N₂ mean free path at 25 °C in a 4 cm diameter line.</li>
+    </ul>
+  </section>
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol>
+      <li>Chiggiato, P. Vacuum technology for ion sources. CERN Accelerator School lecture notes, arXiv:1404.0960 (2014). Free to read.</li>
+      <li>Ouyang, Z.; Cooks, R. G. Miniature mass spectrometers. Annu. Rev. Anal. Chem. 2009, 2, 187–214. doi:10.1146/annurev-anchem-060908-155229</li>
+    </ol>
+  </footer>
+</div>
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+const TX={en:{}};
+function t(k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function grabEn(){document.querySelectorAll('[data-i]').forEach(el=>{TX.en[el.dataset.i]=el.textContent})}
+function applyText(){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{const v=t(el.dataset.i);if(typeof v==='string')el.textContent=v});
+ $('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+const SUP='⁰¹²³⁴⁵⁶⁷⁸⁹';const sup=n=>String(n).replace('-','⁻').replace(/\d/g,d=>SUP[d]);
+function sci(x,dig=2){if(!isFinite(x))return '∞';if(x===0)return '0';const e=Math.floor(Math.log10(Math.abs(x)));if(e>=-2&&e<4){return Number(x.toPrecision(dig)).toLocaleString('en',{maximumSignificantDigits:Math.max(dig,e+1)})}
+ const m=x/10**e;const ms=m.toFixed(dig-1);return (ms==='1'||ms==='1.0'?'':ms+' × ')+'10'+sup(e)}
+const TORR=133.322,kB=1.380649e-23;
+function pStr(pT,u){u=u||'Torr';const v=u==='Torr'?pT:u==='mbar'?pT*1.33322:pT*TORR;return sci(v,2)+' '+u}
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function font(x,sz,w,fam){x.font=`${w||600} ${sz}px ${fam||'Inter,"Noto Sans TC",sans-serif'}`}
+const MONO='"JetBrains Mono",monospace';
+Object.assign(TX,{zh:{eyebrow:'看見分子 · 互動模擬 · 真空系統',h1:'從一大氣壓開始抽真空',
+lede:'選一台泵，從一大氣壓開始，看壓力怎麼往下掉。一開始泵抽走的是腔體裡的氣體；後來曲線變平，因為牆壁上的水一直慢慢釋放出來。加上渦輪分子泵、把腔體烘烤過，或開一個小漏，看看最後的壓力是被哪一種氣體負載決定的。',
+pdH:'1 · 抽氣曲線',pdS:'壓力對時間，兩軸都是對數。曲線下方的色帶是 4 cm 抽氣管中的流動型態。灰色曲線是同一系統沒有烘烤的情形。',
+lblV:'腔體體積',lblBake:'腔體已烘烤',lblLeak:'小漏（10⁻⁶ Torr·L/s）',run:'開始抽氣',
+stT:'時間',stP:'壓力',stF:'流動型態（Knudsen 數）',stG:'目前主要的氣體來源',stR:'抵達 10⁻⁵ Torr 的時間',stU:'24 小時後的壓力',
+chH:'2 · 抽氣管裡面',chS:'黏滯流：分子主要彼此碰撞，一起被推著走。分子流：分子只會撞牆，碰巧飛進泵口才會被抽走。',
+fH:'模型',fP:'V 是腔體體積，S 是抽氣速率，Q 是氣體負載（Torr·L/s）。當腔體內的氣體占主導時，壓力以時間常數 V/S 呈指數下降。之後牆面放氣（主要是水）只會隨 1/t 減少，壓力也就跟著它走。Kn 小於 0.01 是黏滯流，大於 0.5 是分子流。',
+e1H:'旋轉葉片泵',e1:'偏心轉子上有可滑動的葉片，把一團氣體困住、壓縮，再經由油封閥門推出去。兩段串聯可以抽到約 10⁻³ Torr。油負責密封和潤滑，但油蒸氣可能回流到儀器那一側，而且需要定期換油。',
+e2H:'渦卷泵',e2:'兩片互相嵌合的螺旋，一片固定、一片繞行，把月牙形的氣袋一路往中心送並壓縮。氣體不接觸油，所以真空很乾淨。極限壓力比油泵稍高，頂端密封條會磨損。',
+e3H:'為什麼沒有一台泵能包辦',e3:'前級泵靠的是把像流體一樣的氣體「推」出去。低於約 10⁻³ Torr 後，已經沒有足夠的氣體可推；分子只有碰巧飛進泵口才會被抽走。渦輪分子泵這類高真空泵就是在這個區域工作，但它後面一定要接前級泵。',
+e4H:'為什麼最後一段要抽一整晚',e4:'水會吸附在金屬牆面上，慢慢才離開。它的放氣速率大約隨 1/t 下降，所以壓力會花好幾個小時慢慢往下爬。把腔體加熱（烘烤）可以把水趕走，讓最終壓力低好幾個數量級。',
+smH:'這個模型簡化了什麼',sm1:'泵只用固定的抽速 S₀ 和極限壓力描述。使用的典型值：隔膜泵 0.5 L/s、1 Torr；渦卷泵 4 L/s、10⁻² Torr；雙段旋轉葉片泵 4 L/s、10⁻³ Torr；渦輪分子泵 250 L/s、10⁻⁹ Torr。真實抽速曲線依型號而異。',
+sm2:'牆面放氣：抽 1 小時後 2 × 10⁻⁹ Torr·L s⁻¹ cm⁻²，隨 1/t 下降；腔體表面積隨體積縮放（10 L 對應 2000 cm²）。烘烤後除以 100。實際數值與材料和使用歷史關係很大。',
+sm3:'渦輪分子泵被當成低於 1 Torr 才啟動、並聯的額外抽速。實際上它是串聯，後面由前級泵支撐。',sm4:'Kn 用 25 °C 氮氣的平均自由路徑，抽氣管直徑 4 cm。',
+hub:'看見分子：全部互動模擬',ai:'本頁由 AI 輔助製作。'}});
+const CV={en:{pumps:{dia:'Diaphragm pump',scroll:'Scroll pump',rv:'Rotary vane (2-stage)',turbo:'Rotary vane + turbo'},reg:['viscous','transition','molecular'],
+ src:{vol:'gas in the volume',wall:'water from the walls',leak:'the leak',pump:'pump limit (ultimate)'},t:'time',never:'not within 48 h',notesH:'What is happening',hub:''},
+ zh:{pumps:{dia:'隔膜泵',scroll:'渦卷泵',rv:'旋轉葉片泵（雙段）',turbo:'旋轉葉片泵＋渦輪泵'},reg:['黏滯流','過渡流','分子流'],
+ src:{vol:'腔體裡的氣體',wall:'牆面釋出的水',leak:'漏氣',pump:'泵的極限壓力'},t:'時間',never:'48 小時內達不到',notesH:'現在發生什麼事'}};
+const c=k=>CV[LANG][k];
+const PUMP={dia:{S:0.5,pu:1},scroll:{S:4,pu:1e-2},rv:{S:4,pu:1e-3},turbo:{S:4,pu:1e-3,turbo:true}};
+const S={pump:'rv',logV:1,bake:false,leak:false,cur:Math.log10(3600)};let SIM=null,GHOST=null,ST={};
+const lamN2=pT=>kB*298.15/(Math.SQRT2*Math.PI*(0.375e-9)**2*pT*TORR);
+function simulate(o){const V=10**o.logV,A=2000*Math.pow(V/10,2/3),P=PUMP[o.pump];const q=2e-9*(o.bake?0.01:1);const QL=o.leak?1e-6:0;
+ let p=760,t=0;const out=[];const T1=Math.log10(2*86400);let lt=0;
+ let ton=null;const speed=(p,t)=>{let s=P.S;if(P.turbo&&p<1){if(ton===null)ton=t;const st=250/(1+(p/2e-2)**2)*Math.max(0,Math.min(1,(t-ton-60)/240));s+=st}return s};
+ out.push({t:1,p});
+ while(lt<T1){const lt2=lt+0.01,t2=10**lt2,dt=t2-(lt===0?0:10**lt);const s=speed(p,t2);const Qw=q*A*3600/Math.max(t2,60);const Qv=s*p;
+    const pu2=(P.turbo&&ton!==null&&t2-ton>60)?1e-9:P.pu;p=(p+dt*(Qw+QL+s*pu2)/V)/(1+dt*s/V);lt=lt2;out.push({t:t2,p,Qw,QL,s,Qv:s*p})}
+ return out}
+function at(sim,t){let i=sim.findIndex(d=>d.t>=t);if(i<0)i=sim.length-1;return sim[i]}
+function timeTo(sim,pT){const d=sim.find(d=>d.p<=pT);return d?d.t:null}
+function tStr(s){if(s==null)return c('never');if(s<90)return Math.round(s)+' s';if(s<5400)return (s/60).toFixed(s<600?1:0)+' min';if(s<172800)return (s/3600).toFixed(s<36000?1:0)+' h';return (s/86400).toFixed(1)+' d'}
+function regime(pT){const kn=lamN2(pT)/0.04;return {kn,i:kn<0.01?0:kn<0.5?1:2}}
+function source(d){const P=PUMP[S.pump];const parts={vol:d.p*d.s-(d.Qw+d.QL)};// net
+ const V=10**S.logV;// rate of volume-gas removal vs loads
+ if(d.p<((P.turbo&&d.p<1e-3)?2e-9:P.pu*1.5))return 'pump';
+ const load=d.Qw+d.QL;if(d.s*d.p>3*load)return 'vol';return d.QL>d.Qw?'leak':'wall'}
+// canvas
+const pd=$('pd'),ch=$('ch');let px=setup(pd,1200,440),cx=setup(ch,600,330);
+const PL=90,PR=1160,PT=24,PB=360,TMIN=0,TMAX=Math.log10(2*86400),PMX=3,PMN=-10;
+const X=lt=>PL+(lt-TMIN)/(TMAX-TMIN)*(PR-PL),Y=lp=>PT+(PMX-lp)/(PMX-PMN)*(PB-PT);
+function drawPD(){const x=px,ink=css('--cv-ink'),mu=css('--cv-muted'),acc=css('--accent'),ac2=css('--accent2'),grid=css('--cv-grid');x.clearRect(0,0,1200,440);x.fillStyle=css('--cv');x.fillRect(0,0,1200,440);
+ font(x,13,500,MONO);x.fillStyle=mu;x.textAlign='right';for(let e=PMX;e>=PMN;e--){const y=Y(e);x.strokeStyle=grid;x.lineWidth=1;x.beginPath();x.moveTo(PL,y);x.lineTo(PR,y);x.stroke();if(e%1==0)x.fillText('10'+sup(e),PL-8,y+4)}
+ x.save();x.translate(22,(PT+PB)/2);x.rotate(-Math.PI/2);x.textAlign='center';x.fillText('Torr',0,0);x.restore();
+ x.textAlign='center';const ticks=[[1,'1 s'],[10,'10 s'],[60,'1 min'],[600,'10 min'],[3600,'1 h'],[36000,'10 h'],[86400,'1 d']];
+ for(const [s,l] of ticks){const xx=X(Math.log10(s));x.strokeStyle=grid;x.beginPath();x.moveTo(xx,PT);x.lineTo(xx,PB);x.stroke();x.fillText(l,xx,PB+20)}
+ // regime band
+ const cols=[css('--accent2'),css('--mid'),css('--accent')];
+ for(let i=0;i<SIM.length-1;i++){const r=regime(SIM[i].p).i;x.fillStyle=cols[r];x.globalAlpha=.55;x.fillRect(X(Math.log10(SIM[i].t)),PB+30,X(Math.log10(SIM[i+1].t))-X(Math.log10(SIM[i].t))+1,12)}x.globalAlpha=1;
+ font(x,12,600);x.textAlign='left';let lx=PL;c('reg').forEach((r,i)=>{x.fillStyle=cols[i];x.fillRect(lx,PB+52,12,12);x.fillStyle=ink;x.fillText(r,lx+16,PB+62);lx+=x.measureText(r).width+40});
+ // ultimate line
+ const P=PUMP[S.pump];const pu=P.turbo?1e-9:P.pu;x.setLineDash([6,6]);x.strokeStyle=mu;x.beginPath();x.moveTo(PL,Y(Math.log10(pu)));x.lineTo(PR,Y(Math.log10(pu)));x.stroke();x.setLineDash([]);
+ x.fillStyle=mu;font(x,12,500);x.textAlign='right';x.fillText((LANG==='en'?'pump ultimate ':'泵的極限 ')+pStr(pu),PR-4,Y(Math.log10(pu))-6);
+ const line=(sim,col,w)=>{x.strokeStyle=col;x.lineWidth=w;x.beginPath();sim.forEach((d,i)=>{const xx=X(Math.log10(d.t)),yy=Y(Math.log10(d.p));i?x.lineTo(xx,yy):x.moveTo(xx,yy)});x.stroke()};
+ if(GHOST)line(GHOST,mu,2);
+ // drawn up to cursor
+ x.save();x.beginPath();x.rect(0,0,X(S.cur),440);x.clip();line(SIM,acc,3.5);x.restore();
+ x.globalAlpha=.25;line(SIM,acc,2);x.globalAlpha=1;
+ const d=at(SIM,10**S.cur);const cx_=X(S.cur),cy=Y(Math.log10(d.p));x.strokeStyle=ac2;x.lineWidth=2;x.beginPath();x.moveTo(cx_,PT);x.lineTo(cx_,PB);x.stroke();x.fillStyle=ac2;x.beginPath();x.arc(cx_,cy,7,0,7);x.fill();
+ // phase labels
+ font(x,14,600);x.fillStyle=ink;x.textAlign='left';const tv=timeTo(SIM,(P.turbo?1e-3:P.pu*20));
+ x.fillText(LANG==='en'?'volume gas: fast, exponential':'腔體氣體：快速、指數下降',X(0.3),Y(1.6));
+ if(SIM[SIM.length-1].p<P.pu*5||P.turbo){x.fillText(LANG==='en'?'walls outgas: slow, ~1/t':'牆面放氣：緩慢，約 1/t',X(3.6),Y(Math.log10(at(SIM,3600*3).p))-18)}}
+let mol=[];const R=mulberry(3);for(let i=0;i<160;i++)mol.push({x:R()*560+20,y:R()*200+70,vx:R()-.5,vy:R()-.5});
+function drawCH(dt){const x=cx,ink=css('--cv-ink'),mu=css('--cv-muted'),acc=css('--accent');x.clearRect(0,0,600,330);x.fillStyle=css('--cv');x.fillRect(0,0,600,330);
+ x.strokeStyle=ink;x.lineWidth=3;x.strokeRect(10,60,560,220);x.fillStyle=css('--chip');x.fillRect(570,120,26,100);x.strokeRect(570,120,26,100);
+ font(x,13,600);x.fillStyle=ink;x.textAlign='center';x.textAlign='right';x.fillText(LANG==='en'?'to pump →':'往泵 →',592,110);
+ const d=at(SIM,10**S.cur),r=regime(d.p);const n=Math.max(2,Math.min(160,Math.round(12*(Math.log10(d.p)+8))));
+ const vis=r.i===0;for(let i=0;i<n;i++){const m=mol[i];if(vis){m.x+=dt*(90+20*Math.sin(i))+(R()-.5)*3;m.y+=(R()-.5)*3}else{m.x+=m.vx*dt*260;m.y+=m.vy*dt*260;if(m.y<66||m.y>274)m.vy*=-1;if(m.x<16)m.vx*=-1}
+  if(m.x>566){if(m.y>124&&m.y<216){m.x=20;m.y=R()*200+70;m.vx=R()-.5;m.vy=R()-.5}else if(!vis){m.vx=-Math.abs(m.vx)}else m.x=20}
+  m.y=Math.max(66,Math.min(274,m.y));x.fillStyle=css('--accent2');x.beginPath();x.arc(m.x,m.y,4.5,0,7);x.fill()}
+ font(x,15,700);x.textAlign='left';x.fillStyle=ink;x.fillText(c('reg')[r.i]+' · Kn = '+sci(r.kn,2),14,36);x.fillStyle=mu;font(x,13,500,MONO);x.fillText(pStr(d.p),14,305);x.textAlign='right';x.fillText('λ = '+lenS(lamN2(d.p)),586,305)}
+function lenS(m){if(m>=1000)return sci(m/1000,2)+' km';if(m>=1)return m.toFixed(m<10?1:0)+' m';if(m>=0.01)return (m*100).toFixed(1)+' cm';if(m>=1e-3)return (m*1000).toFixed(2)+' mm';if(m>=1e-6)return (m*1e6).toFixed(0)+' µm';return (m*1e9).toFixed(0)+' nm'}
+function notes(){const P=PUMP[S.pump],d=at(SIM,10**S.cur),o=[],en=LANG==='en';const tau=10**S.logV/P.S;
+ o.push(en?`Time constant V/S = ${tau.toFixed(tau<10?1:0)} s: while the volume gas dominates, the pressure drops by a factor e every ${tau.toFixed(tau<10?1:0)} s.`:`時間常數 V/S = ${tau.toFixed(tau<10?1:0)} 秒：腔體氣體占主導時，壓力每 ${tau.toFixed(tau<10?1:0)} 秒下降 e 倍。`);
+ const s=source(d);
+ if(s==='wall')o.push(en?'The curve has bent over: the pump is now mainly removing water coming off the walls, which slows as 1/t.':'曲線已經轉平：泵現在主要在抽牆面釋出的水，它隨 1/t 慢慢變少。');
+ if(s==='pump')o.push(en?'The pressure has reached the pump’s own limit. A better vacuum needs a different kind of pump.':'壓力已經到了泵本身的極限。要更好的真空，得換另一種泵。');
+ if(s==='leak')o.push(en?'The leak now sets the pressure. Waiting longer will not help; find and fix the leak.':'現在決定壓力的是漏氣。再等也沒用，要找出漏點修好。');
+ if(!P.turbo)o.push(en?'No roughing pump alone reaches high vacuum. Choose “Rotary vane + turbo” to see the next stage.':'光靠前級泵到不了高真空。選「旋轉葉片泵＋渦輪泵」看下一階段。');
+ else if(!S.bake)o.push(en?'Tick “baked” to see how much of the final pressure is water on the walls.':'勾選「已烘烤」，看最終壓力有多少是牆上的水造成的。');
+ return o}
+function refresh(){px=setup(pd,1200,440);cx=setup(ch,600,330);SIM=simulate(S);GHOST=S.bake?simulate({...S,bake:false}):null;
+ const d=at(SIM,10**S.cur),r=regime(d.p);ST={p:d.p,t:10**S.cur,regime:r.i,src:source(d),t5:timeTo(SIM,1e-5),p24:at(SIM,86400).p};
+ $('volv').textContent=(10**S.logV).toFixed(S.logV<1?1:0)+' L';$('sT').textContent=tStr(10**S.cur);$('sP').textContent=pStr(d.p);
+ $('sF').textContent=c('reg')[r.i]+' · Kn ≈ '+sci(r.kn,2);$('sG').textContent=c('src')[ST.src];$('sR').textContent=tStr(ST.t5);$('sU').textContent=pStr(ST.p24);
+ $('notes').innerHTML=`<h2>${c('notesH')}</h2><ul>${notes().map(s=>`<li>${s}</li>`).join('')}</ul>`;drawPD();drawCH(0)}
+function fillBtns(){$('pumps').innerHTML=Object.keys(PUMP).map(k=>`<button class="btn" type="button" data-p="${k}" aria-pressed="${k===S.pump}">${c('pumps')[k]}</button>`).join('');
+ $('pumps').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.pump=b.dataset.p;fillBtns();refresh()})}
+function applyLang(){applyText();fillBtns();refresh()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+$('vol').addEventListener('input',e=>{S.logV=+e.target.value;refresh()});$('bake').onchange=e=>{S.bake=e.target.checked;refresh()};$('leak').onchange=e=>{S.leak=e.target.checked;refresh()};
+let playing=false;$('run').onclick=()=>{S.cur=0;playing=true};
+function dragSet(ev){const r=pd.getBoundingClientRect();const fx=(ev.clientX-r.left)/r.width*1200;S.cur=Math.max(0,Math.min(TMAX,TMIN+(fx-PL)/(PR-PL)*(TMAX-TMIN)));playing=false;refresh()}
+let drag=false;pd.addEventListener('pointerdown',e=>{drag=true;dragSet(e)});addEventListener('pointerup',()=>drag=false);pd.addEventListener('pointermove',e=>{if(drag)dragSet(e)});
+function tick(dt){if(playing){S.cur+=dt*0.75;if(S.cur>=TMAX){S.cur=TMAX;playing=false}refresh()}else drawCH(dt)}
+let last=performance.now();function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(!window.__manual)tick(dt);requestAnimationFrame(loop)}
+function set(o){Object.assign(S,o);$('vol').value=S.logV;$('bake').checked=S.bake;$('leak').checked=S.leak;fillBtns();refresh()}
+window.__vac={S,set,refresh,tick,play(){S.cur=0;playing=true},get ST(){return ST},setLang(l){LANG=l;applyLang()}};
+grabEn();applyLang();requestAnimationFrame(loop);addEventListener('resize',refresh);
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);
+})();</script>

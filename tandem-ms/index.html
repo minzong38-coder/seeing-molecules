@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}</style></head><body>
+<title>Tandem Mass Spectrometry</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+@media (max-width:520px){input[type=range]{width:130px}}
+#qqq{min-width:760px;aspect-ratio:1200/230}
+#out{min-width:720px;aspect-ratio:1200/330}
+.btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.dyn{font-weight:600;color:var(--accent)}
+.val{min-width:7ch}
+table.cmp{width:100%;border-collapse:collapse;font-size:14px}
+table.cmp th,table.cmp td{border-top:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+table.cmp th{font-weight:600;color:var(--muted);font-size:13px}
+.tw{overflow-x:auto;padding:0 6px 10px}
+</style>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · Mass analyzers</span>
+      <h1 data-i="h1">Tandem Mass Spectrometry: QqQ, Q-TOF and Q-Orbitrap</h1>
+      <p class="lede" data-i="lede">Put two mass analyzers in a row with a collision cell between them. The first picks ions, the gas breaks them, the second looks at the pieces. Switch a triple quadrupole between its four scan modes on the same sample, then swap the last stage for a TOF or an Orbitrap and see what changes.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card">
+    <div class="card-h"><h2 data-i="qH">1 · Choose a scan mode</h2><span class="sub" data-i="qS">The sample is a plasma-like extract: caffeine, reserpine, two phosphatidylcholines, two phosphopeptides and many background ions.</span></div>
+    <div class="controls first"><div class="ctl presets" id="modes"></div></div>
+    <div class="controls" id="opts"></div>
+    <div class="cv-scroll"><canvas id="qqq" aria-label="Instrument schematic"></canvas></div>
+    <div class="cv-scroll"><canvas id="out" aria-label="Resulting spectrum or chromatogram"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="stQ1">Q1</span><span class="v" id="sQ1"></span></div>
+      <div class="stat"><span class="k" data-i="stQ2">q2 (collision cell)</span><span class="v" id="sQ2"></span></div>
+      <div class="stat"><span class="k" id="kQ3"></span><span class="v" id="sQ3"></span></div>
+      <div class="stat"><span class="k" data-i="stAns">What it answers</span><span class="v" id="sAns"></span></div>
+    </div>
+  </section>
+
+  <section class="detail">
+    <div class="card notes" id="notes"></div>
+    <div class="card">
+      <div class="card-h"><h2 data-i="tH">2 · Three tandem instruments compared</h2></div>
+      <div class="tw"><table class="cmp">
+        <thead><tr><th></th><th>QqQ</th><th>Q-TOF</th><th>Q-Orbitrap</th></tr></thead>
+        <tbody>
+          <tr><th data-i="t1">Last stage</th><td data-i="t1a">Quadrupole, unit resolution</td><td data-i="t1b">Orthogonal TOF, high resolution</td><td data-i="t1c">Orbitrap, high to very high resolution</td></tr>
+          <tr><th data-i="t2">Products recorded</th><td data-i="t2a">One m/z at a time (or one per transition)</td><td data-i="t2b">All at once in every pulse</td><td data-i="t2c">All at once in every transient</td></tr>
+          <tr><th data-i="t3">Best at</th><td data-i="t3a">Targeted quantitation (MRM), precursor and neutral-loss screening</td><td data-i="t3b">Fast accurate-mass MS/MS, unknowns</td><td data-i="t3c">Accurate-mass MS/MS, proteomics, high-resolution quantitation</td></tr>
+          <tr><th data-i="t4">Fragmentation</th><td data-i="t4a">Collisions in q2</td><td data-i="t4b">Collisions in a gas-filled cell</td><td data-i="t4c">HCD cell</td></tr>
+        </tbody></table></div>
+    </div>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">Tandem in space</h3><p data-i="e1">In a triple quadrupole the steps happen in different places: select in Q1, fragment in q2, analyse in Q3. q2 has no DC voltage, so it only guides ions while they collide with argon or nitrogen. An ion trap does the same steps one after another in one place: tandem in time.</p><span class="who">Yost &amp; Enke 1978</span></div>
+    <div class="card"><h3 data-i="e2H">Why MRM rules quantitation</h3><p data-i="e2">An interfering ion must have the same precursor m/z and give the same product m/z to get through both filters. Most chemical noise fails one of the two, so the baseline drops far more than the analyte signal. Both quadrupoles sit still, so no time is wasted scanning, and dozens of transitions can be cycled within one LC peak.</p></div>
+    <div class="card"><h3 data-i="e3H">Scans that find families</h3><p data-i="e3">A precursor ion scan lists every precursor that gives one chosen fragment; m/z 184 (the phosphocholine head group) finds phosphatidylcholines. A neutral loss scan lists every precursor that loses one chosen mass; loss of 98 (H₃PO₄) from singly charged ions is a classic flag for phosphopeptides.</p></div>
+    <div class="card"><h3 data-i="e4H">Replace Q3 with a high-resolution analyzer</h3><p data-i="e4">A Q-TOF or Q-Orbitrap keeps the quadrupole and the collision cell but records every product ion at once with accurate mass. Fragments can then be given elemental formulas, which is what identification of unknowns and proteomics need. The Q-Orbitrap's collision cell is called HCD.</p><span class="who">Morris et al. 1996; Olsen et al. 2007; Michalski et al. 2011</span></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">Product ion patterns are simplified. Caffeine 195 → 138 and the phosphocholine ion at m/z 184 are well known; the two phosphopeptides are illustrative singly charged ions, and the background ions are random.</li>
+      <li data-i="sm2">Peak widths: quadrupole 0.7 (unit resolution); TOF R = 30,000; Orbitrap R = 70,000. Real values depend on the instrument and settings.</li>
+      <li data-i="sm3">The chromatogram compares single ion monitoring (Q1 only) with MRM for the same compound; the noise and the co-eluting isobaric interference are illustrative.</li>
+      <li data-i="sm4">Collision energy, transmission losses and dwell times are not modelled.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol id="refs">
+      <li>Yost, R. A.; Enke, C. G. Selected ion fragmentation with a tandem quadrupole mass spectrometer. J. Am. Chem. Soc. 1978, 100, 2274–2275.</li>
+      <li>Morris, H. R. et al. High sensitivity collisionally-activated decomposition tandem mass spectrometry on a novel quadrupole/orthogonal-acceleration time-of-flight mass spectrometer. Rapid Commun. Mass Spectrom. 1996, 10, 889–896.</li>
+      <li>Olsen, J. V. et al. Higher-energy C-trap dissociation for peptide modification analysis. Nat. Methods 2007, 4, 709–712. doi:10.1038/nmeth1060</li>
+      <li>Michalski, A. et al. Mass spectrometry-based proteomics using Q Exactive, a high-performance benchtop quadrupole Orbitrap mass spectrometer. Mol. Cell. Proteomics 2011, 10, M111.011015. doi:10.1074/mcp.M111.011015</li>
+    </ol>
+  </footer>
+</div>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · 質量分析器',h1:'串聯質譜：QqQ、Q-TOF 與 Q-Orbitrap',
+lede:'把兩個質量分析器排成一列，中間放一個碰撞室。第一個挑離子，氣體把它們打碎，第二個看碎片。在同一個樣品上切換三段四極柱的四種掃描模式，再把最後一段換成 TOF 或 Orbitrap，看看有什麼不同。',
+qH:'1 · 選一種掃描模式',qS:'樣品是類似血漿的萃取液：咖啡因、利血平、兩種磷脂醯膽鹼、兩個磷酸化胜肽，以及許多背景離子。',
+stQ1:'Q1',stQ2:'q2（碰撞室）',stAns:'回答什麼問題',
+tH:'2 · 三種串聯儀器比較',t1:'最後一段',t1a:'四極柱，單位解析',t1b:'正交 TOF，高解析',t1c:'Orbitrap，高到極高解析',
+t2:'產物離子怎麼記錄',t2a:'一次一個 m/z（或每個轉換一個）',t2b:'每次脈衝全部同時記錄',t2c:'每段暫態全部同時記錄',
+t3:'最擅長',t3a:'目標定量（MRM）、前驅物與中性丟失篩選',t3b:'快速的精確質量 MS/MS、未知物',t3c:'精確質量 MS/MS、蛋白質體學、高解析定量',
+t4:'碎裂方式',t4a:'在 q2 中碰撞',t4b:'在充氣碰撞室中碰撞',t4c:'HCD 碰撞室',
+e1H:'空間上的串聯',e1:'三段四極柱的步驟在不同地方完成：Q1 選、q2 碎裂、Q3 分析。q2 不加直流電壓，只負責在離子和氬氣或氮氣碰撞時引導它們。離子阱則在同一個地方依序完成同樣的步驟：時間上的串聯。',
+e2H:'MRM 為什麼是定量的標準',e2:'干擾離子必須前驅物 m/z 相同、產物 m/z 也相同，才能通過兩道過濾。大部分化學雜訊至少有一關過不了，所以基線下降得比分析物訊號多得多。兩個四極柱都固定不動，不浪費時間掃描，一個 LC 峰內可以輪流監測幾十個轉換。',
+e3H:'找出一整族的掃描',e3:'前驅物離子掃描列出所有能產生某個指定碎片的前驅物；用 m/z 184（磷酸膽鹼頭基）就能找出磷脂醯膽鹼。中性丟失掃描列出所有會丟掉某個指定質量的前驅物；單電荷離子丟失 98（H₃PO₄）是磷酸化胜肽的經典指標。',
+e4H:'把 Q3 換成高解析分析器',e4:'Q-TOF 或 Q-Orbitrap 保留四極柱和碰撞室，但以精確質量一次記錄所有產物離子。碎片因此可以推出元素組成，這正是鑑定未知物和蛋白質體學需要的。Q-Orbitrap 的碰撞室稱為 HCD。',
+smH:'這個模型簡化了什麼',sm1:'產物離子圖形經過簡化。咖啡因 195 → 138 與 m/z 184 的磷酸膽鹼離子是公認的；兩個磷酸化胜肽是示意用的單電荷離子，背景離子為隨機產生。',
+sm2:'峰寬：四極柱 0.7（單位解析）；TOF R = 30,000；Orbitrap R = 70,000。實際數值依儀器與設定而定。',
+sm3:'層析圖比較同一化合物的單一離子監測（只用 Q1）與 MRM；雜訊與共沖提的同質量干擾都是示意。',
+sm4:'未模擬碰撞能量、穿透損失與駐留時間。',hub:'看見分子：全部互動模擬',ai:'本頁由 AI 輔助製作。'}};
+document.querySelectorAll('[data-i]').forEach(el=>{TX.en[el.dataset.i]=el.textContent});
+let LANG='en';const t=k=>TX[LANG][k]??TX.en[k];
+const CV={en:{modes:['Full scan','Product ion scan','Precursor ion scan','Neutral loss scan','SIM vs MRM'],
+ q3:'Q3',last:'Last stage',src:'ESI source',det:'detector',cell:'collision cell + gas',fixed:'fixed at m/z {m}',scan:'scanning',rf:'RF only (passes all)',off:'no gas: passes all',on:'collisions with N₂/Ar',scanOff:'scanning, offset −{d}',
+ prec:'Precursor',prod:'Product',loss:'Neutral loss',tr:'Transition',stage:'Last stage',stages:['Q3 (QqQ)','TOF (Q-TOF)','Orbitrap (Q-Orbitrap)'],
+ ans:['What ions are in the sample?','What pieces does this ion break into?','Which ions give this fragment?','Which ions lose this neutral?','How much of this compound is there?'],
+ xP:'precursor m/z (Q1)',xQ:'product m/z',xM:'m/z',time:'retention time (min)',sim:'SIM: Q1 only',mrm:'MRM: Q1 and Q3',sn:'S/N',notesH:'What is happening',bg:'background'},
+ zh:{modes:['全掃描','產物離子掃描','前驅物離子掃描','中性丟失掃描','SIM 與 MRM'],
+ q3:'Q3',last:'最後一段',src:'ESI 離子源',det:'偵測器',cell:'碰撞室＋氣體',fixed:'固定在 m/z {m}',scan:'掃描中',rf:'只有射頻（全部通過）',off:'不加氣體：全部通過',on:'與 N₂／Ar 碰撞',scanOff:'掃描，差值 −{d}',
+ prec:'前驅物',prod:'產物',loss:'中性丟失',tr:'轉換',stage:'最後一段',stages:['Q3（QqQ）','TOF（Q-TOF）','Orbitrap（Q-Orbitrap）'],
+ ans:['樣品裡有哪些離子？','這個離子會碎成哪些片段？','哪些離子會產生這個碎片？','哪些離子會丟掉這個中性分子？','這個化合物有多少？'],
+ xP:'前驅物 m/z（Q1）',xQ:'產物 m/z',xM:'m/z',time:'滯留時間（分鐘）',sim:'SIM：只用 Q1',mrm:'MRM：Q1 加 Q3',sn:'S/N',notesH:'現在發生什麼事',bg:'背景'}};
+const c=k=>CV[LANG][k];const fmt=(s,o)=>s.replace(/\{(\w+)\}/g,(_,k)=>o[k]);
+/* sample */
+const CMP=[{n:'caffeine',m:195.0877,w:0.5,pr:[[138.0662,1],[110.0713,0.25]],col:'#6a52c4'},
+ {n:'reserpine',m:609.2807,w:0.6,pr:[[397.2122,1],[195.0652,0.45],[365.1860,0.2]],col:'#1f7a8c'},
+ {n:'PC 34:1',m:760.5851,w:0.9,pr:[[184.0733,1],[577.5190,0.05]],col:'#d9822b'},
+ {n:'PC 36:2',m:786.6007,w:0.7,pr:[[184.0733,1],[603.5346,0.05]],col:'#d9822b'},
+ {n:'phosphopeptide A',m:879.4021,w:0.35,pr:[[781.4252,1],[632.3410,0.3],[475.2508,0.25]],col:'#c0423b'},
+ {n:'phosphopeptide B',m:1101.5178,w:0.25,pr:[[1003.5409,1],[788.4021,0.3],[561.2945,0.2]],col:'#c0423b'}];
+let sd=11;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
+const BG=[];for(let i=0;i<46;i++){const m=150+rnd()*900;const n=1+Math.floor(rnd()*3);const pr=[];for(let j=0;j<n;j++)pr.push([60+rnd()*(m-80),0.3+rnd()*0.7]);BG.push({n:'bg',m:Math.round(m*1e4)/1e4,w:0.05+rnd()*0.35,pr,col:'#8b969d'})}
+BG.push({n:'isobar',m:195.1240,w:0.3,pr:[[177.1135,1],[149.0821,0.4]],col:'#8b969d'});
+const ALL=[...CMP,...BG];
+const S={mode:0,prec:195.0877,prod:184.0733,loss:97.9769,tr:0,stage:0};
+const TR=[{p:195.0877,q:138.0662,n:'caffeine 195 → 138'},{p:609.2807,q:397.2122,n:'reserpine 609 → 397'}];
+const RES=[null,30000,70000];
+function fwhm(m){return S.stage===0||S.mode>=2?0.7:m/RES[S.stage]}
+const tol=0.35;
+function peaks(){// returns list of {x,w,lab,col}
+  if(S.mode===0)return ALL.map(a=>({x:a.m,w:a.w,col:a.col,lab:a.n!=='bg'&&a.n!=='isobar'?a.n:null}));
+  if(S.mode===1){const out=[];ALL.filter(a=>Math.abs(a.m-S.prec)<tol).forEach(a=>{a.pr.forEach(p=>out.push({x:p[0],w:a.w*p[1],col:a.col,lab:a.n!=='bg'?(S.stage?p[0].toFixed(4):p[0].toFixed(1)):null}));out.push({x:a.m,w:a.w*0.15,col:a.col,lab:null})});return out}
+  if(S.mode===2)return ALL.filter(a=>a.pr.some(p=>Math.abs(p[0]-S.prod)<tol)).map(a=>({x:a.m,w:a.w*a.pr.find(p=>Math.abs(p[0]-S.prod)<tol)[1],col:a.col,lab:a.n}));
+  if(S.mode===3)return ALL.filter(a=>a.pr.some(p=>Math.abs(a.m-p[0]-S.loss)<tol)).map(a=>({x:a.m,w:a.w,col:a.col,lab:a.n}));
+  return[]}
+function setup(id,W,H){const cv=$(id);cv.width=W*2;cv.height=H*2;const g=cv.getContext('2d');g.setTransform(2,0,0,2,0,0);return g}
+const gq=setup('qqq',1200,230),go=setup('out',1200,330);
+const Fn=(s,w=400)=>`${w} ${s}px Inter,"Noto Sans TC",system-ui,sans-serif`;
+function txt(g,s,x,y,col,al='left',sz=13,w=500){g.fillStyle=col;g.font=Fn(sz,w);g.textAlign=al;g.textBaseline='middle';g.fillText(s,x,y)}
+function stateTxt(){const m=S.mode,tr=TR[S.tr];
+  const q1=m===0?c('scan'):m===1?fmt(c('fixed'),{m:S.prec.toFixed(1)}):m===2||m===3?c('scan'):fmt(c('fixed'),{m:tr.p.toFixed(1)});
+  const q2=m===0?c('off'):m===4?c('on'):c('on');
+  const q3=m===0?c('rf'):m===1?(S.stage?c('stages')[S.stage]:c('scan')):m===2?fmt(c('fixed'),{m:S.prod.toFixed(1)}):m===3?fmt(c('scanOff'),{d:S.loss.toFixed(0)}):fmt(c('fixed'),{m:tr.q.toFixed(1)});
+  return{q1,q2,q3}}
+let tA=0,last=performance.now();
+function drawQ(){const g=gq,W=1200,H=230,mut=css('--cv-muted'),ink=css('--cv-ink');g.fillStyle=css('--cv');g.fillRect(0,0,W,H);
+  const st=stateTxt(),y=105;const box=(x,w,lab,sub,col,act)=>{g.fillStyle=col;g.globalAlpha=act?0.22:0.1;g.fillRect(x,y-42,w,84);g.globalAlpha=1;g.strokeStyle=col;g.lineWidth=act?2:1;g.strokeRect(x,y-42,w,84);
+    for(let i=-1;i<=1;i+=2)for(let j=-1;j<=1;j+=2){g.fillStyle=col;g.beginPath();g.arc(x+w/2+i*14,y+j*14,5,0,7);g.fill()}txt(g,lab,x+w/2,y-58,ink,'center',15,700);txt(g,sub,x+w/2,y+62,col,'center',12,700)};
+  g.fillStyle=css('--colwall');g.fillRect(40,y-20,60,40);txt(g,c('src'),70,y+40,mut,'center',11,600);
+  const last3=S.mode===1&&S.stage>0;
+  box(180,220,'Q1',st.q1,css('--accent'),S.mode!==0||true);box(480,220,'q2',st.q2,css('--accent2'),S.mode!==0);
+  if(last3){g.fillStyle=css('--accent');g.globalAlpha=0.15;g.fillRect(780,y-42,240,84);g.globalAlpha=1;g.strokeStyle=css('--accent');g.lineWidth=2;g.strokeRect(780,y-42,240,84);txt(g,S.stage===1?'TOF':'Orbitrap',900,y,css('--accent'),'center',16,700);txt(g,c('last'),900,y-58,ink,'center',15,700);txt(g,c('stages')[S.stage],900,y+62,css('--accent'),'center',12,700)}
+  else box(780,220,'Q3',st.q3,css('--accent'),true);
+  g.fillStyle=css('--colwall');g.fillRect(1090,y-24,40,48);txt(g,c('det'),1110,y+42,mut,'center',11,600);
+  // ions flow
+  for(let i=0;i<24;i++){const p=((tA*0.25+i/24)%1);const x=100+p*990;let col=css('--cv-muted'),r=2.5,show=true;
+    if(x>400&&S.mode!==0&&S.mode!==2&&S.mode!==3){col=css('--accent2')}
+    if(x>480&&x<700&&S.mode!==0){r=2;if((i%3)===0)col=css('--warn')}
+    if(x>1000)col=css('--accent');g.fillStyle=col;g.beginPath();g.arc(x,y+((i*7)%11-5)*2,r,0,7);g.fill()}}
+function gpk(x,c0,w){return Math.exp(-0.5*((x-c0)/(w/2.3548))**2)}
+function drawOut(){const g=go,W=1200,H=330,X0=70,X1=1170,y0=30,y1=280,mut=css('--cv-muted'),ink=css('--cv-ink');g.fillStyle=css('--cv');g.fillRect(0,0,W,H);
+  if(S.mode===4)return drawChrom(g);
+  const P=peaks();let lo=100,hi=1150;if(S.mode===1){lo=50;hi=Math.max(250,S.prec+30)}
+  const XM=m=>X0+(m-lo)/(hi-lo)*(X1-X0);g.strokeStyle=css('--cv-grid');g.lineWidth=1;const st=(hi-lo)>600?100:50;
+  for(let m=Math.ceil(lo/st)*st;m<=hi;m+=st){g.beginPath();g.moveTo(XM(m),y0);g.lineTo(XM(m),y1);g.stroke();txt(g,String(m),XM(m),y1+14,mut,'center',11)}
+  txt(g,S.mode===2||S.mode===3?c('xP'):S.mode===1?c('xQ'):c('xM'),X1,y1+34,mut,'right',12,600);
+  const mx=Math.max(1e-9,...P.map(p=>p.w));const N=X1-X0;
+  g.strokeStyle=css('--accent');g.lineWidth=1.4;const YS=[];g.beginPath();for(let i=0;i<=N;i++){const m=lo+i/N*(hi-lo);let v=0;for(const p of P){const w=Math.max(fwhm(p.x),(hi-lo)/N*1.2);if(Math.abs(m-p.x)<3*w)v+=p.w*gpk(m,p.x,w)}const y=y1-v/mx*(y1-y0)*0.9;YS.push(y);i?g.lineTo(X0+i,y):g.moveTo(X0,y)}g.stroke();
+  const lab=P.filter(p=>p.lab).sort((a,b)=>b.w-a.w).slice(0,8);lab.forEach((p,i)=>{const xi=Math.round(XM(p.x)-X0);let top=y1;for(let k=Math.max(0,xi-4);k<=Math.min(N,xi+4);k++)top=Math.min(top,YS[k]);const y=Math.max(y0-10,top-10-(i%2)*12);const s=S.mode===1?p.lab:p.lab+' '+p.x.toFixed(1);g.font=Fn(11,700);g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=4;g.strokeStyle=css('--cv');g.strokeText(s,XM(p.x),y);txt(g,s,XM(p.x),y,p.col,'center',11,700)});
+  if(S.mode===1&&S.stage){// zoom inset on base peak
+    const bp=P.filter(p=>p.lab).sort((a,b)=>b.w-a.w)[0];if(bp){const ix0=X1-250,ix1=X1-10,iy0=y0+6,iy1=y0+96;g.fillStyle=css('--panel');g.fillRect(ix0,iy0,ix1-ix0,iy1-iy0);g.strokeStyle=css('--line');g.strokeRect(ix0,iy0,ix1-ix0,iy1-iy0);
+      const w=fwhm(bp.x),zl=bp.x-0.05,zh=bp.x+0.05;g.strokeStyle=css('--accent');g.beginPath();for(let i=0;i<=200;i++){const m=zl+(zh-zl)*i/200;const v=gpk(m,bp.x,w);const x=ix0+10+i/200*(ix1-ix0-20),y=iy1-14-v*(iy1-iy0-30);i?g.lineTo(x,y):g.moveTo(x,y)}g.stroke();
+      txt(g,'±0.05 · FWHM '+(w*1000).toFixed(1)+' mDa',ix0+8,iy0+10,mut,'left',10,600)}}}
+function chrom(tt,mrm){// analyte at 2.1 min sigma .05 ; isobar 2.18 sigma .09 ; baseline noise
+  let v=gpk(tt,2.1,0.12)*(mrm?0.55:1);if(!mrm)v+=0.7*gpk(tt,2.2,0.22)+0.35*gpk(tt,3.4,0.3)+0.25;return v}
+function drawChrom(g){const W=1200,X0=70,X1=1170,y0=30,y1=280,mut=css('--cv-muted');const XT=tt=>X0+tt/5*(X1-X0);
+  g.strokeStyle=css('--cv-grid');g.lineWidth=1;for(let tt=0;tt<=5;tt++){g.beginPath();g.moveTo(XT(tt),y0);g.lineTo(XT(tt),y1);g.stroke();txt(g,String(tt),XT(tt),y1+14,mut,'center',11)}txt(g,c('time'),X1,y1+34,mut,'right',12,600);
+  sd=5;const noise=(a)=>a*Math.sqrt(-2*Math.log(rnd()+1e-12))*Math.cos(6.283*rnd());const res={};
+  [[false,css('--cv-muted'),0.06],[true,css('--accent'),0.008]].forEach(([mrm,col,na])=>{const pts=[];for(let i=0;i<=600;i++){const tt=5*i/600;pts.push(chrom(tt,mrm)+noise(na))}
+    const sc=60,base=mrm?y1-4:y0+128;g.strokeStyle=col;g.lineWidth=mrm?1.8:1.3;g.beginPath();pts.forEach((v,i)=>{const x=XT(5*i/600),y=base-v*sc;i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke();
+    const bl=pts.slice(480);const mu=bl.reduce((a,b)=>a+b,0)/bl.length,sdv=Math.sqrt(bl.reduce((a,b)=>a+(b-mu)**2,0)/bl.length);const pk=chrom(2.1,mrm)-mu;res[mrm?'mrm':'sim']=pk/sdv;
+    txt(g,(mrm?c('mrm'):c('sim'))+' · '+c('sn')+' ≈ '+Math.round(pk/sdv),XT(2.6),mrm?base-0.55*sc-10:y0+12,col,'left',12,700)});
+  g.strokeStyle=css('--accent2');g.setLineDash([4,4]);g.beginPath();g.moveTo(XT(2.1),y0);g.lineTo(XT(2.1),y1);g.stroke();g.setLineDash([]);ST.sn=res}
+const ST={};
+function opts(){const m=S.mode;let h='';
+  if(m===1){h+=`<div class="ctl"><label for="selP">${c('prec')}</label><select id="selP">${CMP.map(a=>`<option value="${a.m}" ${Math.abs(a.m-S.prec)<1e-3?'selected':''}>${a.n} ${a.m.toFixed(2)}</option>`).join('')}</select></div>`;
+    h+=`<div class="ctl"><span class="lab">${c('stage')}</span><div class="presets">${c('stages').map((s,i)=>`<button class="btn" type="button" data-st="${i}" aria-pressed="${i===S.stage}">${s}</button>`).join('')}</div></div>`}
+  if(m===2)h+=`<div class="ctl"><label for="selQ">${c('prod')}</label><select id="selQ">${[[184.0733,'184.07 phosphocholine'],[138.0662,'138.07 (caffeine)'],[397.2122,'397.21 (reserpine)']].map(([v,l])=>`<option value="${v}" ${Math.abs(v-S.prod)<1e-3?'selected':''}>${l}</option>`).join('')}</select></div>`;
+  if(m===3)h+=`<div class="ctl"><label for="selL">${c('loss')}</label><select id="selL">${[[97.9769,'98 (H₃PO₄)'],[183.066,'183 (phosphocholine)'],[57.02,'57 (C₂H₃NO, Gly)']].map(([v,l])=>`<option value="${v}" ${Math.abs(v-S.loss)<1e-3?'selected':''}>${l}</option>`).join('')}</select></div>`;
+  if(m===4)h+=`<div class="ctl"><label for="selT">${c('tr')}</label><select id="selT">${TR.map((x,i)=>`<option value="${i}" ${i===S.tr?'selected':''}>${x.n}</option>`).join('')}</select></div>`;
+  $('opts').innerHTML=h;$('opts').hidden=!h;
+  $('selP')&&($('selP').onchange=e=>set({prec:+e.target.value}));$('selQ')&&($('selQ').onchange=e=>set({prod:+e.target.value}));$('selL')&&($('selL').onchange=e=>set({loss:+e.target.value}));$('selT')&&($('selT').onchange=e=>set({tr:+e.target.value}));
+  $('opts').querySelectorAll('button[data-st]').forEach(b=>b.onclick=()=>set({stage:+b.dataset.st}))}
+function notes(){const en=LANG==='en',m=S.mode,P=peaks(),L=[];const names=[...new Set(P.filter(p=>p.lab&&p.col!=='#8b969d').map(p=>p.lab))];
+  if(m===0)L.push(en?`Q1 scans and nothing is fragmented. Every ion shows up, including dozens of background ions, and isobaric ions at the same nominal m/z cannot be told apart.`:`Q1 掃描，不做碎裂。所有離子都出現，包括幾十個背景離子；名義質量相同的離子分不出來。`);
+  if(m===1){const a=CMP.find(x=>Math.abs(x.m-S.prec)<1e-3);L.push(en?`Q1 lets only m/z ${S.prec.toFixed(1)} (${a.n}) through. ${S.prec<196?'Notice the background ion at m/z 195.12 gets through too: Q1 at unit resolution cannot separate it, so its fragments (177, 149) appear in the spectrum.':''}`:`Q1 只讓 m/z ${S.prec.toFixed(1)}（${a.n}）通過。${S.prec<196?'注意 m/z 195.12 的背景離子也一起通過：單位解析的 Q1 分不開它，所以它的碎片（177、149）也出現在質譜中。':''}`);
+    L.push(S.stage===0?(en?'Q3 scans the products at unit resolution: nominal masses only.':'Q3 以單位解析掃描產物：只有名義質量。'):(en?`The ${S.stage===1?'TOF':'Orbitrap'} records every product at once with accurate mass, so each fragment can be given a formula (the inset shows one peak only ${(fwhm(P.filter(p=>p.lab).sort((a,b)=>b.w-a.w)[0]?.x||200)*1000).toFixed(1)} mDa wide).`:`${S.stage===1?'TOF':'Orbitrap'} 一次記錄所有產物的精確質量，每個碎片都能推出分子式（插圖中一根峰只有 ${(fwhm(P.filter(p=>p.lab).sort((a,b)=>b.w-a.w)[0]?.x||200)*1000).toFixed(1)} mDa 寬）。`))}
+  if(m===2)L.push(en?`Q3 is parked on m/z ${S.prod.toFixed(1)} while Q1 scans. Only precursors that produce this fragment give signal: ${names.join(', ')||'none'}.`:`Q3 停在 m/z ${S.prod.toFixed(1)}，Q1 掃描。只有會產生這個碎片的前驅物有訊號：${names.join('、')||'沒有'}。`);
+  if(m===3)L.push(en?`Q1 and Q3 scan together, Q3 always ${S.loss.toFixed(0)} lower. A signal appears only when an ion loses exactly that neutral: ${names.join(', ')||'none in this sample'}.`:`Q1 與 Q3 一起掃描，Q3 永遠比 Q1 低 ${S.loss.toFixed(0)}。只有剛好丟掉這個中性分子的離子才有訊號：${names.join('、')||'這個樣品中沒有'}。`);
+  if(m===4&&ST.sn)L.push(en?`Watching only the precursor (SIM) picks up the co-eluting isobaric ion and chemical noise: S/N ≈ ${Math.round(ST.sn.sim)}. Requiring the 195 → 138 transition removes most of it: S/N ≈ ${Math.round(ST.sn.mrm)}, even though the analyte signal itself is smaller after fragmentation.`:`只看前驅物（SIM）會把共沖提的同質量離子和化學雜訊一起收進來：S/N ≈ ${Math.round(ST.sn.sim)}。要求 195 → 138 的轉換後，大部分都被濾掉：S/N ≈ ${Math.round(ST.sn.mrm)}，雖然碎裂後分析物本身的訊號變小了。`);
+  return L}
+function refresh(){opts();drawQ();drawOut();const st=stateTxt();$('sQ1').textContent=st.q1;$('sQ2').textContent=st.q2;$('kQ3').textContent=S.mode===1&&S.stage?c('last'):'Q3';$('sQ3').textContent=st.q3;$('sAns').textContent=c('ans')[S.mode];
+  $('modes').innerHTML=c('modes').map((s,i)=>`<button class="btn" type="button" data-m="${i}" aria-pressed="${i===S.mode}">${s}</button>`).join('');$('modes').querySelectorAll('button').forEach(b=>b.onclick=()=>set({mode:+b.dataset.m}));
+  $('notes').innerHTML=`<h2>${c('notesH')}</h2><ul>${notes().map(s=>`<li>${s}</li>`).join('')}</ul>`}
+function set(o){Object.assign(S,o);refresh()}
+function loop(n){tA+=(n-last)/1000;last=n;drawQ();requestAnimationFrame(loop)}
+function applyLang(){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{const v=t(el.dataset.i);if(typeof v==='string')el.textContent=v});
+  $('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh');refresh()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+window.__ma7={S,set,refresh};
+applyLang();requestAnimationFrame(loop);
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);
+new MutationObserver(refresh).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+})();
+</script>
+
+</body></html>

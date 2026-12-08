@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}</style></head><body>
+<title>Judging a Mass Analyzer</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+@media (max-width:520px){input[type=range]{width:130px}}
+#sp{min-width:720px;aspect-ratio:1200/380}
+#fm{min-width:560px;aspect-ratio:640/250}
+#ms{min-width:480px;aspect-ratio:640/400}
+#sc{min-width:480px;aspect-ratio:640/300}
+.flist{padding:10px 16px 14px;display:flex;flex-wrap:wrap;gap:6px;border-top:1px solid var(--line);font:13px var(--mono)}
+.flist span{background:var(--chip);border-radius:6px;padding:2px 8px}
+.flist span.true{background:var(--accent);color:var(--accent-fg);font-weight:600}
+.flist .more{background:none;color:var(--muted)}
+.btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.dyn{font-weight:600;color:var(--accent)}
+.val{min-width:7ch}
+</style>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · Mass analyzers</span>
+      <h1 data-i="h1">Judging a Mass Analyzer: Resolution, Accuracy and Speed</h1>
+      <p class="lede" data-i="lede">Every mass analyzer sorts ions by m/z, but they do it with very different sharpness, accuracy and speed. This page is the ruler used in the whole series. Change the resolving power and see when close peaks split apart, shift the calibration and see why a sharp peak can still be wrong, and narrow the ppm window to see how many molecular formulas survive.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card">
+    <div class="card-h"><h2 data-i="spH">1 · Resolving power: can you see two peaks?</h2><span class="sub" data-i="spS">R = m/Δm, with Δm the full width at half maximum (FWHM). Dashed ticks mark the true positions of each ion.</span></div>
+    <div class="controls first"><div class="ctl presets" id="presets"></div><div class="ctl presets" id="views"></div></div>
+    <div class="cv-scroll"><canvas id="sp" aria-label="Simulated mass spectrum"></canvas></div>
+    <div class="controls">
+      <div class="ctl"><label for="r" data-i="lblR">Resolving power R (FWHM)</label><input type="range" id="r" min="2" max="6" step="0.01" value="3"><span class="val" id="rv"></span></div>
+      <div class="ctl"><label for="er" data-i="lblEr">Calibration error</label><input type="range" id="er" min="-50" max="50" step="0.5" value="0"><span class="val" id="erv"></span></div>
+      <div class="ctl presets" id="rp"></div>
+    </div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="stFw">Peak width Δm (FWHM) here</span><span class="v" id="sFw"></span></div>
+      <div class="stat"><span class="k" id="kPair"></span><span class="v" id="sNeed"></span></div>
+      <div class="stat"><span class="k" data-i="stSep">Can you see them apart?</span><span class="v" id="sSep"></span></div>
+      <div class="stat"><span class="k" data-i="stErr">Error of the tallest peak</span><span class="v" id="sErr"></span></div>
+    </div>
+  </section>
+
+  <section class="detail">
+    <section class="card">
+      <div class="card-h"><h2 data-i="fmH">2 · Mass accuracy: how many formulas fit?</h2><span class="sub" data-i="fmS">Every C, H, N, O, S formula of a singly protonated ion within ±50 ppm of the measured m/z, placed by its error. Only the ones inside the window survive.</span></div>
+      <div class="controls first"><div class="ctl presets" id="cmp"></div></div>
+      <div class="cv-scroll"><canvas id="fm" aria-label="Candidate formulas by mass error"></canvas></div>
+      <div class="controls">
+        <div class="ctl"><label for="tol" data-i="lblTol">Accept within ±</label><input type="range" id="tol" min="-0.3" max="1.7" step="0.01" value="0.7"><span class="val" id="tolv"></span></div>
+        <div class="ctl"><input type="checkbox" id="rules" checked><label for="rules" data-i="lblRules">Apply chemical sense rules</label></div>
+      </div>
+      <div class="status">
+        <div class="stat"><span class="k" data-i="stMz">Measured m/z</span><span class="v" id="sMz"></span></div>
+        <div class="stat"><span class="k" data-i="stWin">Window in mDa</span><span class="v" id="sWin"></span></div>
+        <div class="stat"><span class="k" data-i="stCnt">Formulas that fit</span><span class="v" id="sCnt"></span></div>
+      </div>
+      <div class="flist" id="flist"></div>
+    </section>
+    <div class="card notes" id="notes"></div>
+  </section>
+
+  <section class="detail">
+    <section class="card">
+      <div class="card-h"><h2 data-i="msH">3 · Where it started: the magnetic sector</h2><span class="sub" data-i="msS">Ions accelerated through 3 kV bend in a magnetic field with radius r = mv/(zeB). Only one m/z follows the 15 cm path to the slit.</span></div>
+      <div class="cv-scroll"><canvas id="ms" aria-label="Magnetic sector trajectories"></canvas></div>
+      <div class="controls">
+        <div class="ctl"><label for="b" data-i="lblB">Magnetic field B</label><input type="range" id="b" min="0.24" max="0.42" step="0.0005" value="0.3"><span class="val" id="bv"></span></div>
+        <div class="ctl"><input type="checkbox" id="spread"><label for="spread" data-i="lblSpread">Ions start with ±0.5% energy spread</label></div>
+        <div class="ctl"><button class="btn primary" id="scan" type="button" data-i="scanB">Scan the field</button></div>
+      </div>
+      <div class="status">
+        <div class="stat"><span class="k" data-i="stOn">m/z reaching the slit</span><span class="v" id="sOn"></span></div>
+        <div class="stat"><span class="k" data-i="stSecR">Resolving power of this scan</span><span class="v" id="sSecR"></span></div>
+      </div>
+    </section>
+    <section class="card">
+      <div class="card-h"><h2 data-i="scH">4 · Speed: points across an LC peak</h2><span class="sub" data-i="scS">The analyzer must record enough spectra while a chromatographic peak passes, or the peak shape and its area are lost.</span></div>
+      <div class="cv-scroll"><canvas id="sc" aria-label="Chromatographic peak sampled by spectra"></canvas></div>
+      <div class="controls">
+        <div class="ctl"><label for="pw" data-i="lblPw">LC peak width (base)</label><input type="range" id="pw" min="1" max="30" step="0.5" value="6"><span class="val" id="pwv"></span></div>
+        <div class="ctl"><label for="hz" data-i="lblHz">Spectra per second</label><input type="range" id="hz" min="-0.3" max="1.6" step="0.01" value="0.3"><span class="val" id="hzv"></span></div>
+      </div>
+      <div class="status">
+        <div class="stat"><span class="k" data-i="stPts">Points across the peak</span><span class="v" id="sPts"></span></div>
+        <div class="stat"><span class="k" data-i="stArea">Area error of this sampling</span><span class="v" id="sArea"></span></div>
+      </div>
+    </section>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">m/z, not mass</h3><p data-i="e1">A mass analyzer never weighs a molecule directly. It measures mass divided by charge. An ion with two charges appears at half its mass, so the isotope peaks of a 2+ ion sit 0.5 apart instead of 1. Reading that spacing is how charge states are found.</p></div>
+    <div class="card"><h3 data-i="e2H">Two ways to define resolution</h3><p data-i="e2">Most instruments now quote R = m/Δm with Δm the full width at half maximum. Older magnetic sector work used the 10% valley: two equal peaks Δm apart are resolved when the dip between them falls to 10% of their height. The same instrument gives a smaller number by the valley definition, so always check which one a specification uses, and at which m/z.</p><span class="who">IUPAC 2013 (Murray et al.)</span></div>
+    <div class="card"><h3 data-i="e3H">Sharp is not the same as right</h3><p data-i="e3">Resolution tells you how narrow a peak is. Mass accuracy tells you how close its centre is to the true value, in parts per million: (measured − true)/true × 10⁶. A poorly calibrated high-resolution instrument gives sharp peaks in the wrong place. A low-resolution peak can be centred correctly but hide a neighbour inside it.</p><span class="who">Brenton &amp; Godfrey 2010</span></div>
+    <div class="card"><h3 data-i="e4H">The five-point scorecard</h3><p data-i="e4">This series compares every analyzer on the same five points: resolving power, mass accuracy, m/z range, speed (spectra per second), and sensitivity with dynamic range. Cost and size come after that. No analyzer wins on all five; that is why hybrid instruments exist.</p><span class="who">Marshall &amp; Hendrickson 2008</span></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">Every peak is a Gaussian with the same resolving power across the small window shown. Real analyzers change R with m/z, and real peak shapes have tails.</li>
+      <li data-i="sm2">Isotope patterns are calculated from natural abundances of C, H, N, O and S. Very small isotopologues are left out.</li>
+      <li data-i="sm3">Formula search: singly protonated ions [M+H]⁺, C up to 60, N up to 10, O up to 15, S up to 2. The rules are a subset of the Seven Golden Rules: integer ring-plus-double-bond count of at least 0, H/C 0.2–3.1, N/C ≤ 1.3, O/C ≤ 1.2, S/C ≤ 0.8. Isotope pattern filtering is not used.</li>
+      <li data-i="sm4">The magnetic sector is a single 90° field with ideal edges and no fringing; ion energy spread is the only broadening. The scan resolving power uses the FWHM of the recorded peak.</li>
+      <li data-i="sm5">The LC peak is a Gaussian; base width = 4σ. The sampling area error is calculated by summing the sampled points, starting at a fixed phase.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol id="refs">
+      <li>Murray, K. K.; Boyd, R. K.; Eberlin, M. N.; Langley, G. J.; Li, L.; Naito, Y. Definitions of terms relating to mass spectrometry (IUPAC Recommendations 2013). Pure Appl. Chem. 2013, 85, 1515–1609. doi:10.1351/PAC-REC-06-04-06</li>
+      <li>Brenton, A. G.; Godfrey, A. R. Accurate mass measurement: terminology and treatment of data. J. Am. Soc. Mass Spectrom. 2010, 21, 1821–1835. doi:10.1016/j.jasms.2010.06.006</li>
+      <li>Marshall, A. G.; Hendrickson, C. L. High-resolution mass spectrometers. Annu. Rev. Anal. Chem. 2008, 1, 579–599. doi:10.1146/annurev.anchem.1.031207.112945</li>
+      <li>Kind, T.; Fiehn, O. Seven Golden Rules for heuristic filtering of molecular formulas obtained by accurate mass spectrometry. BMC Bioinformatics 2007, 8, 105. doi:10.1186/1471-2105-8-105</li>
+    </ol>
+  </footer>
+</div>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · 質量分析器',h1:'怎麼評比質量分析器：解析度、準確度與速度',
+lede:'每一種質量分析器都在依 m/z 分離離子，但分得多細、量得多準、跑得多快，差別很大。這一頁就是整個系列共用的那把尺。調整解析度，看相近的峰什麼時候分開；改變校正誤差，看為什麼很尖的峰也可能是錯的；縮小 ppm 範圍，看還剩下幾個分子式。',
+spH:'1 · 解析度：看得出是兩根峰嗎？',spS:'R = m/Δm，Δm 用半高寬（FWHM）定義。虛線刻度標出每個離子的真實位置。',
+lblR:'解析度 R（FWHM）',lblEr:'校正誤差',stFw:'此處的峰寬 Δm（FWHM）',stSep:'看得出分開嗎？',stErr:'最高峰的誤差',
+fmH:'2 · 質量準確度：有幾個分子式符合？',fmS:'所有質子化單電荷離子 C、H、N、O、S 分子式中，落在量測值 ±50 ppm 內的，依誤差排開。只有落在範圍內的才留下來。',
+lblTol:'接受範圍 ±',lblRules:'套用化學合理性規則',stMz:'量測 m/z',stWin:'範圍（mDa）',stCnt:'符合的分子式',
+msH:'3 · 起點：磁扇形分析器',msS:'離子經 3 kV 加速後在磁場中轉彎，半徑 r = mv/(zeB)。只有一種 m/z 剛好走 15 cm 半徑的路徑通過狹縫。',
+lblB:'磁場 B',lblSpread:'離子初始動能有 ±0.5% 分散',scanB:'掃描磁場',stOn:'到達狹縫的 m/z',stSecR:'這次掃描的解析度',
+scH:'4 · 速度：一根 LC 峰上取幾個點',scS:'在層析峰通過的這段時間內，分析器必須記錄足夠多張質譜，否則峰形和面積都會失真。',
+lblPw:'LC 峰寬（基線寬）',lblHz:'每秒質譜數',stPts:'峰上的點數',stArea:'這種取樣的面積誤差',
+e1H:'量的是 m/z，不是質量',e1:'質量分析器從來不直接秤分子的質量，而是量質量除以電荷。帶兩個電荷的離子出現在一半質量的位置，所以 2+ 離子的同位素峰間距是 0.5 而不是 1。看這個間距，就能判斷電荷數。',
+e2H:'解析度的兩種定義',e2:'現在大多數儀器用 R = m/Δm，Δm 取半高寬。早期磁扇形用 10% 谷定義：兩根等高、相距 Δm 的峰，中間的谷降到峰高的 10% 才算分開。同一台儀器用谷定義得到的數字比較小，所以看規格時一定要確認用哪一種定義、在哪個 m/z 量的。',
+e3H:'尖不等於準',e3:'解析度告訴你峰有多窄；質量準確度告訴你峰的中心離真實值多近，以百萬分之一（ppm）表示：(量測值 − 理論值)/理論值 × 10⁶。校正不好的高解析儀器，會把很尖的峰放在錯的位置。低解析的峰中心也許是對的，卻可能把旁邊另一根峰藏在裡面。',
+e4H:'五格評分卡',e4:'這個系列用同樣的五項比較每一種分析器：解析度、質量準確度、m/z 範圍、速度（每秒幾張譜），以及靈敏度與動態範圍。成本和體積放在後面。沒有一種分析器五項全贏，所以才會有複合式儀器。',
+smH:'這個模型簡化了什麼',sm1:'每根峰都是高斯形，而且在畫面這個小範圍內解析度固定。真實儀器的 R 會隨 m/z 改變，峰形也會有拖尾。',
+sm2:'同位素分布用 C、H、N、O、S 的天然豐度計算，極小的同位素組合省略。',
+sm3:'分子式搜尋：質子化單電荷離子 [M+H]⁺，C 最多 60、N 最多 10、O 最多 15、S 最多 2。規則取 Seven Golden Rules 的一部分：環加雙鍵數為 ≥ 0 的整數、H/C 0.2–3.1、N/C ≤ 1.3、O/C ≤ 1.2、S/C ≤ 0.8。未使用同位素圖形過濾。',
+sm4:'磁扇形為單一 90° 理想磁場，沒有邊緣場；離子動能分散是唯一的變寬來源。掃描解析度取記錄到的峰的半高寬計算。',
+sm5:'LC 峰為高斯形，基線寬 = 4σ。取樣面積誤差以取樣點加總計算，起始相位固定。',
+hub:'看見分子：全部互動模擬',ai:'本頁由 AI 輔助製作。'}};
+document.querySelectorAll('[data-i]').forEach(el=>{TX.en[el.dataset.i]=el.textContent});
+let LANG='en';const t=k=>TX[LANG][k]??TX.en[k];
+const CV={en:{mz:'m/z',ppm:'mass error (ppm)',pair:'R needed to split',need:'≈ {a} (1 FWHM apart) · ≈ {b} for a 10% valley',res10:'Yes, 10% valley',resF:'Yes, a clear dip',sh:'Only a shoulder',mg:'No, one peak',notesH:'What is happening',
+ sec:'gas mix',slit:'slit',det:'detector',src:'ion source',field:'magnetic field',none:'none',scanH:'recorded while scanning B',
+ t:'time (s)',pts:'{n} points',sees:'what the data system sees',ok:'enough',few:'too few',
+ rHint:['1,000','10,000','100,000','1,000,000'],inside:'inside the window',truth:'true formula',more:'+{n} more'},
+ zh:{mz:'m/z',ppm:'質量誤差（ppm）',pair:'分開所需 R',need:'≈ {a}（相距 1 個半高寬）· 10% 谷需 ≈ {b}',res10:'可以，達 10% 谷',resF:'可以，看得到凹谷',sh:'只看到肩峰',mg:'不行，合成一根',notesH:'現在發生什麼事',
+ sec:'混合氣體',slit:'狹縫',det:'偵測器',src:'離子源',field:'磁場',none:'沒有',scanH:'掃描 B 時記錄到的訊號',
+ t:'時間（秒）',pts:'{n} 個點',sees:'資料系統看到的峰',ok:'足夠',few:'太少',
+ rHint:['1,000','10,000','100,000','1,000,000'],inside:'範圍內',truth:'正確分子式',more:'另有 {n} 個'}};
+const c=k=>CV[LANG][k];
+const fmt=(s,o)=>s.replace(/\{(\w+)\}/g,(_,k)=>o[k]);
+const grp=n=>Math.round(n).toLocaleString('en');
+
+/* ---------- isotopes ---------- */
+const ISO={C:[[12,0.9893,''],[13.0033548378,0.0107,'¹³C']],H:[[1.00782503207,0.999885,''],[2.0141017778,0.000115,'²H']],
+ N:[[14.0030740048,0.99636,''],[15.0001088982,0.00364,'¹⁵N']],O:[[15.99491461956,0.99757,''],[16.9991317,0.00038,'¹⁷O'],[17.999161,0.00205,'¹⁸O']],
+ S:[[31.972071,0.9499,''],[32.97145876,0.0075,'³³S'],[33.9678669,0.0425,'³⁴S'],[35.96708076,0.0001,'³⁶S']]};
+const ME=0.00054858,MP=1.00727646688;
+const LF=[0];for(let i=1;i<400;i++)LF[i]=LF[i-1]+Math.log(i);
+const sub=n=>n<2?'':String(n).replace(/\d/g,d=>'₀₁₂₃₄₅₆₇₈₉'[d]);
+function parse(f){const o={};f.replace(/([A-Z][a-z]?)(\d*)/g,(_,e,n)=>{o[e]=(o[e]||0)+(n?+n:1)});return o}
+function elemDist(el,n){const iso=ISO[el],out=[];const K=iso.length;
+  const rec=(i,left,ks)=>{if(i===K){const k0=n-ks.reduce((a,b)=>a+b,0);if(k0<0)return;const all=[k0,...ks];
+      let lp=LF[n];let m=0,lab='';all.forEach((k,j)=>{lp+=k*Math.log(iso[j][1])-LF[k];m+=k*iso[j][0];if(j&&k)lab+=iso[j][2]+sub(k)});out.push({m,p:Math.exp(lp),lab});return}
+    for(let k=0;k<=Math.min(left,n);k++){ks.push(k);rec(i+1,left-k,ks);ks.pop()}};
+  rec(1,5,[]);return out.filter(q=>q.p>1e-7)}
+function isotopes(f,z){const comp=parse(f);let d=[{m:0,p:1,lab:''}];
+  for(const el of Object.keys(comp)){const e=elemDist(el,comp[el]),nd=[];
+    for(const a of d)for(const b of e){const p=a.p*b.p;if(p>2e-6)nd.push({m:a.m+b.m,p,lab:(a.lab+' '+b.lab).trim()})}d=nd}
+  return d.map(q=>({m:(q.m-z*ME)/z,p:q.p,lab:q.lab||'M'}))}
+
+/* ---------- presets ---------- */
+const PRE={
+ co:{en:'CO⁺, N₂⁺, C₂H₄⁺ at m/z 28',zh:'m/z 28 的 CO⁺、N₂⁺、C₂H₄⁺',sp:[{f:'CO',z:1,lab:'CO⁺'},{f:'N2',z:1,lab:'N₂⁺'},{f:'C2H4',z:1,lab:'C₂H₄⁺'}],
+   views:[{en:'m/z 27.97–28.05',zh:'m/z 27.97–28.05',lo:27.975,hi:28.045,mode:'species'}],pair:['CO⁺','N₂⁺']},
+ caf:{en:'Caffeine [M+H]⁺',zh:'咖啡因 [M+H]⁺',sp:[{f:'C8H11N4O2',z:1,lab:'caffeine'}],
+   views:[{en:'Whole cluster',zh:'整組同位素',lo:194.6,hi:197.7,mode:'groups'},{en:'Zoom on M+1',zh:'放大 M+1',lo:196.078,hi:196.100,mode:'fine'}],pair:['¹⁵N','¹³C']},
+ pep:{en:'Angiotensin II [M+2H]²⁺',zh:'血管收縮素 II [M+2H]²⁺',sp:[{f:'C50H73N13O12',z:2,lab:'Ang II 2+'}],
+   views:[{en:'Whole cluster',zh:'整組同位素',lo:522.9,hi:526.4,mode:'groups'},{en:'Zoom on M+1',zh:'放大 M+1',lo:524.268,hi:524.288,mode:'fine'}],pairG:[0,1],pair2:['¹⁵N','¹³C']}
+};
+for(const k in PRE){const P=PRE[k];P.peaks=[];P.sp.forEach(s=>{const iso=isotopes(s.f,s.z);const mono=iso.reduce((a,b)=>b.p>a.p&&b.lab==='M'?b:a,iso[0]);
+  const mmono=iso.find(q=>q.lab==='M');iso.forEach(q=>P.peaks.push({m:q.m,w:q.p/mmono.p,lab:q.lab,sp:s.lab,z:s.z,mono:mmono.m}))})}
+const S={pre:'caf',view:0,logR:3,er:0,cmp:'caf',logT:0.7,rules:true,B:0.2782,spread:false,scan:null,pw:6,logHz:0.3};
+let ST={};
+
+/* ---------- canvas helpers ---------- */
+function setup(id,W,H){const cv=$(id);cv.width=W*2;cv.height=H*2;const g=cv.getContext('2d');g.setTransform(2,0,0,2,0,0);return g}
+const gs=setup('sp',1200,380),gf=setup('fm',640,250),gm=setup('ms',640,460),gc=setup('sc',640,300);
+const F=(s,w=400)=>`${w} ${s}px Inter,"Noto Sans TC",system-ui,sans-serif`;
+function txt(g,s,x,y,col,al='left',sz=13,w=500){g.fillStyle=col;g.font=F(sz,w);g.textAlign=al;g.textBaseline='middle';g.fillText(s,x,y)}
+const COLS=['#1f7a8c','#d9822b','#6a52c4','#c0423b','#2f7a4d'];
+
+/* ---------- 1 spectrum ---------- */
+function specVals(P,lo,hi,N,R,er){const out=new Float64Array(N),dx=(hi-lo)/(N-1);
+  for(const q of P.peaks){const mm=q.m*(1+er*1e-6);const fw=mm/R,sg=Math.sqrt((fw/2.3548)**2+(0.8*dx)**2),A=q.w*(fw/2.3548)/sg;
+    if(mm<lo-8*sg||mm>hi+8*sg)continue;const i0=Math.max(0,Math.floor((mm-8*sg-lo)/dx)),i1=Math.min(N-1,Math.ceil((mm+8*sg-lo)/dx));
+    for(let i=i0;i<=i1;i++){const x=lo+i*dx;out[i]+=A*Math.exp(-0.5*((x-mm)/sg)**2)}}return out}
+function pairInfo(P,V){let a,b;
+  if(V.mode==='species'){a={...P.peaks.find(q=>q.sp===P.pair[0]&&q.lab==='M'),lab:P.pair[0]};b={...P.peaks.find(q=>q.sp===P.pair[1]&&q.lab==='M'),lab:P.pair[1]}}
+  else if(V.mode==='fine'){const L=P.pair2||P.pair;a=P.peaks.find(q=>q.lab===L[0]);b=P.peaks.find(q=>q.lab===L[1])}
+  else{const mono=P.peaks[0].mono,z=P.peaks[0].z;const gA=P.peaks.filter(q=>Math.round((q.m-mono)*z)===0),gB=P.peaks.filter(q=>Math.round((q.m-mono)*z)===1);
+    const cen=g=>({m:g.reduce((s,q)=>s+q.m*q.w,0)/g.reduce((s,q)=>s+q.w,0),w:g.reduce((s,q)=>s+q.w,0)});a=cen(gA);b=cen(gB);a.lab='M';b.lab='M+1'}
+  if(a.m>b.m)[a,b]=[b,a];return{a,b}}
+function sepState(P,R,er){const V=P.views[S.view]||P.views[0];const {a,b}=pairInfo(P,V);
+  const lo=a.m-(b.m-a.m)*0.6,hi=b.m+(b.m-a.m)*0.6;const v=specVals(P,lo,hi,1201,R,er);
+  const ia=Math.round((a.m*(1+er*1e-6)-lo)/(hi-lo)*1200),ib=Math.round((b.m*(1+er*1e-6)-lo)/(hi-lo)*1200);
+  let mn=Infinity;for(let i=ia;i<=ib;i++)mn=Math.min(mn,v[i]);
+  // local maxima near each
+  const ha=Math.max(...v.slice(Math.max(0,ia-20),ia+21)),hb=Math.max(...v.slice(ib-20,Math.min(1201,ib+21)));
+  const small=Math.min(ha,hb);const ratio=mn/small;
+  // check genuine dip: is there a local max on each side of min?
+  let st;if(ratio<=0.1)st='res10';else if(ratio<0.8)st='resF';else if(ratio<0.985)st='sh';else st='mg';
+  const mid=(a.m+b.m)/2,dm=b.m-a.m;return{a,b,need:mid/dm,st,ratio}}
+function drawSpec(){const g=gs,W=1200,H=380,X0=70,X1=1170,y0=34,y1=318,P=PRE[S.pre],V=P.views[S.view]||P.views[0],R=10**S.logR;
+  const mut=css('--cv-muted'),ink=css('--cv-ink');g.fillStyle=css('--cv');g.fillRect(0,0,W,H);
+  const N=X1-X0+1,v=specVals(P,V.lo,V.hi,N,R,S.er);let mx=0;for(const x of v)mx=Math.max(mx,x);
+  // normalise to tallest true peak height (stick height at infinite R) so heights drop when peaks merge? use max of signal
+  const XM=m=>X0+(m-V.lo)/(V.hi-V.lo)*(X1-X0),YI=i=>y1-i/mx*(y1-y0)*0.92;
+  // grid & axis
+  const span=V.hi-V.lo;const steps=[0.001,0.002,0.005,0.01,0.02,0.05,0.1,0.2,0.5,1];const st=steps.find(s=>span/s<=8)||1;
+  g.strokeStyle=css('--cv-grid');g.lineWidth=1;const dec=Math.max(0,-Math.floor(Math.log10(st)+1e-9));
+  for(let m=Math.ceil(V.lo/st)*st;m<=V.hi+1e-9;m+=st){const x=XM(m);g.beginPath();g.moveTo(x,y0);g.lineTo(x,y1);g.stroke();txt(g,m.toFixed(dec),x,y1+16,mut,'center',12)}
+  g.strokeStyle=mut;g.beginPath();g.moveTo(X0,y1);g.lineTo(X1,y1);g.stroke();txt(g,c('mz'),X1,y1+38,mut,'right',12,600);
+  // true ticks
+  let ticks=[];
+  if(V.mode==='species')ticks=P.sp.map((s,i)=>{const q=P.peaks.find(p=>p.sp===s.lab&&p.lab==='M');return{m:q.m,lab:s.lab,col:COLS[i]}});
+  else if(V.mode==='groups'){const mono=P.peaks[0].mono,z=P.peaks[0].z,G={};P.peaks.forEach(q=>{const k=Math.round((q.m-mono)*z);(G[k]=G[k]||[]).push(q)});
+    ticks=Object.keys(G).map(Number).filter(k=>k>=0&&k<=5).map(k=>{const gg=G[k],w=gg.reduce((s,q)=>s+q.w,0);return{m:gg.reduce((s,q)=>s+q.m*q.w,0)/w,lab:k?'M+'+k:'M',col:COLS[0],w}}).filter(q=>q.w>0.01)}
+  else ticks=P.peaks.filter(q=>q.m>V.lo&&q.m<V.hi&&q.w>0.002).sort((a,b)=>b.w-a.w).slice(0,6).map((q,i)=>({m:q.m,lab:q.lab,col:COLS[i%5]}));
+  g.setLineDash([4,4]);g.lineWidth=1.2;ticks.forEach(tk=>{const x=XM(tk.m);if(x<X0||x>X1)return;g.strokeStyle=tk.col;g.beginPath();g.moveTo(x,y0+14);g.lineTo(x,y1);g.stroke()});g.setLineDash([]);
+  // labels staggered
+  ticks.filter(tk=>XM(tk.m)>=X0&&XM(tk.m)<=X1).sort((a,b)=>a.m-b.m).forEach((tk,i)=>txt(g,tk.lab,XM(tk.m),y0+(i%2?14:0)-4,tk.col,'center',12,700));
+  // spectrum fill
+  g.beginPath();g.moveTo(X0,y1);for(let i=0;i<N;i++)g.lineTo(X0+i,YI(v[i]));g.lineTo(X1,y1);g.closePath();
+  g.fillStyle=css('--accent');g.globalAlpha=0.16;g.fill();g.globalAlpha=1;g.strokeStyle=css('--accent');g.lineWidth=1.8;
+  g.beginPath();for(let i=0;i<N;i++){const y=YI(v[i]);i?g.lineTo(X0+i,y):g.moveTo(X0,y)}g.stroke();
+  // FWHM bar on tallest peak
+  let im=0;for(let i=0;i<N;i++)if(v[i]>v[im])im=i;const mpk=V.lo+im/(N-1)*span,fw=mpk/R;const xa=XM(mpk-fw/2),xb=XM(mpk+fw/2),yh=YI(v[im]/2);
+  if(xb-xa>3){g.strokeStyle=css('--accent2');g.lineWidth=2;g.beginPath();g.moveTo(xa,yh);g.lineTo(xb,yh);g.stroke();txt(g,'FWHM',xb+6,yh,css('--accent2'),'left',11,700)}
+  ST.peak=mpk;ST.fw=fw}
+
+/* ---------- 2 formulas ---------- */
+const CMP={caf:{en:'Caffeine',zh:'咖啡因',f:'C8H11N4O2',off:0.8},smx:{en:'Sulfamethoxazole',zh:'磺胺甲噁唑',f:'C10H12N3O3S',off:-1.3},res:{en:'Reserpine',zh:'利血平',f:'C33H41N2O9',off:1.9}};
+const MI={C:12,H:1.00782503207,N:14.0030740048,O:15.99491461956,S:31.972071};
+const ionMass=o=>o.C*MI.C+o.H*MI.H+o.N*MI.N+(o.O||0)*MI.O+(o.S||0)*MI.S-ME;
+const fstr=o=>['C','H','N','O','S'].map(e=>o[e]?e+(o[e]>1?o[e]:''):'').join('');
+const fhtml=o=>['C','H','N','O','S'].map(e=>o[e]?e+(o[e]>1?sub(o[e]):''):'').join('');
+const CAND={};
+function search(key){const C=CMP[key],tr=parse(C.f);const mt=ionMass({C:tr.C,H:tr.H,N:tr.N||0,O:tr.O||0,S:tr.S||0});const meas=mt*(1+C.off*1e-6);const out=[];
+  for(let cc=1;cc<=60;cc++)for(let n=0;n<=10;n++)for(let o=0;o<=15;o++)for(let s=0;s<=2;s++){const rest=meas-cc*MI.C-n*MI.N-o*MI.O-s*MI.S+ME;
+    const h=Math.round(rest/MI.H);if(h<1||h>2*cc+n+3)continue;const m=cc*MI.C+h*MI.H+n*MI.N+o*MI.O+s*MI.S-ME;const ppm=(meas-m)/m*1e6;if(Math.abs(ppm)>50)continue;
+    const hn=h-1,rdbe=cc-hn/2+n/2+1;const ok=Number.isInteger(rdbe)&&rdbe>=0&&hn/cc>=0.2&&hn/cc<=3.1&&n/cc<=1.3&&o/cc<=1.2&&s/cc<=0.8;
+    const ob={C:cc,H:h,N:n,O:o,S:s};out.push({o:ob,ppm,ok,tru:cc===tr.C&&h===tr.H&&n===(tr.N||0)&&o===(tr.O||0)&&s===(tr.S||0),j:((cc*7919+h*104729+n*31+o*17+s*5)%997)/997})}
+  return{meas,mt,list:out}}
+for(const k in CMP)CAND[k]=search(k);
+function drawFm(){const g=gf,W=640,H=250,X0=40,X1=620,y0=22,y1=200,D=CAND[S.cmp],tol=10**S.logT;const mut=css('--cv-muted');
+  g.fillStyle=css('--cv');g.fillRect(0,0,W,H);const A=tol>15?50:tol>5?20:tol>1.5?6:3;const XP=p=>X0+(p+A)/(2*A)*(X1-X0);
+  g.fillStyle=css('--accent');g.globalAlpha=0.12;g.fillRect(XP(-tol),y0,XP(tol)-XP(-tol),y1-y0);g.globalAlpha=1;
+  g.strokeStyle=css('--cv-grid');g.lineWidth=1;const st=A/5;for(let p=-A;p<=A+1e-9;p+=st){g.beginPath();g.moveTo(XP(p),y0);g.lineTo(XP(p),y1);g.stroke();txt(g,(p>0?'+':'')+(+p.toFixed(1)),XP(p),y1+14,mut,'center',11)}
+  txt(g,c('ppm'),X1,y1+34,mut,'right',12,600);
+  const L=D.list.filter(q=>(S.rules?q.ok:true)&&Math.abs(q.ppm)<=A);let tru=null;
+  for(const q of L){const x=XP(q.ppm),y=y0+10+q.j*(y1-y0-20);if(q.tru){tru={x,y};continue}const inn=Math.abs(q.ppm)<=tol;
+    g.fillStyle=inn?css('--accent'):css('--cv-muted');g.globalAlpha=inn?0.9:0.35;g.beginPath();g.arc(x,y,inn?3.2:2.4,0,7);g.fill()}
+  g.globalAlpha=1;if(tru){g.fillStyle=css('--accent2');g.beginPath();g.arc(tru.x,tru.y,6,0,7);g.fill();g.strokeStyle=css('--cv');g.lineWidth=2;g.stroke();
+    txt(g,c('truth'),tru.x+(tru.x>X1-90?-10:10),tru.y,css('--accent2'),tru.x>X1-90?'right':'left',12,700)}
+  const IN=D.list.filter(q=>(S.rules?q.ok:true)&&Math.abs(q.ppm)<=tol).sort((a,b)=>Math.abs(a.ppm)-Math.abs(b.ppm));ST.in=IN;ST.trueIn=IN.some(q=>q.tru)}
+
+/* ---------- 3 magnetic sector ---------- */
+const MSI=[{m:28,lab:'N₂⁺',w:1,col:'#1f7a8c'},{m:32,lab:'O₂⁺',w:0.55,col:'#d9822b'},{m:40,lab:'Ar⁺',w:0.3,col:'#6a52c4'},{m:44,lab:'CO₂⁺',w:0.45,col:'#c0423b'}];
+const R0=150,EX=200,EY=320,CY=EY-R0,SLX=EX+R0,SLW=0.1,V=3000,U=1.66053907e-27,QE=1.602176634e-19;
+const radius=(m,B,eps=0)=>Math.sqrt(2*m*U*V*(1+eps)/QE)/B*1000; // mm == px
+function exitX(r){const cth=1-R0/r;if(cth<-1)return null;return EX+r*Math.sqrt(1-cth*cth)}
+const EPS=S=>S.spread?[-0.005,-0.0035,-0.002,-0.001,0,0.001,0.002,0.0035,0.005]:[0];
+function transmit(B){let tot=0;for(const q of MSI){const e=EPS(S);let hit=0;for(const ep of e){const x=exitX(radius(q.m,B,ep));if(x!==null&&Math.abs(x-SLX)<=SLW)hit++}tot+=q.w*hit/e.length}return tot}
+const mzOfB=B=>QE*B*B*(R0/1000)**2/(2*V)/U;
+function drawMs(){const g=gm,W=640,H=460,mut=css('--cv-muted'),ink=css('--cv-ink');g.fillStyle=css('--cv');g.fillRect(0,0,W,H);
+  // field region
+  g.save();g.beginPath();g.rect(0,0,W,350);g.clip();g.fillStyle=css('--accent');g.globalAlpha=0.08;g.beginPath();g.moveTo(EX,CY);g.lineTo(EX,EY+40);g.arc(EX,CY,R0+190,Math.PI/2-0.0,0,true);g.closePath();g.fill();g.globalAlpha=1;g.restore();
+  txt(g,c('field')+' B = '+S.B.toFixed(3)+' T',EX+18,EY+28,css('--accent'),'left',12,700);
+  // source
+  g.fillStyle=css('--colwall');g.fillRect(16,EY-14,36,28);txt(g,c('src'),34,EY+30,mut,'center',11,600);
+  g.strokeStyle=css('--cv-grid');g.setLineDash([3,4]);g.beginPath();g.arc(EX,CY,R0,Math.PI/2,0,true);g.stroke();g.setLineDash([]);
+  // slit plates
+  g.fillStyle=ink;g.fillRect(SLX-70,CY-4,66,6);g.fillRect(SLX+4,CY-4,70,6);txt(g,c('slit'),SLX+80,CY,mut,'left',11,600);
+  g.fillStyle=css('--colwall');g.fillRect(SLX-22,24,44,18);txt(g,c('det'),SLX+30,33,mut,'left',11,600);
+  // trajectories
+  for(const q of MSI){for(const ep of EPS(S)){const r=radius(q.m,S.B,ep);g.strokeStyle=q.col;g.globalAlpha=S.spread?0.45:0.95;g.lineWidth=S.spread?1:2;
+    g.beginPath();g.moveTo(52,EY);g.lineTo(EX,EY);const cth=1-R0/r;const th=Math.acos(Math.max(-1,cth));
+    for(let a=0;a<=th;a+=0.01)g.lineTo(EX+r*Math.sin(a),EY-r+r*Math.cos(a));const x=exitX(r);g.lineTo(x,CY);
+    if(Math.abs(x-SLX)<=SLW){g.lineTo(x+Math.cos(th)*0,42)}g.stroke()}}
+  g.globalAlpha=1;
+  // legend
+  MSI.forEach((q,i)=>{txt(g,'● '+q.lab+'  m/z '+q.m,20,40+i*20,q.col,'left',12,700)});
+  // scan strip
+  const sy0=372,sy1=440,sx0=60,sx1=620;g.strokeStyle=css('--cv-grid');g.beginPath();g.moveTo(sx0,sy1);g.lineTo(sx1,sy1);g.stroke();
+  txt(g,c('scanH'),sx0,sy0-10,mut,'left',11,600);const mz0=24,mz1=48,XM=m=>sx0+(m-mz0)/(mz1-mz0)*(sx1-sx0);
+  for(let m=24;m<=48;m+=4)txt(g,String(m),XM(m),sy1+12,mut,'center',11);txt(g,'m/z',sx1,sy1+26,mut,'right',11,600);
+  if(S.scan&&S.scan.pts.length>1){const smx=Math.max(1e-9,...S.scan.pts.map(p=>p[1]));g.strokeStyle=css('--accent');g.lineWidth=1.6;g.beginPath();S.scan.pts.forEach((p,i)=>{const x=XM(p[0]),y=sy1-p[1]/smx*(sy1-sy0);i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke()}
+  const mzB=mzOfB(S.B);g.strokeStyle=css('--accent2');g.beginPath();g.moveTo(XM(mzB),sy0);g.lineTo(XM(mzB),sy1);g.stroke();
+  const on=MSI.filter(q=>{const x=exitX(radius(q.m,S.B));return EPS(S).some(ep=>{const xx=exitX(radius(q.m,S.B,ep));return Math.abs(xx-SLX)<=SLW})});ST.on=on}
+function scanRes(){// compute FWHM of N2 peak numerically
+  const Bc=Math.sqrt(28*U*2*V/QE)/(R0/1000);const pts=[];for(let i=-400;i<=400;i++){const B=Bc*(1+i*2e-5);let hit=0;const e=EPS(S);for(const ep of e){const x=exitX(radius(28,B,ep));if(Math.abs(x-SLX)<=SLW)hit++}pts.push([mzOfB(B),hit/e.length])}
+  const mx=Math.max(...pts.map(p=>p[1]));const above=pts.filter(p=>p[1]>=mx/2);const fw=above[above.length-1][0]-above[0][0]+ (pts[1][0]-pts[0][0]);return 28/fw}
+let raf=null;
+function runScan(){cancelAnimationFrame(raf);S.scan={pts:[]};const B0=0.257,B1=0.365,T=5000;const t0=performance.now();
+  const step=now=>{const f=Math.min(1,(now-t0)/T);const Bt=B0+(B1-B0)*f;const last=S.scan.pts.length?S.scan.lastB:B0;
+    for(let B=last;B<=Bt;B+=0.00002){S.scan.pts.push([mzOfB(B),transmit(B)])}S.scan.lastB=Bt;S.B=Bt;$('b').value=Bt;refresh();if(f<1)raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step)}
+
+/* ---------- 4 scan speed ---------- */
+function drawSc(){const g=gc,W=640,H=300,X0=50,X1=620,y0=24,y1=250,mut=css('--cv-muted');g.fillStyle=css('--cv');g.fillRect(0,0,W,H);
+  const w=S.pw,hz=10**S.logHz,sg=w/4,T=w*2.2,XT=t=>X0+t/T*(X1-X0),YI=i=>y1-i*(y1-y0)*0.9,tc=T/2;
+  g.strokeStyle=css('--cv-grid');for(let i=0;i<=5;i++){const tt=T*i/5;g.beginPath();g.moveTo(XT(tt),y0);g.lineTo(XT(tt),y1);g.stroke();txt(g,tt.toFixed(T<10?1:0),XT(tt),y1+14,mut,'center',11)}
+  txt(g,c('t'),X1,y1+32,mut,'right',11,600);
+  g.strokeStyle=css('--cv-muted');g.setLineDash([4,4]);g.lineWidth=1.5;g.beginPath();for(let i=0;i<=400;i++){const tt=T*i/400;const y=YI(Math.exp(-0.5*((tt-tc)/sg)**2));i?g.lineTo(XT(tt),y):g.moveTo(XT(tt),y)}g.stroke();g.setLineDash([]);
+  const dt=1/hz,ph=0.37*dt;const s=[];for(let tt=ph;tt<=T;tt+=dt)s.push([tt,Math.exp(-0.5*((tt-tc)/sg)**2)]);
+  g.strokeStyle=css('--accent');g.lineWidth=2;g.beginPath();s.forEach((p,i)=>i?g.lineTo(XT(p[0]),YI(p[1])):g.moveTo(XT(p[0]),YI(p[1])));g.stroke();
+  g.fillStyle=css('--accent2');s.forEach(p=>{if(p[1]>0.005){g.beginPath();g.arc(XT(p[0]),YI(p[1]),4,0,7);g.fill()}});
+  const area=s.reduce((a,p)=>a+p[1],0)*dt,tru=sg*Math.sqrt(2*Math.PI);ST.areaErr=(area/tru-1)*100;ST.pts=w*hz;
+  // peak-height error
+  ST.hErr=(Math.max(...s.map(p=>p[1]))-1)*100;txt(g,c('sees'),X1,y0+6,css('--accent'),'right',12,700)}
+
+/* ---------- notes ---------- */
+function notes(){const en=LANG==='en',P=PRE[S.pre],R=10**S.logR,sp=ST.sep,L=[];
+  const A=grp(sp.need),pa=sp.a.lab,pb=sp.b.lab;
+  L.push(en?`At R = <span class="dyn">${grp(R)}</span> a peak at m/z ${ST.peak.toFixed(3)} is ${(ST.fw*1000).toFixed(ST.fw<0.01?2:1)} mDa wide at half height.`:`在 R = <span class="dyn">${grp(R)}</span> 時，m/z ${ST.peak.toFixed(3)} 的峰半高寬為 ${(ST.fw*1000).toFixed(ST.fw<0.01?2:1)} mDa。`);
+  L.push(en?`${pa} and ${pb} are ${((sp.b.m-sp.a.m)*1000).toFixed(2)} mDa apart, so they need R ≈ ${A}. `+(sp.st==='mg'?'Right now they add up into one peak, and its centre is a weighted average that matches neither ion.':sp.st==='sh'?'Right now one shows only as a shoulder.':'Right now they are seen as two peaks.')
+   :`${pa} 與 ${pb} 相差 ${((sp.b.m-sp.a.m)*1000).toFixed(2)} mDa，需要 R ≈ ${A}。`+(sp.st==='mg'?'現在它們疊成一根峰，峰中心是加權平均，兩個離子都對不上。':sp.st==='sh'?'現在其中一根只看得到肩峰。':'現在看得出是兩根峰。'));
+  if(Math.abs(S.er)>=0.5)L.push(en?`Every peak is shifted by ${S.er>0?'+':''}${S.er} ppm (${(ST.peak*S.er*1e-3).toFixed(2)} mDa here). The peaks stay just as sharp: resolution does not reveal calibration error.`:`每根峰都偏移 ${S.er>0?'+':''}${S.er} ppm（這裡相當於 ${(ST.peak*S.er*1e-3).toFixed(2)} mDa）。峰一樣尖：解析度看不出校正誤差。`);
+  const C=CMP[S.cmp],D=CAND[S.cmp],tol=10**S.logT,n=ST.in.length;
+  L.push(en?`${C.en}: within ±${tol<1?tol.toFixed(1):tol.toFixed(tol<10?1:0)} ppm, ${n} formula${n===1?'':'s'} fit${n===1?'s':''}${S.rules?' after the rules':' with no rules'}.`:`${C.zh}：在 ±${tol<1?tol.toFixed(1):tol.toFixed(tol<10?1:0)} ppm 內，${S.rules?'套用規則後':'不套用規則時'}有 ${n} 個分子式符合。`);
+  if(!ST.trueIn)L.push(en?`The true formula is outside the window: this measurement is ${C.off>0?'+':''}${C.off} ppm off, and the window is narrower than the instrument's real error. A window must match the accuracy the instrument actually delivers.`:`正確分子式不在範圍內：這次量測本身偏了 ${C.off>0?'+':''}${C.off} ppm，範圍卻比儀器的真實誤差還窄。接受範圍必須配合儀器實際做得到的準確度。`);
+  return L}
+
+/* ---------- refresh ---------- */
+function refresh(){const P=PRE[S.pre],R=10**S.logR;ST.sep=sepState(P,R,S.er);
+  drawSpec();drawFm();drawMs();drawSc();
+  $('rv').textContent=grp(R);$('erv').textContent=(S.er>0?'+':'')+S.er.toFixed(1)+' ppm';
+  $('sFw').textContent=(ST.fw*1000).toFixed(ST.fw<0.01?2:1)+' mDa';
+  $('kPair').textContent=c('pair')+' '+ST.sep.a.lab+' / '+ST.sep.b.lab;
+  $('sNeed').textContent=fmt(c('need'),{a:grp(ST.sep.need),b:grp(ST.sep.need*2.1)});
+  const cls={res10:'ok',resF:'ok',sh:'mid',mg:'warn'}[ST.sep.st];$('sSep').innerHTML=`<span class="pill ${cls}">${c(ST.sep.st)}</span>`;
+  $('sErr').textContent=(S.er>0?'+':'')+S.er.toFixed(1)+' ppm · '+(ST.peak*S.er*1e-3>=0?'+':'')+(ST.peak*S.er*1e-3).toFixed(2)+' mDa';
+  const D=CAND[S.cmp],tol=10**S.logT;$('tolv').textContent=(tol<1?tol.toFixed(2):tol.toFixed(1))+' ppm';
+  $('sMz').textContent=D.meas.toFixed(4);$('sWin').textContent='± '+(D.meas*tol*1e-3).toFixed(2);
+  $('sCnt').innerHTML=`${ST.in.length} <span class="pill ${ST.trueIn?(ST.in.length===1?'ok':'mid'):'warn'}">${ST.trueIn?(ST.in.length===1?'✓':'?'):'✗'}</span>`;
+  const show=ST.in.slice(0,14);$('flist').innerHTML=show.map(q=>`<span class="${q.tru?'true':''}">${fhtml(q.o)}⁺ ${(q.ppm>0?'+':'')+q.ppm.toFixed(2)}</span>`).join('')+(ST.in.length>14?`<span class="more">${fmt(c('more'),{n:ST.in.length-14})}</span>`:'');
+  $('bv').textContent=S.B.toFixed(4)+' T';$('sOn').textContent=ST.on.length?ST.on.map(q=>q.lab+' ('+q.m+')').join(', '):c('none');
+  $('sSecR').textContent='≈ '+grp(scanRes())+' (FWHM, m/z 28)';
+  $('pwv').textContent=S.pw.toFixed(1)+' s';const hz=10**S.logHz;$('hzv').textContent=(hz<10?hz.toFixed(1):hz.toFixed(0))+' Hz';
+  $('sPts').innerHTML=`${ST.pts.toFixed(1)} <span class="pill ${ST.pts>=10?'ok':ST.pts>=6?'mid':'warn'}">${ST.pts>=10?c('ok'):c('few')}</span>`;
+  $('sArea').textContent=(ST.areaErr>=0?'+':'')+ST.areaErr.toFixed(1)+' % · '+(LANG==='en'?'apex ':'峰頂 ')+ST.hErr.toFixed(1)+' %';
+  $('notes').innerHTML=`<h2>${c('notesH')}</h2><ul>${notes().map(s=>`<li>${s}</li>`).join('')}</ul>`}
+
+/* ---------- controls ---------- */
+function fillBtns(){$('presets').innerHTML=Object.keys(PRE).map(k=>`<button class="btn" type="button" data-p="${k}" aria-pressed="${k===S.pre}">${PRE[k][LANG]}</button>`).join('');
+  $('presets').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.pre=b.dataset.p;S.view=0;fillBtns();refresh()});
+  const P=PRE[S.pre];$('views').innerHTML=P.views.length>1?P.views.map((v,i)=>`<button class="btn" type="button" data-v="${i}" aria-pressed="${i===S.view}">${v[LANG]}</button>`).join(''):'';
+  $('views').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.view=+b.dataset.v;fillBtns();refresh()});
+  $('rp').innerHTML=[3,4,5,6].map((e,i)=>`<button class="btn" type="button" data-r="${e}">R ${c('rHint')[i]}</button>`).join('');
+  $('rp').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.logR=+b.dataset.r;$('r').value=S.logR;refresh()});
+  $('cmp').innerHTML=Object.keys(CMP).map(k=>`<button class="btn" type="button" data-c="${k}" aria-pressed="${k===S.cmp}">${CMP[k][LANG]} ${fhtml(parse(CMP[k].f))}⁺</button>`).join('');
+  $('cmp').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.cmp=b.dataset.c;fillBtns();refresh()})}
+function applyLang(){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{const v=t(el.dataset.i);if(typeof v==='string')el.textContent=v});
+  $('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh');fillBtns();refresh()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+$('r').addEventListener('input',e=>{S.logR=+e.target.value;refresh()});$('er').addEventListener('input',e=>{S.er=+e.target.value;refresh()});
+$('tol').addEventListener('input',e=>{S.logT=+e.target.value;refresh()});$('rules').onchange=e=>{S.rules=e.target.checked;refresh()};
+$('b').addEventListener('input',e=>{cancelAnimationFrame(raf);S.B=+e.target.value;refresh()});$('spread').onchange=e=>{S.spread=e.target.checked;S.scan=null;refresh()};
+$('scan').onclick=runScan;$('pw').addEventListener('input',e=>{S.pw=+e.target.value;refresh()});$('hz').addEventListener('input',e=>{S.logHz=+e.target.value;refresh()});
+function set(o){Object.assign(S,o);$('r').value=S.logR;$('er').value=S.er;$('tol').value=S.logT;$('rules').checked=S.rules;$('b').value=S.B;$('spread').checked=S.spread;$('pw').value=S.pw;$('hz').value=S.logHz;fillBtns();refresh()}
+window.__ma1={S,set,refresh,runScan,PRE,CAND,get ST(){return ST}};
+applyLang();
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);
+new MutationObserver(refresh).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+})();
+</script>
+
+</body></html>

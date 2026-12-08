@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}</style></head><body>
+<title>Ion Trap Mass Analyzer</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+@media (max-width:520px){input[type=range]{width:130px}}
+#trap{min-width:760px;aspect-ratio:1200/380}
+#msn{min-width:720px;aspect-ratio:1200/400}
+.btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.btn:disabled{opacity:.45;cursor:default}
+.dyn{font-weight:600;color:var(--accent)}
+.val{min-width:7ch}
+.steps{display:flex;flex-wrap:wrap;gap:6px}
+.steps .btn{font-size:13px;padding:4px 10px}
+.steps .btn.done{background:color-mix(in srgb,var(--accent) 22%,var(--chip))}
+</style>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · Mass analyzers</span>
+      <h1 data-i="h1">The Ion Trap: Hold, Eject, Repeat</h1>
+      <p class="lede" data-i="lede">An ion trap uses the same RF field as a quadrupole, but closes the ends so ions stay inside. Ions of every m/z circle in the trap together; raising the RF amplitude pushes them, one m/z after another, past the edge of stability and out to the detector. Because the ions wait in one place, you can also throw most of them away, break the rest and look again: MSⁿ in a single box.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card">
+    <div class="card-h"><h2 data-i="trH">1 · Mass-selective instability scan</h2><span class="sub" data-i="trS">Left: the trap cut through its axis (ring electrode and two end caps). Right: the q axis and the spectrum built as the RF ramps. Each ion leaves when its q reaches 0.908.</span></div>
+    <div class="controls first"><div class="ctl presets" id="ttype"></div><div class="ctl"><button class="btn primary" id="scan" type="button" data-i="scanB">Ramp the RF</button></div></div>
+    <div class="cv-scroll"><canvas id="trap" aria-label="Ion trap and mass spectrum"></canvas></div>
+    <div class="controls">
+      <div class="ctl"><label for="n" data-i="lblN">Ions stored</label><input type="range" id="n" min="2" max="5.5" step="0.05" value="2.8"><span class="val" id="nv"></span></div>
+      <div class="ctl"><input type="checkbox" id="agc"><label for="agc" data-i="lblAgc">Automatic gain control (fill to a target)</label></div>
+      <div class="ctl"><input type="checkbox" id="he" checked><label for="he" data-i="lblHe">Helium bath gas</label></div>
+    </div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="stShift">m/z 609 appears at</span><span class="v" id="sShift"></span></div>
+      <div class="stat"><span class="k" data-i="stW">Peak width (FWHM)</span><span class="v" id="sW"></span></div>
+      <div class="stat"><span class="k" data-i="stSC">Space charge</span><span class="v" id="sSC"></span></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><h2 data-i="mnH">2 · MSⁿ: tandem mass spectrometry in time</h2><span class="sub" data-i="mnS">Reserpine [M+H]⁺, m/z 609.3. Step through: keep only the precursor, shake it until it breaks, scan the fragments, then do it again on a fragment.</span></div>
+    <div class="controls first"><div class="steps" id="steps"></div><button class="btn" id="reset" type="button" data-i="resetB">Start over</button></div>
+    <div class="cv-scroll"><canvas id="msn" aria-label="MSn steps on the q axis and resulting spectrum"></canvas></div>
+    <div class="controls">
+      <div class="ctl"><label for="qa" data-i="lblQa">Activation q</label><input type="range" id="qa" min="0.15" max="0.6" step="0.01" value="0.25"><span class="val" id="qav"></span></div>
+    </div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="stStage">Stage</span><span class="v" id="sStage"></span></div>
+      <div class="stat"><span class="k" data-i="stCut">Low-mass cutoff during activation</span><span class="v" id="sCut"></span></div>
+      <div class="stat"><span class="k" data-i="stLost">Fragments lost below the cutoff</span><span class="v" id="sLost"></span></div>
+    </div>
+  </section>
+
+  <section class="detail">
+    <div class="card formula">
+      <h3 data-i="fH">One number again: q</h3>
+      <div class="row"><span class="eqb">q_z = 8zeV / [m (r₀² + 2z₀²) Ω²]</span><span class="eqb">eject at q_z = 0.908</span></div>
+      <p data-i="f1">With no DC voltage, every ion with q_z below 0.908 is trapped. q_z grows with the RF amplitude V and falls with m/z, so ramping V linearly ejects ions in order of increasing m/z, and the ejection time is a direct m/z scale.</p>
+      <div class="row"><span class="eqb">cutoff ≈ m/z_precursor × q_act / 0.908</span></div>
+      <p data-i="f2">During activation the precursor is held at q_act (often about 0.25). Any fragment lighter than about 0.28 × the precursor m/z has q above 0.908 and is not held: the classic "one-third rule" of ion-trap CID.</p>
+    </div>
+    <div class="card notes" id="notes"></div>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">A saddle that spins</h3><p data-i="e1">A ball cannot rest on a saddle. Spin the saddle at the right speed and the ball stays near the middle, because it is pushed back before it can roll off. The RF field does the same to ions: at any instant it pushes them out along one direction, but on average it pulls them back. Paul used a rotating saddle to demonstrate this.</p><span class="who">Paul 1990</span></div>
+    <div class="card"><h3 data-i="e2H">Why helium helps</h3><p data-i="e2">About 1 mTorr of helium collides gently with the ions and takes away their kinetic energy. The ions settle into a small cloud at the centre, so they leave in a tight bunch when their turn comes. Without it, peaks are broader and fewer ions reach the detector. The same gas is the collision partner for CID.</p><span class="who">Stafford et al. 1984</span></div>
+    <div class="card"><h3 data-i="e3H">Space charge and AGC</h3><p data-i="e3">Ions repel each other. When too many are stored, the field they feel is weakened, so they are ejected late (m/z reads high) and peaks broaden. Instruments therefore run a short pre-scan, count the ions and set the fill time so the trap always holds about the same charge: automatic gain control.</p></div>
+    <div class="card"><h3 data-i="e4H">Linear traps hold more</h3><p data-i="e4">A linear (two-dimensional) trap stores ions along the length of four rods instead of in a small 3D volume. It captures injected ions more efficiently and holds many more of them before space charge sets in. Linear traps are also the front end of many Orbitrap instruments.</p><span class="who">Schwartz et al. 2002</span></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">Ions are ejected exactly at q_z = 0.908 (boundary ejection). Commercial traps usually add a resonance ejection signal slightly below it; the idea is the same.</li>
+      <li data-i="sm2">Space-charge shift and broadening grow linearly with the number of stored ions above a threshold; the threshold for the linear trap is set ten times higher. Both are illustrative, not measured.</li>
+      <li data-i="sm3">The motion drawn in the trap is the slow secular oscillation only; the fast RF micromotion is left out.</li>
+      <li data-i="sm4">Reserpine product ions (m/z 448, 436, 397, 365, 236, 195, 174) and their heights are a simplified CID pattern; the MS³ pattern of m/z 397 is also simplified.</li>
+      <li data-i="sm5">Counting noise follows Poisson statistics on the number of stored ions.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol id="refs">
+      <li>Stafford, G. C., Jr.; Kelley, P. E.; Syka, J. E. P.; Reynolds, W. E.; Todd, J. F. J. Recent improvements in and analytical applications of advanced ion trap technology. Int. J. Mass Spectrom. Ion Processes 1984, 60, 85–98.</li>
+      <li>March, R. E. An introduction to quadrupole ion trap mass spectrometry. J. Mass Spectrom. 1997, 32, 351–369.</li>
+      <li>Schwartz, J. C.; Senko, M. W.; Syka, J. E. P. A two-dimensional quadrupole ion trap mass spectrometer. J. Am. Soc. Mass Spectrom. 2002, 13, 659–669. doi:10.1016/S1044-0305(02)00384-7</li>
+      <li>Paul, W. Electromagnetic traps for charged and neutral particles (Nobel Lecture). Rev. Mod. Phys. 1990, 62, 531–540. doi:10.1103/RevModPhys.62.531</li>
+    </ol>
+  </footer>
+</div>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · 質量分析器',h1:'離子阱：抓住、拋出、再來一次',
+lede:'離子阱用的是和四極柱一樣的射頻電場，但把兩端封起來，讓離子留在裡面。所有 m/z 的離子一起在阱中繞行；提高射頻振幅，就把它們一種 m/z 接一種 m/z 推過穩定邊界，送到偵測器。因為離子在同一個地方等待，你也可以先丟掉大部分離子，把剩下的打碎，再看一次：在一個盒子裡完成 MSⁿ。',
+trH:'1 · 質量選擇不穩定掃描',trS:'左：沿軸切開的離子阱（環電極與上下兩個端蓋）。右：q 軸，以及射頻升高時逐步建立的質譜。每個離子在 q 達到 0.908 時離開。',
+scanB:'提高射頻',lblN:'阱中離子數',lblAgc:'自動增益控制（裝到目標量）',lblHe:'氦氣緩衝氣體',stShift:'m/z 609 出現在',stW:'峰寬（FWHM）',stSC:'空間電荷',
+mnH:'2 · MSⁿ：在時間上串聯的質譜',mnS:'利血平 [M+H]⁺，m/z 609.3。一步一步來：只留下前驅物、把它晃到碎裂、掃描碎片，再對其中一個碎片重複一次。',
+resetB:'重新開始',lblQa:'激發時的 q',stStage:'步驟',stCut:'激發時的低質量截止',stLost:'低於截止而損失的碎片',
+fH:'又是一個數字：q',f1:'沒有直流電壓時，q_z 小於 0.908 的離子都會被困住。q_z 隨射頻振幅 V 增加、隨 m/z 減少，所以線性提高 V，離子就依 m/z 由小到大被拋出，拋出時間就是 m/z 的刻度。',
+f2:'激發時前驅物被放在 q_act（常用約 0.25）。比前驅物 m/z 的約 0.28 倍還輕的碎片，q 會超過 0.908，無法被留住：這就是離子阱 CID 有名的「三分之一規則」。',
+e1H:'會轉的馬鞍',e1:'球放不住在馬鞍面上。但如果用適當的速度旋轉馬鞍，球會留在中間附近，因為它還沒滾下去就被推回來。射頻電場對離子也是這樣：任一瞬間都在某個方向把離子往外推，但平均起來是往內拉。Paul 本人就用旋轉馬鞍示範過。',
+e2H:'為什麼要氦氣',e2:'約 1 mTorr 的氦氣和離子溫和碰撞，帶走它們的動能。離子沉到中心形成一小團，輪到它們時就整齊地一起離開。沒有氦氣時峰比較寬，到達偵測器的離子也比較少。同一個氣體也是 CID 的碰撞對象。',
+e3H:'空間電荷與 AGC',e3:'離子之間互相排斥。阱中離子太多時，它們感受到的電場被削弱，因此較晚被拋出（m/z 讀值偏高），峰也變寬。所以儀器會先做一次很短的預掃描，數一數離子，再設定裝填時間，讓阱裡每次都裝差不多的電荷量：這就是自動增益控制。',
+e4H:'線性阱裝得更多',e4:'線性（二維）離子阱沿著四根電極的長度儲存離子，而不是在一個小小的三維空間裡。它捕捉注入離子的效率較高，在空間電荷出現前能裝的離子也多得多。很多 Orbitrap 儀器的前端也是線性阱。',
+smH:'這個模型簡化了什麼',sm1:'離子剛好在 q_z = 0.908 被拋出（邊界拋出）。商用離子阱通常在略低於此處加共振拋出訊號，概念相同。',
+sm2:'空間電荷造成的偏移與變寬，在超過門檻後與離子數成線性增加；線性阱的門檻設為 3D 阱的十倍。兩者都只是示意，並非量測值。',
+sm3:'阱內畫的是較慢的長期（secular）振盪，省略了快速的射頻微運動。',
+sm4:'利血平的產物離子（m/z 448、436、397、365、236、195、174）與相對強度是簡化的 CID 圖形；m/z 397 的 MS³ 圖形也經過簡化。',
+sm5:'計數雜訊依阱中離子數套用 Poisson 統計。',
+hub:'看見分子：全部互動模擬',ai:'本頁由 AI 輔助製作。'}};
+document.querySelectorAll('[data-i]').forEach(el=>{TX.en[el.dataset.i]=el.textContent});
+let LANG='en';const t=k=>TX[LANG][k]??TX.en[k];
+const CV={en:{types:['3D Paul trap','Linear trap'],ring:'ring',cap:'end cap',det:'detector',mz:'m/z',counts:'ion counts',qax:'q_z of each ion now',stab:'stability edge 0.908',
+ full:'Full range',zm:'Zoom m/z 604–616',low:'low',mod:'moderate',high:'strong',steps:['Fill','Isolate 609','Activate','Scan MS²','Isolate 397','Activate','Scan MS³'],
+ stageD:['All ions stored','Only m/z 609 kept','Precursor shaken; fragments form','Fragments scanned out: MS²','Only m/z 397 kept','m/z 397 shaken','MS³ spectrum'],
+ win:'isolation window',lost:'lost',cut:'cutoff',none:'none',noRec:'nothing recorded during this step',notesH:'What is happening',bg:'background'},
+ zh:{types:['3D Paul 離子阱','線性離子阱'],ring:'環電極',cap:'端蓋',det:'偵測器',mz:'m/z',counts:'離子計數',qax:'此刻各離子的 q_z',stab:'穩定邊界 0.908',
+ full:'全範圍',zm:'放大 m/z 604–616',low:'輕微',mod:'中等',high:'嚴重',steps:['裝填','隔離 609','激發','掃描 MS²','隔離 397','激發','掃描 MS³'],
+ stageD:['所有離子都在阱中','只留下 m/z 609','前驅物被晃動，產生碎片','把碎片掃出：MS²','只留下 m/z 397','晃動 m/z 397','MS³ 質譜'],
+ win:'隔離範圍',lost:'損失',cut:'截止',none:'沒有',noRec:'這一步不記錄質譜',notesH:'現在發生什麼事',bg:'背景'}};
+const c=k=>CV[LANG][k];
+
+/* ---------- data ---------- */
+const MS1=[{m:195.0877,w:0.5,lab:'195',col:'#6a52c4'},{m:391.2843,w:0.3,lab:'391',col:'#8a6a3c'},{m:609.2807,w:1,lab:'609',col:'#1f7a8c'},{m:610.284,w:0.38,lab:'610',col:'#d9822b'},{m:611.287,w:0.09,lab:'611',col:'#c0423b'}];
+const MS2=[{m:448.20,w:0.3},{m:436.20,w:0.15},{m:397.21,w:1},{m:365.19,w:0.25},{m:236.13,w:0.2},{m:195.07,w:0.35},{m:174.09,w:0.15}];
+const MS3=[{m:365.19,w:1},{m:236.13,w:0.35},{m:174.09,w:0.25}];
+const S={type:0,logN:2.8,agc:false,he:true,p:1,scanning:false,zoom:0,step:0,qa:0.25};
+const NSC=[2000,20000];
+const Neff=()=>S.agc?NSC[S.type]*0.5:10**S.logN;
+let rngS=1;const rnd=()=>{rngS=(rngS*1103515245+12345)%2147483648;return rngS/2147483648};
+function pois(l){if(l>40)return Math.max(0,Math.round(l+Math.sqrt(l)*Math.sqrt(-2*Math.log(rnd()+1e-12))*Math.cos(2*Math.PI*rnd())));const L=Math.exp(-l);let k=0,p=1;do{k++;p*=rnd()}while(p>L);return k-1}
+function model(){const N=Neff(),r=N/NSC[S.type];const shift=1.2e-4*Math.max(0,r-0.3),w0=S.he?0.35:0.9,fw=w0*(1+0.45*Math.max(0,r-0.3)),eff=S.he?0.5:0.25;return{N,r,shift,fw,eff}}
+function spectrum(list,lo,hi,bin,N,noise=true){const M=model();const tot=list.reduce((a,b)=>a+b.w,0);const nb=Math.round((hi-lo)/bin),v=new Float64Array(nb);
+  rngS=Math.round(N*7+S.type*13+(S.he?3:0)+list.length*101)%2147483647||1;
+  for(const io of list){const n=N*io.w/tot*M.eff,mc=io.m*(1+M.shift),sg=M.fw/2.3548;const i0=Math.max(0,Math.floor((mc-5*sg-lo)/bin)),i1=Math.min(nb-1,Math.ceil((mc+5*sg-lo)/bin));
+    for(let i=i0;i<=i1;i++){const x=lo+(i+0.5)*bin;v[i]+=n*bin*Math.exp(-0.5*((x-mc)/sg)**2)/(sg*2.5066)}}
+  if(noise)for(let i=0;i<nb;i++)v[i]=pois(v[i]);return v}
+
+/* ---------- canvas ---------- */
+function setup(id,W,H){const cv=$(id);cv.width=W*2;cv.height=H*2;const g=cv.getContext('2d');g.setTransform(2,0,0,2,0,0);return g}
+const gt=setup('trap',1200,380),gm=setup('msn',1200,400);
+const F=(s,w=400)=>`${w} ${s}px Inter,"Noto Sans TC",system-ui,sans-serif`;
+function txt(g,s,x,y,col,al='left',sz=13,w=500){g.fillStyle=col;g.font=F(sz,w);g.textAlign=al;g.textBaseline='middle';g.fillText(s,x,y)}
+const SP=[];for(let i=0;i<70;i++){let r=rnd()*2.28,k=0;while(r>MS1[k].w&&k<MS1.length-1){r-=MS1[k].w;k++}SP.push({k,ph:rnd()*6.28,ph2:rnd()*6.28,ar:0.4+rnd()*0.6,az:0.4+rnd()*0.6})}
+const mEof=p=>150+p*560;
+function drawTrapGeom(g,cx,cy){const ink=css('--colwall'),mut=css('--cv-muted');g.fillStyle=ink;g.globalAlpha=0.85;
+  if(S.type===0){// hyperbolic end caps (top/bottom) and ring (left/right)
+    for(const s of[-1,1]){g.beginPath();for(let x=-150;x<=150;x+=5){const z=Math.sqrt(70*70/2+x*x/2);const y=cy+s*z;x===-150?g.moveTo(cx+x,y):g.lineTo(cx+x,y)}g.lineTo(cx+150,cy+s*150);g.lineTo(cx-150,cy+s*150);g.closePath();g.fill()}
+    g.fillStyle=css('--cv');g.fillRect(cx-6,cy+60,12,90);g.fillRect(cx-6,cy-150,12,90);g.fillStyle=ink;
+    for(const s of[-1,1]){g.beginPath();for(let z=-120;z<=120;z+=5){const r=Math.sqrt(100*100+2*z*z);const x=cx+s*Math.min(r,175);z===-120?g.moveTo(x,cy+z):g.lineTo(x,cy+z)}g.lineTo(cx+s*190,cy+120);g.lineTo(cx+s*190,cy-120);g.closePath();g.fill()}
+    g.globalAlpha=1;txt(g,c('ring'),cx+198,cy+135,mut,'right',11,600);txt(g,c('cap'),cx-110,cy-152+12,css('--cv'),'left',11,700)}
+  else{for(const s of[-1,1]){g.fillRect(cx-170,cy+s*85-10,340,20)}g.globalAlpha=0.5;for(const s of[-1,1])g.fillRect(cx-190,cy-75,14,150*0+150);g.fillRect(cx+176,cy-75,14,150);g.globalAlpha=1;
+    txt(g,'rods',cx,cy-112,mut,'center',11,600)}
+  g.globalAlpha=1}
+let T0=performance.now();
+function drawTrap(){const g=gt,W=1200,H=380,mut=css('--cv-muted'),ink=css('--cv-ink');g.fillStyle=css('--cv');g.fillRect(0,0,W,H);
+  const cx=210,cy=180,tt=(performance.now()-T0)/1000;drawTrapGeom(g,cx,cy);
+  g.fillStyle=css('--colwall');g.fillRect(cx-40,H-26,80,12);txt(g,c('det'),cx+50,H-20,mut,'left',11,600);
+  const mE=S.scanning?mEof(S.p):(S.p>=1?150:150);const M=model();const cloud=(S.he?10:26)*(1+0.5*Math.min(4,Math.max(0,M.r-0.3)));
+  for(const s of SP){const io=MS1[s.k];if(S.scanning&&io.m<mE){// ejected: fly down
+      const dt=(mE-io.m)/560*6;if(dt<0.5){const y=cy+40+dt*400;g.fillStyle=io.col;g.globalAlpha=1-dt*2;g.beginPath();g.arc(cx+(s.ph-3)*2,y,3,0,7);g.fill();g.globalAlpha=1}continue}
+    const q=0.908*mE/io.m,beta=Math.min(0.99,q/0.908);const amp=cloud/Math.sqrt(Math.max(0.03,1-beta*beta));const wz=2+8*beta;
+    const z=s.az*Math.min(60,amp)*Math.sin(wz*tt+s.ph),r=(S.type===0?s.ar*cloud*1.4:s.ar*120)*Math.sin(wz*0.5*tt+s.ph2);
+    g.fillStyle=io.col;g.beginPath();g.arc(cx+r,cy+z,3,0,7);g.fill()}
+  // q axis
+  const QX0=480,QX1=1170,qy=60,XQ=q=>QX0+q*(QX1-QX0);g.strokeStyle=mut;g.lineWidth=1.5;g.beginPath();g.moveTo(QX0,qy);g.lineTo(QX1,qy);g.stroke();
+  for(let q=0;q<=1.001;q+=0.1)txt(g,q.toFixed(1),XQ(q),qy+16,mut,'center',10);
+  g.fillStyle=css('--warn');g.globalAlpha=0.12;g.fillRect(XQ(0.908),qy-20,XQ(1)-XQ(0.908),40);g.globalAlpha=1;g.strokeStyle=css('--warn');g.beginPath();g.moveTo(XQ(0.908),qy-20);g.lineTo(XQ(0.908),qy+20);g.stroke();
+  txt(g,c('stab'),XQ(0.908)-6,qy-28,css('--warn'),'right',11,700);txt(g,c('qax'),QX0,qy-28,mut,'left',11,600);
+  MS1.forEach((io,i)=>{const q=0.908*mE/io.m;if(q>0.908&&S.scanning)return;g.fillStyle=io.col;g.beginPath();g.arc(XQ(Math.min(q,1)),qy,6,0,7);g.fill();txt(g,io.lab,XQ(Math.min(q,1)),qy-12-(i%2)*0,io.col,'center',10,700)});
+  // spectrum
+  const X0=520,X1=1170,y0=120,y1=330;const lo=S.zoom?604:150,hi=S.zoom?616:700;const XM=m=>X0+(m-lo)/(hi-lo)*(X1-X0);
+  g.strokeStyle=css('--cv-grid');const st=S.zoom?2:50;for(let m=Math.ceil(lo/st)*st;m<=hi;m+=st){g.beginPath();g.moveTo(XM(m),y0);g.lineTo(XM(m),y1);g.stroke();txt(g,String(m),XM(m),y1+13,mut,'center',10)}
+  txt(g,c('mz'),X1,y1+30,mut,'right',11,600);
+  const bin=S.zoom?0.02:0.5;const v=ST.spec&&ST.spec.lo===lo?ST.spec.v:(ST.spec={lo,v:spectrum(MS1,lo,hi,bin,M.N)}).v;let mx=1;for(const x of v)mx=Math.max(mx,x);
+  txt(g,c('counts')+' (max '+Math.round(mx).toLocaleString('en')+')',X0,y0-10,mut,'left',11,600);
+  const lim=S.scanning?mE:hi;g.strokeStyle=css('--accent');g.lineWidth=1.6;g.beginPath();let st2=false;
+  for(let i=0;i<v.length;i++){const m=lo+(i+0.5)*bin;if(m>lim)break;const x=XM(m),y=y1-v[i]/mx*(y1-y0)*0.92;st2?g.lineTo(x,y):(g.moveTo(x,y),st2=true)}g.stroke();
+  if(S.zoom){g.strokeStyle=css('--accent2');g.setLineDash([3,4]);g.beginPath();g.moveTo(XM(609.28),y0);g.lineTo(XM(609.28),y1);g.stroke();g.setLineDash([]);txt(g,'609.28',XM(609.28),y0+6,css('--accent2'),'center',10,700)}
+  if(S.scanning){g.strokeStyle=css('--warn');g.beginPath();g.moveTo(XM(Math.min(hi,mE)),y0);g.lineTo(XM(Math.min(hi,mE)),y1);g.stroke()}}
+const ST={};
+/* ---------- MSn ---------- */
+function stageIons(step){// returns {ions:[{m,w,state}], spec:list|null, prec}
+  const qa=S.qa;const cut=p=>p*qa/0.908;
+  if(step===0)return{ions:MS1.map(x=>({m:x.m,w:x.w,st:'in'})),spec:MS1,prec:null};
+  if(step===1)return{ions:MS1.map(x=>({m:x.m,w:x.w,st:Math.abs(x.m-609.28)<0.5?'in':'out'})),spec:[MS1[2]],prec:609.28};
+  if(step===2||step===3){const L=MS2.map(x=>({m:x.m,w:x.w,st:x.m>=cut(609.28)?'in':'lost'}));L.push({m:609.28,w:0.12,st:'in'});return{ions:L,spec:step===3?L.filter(x=>x.st==='in'):null,prec:609.28}}
+  if(step===4){const L=MS2.map(x=>({m:x.m,w:x.w,st:x.m>=cut(609.28)?(Math.abs(x.m-397.21)<0.5?'in':'out'):'gone'}));return{ions:L.filter(x=>x.st!=='gone'),spec:[{m:397.21,w:1}],prec:397.21}}
+  const L=MS3.map(x=>({m:x.m,w:x.w,st:x.m>=cut(397.21)?'in':'lost'}));L.push({m:397.21,w:0.15,st:'in'});return{ions:L,spec:step===6?L.filter(x=>x.st==='in'):null,prec:397.21}}
+function drawMsn(){const g=gm,W=1200,H=400,mut=css('--cv-muted'),ink=css('--cv-ink');g.fillStyle=css('--cv');g.fillRect(0,0,W,H);
+  const D=stageIons(S.step);const QX0=70,QX1=1170,qy=80,XQ=q=>QX0+q*(QX1-QX0);
+  // q mapping: activation steps put precursor at qa; others storage with LMCO 120
+  const act=S.step===2||S.step===5;const qOf=m=>act?S.qa*D.prec/m:(S.step===1||S.step===4)?0.908*150/m:0.908*120/m;
+  g.strokeStyle=mut;g.lineWidth=1.5;g.beginPath();g.moveTo(QX0,qy);g.lineTo(QX1,qy);g.stroke();for(let q=0;q<=1.001;q+=0.1)txt(g,q.toFixed(1),XQ(q),qy+16,mut,'center',10);txt(g,'q_z',QX1,qy+32,mut,'right',11,700);
+  g.fillStyle=css('--warn');g.globalAlpha=0.12;g.fillRect(XQ(0.908),qy-28,XQ(1)-XQ(0.908),56);g.globalAlpha=1;g.strokeStyle=css('--warn');g.beginPath();g.moveTo(XQ(0.908),qy-28);g.lineTo(XQ(0.908),qy+28);g.stroke();txt(g,'0.908',XQ(0.908),qy-36,css('--warn'),'center',11,700);
+  if(S.step===1||S.step===4){const q=qOf(D.prec);g.fillStyle=css('--accent');g.globalAlpha=0.15;g.fillRect(XQ(q)-8,qy-28,16,56);g.globalAlpha=1;txt(g,c('win'),XQ(q),qy-36,css('--accent'),'center',11,700)}
+  D.ions.forEach((io,i)=>{let q=qOf(io.m);const lost=io.st==='lost'||io.st==='out';const x=XQ(Math.min(q,0.99));const y=qy+((i%3)-1)*14;
+    g.fillStyle=io.st==='in'?(Math.abs(io.m-D.prec)<0.3?css('--accent2'):css('--accent')):css('--warn');g.globalAlpha=lost?0.6:1;g.beginPath();g.arc(x,y,5,0,7);g.fill();g.globalAlpha=1;
+    if(lost){g.strokeStyle=css('--warn');g.lineWidth=1.5;g.beginPath();g.moveTo(x-5,y-5);g.lineTo(x+5,y+5);g.moveTo(x+5,y-5);g.lineTo(x-5,y+5);g.stroke()}
+    txt(g,Math.round(io.m),x,y-12,io.st==='in'?ink:css('--warn'),'center',10,700)});
+  txt(g,c('stageD')[S.step],QX0,26,ink,'left',14,700);
+  // spectrum
+  const X0=70,X1=1170,y0=170,y1=360,lo=100,hi=660,XM=m=>X0+(m-lo)/(hi-lo)*(X1-X0);
+  g.strokeStyle=css('--cv-grid');for(let m=100;m<=650;m+=50){g.beginPath();g.moveTo(XM(m),y0);g.lineTo(XM(m),y1);g.stroke();txt(g,String(m),XM(m),y1+13,mut,'center',10)}txt(g,c('mz'),X1,y1+30,mut,'right',11,600);
+  if(!D.spec){txt(g,c('noRec'),(X0+X1)/2,(y0+y1)/2,mut,'center',13,600);if(act){const cm=D.prec*S.qa/0.908;g.fillStyle=css('--warn');g.globalAlpha=0.1;g.fillRect(X0,y0,XM(cm)-X0,y1-y0);g.globalAlpha=1;txt(g,c('cut')+' '+cm.toFixed(0),XM(cm)+6,y0+12,css('--warn'),'left',12,700)}return}
+  const mx=Math.max(...D.spec.map(x=>x.w));D.spec.forEach(io=>{const x=XM(io.m),h=io.w/mx*(y1-y0)*0.9;g.fillStyle=Math.abs(io.m-D.prec)<0.3&&D.spec.length>1?css('--cv-muted'):css('--accent');g.fillRect(x-2,y1-h,4,h);txt(g,io.m.toFixed(1),x,y1-h-10,ink,'center',11,700)})}
+function notes(){const en=LANG==='en',L=[],M=model(),N=M.N;
+  L.push(en?`The trap holds about <span class="dyn">${Math.round(N).toLocaleString('en')}</span> ions${S.agc?' (set by AGC)':''}. `+(M.r<0.3?'That is well below the space-charge limit, so peaks sit where they belong.':M.r<2?'Space charge is starting to matter: peaks shift up and broaden slightly.':`That is ${M.r.toFixed(0)} times the comfortable load: ions shield each other, leave late and give broad peaks reading high.`)
+   :`阱中約有 <span class="dyn">${Math.round(N).toLocaleString('en')}</span> 個離子${S.agc?'（由 AGC 設定）':''}。`+(M.r<0.3?'遠低於空間電荷極限，峰都在正確的位置。':M.r<2?'空間電荷開始有影響：峰略微往高 m/z 偏移、變寬。':`這是合適裝載量的 ${M.r.toFixed(0)} 倍：離子互相遮蔽，較晚離開，峰變寬而且讀值偏高。`));
+  if(N<300)L.push(en?`With so few ions, counting noise is visible: small peaks may vanish. Filling longer helps, up to the space-charge limit.`:`離子這麼少，計數雜訊很明顯，小峰可能消失。裝久一點有幫助，但不能超過空間電荷極限。`);
+  if(!S.he)L.push(en?`Without helium the ion cloud stays large and hot, so each m/z leaves over a longer time and the peaks are broader.`:`沒有氦氣時離子雲又大又熱，同一 m/z 離開的時間拉長，峰變寬。`);
+  const cm=(S.step>=4?397.21:609.28)*S.qa/0.908;
+  L.push(en?`MSⁿ step ${S.step+1}: ${c('stageD')[S.step].toLowerCase()}. With activation q = ${S.qa.toFixed(2)}, fragments below m/z ${cm.toFixed(0)} cannot be held while the precursor is excited.`:`MSⁿ 第 ${S.step+1} 步：${c('stageD')[S.step]}。激發 q = ${S.qa.toFixed(2)} 時，激發期間 m/z ${cm.toFixed(0)} 以下的碎片留不住。`);
+  return L}
+function refresh(){ST.spec=null;const M=model();
+  $('nv').textContent=Math.round(M.N).toLocaleString('en');$('n').disabled=S.agc;
+  $('sShift').textContent=(609.28*(1+M.shift)).toFixed(2)+' ('+(M.shift*609.28>=0.005?'+':'')+(M.shift*609.28).toFixed(2)+')';$('sW').textContent=M.fw.toFixed(2);
+  $('sSC').innerHTML=`<span class="pill ${M.r<0.3?'ok':M.r<2?'mid':'warn'}">${M.r<0.3?c('low'):M.r<2?c('mod'):c('high')}</span>`;
+  const D=stageIons(S.step);$('qav').textContent=S.qa.toFixed(2);$('sStage').textContent=(S.step+1)+' / 7';
+  const cm=(S.step>=4?397.21:609.28)*S.qa/0.908;$('sCut').textContent='m/z '+cm.toFixed(0);
+  const lostList=(S.step>=5?MS3:MS2).filter(x=>x.m<cm);$('sLost').textContent=S.step>=2&&lostList.length?lostList.map(x=>Math.round(x.m)).join(', '):c('none');
+  fillSteps();drawMsn();$('notes').innerHTML=`<h2>${c('notesH')}</h2><ul>${notes().map(s=>`<li>${s}</li>`).join('')}</ul>`}
+function fillSteps(){$('steps').innerHTML=c('steps').map((s,i)=>`<button class="btn ${i<S.step?'done':''}" type="button" data-s="${i}" aria-pressed="${i===S.step}">${i+1}. ${s}</button>`).join('');
+  $('steps').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.step=+b.dataset.s;refresh()});
+  $('ttype').innerHTML=c('types').map((s,i)=>`<button class="btn" type="button" data-t="${i}" aria-pressed="${i===S.type}">${s}</button>`).join('')+[c('full'),c('zm')].map((s,i)=>`<button class="btn" type="button" data-z="${i}" aria-pressed="${i===S.zoom}">${s}</button>`).join('');
+  $('ttype').querySelectorAll('button[data-t]').forEach(b=>b.onclick=()=>set({type:+b.dataset.t}));$('ttype').querySelectorAll('button[data-z]').forEach(b=>b.onclick=()=>set({zoom:+b.dataset.z}))}
+function set(o){Object.assign(S,o);$('n').value=S.logN;$('agc').checked=S.agc;$('he').checked=S.he;$('qa').value=S.qa;refresh()}
+let sc=null;function scan(D=6000){S.scanning=true;S.p=0;sc={t0:performance.now(),D}}
+function loop(n){if(sc){S.p=Math.min(1,(n-sc.t0)/sc.D);if(S.p>=1){S.scanning=false;sc=null}}drawTrap();requestAnimationFrame(loop)}
+$('n').addEventListener('input',e=>{S.logN=+e.target.value;refresh()});$('agc').onchange=e=>{S.agc=e.target.checked;refresh()};$('he').onchange=e=>{S.he=e.target.checked;refresh()};
+$('qa').addEventListener('input',e=>{S.qa=+e.target.value;refresh()});$('scan').onclick=()=>scan();$('reset').onclick=()=>set({step:0});
+function applyLang(){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{const v=t(el.dataset.i);if(typeof v==='string')el.textContent=v});
+  $('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh');refresh()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+window.__ma4={S,set,refresh,scan,setTime:v=>{T0=performance.now()-v*1000}};
+applyLang();requestAnimationFrame(loop);
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);
+new MutationObserver(refresh).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+})();
+</script>
+
+</body></html>

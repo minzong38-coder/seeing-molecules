@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}</style></head><body>
+<title>Which Mass Analyzer?</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+@media (max-width:520px){input[type=range]{width:130px}}
+.selg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:0;border-top:1px solid var(--line)}
+@media (max-width:860px){.selg{grid-template-columns:minmax(0,1fr)}}
+.selg>div{padding:14px 16px}
+#rad{width:100%;max-width:560px;aspect-ratio:560/470;display:block;margin:0 auto}
+.btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.needs{display:flex;flex-wrap:wrap;gap:6px}
+.needs .btn{font-size:13px}
+.rank{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.rank li{border:1px solid var(--line);border-radius:10px;padding:9px 12px;display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;align-items:start;background:var(--panel)}
+.rank li.top{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.rank .sw{width:12px;height:12px;border-radius:3px;margin-top:5px}
+.rank .nm{font-weight:700}
+.rank .sc{font:600 13px var(--mono);color:var(--muted)}
+.rank .why{grid-column:2/4;font-size:13.5px;color:var(--muted);line-height:1.45}
+.rank .why a{color:var(--accent)}
+.rank .fail{color:#b4473b}
+.tip{margin:10px 0 0;font-size:14px;line-height:1.5;padding:9px 12px;border-radius:10px;background:var(--chip)}
+.legend{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:6px}
+.legend button{font-size:12.5px;display:inline-flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:2px;display:inline-block}
+table.cmp{width:100%;border-collapse:collapse;font-size:14px}
+table.cmp th,table.cmp td{border-top:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+table.cmp th{font-weight:600;color:var(--muted);font-size:13px}
+table.cmp thead th{color:var(--ink)}
+.tw{overflow-x:auto;padding:0 6px 10px}
+.typ{font-size:12.5px;color:var(--muted);padding:0 16px 14px}
+.legend .btn[aria-pressed="true"]{background:var(--panel);color:var(--ink);border-color:var(--line)}
+.legend .btn[aria-pressed="false"]{opacity:.45;text-decoration:line-through}
+</style>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · Mass analyzers</span>
+      <h1 data-i="h1">Which Mass Analyzer Should You Choose?</h1>
+      <p class="lede" data-i="lede">Quadrupole, ion trap, TOF, Orbitrap and FT-ICR measured with the same ruler. Tick what your experiment needs, or start from a real scenario, and see which analyzer fits and why. There is no best analyzer, only the one that fits the question.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card">
+    <div class="card-h"><h2 data-i="qH">1 · What does your experiment need?</h2><span class="sub" data-i="qS">Pick a scenario or toggle the needs one by one. Scores are typical, not the specification of any one model.</span></div>
+    <div class="controls first"><div class="ctl"><span class="lab" data-i="scL">Scenario</span><div class="presets" id="scen"></div></div></div>
+    <div class="controls"><div class="needs" id="needs"></div></div>
+    <div class="selg">
+      <div><canvas id="rad" aria-label="Radar chart of five mass analyzers"></canvas><div class="legend" id="legend"></div></div>
+      <div><ol class="rank" id="rank"></ol><p class="tip" id="tip"></p></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><h2 data-i="tH">2 · Typical figures</h2><span class="sub" data-i="tS">Ranges vary a lot with m/z, scan speed and model. Read them as typical values, not limits.</span></div>
+    <div class="tw"><table class="cmp">
+      <thead><tr><th></th><th data-i="aQ">Quadrupole</th><th data-i="aIT">Ion trap</th><th>TOF</th><th>Orbitrap</th><th>FT-ICR</th></tr></thead>
+      <tbody>
+        <tr><th data-i="r1">Resolving power</th><td data-i="r1a">Unit (peak width about 0.7)</td><td data-i="r1b">Unit; higher with slow zoom scans</td><td data-i="r1c">About 10,000–60,000</td><td data-i="r1d">About 15,000–500,000 at m/z 200, falls as 1/√(m/z)</td><td data-i="r1e">100,000 to over 1,000,000, falls as 1/(m/z)</td></tr>
+        <tr><th data-i="r2">Mass accuracy</th><td data-i="r2a">About 0.1 Da</td><td data-i="r2b">About 0.1–0.2 Da</td><td data-i="r2c">About 1–5 ppm</td><td data-i="r2d">About 1–3 ppm (below 1 with internal calibrant)</td><td data-i="r2e">Below 1 ppm</td></tr>
+        <tr><th data-i="r3">m/z range</th><td data-i="r3a">Up to a few thousand</td><td data-i="r3b">Up to a few thousand</td><td data-i="r3c">In principle unlimited; MALDI-TOF reaches very high m/z</td><td data-i="r3d">Up to several thousand</td><td data-i="r3e">Up to several thousand</td></tr>
+        <tr><th data-i="r4">Spectra per second</th><td data-i="r4a">Full scan slow; MRM switches transitions in milliseconds</td><td data-i="r4b">Several</td><td data-i="r4c">Tens to hundreds</td><td data-i="r4d">A few to tens; fewer at higher resolution</td><td data-i="r4e">About 1 or fewer at the highest resolution</td></tr>
+        <tr><th data-i="r5">Tandem MS</th><td data-i="r5a">MS/MS as a triple quadrupole</td><td data-i="r5b">MSⁿ in time</td><td data-i="r5c">MS/MS as Q-TOF</td><td data-i="r5d">MS/MS as Q-Orbitrap; MSⁿ with an ion trap in front</td><td data-i="r5e">MSⁿ in the cell; ECD</td></tr>
+        <tr><th data-i="r6">Cost and size</th><td data-i="r6a">Low, benchtop</td><td data-i="r6b">Low, benchtop</td><td data-i="r6c">Medium</td><td data-i="r6d">High, benchtop</td><td data-i="r6e">Highest; superconducting magnet, room-sized</td></tr>
+      </tbody></table></div>
+    <p class="typ" data-i="typ">Typical values compiled from the review literature below; check the conditions (m/z, transient length, scan rate) before quoting a number.</p>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">One ruler, five analyzers</h3><p data-i="e1">Resolving power, mass accuracy, m/z range, speed and quantitative performance, then cost. Every episode in this series used the same points. Put side by side, each analyzer is strong in some and weak in others; none fills the whole radar.</p><span class="who">Marshall &amp; Hendrickson 2008</span></div>
+    <div class="card"><h3 data-i="e2H">Resolution costs time</h3><p data-i="e2">In Orbitrap and FT-ICR, resolving power grows with the length of the transient. Doubling the resolution roughly halves the number of spectra per second. A narrow LC or GC peak may not leave time for the highest setting.</p><span class="who">Xian et al. 2012</span></div>
+    <div class="card"><h3 data-i="e3H">Hybrids join strengths</h3><p data-i="e3">A quadrupole selects quickly and cheaply; a TOF or Orbitrap measures accurately. Put them in a row and you get Q-TOF and Q-Orbitrap. A triple quadrupole joins two quadrupoles for the most selective quantitation. Most modern instruments are hybrids.</p><span class="who">Glish &amp; Vachet 2003</span></div>
+    <div class="card"><h3 data-i="e4H">Source × analyzer = a mass spectrometer</h3><p data-i="e4">The ion source decides which molecules become ions; the analyzer decides how well we can tell them apart. ESI with a QqQ for drugs in plasma, EI with a quadrupole for GC, MALDI with a TOF for proteins: choose both halves for the question.</p></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">Radar scores (1 to 5) and need ratings (good, partly, no) are teaching judgements based on typical values, not measurements.</li>
+      <li data-i="sm2">Quadrupole ratings for quantitation assume a triple quadrupole in MRM; TOF and Orbitrap ratings for tandem MS assume a Q-TOF or Q-Orbitrap.</li>
+      <li data-i="sm3">Real choices also depend on budget, available service, software, ion source and the chromatography in front.</li>
+      <li data-i="sm4">Brand names and specific models are left out on purpose.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol id="refs">
+      <li>Marshall, A. G.; Hendrickson, C. L. High-resolution mass spectrometers. Annu. Rev. Anal. Chem. 2008, 1, 579–599. doi:10.1146/annurev.anchem.1.031207.112945</li>
+      <li>Xian, F.; Hendrickson, C. L.; Marshall, A. G. High resolution mass spectrometry. Anal. Chem. 2012, 84, 708–719. doi:10.1021/ac203191t</li>
+      <li>Glish, G. L.; Vachet, R. W. The basics of mass spectrometry in the twenty-first century. Nat. Rev. Drug Discov. 2003, 2, 140–150. doi:10.1038/nrd1011</li>
+    </ol>
+  </footer>
+</div>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · 質量分析器',h1:'我該選哪一種質量分析器？',
+lede:'用同一把尺量四極柱、離子阱、TOF、Orbitrap 與 FT-ICR。勾選你的實驗需要什麼，或從實際情境開始，看看哪一種分析器適合、為什麼。沒有最好的分析器，只有最適合問題的。',
+qH:'1 · 你的實驗需要什麼？',qS:'選一個情境，或逐項切換需求。分數是典型值，不是任何一台機型的規格。',scL:'情境',
+tH:'2 · 典型數值',tS:'數值會隨 m/z、掃描速度與機型大幅變化，請當作典型值，不是極限。',aQ:'四極柱',aIT:'離子阱',
+r1:'解析力',r1a:'單位解析（峰寬約 0.7）',r1b:'單位解析；慢速 zoom 掃描可更高',r1c:'約 10,000–60,000',r1d:'m/z 200 時約 15,000–500,000，隨 1/√(m/z) 下降',r1e:'100,000 到超過 1,000,000，隨 1/(m/z) 下降',
+r2:'質量準確度',r2a:'約 0.1 Da',r2b:'約 0.1–0.2 Da',r2c:'約 1–5 ppm',r2d:'約 1–3 ppm（用內部校正物可低於 1）',r2e:'低於 1 ppm',
+r3:'m/z 範圍',r3a:'到幾千',r3b:'到幾千',r3c:'原理上沒有上限；MALDI-TOF 可到很高的 m/z',r3d:'到數千',r3e:'到數千',
+r4:'每秒譜圖數',r4a:'全掃描慢；MRM 以毫秒切換轉換',r4b:'數張',r4c:'數十到數百張',r4d:'數張到數十張；解析度越高越少',r4e:'最高解析度時約 1 張或更少',
+r5:'串聯質譜',r5a:'組成三段四極柱做 MS/MS',r5b:'時間上的 MSⁿ',r5c:'組成 Q-TOF 做 MS/MS',r5d:'Q-Orbitrap 做 MS/MS；前接離子阱可做 MSⁿ',r5e:'在 cell 內做 MSⁿ；ECD',
+r6:'成本與體積',r6a:'低，桌上型',r6b:'低，桌上型',r6c:'中等',r6d:'高，桌上型',r6e:'最高；超導磁鐵，需要一整個房間',
+typ:'典型值整理自下列回顧文獻；引用任何數字前，請先確認條件（m/z、暫態長度、掃描速度）。',
+e1H:'一把尺，五種分析器',e1:'解析力、質量準確度、m/z 範圍、速度與定量表現，然後才是成本。這個系列每一集都用同樣的幾點。放在一起看，每種分析器都有強項也有弱項，沒有一種能把雷達圖填滿。',
+e2H:'解析度要用時間換',e2:'Orbitrap 和 FT-ICR 的解析力隨暫態長度增加。解析度加倍，每秒譜圖數大約減半。很窄的 LC 或 GC 峰，可能沒有時間讓你用最高設定。',
+e3H:'複合式儀器把優點接起來',e3:'四極柱挑離子又快又便宜；TOF 或 Orbitrap 量得準。把它們排成一列，就是 Q-TOF 和 Q-Orbitrap。兩個四極柱串起來的三段四極柱，則是選擇性最高的定量工具。現代儀器大多是複合式。',
+e4H:'游離源 × 分析器 = 一台質譜儀',e4:'游離源決定哪些分子能變成離子；分析器決定我們能把它們分得多清楚。血漿藥物用 ESI 加 QqQ，GC 用 EI 加四極柱，蛋白質用 MALDI 加 TOF：兩半都要依問題來選。',
+smH:'這個模型簡化了什麼',sm1:'雷達分數（1 到 5）與需求評等（適合、部分、不適合）是依典型值做的教學判斷，不是量測值。',
+sm2:'四極柱的定量評等以三段四極柱的 MRM 為準；TOF 與 Orbitrap 的串聯質譜評等以 Q-TOF、Q-Orbitrap 為準。',
+sm3:'實際選擇還要看預算、維修支援、軟體、游離源和前端的層析。',sm4:'刻意不寫廠牌與特定機型。',hub:'看見分子：全部互動模擬',ai:'本頁由 AI 輔助製作。'}};
+document.querySelectorAll('[data-i]').forEach(el=>{TX.en[el.dataset.i]=el.textContent});
+let LANG='en';const t=k=>TX[LANG][k]??TX.en[k];
+const L={MA:'https://claude.ai/artifact/'};
+const AN=[
+ {k:'Q',en:'Quadrupole',zh:'四極柱',col:'#2f8f8a',r:[1,1,2,4,5,5],ep:'MA-02',url:L.MA+'P6j8FPTD1pmFeMNKsgLRuY'},
+ {k:'IT',en:'Ion trap',zh:'離子阱',col:'#7b5cc4',r:[1.5,1,2,3,3,5],ep:'MA-04',url:L.MA+'A6PpR37HeDuxsrqrqk2vQL'},
+ {k:'TOF',en:'TOF',zh:'TOF',col:'#d4802c',r:[3.5,4,5,5,3,3],ep:'MA-03',url:L.MA+'3nmCvFXWHP1LywAerkEwTF'},
+ {k:'OT',en:'Orbitrap',zh:'Orbitrap',col:'#c9483c',r:[4.5,4.5,3,3,4,2],ep:'MA-05',url:L.MA+'DyjZKDudpZ5a2iFMpbigf4'},
+ {k:'ICR',en:'FT-ICR',zh:'FT-ICR',col:'#3d6fbf',r:[5,5,3,1,3,1],ep:'MA-06',url:L.MA+'VB5nDi5Zz8Qvsus347pFHg'}];
+const AX={en:['Resolving power','Mass accuracy','m/z range','Speed','Quantitation','Affordability'],zh:['解析力','質量準確度','m/z 範圍','速度','定量','負擔得起']};
+// ratings per need: [Q, IT, TOF, OT, ICR]  2 good, 1 partly, 0 no
+const NEED=[
+ {k:'quant',en:'Targeted quantitation of known compounds',zh:'已知化合物的目標定量',v:[2,1,1,1,0],
+  why:{en:['MRM on a triple quadrupole is the reference method','possible, but space charge limits linearity','works, but the linear range is usually narrower than MRM','PRM and high-resolution SIM work well','possible, but slow and costly for routine work'],zh:['三段四極柱 MRM 是標準方法','可以，但空間電荷限制線性','可以，但線性範圍通常比 MRM 窄','PRM 與高解析 SIM 表現良好','可以，但例行分析太慢太貴']}},
+ {k:'acc',en:'Formulas of unknowns (accurate mass ≤ 5 ppm)',zh:'未知物的分子式（精確質量 ≤ 5 ppm）',v:[0,0,2,2,2],
+  why:{en:['about 0.1 Da: nominal mass only','about 0.1 Da: nominal mass only','a few ppm','1–3 ppm','below 1 ppm'],zh:['約 0.1 Da：只有名義質量','約 0.1 Da：只有名義質量','數 ppm','1–3 ppm','低於 1 ppm']}},
+ {k:'r50',en:'Separate 0.01 Da at m/z 500 (R ≈ 50,000)',zh:'在 m/z 500 分開 0.01 Da（R ≈ 50,000）',v:[0,0,1,2,2],
+  why:{en:['unit resolution','unit resolution','only the highest-resolution TOFs','standard setting','easily'],zh:['單位解析','單位解析','只有最高階的 TOF','一般設定即可','輕鬆做到']}},
+ {k:'fine',en:'Isotopic fine structure (R ≥ 500,000)',zh:'同位素精細結構（R ≥ 500,000）',v:[0,0,0,1,2],
+  why:{en:['unit resolution is far too low','unit resolution is far too low','resolution about ten times too low','only at low m/z with long transients','its home ground'],zh:['單位解析差太遠','單位解析差太遠','解析度差約十倍','只在低 m/z 加長暫態時','它的主場']}},
+ {k:'fast',en:'Fast peaks (≥ 20 full spectra per second)',zh:'很窄的峰（每秒 ≥ 20 張全譜）',v:[1,1,2,1,0],
+  why:{en:['full scans are slow; MRM is fast','several spectra per second','tens to hundreds per second','only at lower resolution','about 1 per second at high resolution'],zh:['全掃描慢；MRM 快','每秒數張','每秒數十到數百張','只能在較低解析度時','高解析時每秒約 1 張']}},
+ {k:'big',en:'Very high m/z (beyond m/z 6,000)',zh:'很高的 m/z（超過 m/z 6,000）',v:[0,0,2,1,1],
+  why:{en:['range ends at a few thousand','range ends at a few thousand','no upper limit in principle','extended-range versions only','limited, possible with care'],zh:['範圍到幾千就結束','範圍到幾千就結束','原理上沒有上限','只有延伸範圍的版本','有限，小心設定才行']}},
+ {k:'msn',en:'MSⁿ (fragment the fragments)',zh:'MSⁿ（再碎裂碎片）',v:[0,2,0,1,2],
+  why:{en:['MS/MS only (QqQ)','MSⁿ in time is natural','MS/MS only (Q-TOF)','with an ion trap in front','in-cell MSⁿ'],zh:['只能 MS/MS（QqQ）','時間上的 MSⁿ 很自然','只能 MS/MS（Q-TOF）','前面接離子阱才行','cell 內 MSⁿ']}},
+ {k:'cheap',en:'Low cost, small footprint',zh:'低成本、小體積',v:[2,2,1,1,0],
+  why:{en:['the cheapest','cheap and small','medium','high','a superconducting magnet and its room'],zh:['最便宜','便宜又小','中等','高','超導磁鐵加一個房間']}}];
+const SC=[
+ {k:'pk',en:'Drug in plasma (PK)',zh:'血漿中的藥物（藥物動力學）',n:['quant','fast'],tip:{en:'Usual choice: a triple quadrupole (QqQ) in MRM. See Tandem MS (MA-07).',zh:'常見選擇：三段四極柱（QqQ）做 MRM。見串聯質譜（MA-07）。'}},
+ {k:'food',en:'Unknown contaminants in food',zh:'食品中的未知污染物',n:['acc','r50','fast'],tip:{en:'Usual choice: Q-TOF or Q-Orbitrap, to get accurate mass of precursors and fragments. See MA-07.',zh:'常見選擇：Q-TOF 或 Q-Orbitrap，前驅物與碎片都有精確質量。見 MA-07。'}},
+ {k:'prot',en:'Intact proteins (top-down)',zh:'完整蛋白質（top-down）',n:['acc','r50','msn'],tip:{en:'Usual choice: Orbitrap or FT-ICR; isotope peaks of a 10+ ion are only 0.1 apart.',zh:'常見選擇：Orbitrap 或 FT-ICR；10+ 離子的同位素峰只差 0.1。'}},
+ {k:'oil',en:'Crude oil (petroleomics)',zh:'原油（石油體學）',n:['acc','r50','fine'],tip:{en:'Usual choice: FT-ICR, to split C₃ from SH₄ (3.4 mDa) across the whole spectrum.',zh:'常見選擇：FT-ICR，才能在整張譜上分開 C₃ 與 SH₄（3.4 mDa）。'}},
+ {k:'gc',en:'Routine GC-MS lab',zh:'例行 GC-MS 實驗室',n:['quant','cheap'],tip:{en:'Usual choice: a single quadrupole with EI and library search.',zh:'常見選擇：單四極柱加 EI 與圖譜庫比對。'}},
+ {k:'gcxgc',en:'GC×GC, very narrow peaks',zh:'GC×GC，非常窄的峰',n:['fast','acc'],tip:{en:'Usual choice: TOF, which records full spectra hundreds of times per second.',zh:'常見選擇：TOF，每秒可記錄數百張全譜。'}},
+ {k:'maldi',en:'MALDI of large proteins',zh:'大蛋白質的 MALDI',n:['big'],tip:{en:'Usual choice: MALDI-TOF; singly charged proteins reach m/z in the tens of thousands.',zh:'常見選擇：MALDI-TOF；單電荷蛋白質的 m/z 可到數萬。'}}];
+const S={need:['quant','fast'],scen:'pk',show:[1,1,1,1,1]};
+const c=(o)=>o[LANG]??o.en;
+function setup(id,W,H){const cv=$(id);cv.width=W*2;cv.height=H*2;const g=cv.getContext('2d');g.setTransform(2,0,0,2,0,0);return g}
+const gr=setup('rad',560,470);
+const Fn=(s,w=400)=>`${w} ${s}px Inter,"Noto Sans TC",system-ui,sans-serif`;
+function txt(g,s,x,y,col,al='left',sz=13,w=500){g.fillStyle=col;g.font=Fn(sz,w);g.textAlign=al;g.textBaseline='middle';g.fillText(s,x,y)}
+function lex(x,y){for(const k of S.need){const n=NEED.find(q=>q.k===k);if(n&&n.v[x.i]!==n.v[y.i])return n.v[y.i]-n.v[x.i]}return 0}
+function rank(){const sel=NEED.filter(n=>S.need.includes(n.k));
+  return AN.map((a,i)=>{const sc=sel.reduce((s,n)=>s+n.v[i],0),fails=sel.filter(n=>n.v[i]===0);return {a,i,sc,max:sel.length*2,fails,sel}}).sort((x,y)=>x.fails.length-y.fails.length||y.sc-x.sc||lex(x,y)||y.a.r.reduce((p,q)=>p+q)-x.a.r.reduce((p,q)=>p+q))}
+function drawRad(R){const g=gr,W=560,H=470,cx=280,cy=240,rr=165,mut=css('--cv-muted'),ink=css('--cv-ink');g.clearRect(0,0,W,H);g.fillStyle=css('--cv');g.fillRect(0,0,W,H);
+  const n=6,ang=k=>-Math.PI/2+k*2*Math.PI/n,P=(k,v)=>[cx+Math.cos(ang(k))*rr*v/5,cy+Math.sin(ang(k))*rr*v/5];
+  g.strokeStyle=css('--cv-grid');g.lineWidth=1;for(let v=1;v<=5;v++){g.beginPath();for(let k=0;k<=n;k++){const [x,y]=P(k%n,v);k?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()}
+  for(let k=0;k<n;k++){const [x,y]=P(k,5);g.beginPath();g.moveTo(cx,cy);g.lineTo(x,y);g.stroke();const [lx,ly]=P(k,5.75);txt(g,AX[LANG][k],lx,ly,ink,Math.abs(lx-cx)<5?'center':lx>cx?'left':'right',13,600)}
+  const top=new Set(R.filter(r=>!r.fails.length).slice(0,2).map(r=>r.i));const hasSel=S.need.length>0;
+  AN.forEach((a,i)=>{if(!S.show[i])return;const hi=!hasSel||top.has(i);g.beginPath();a.r.forEach((v,k)=>{const [x,y]=P(k,v);k?g.lineTo(x,y):g.moveTo(x,y)});g.closePath();
+    g.globalAlpha=hi?0.16:0.04;g.fillStyle=a.col;g.fill();g.globalAlpha=hi?1:0.35;g.strokeStyle=a.col;g.lineWidth=hi?2.6:1.4;g.stroke();g.globalAlpha=1});
+  txt(g,LANG==='en'?'typical, 1–5':'典型值，1–5',W-10,H-12,mut,'right',11,500)}
+function refresh(){const R=rank(),en=LANG==='en';
+  $('scen').innerHTML=SC.map(s=>`<button class="btn" type="button" data-s="${s.k}" aria-pressed="${s.k===S.scen}">${c(s)}</button>`).join('');
+  $('scen').querySelectorAll('button').forEach(b=>b.onclick=()=>{const s=SC.find(x=>x.k===b.dataset.s);set({scen:s.k,need:[...s.n]})});
+  $('needs').innerHTML=NEED.map(n=>`<button class="btn" type="button" data-n="${n.k}" aria-pressed="${S.need.includes(n.k)}">${c(n)}</button>`).join('');
+  $('needs').querySelectorAll('button').forEach(b=>b.onclick=()=>{const k=b.dataset.n,nd=S.need.includes(k)?S.need.filter(x=>x!==k):[...S.need,k];set({need:nd,scen:null})});
+  $('legend').innerHTML=AN.map((a,i)=>`<button class="btn" type="button" data-a="${i}" aria-pressed="${!!S.show[i]}"><i style="background:${a.col}"></i>${c(a)}</button>`).join('');
+  $('legend').querySelectorAll('button').forEach(b=>b.onclick=()=>{const s=[...S.show];s[+b.dataset.a]=s[+b.dataset.a]?0:1;set({show:s})});
+  drawRad(R);
+  if(!S.need.length){$('rank').innerHTML=`<li><span></span><span class="why" style="grid-column:1/4">${en?'Pick at least one need to rank the analyzers.':'至少選一項需求，才能排序分析器。'}</span></li>`;$('tip').hidden=true;return}
+  const bestOk=R[0].fails.length===0;
+  $('rank').innerHTML=R.map((r,j)=>{const good=r.sel.filter(n=>n.v[r.i]>0).map(n=>c(n.why)[r.i]);const bad=r.fails.map(n=>c(n.why)[r.i]);
+    const why=(good.length?good.join(en?'; ':'；'):'')+(bad.length?`${good.length?(en?'. ':'。'):''}<span class="fail">${en?'Falls short: ':'不足：'}${bad.join(en?'; ':'；')}</span>`:'');
+    return `<li class="${j===0&&bestOk?'top':''}"><span class="sw" style="background:${r.a.col}"></span><span class="nm">${c(r.a)}${j===0&&bestOk?(en?' · best match':' · 最適合'):''}</span><span class="sc">${r.sc}/${r.max}</span><span class="why">${why}${en?'. ':'。'}<a href="${r.a.url}" target="_blank" rel="noopener">${r.a.ep} ${en?'simulation':'互動頁'}</a></span></li>`}).join('');
+  let tip=S.scen?c(SC.find(s=>s.k===S.scen).tip):'';
+  if(!tip){const h=k=>S.need.includes(k);
+    if(!bestOk)tip=en?'No single analyzer meets every need you ticked. Drop one need, or look at hybrids that combine two analyzers.':'沒有一種分析器能滿足你勾的所有需求。拿掉一項，或考慮把兩種分析器接在一起的複合式儀器。';
+    else if(h('quant')&&(h('acc')||h('r50')))tip=en?'Quantitation plus accurate mass points to a Q-TOF or Q-Orbitrap. See Tandem MS (MA-07).':'定量加精確質量，指向 Q-TOF 或 Q-Orbitrap。見串聯質譜（MA-07）。';
+    else if(h('msn')&&(h('acc')||h('r50')))tip=en?'MSⁿ plus accurate mass is what ion trap–Orbitrap hybrids are built for.':'MSⁿ 加精確質量，正是離子阱–Orbitrap 複合式儀器的設計目的。';
+    else if(h('quant'))tip=en?'For quantitation, the quadrupole score assumes a triple quadrupole in MRM (MA-07).':'定量時，四極柱的分數以三段四極柱 MRM 為準（MA-07）。';
+    else tip=en?'Top match: '+c(R[0].a)+'. Check the typical figures below before deciding.':'最適合：'+c(R[0].a)+'。決定前請看下方的典型數值。'}
+  $('tip').hidden=false;$('tip').textContent=tip}
+function set(o){Object.assign(S,o);refresh()}
+function applyLang(){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{const v=t(el.dataset.i);if(typeof v==='string')el.textContent=v});
+  $('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh');refresh()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+window.__ma8={S,set,refresh,lang:l=>{LANG=l;applyLang()}};
+applyLang();
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);
+new MutationObserver(refresh).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+})();
+</script>
+
+</body></html>

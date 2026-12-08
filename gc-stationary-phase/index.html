@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}</style></head><body>
+<title>GC Stationary Phase Polarity</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+/* Same visual system as the Seeing Molecules hub and LC series: cream panels, teal accent, Fraunces headings. GC-03: stationary-phase polarity. */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+#ph{min-width:720px;aspect-ratio:1200/250}
+#col{min-width:720px;aspect-ratio:1200/120}
+#chrom{min-width:720px;aspect-ratio:1200/290}
+#lad{aspect-ratio:600/440}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+@media (max-width:520px){input[type=range]{width:130px}}
+:root{--poly:#a5622a;--silica:#dfe6e8;--film:#bfe0d6;--filmInk:#2f7a64;--gas:#fbf8f1}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--poly:#c98a4e;--silica:#3a464d;--film:#24483f;--filmInk:#7fd1b5;--gas:#182027}}
+:root[data-theme="dark"]{--poly:#c98a4e;--silica:#3a464d;--film:#24483f;--filmInk:#7fd1b5;--gas:#182027}
+.val{min-width:6ch}
+.presets .btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+</style>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · GC separation</span>
+      <h1 data-i="h1">Stationary-Phase Polarity: Same Sample, Different Order</h1>
+      <p class="lede" data-i="lede">In GC the carrier gas cannot be changed to tune selectivity, so the choice of film is the main chemical decision. Run the same five test compounds on five common films, from non-polar silicone to polyethylene glycol, and watch some of them jump past others. The n-alkanes stay as a ruler, so every shift can be read as a retention index.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card">
+    <div class="card-h"><h2 data-i="phH">1 · Choose the film</h2><span class="sub" data-i="phS">Left: what the polymer is made of and the forces it can offer. Right: its McReynolds constants, the extra retention index each probe gains compared with squalane, a non-polar reference liquid.</span></div>
+    <div class="controls first"><div class="ctl presets" id="phases"></div></div>
+    <div class="cv-scroll"><canvas id="ph" aria-label="Stationary phase structure and McReynolds constants"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="stSum">Polarity (sum of the five constants)</span><span class="v" id="sSum"></span></div>
+      <div class="stat"><span class="k" data-i="stMax">Typical upper temperature</span><span class="v" id="sMax"></span></div>
+      <div class="stat"><span class="k" data-i="stOrd">Elution order of the five probes</span><span class="v" id="sOrd"></span></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><h2 data-i="colH">2 · Chromatogram</h2><span class="sub" data-i="colS">30 m × 0.25 mm × 0.25 µm, helium 30 cm/s, 40 °C for 2 min then 10 °C/min. Grey peaks: n-alkanes C5 to C13, the ruler. Coloured peaks: the five McReynolds probes.</span></div>
+    <div class="cv-scroll"><canvas id="chrom" aria-label="Chromatogram against time"></canvas></div>
+    <div class="controls">
+      <div class="ctl"><button class="btn primary" id="inj" type="button" data-i="inject">Inject</button></div>
+      <div class="ctl"><label for="foc" data-i="lblFoc">Follow</label><select id="foc"></select></div>
+      <div class="ctl"><input type="checkbox" id="ghost" checked><label for="ghost" data-i="lblGhost">Keep previous film as a grey trace</label></div>
+      <div class="ctl"><span class="lab" id="clock"></span></div>
+    </div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="stI">Followed: retention index I</span><span class="v" id="sI"></span></div>
+      <div class="stat"><span class="k" data-i="stDI">Followed: ΔI vs squalane</span><span class="v" id="sDI"></span></div>
+      <div class="stat"><span class="k" data-i="stTr">Followed: retention time</span><span class="v" id="sTr"></span></div>
+      <div class="stat"><span class="k" data-i="stRes">Worst resolution between probes</span><span class="v" id="sRes"></span></div>
+    </div>
+  </section>
+
+  <section class="detail">
+    <figure class="card" style="margin:0"><canvas id="lad" aria-label="Retention index of each probe on each film"></canvas><figcaption data-i="ladCap">Retention index of each probe on the five films, from squalane on the left to PEG on the right. Where two lines cross, the two compounds change their elution order. The highlighted column is the film now selected.</figcaption></figure>
+    <div class="card notes" id="notes"></div>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">Alkanes as a ruler</h3><p data-i="e1">Retention times change with the column, the flow and the temperature, so they are poor numbers to compare. The retention index places a compound between the n-alkanes that elute before and after it: a compound halfway between octane and nonane has I ≈ 850. Alkanes interact with any film only by dispersion forces, so the index measures how much extra hold a compound gets from everything else.</p><span class="who">Kováts 1958</span></div>
+    <div class="card"><h3 data-i="e2H">Five probes, five kinds of force</h3><p data-i="e2">McReynolds measured how much the index of five probe molecules rises on a phase compared with squalane. Benzene responds to polarizability and π interactions, 1-butanol to the phase's ability to accept a hydrogen bond, 2-pentanone and 1-nitropropane to dipole interactions, and pyridine to the phase's ability to donate one. The sum is a rough polarity scale; the pattern tells you which forces the film offers.</p><span class="who">McReynolds 1970</span></div>
+    <div class="card"><h3 data-i="e3H">Selectivity is the strongest lever</h3><p data-i="e3">Resolution depends on efficiency, retention and selectivity, and selectivity has by far the largest effect. More plates help only slowly, because resolution grows with the square root of N. Changing the film can move a peak by hundreds of index units, turning an overlap into baseline separation or reversing the order.</p></div>
+    <div class="card"><h3 data-i="e4H">Choosing in practice</h3><p data-i="e4">Start with the least polar film that separates the sample: it lasts longer, bleeds less and tolerates higher temperatures. 5% phenyl is the general-purpose and GC–MS workhorse. Polyethylene glycol (WAX) is the usual choice for alcohols, free acids and aroma compounds, but it is damaged by oxygen and tops out near 250 °C.</p></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">Each probe's index on a film is its index on squalane (approximate values: benzene 649, 1-butanol 590, 2-pentanone 627, 1-nitropropane 652, pyridine 699) plus the McReynolds constant for that film. The constants were measured at 120 °C on packed columns; on modern bonded capillary columns they are similar but not identical.</li>
+      <li data-i="sm2">The n-alkanes are given the same retention on every film. In reality they elute earlier on polar films, because they dissolve poorly in them.</li>
+      <li data-i="sm3">Probe retention times are placed by linear interpolation between neighbouring alkanes (the linear retention index), and their widths are interpolated the same way.</li>
+      <li data-i="sm4">The index is taken as independent of temperature, although for polar compounds on polar films it can change by several units per 10 °C.</li>
+      <li data-i="sm5">Film names stand for families of similar commercial phases; the constants shown are typical values for one representative of each.</li>
+      <li data-i="sm6">Every compound is injected in the same amount; peak height reflects only peak width.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol>
+      <li>McReynolds, W. O. Characterization of some liquid phases. J. Chromatogr. Sci. 1970, 8, 685–691. doi:10.1093/chromsci/8.12.685</li>
+      <li>Kováts, E. Gas-chromatographische Charakterisierung organischer Verbindungen. Teil 1: Retentionsindices aliphatischer Halogenide, Alkohole, Aldehyde und Ketone. Helv. Chim. Acta 1958, 41, 1915–1932. doi:10.1002/hlca.19580410703</li>
+      <li>van den Dool, H.; Kratz, P. D. A generalization of the retention index system including linear temperature programmed gas–liquid partition chromatography. J. Chromatogr. 1963, 11, 463–471. doi:10.1016/S0021-9673(01)80947-X</li>
+      <li>Supelco. The Retention Index System in Gas Chromatography: McReynolds Constants. Bulletin 880; Sigma-Aldrich, 1997 (tabulated constants used here).</li>
+      <li>Skoog, D. A.; West, D. M.; Holler, F. J.; Crouch, S. R. Fundamentals of Analytical Chemistry, 9th ed. Brooks/Cole, 2014 (gas chromatography).</li>
+    </ol>
+  </footer>
+</div>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · GC 分離',h1:'固定相極性：同一個樣品，不同的出峰順序',
+lede:'GC 無法靠換載氣來調整選擇性，所以選哪一種薄膜就是最主要的化學決定。把同樣五個測試化合物，放到五種常見薄膜上跑：從非極性的矽氧烷到聚乙二醇，看有些化合物如何超車。正烷類留著當尺，每一次位移都能讀成滯留指數。',
+phH:'1 · 選擇薄膜',phS:'左：高分子的組成，以及它能提供的作用力。右：McReynolds 常數，也就是每個探針分子和非極性參考液體角鯊烷相比，多出來的滯留指數。',
+stSum:'極性（五個常數的總和）',stMax:'典型最高使用溫度',stOrd:'五個探針的出峰順序',
+colH:'2 · 層析圖',colS:'30 m × 0.25 mm × 0.25 µm，氦氣 30 cm/s，40 °C 維持 2 分鐘後以 10 °C/min 升溫。灰色峰：正烷類 C5 到 C13，當作尺。彩色峰：五個 McReynolds 探針。',
+inject:'注射',lblFoc:'追蹤',lblGhost:'保留上一種薄膜的結果（灰線）',stI:'追蹤：滯留指數 I',stDI:'追蹤：相對角鯊烷的 ΔI',stTr:'追蹤：滯留時間',stRes:'探針之間的最差解析度',
+ladCap:'每個探針在五種薄膜上的滯留指數，最左邊是角鯊烷，最右邊是 PEG。兩條線交叉的地方，就是兩個化合物交換出峰順序。反白的那一欄是目前選的薄膜。',
+e1H:'用正烷類當尺',e1:'滯留時間會隨管柱、流速與溫度改變，拿來比較並不可靠。滯留指數把化合物放在前後兩個正烷類之間：剛好在辛烷與壬烷中間流出的化合物，I ≈ 850。正烷類和任何薄膜之間只有分散力，所以滯留指數量的是：化合物從其他作用力額外得到多少滯留。',
+e2H:'五個探針，五種作用力',e2:'McReynolds 測量五個探針分子在某固定相上的滯留指數比在角鯊烷上高出多少。苯反映極化度與 π 作用；1-丁醇反映固定相接受氫鍵的能力；2-戊酮與 1-硝基丙烷反映偶極作用；吡啶反映固定相提供氫鍵的能力。五個值的總和是粗略的極性尺度；而五個值的分布型態，告訴你這層薄膜能提供哪些作用力。',
+e3H:'選擇性是最有力的槓桿',e3:'解析度取決於效率、滯留與選擇性，其中選擇性的影響遠大於其他兩者。增加理論板數的效果很慢，因為解析度只隨 N 的平方根增加。換一種薄膜，卻能讓峰移動數百個指數單位，把重疊變成基線分離，甚至讓順序顛倒。',
+e4H:'實務上怎麼選',e4:'先選能分開樣品的、極性最低的薄膜：它壽命較長、流失較少、耐溫較高。5% 苯基是通用與 GC–MS 的主力。聚乙二醇（WAX）常用於醇類、游離酸和香氣化合物，但它怕氧氣，耐溫上限約 250 °C。',
+smH:'這個模型簡化了什麼',sm1:'每個探針在某薄膜上的指數，等於它在角鯊烷上的指數（近似值：苯 649、1-丁醇 590、2-戊酮 627、1-硝基丙烷 652、吡啶 699）加上該薄膜的 McReynolds 常數。這些常數是在 120 °C 以填充管柱量得；在現代鍵結型毛細管柱上數值相近，但不完全相同。',
+sm2:'正烷類在每種薄膜上的滯留都設為相同。實際上它們在極性薄膜上溶解度低，會較早流出。',sm3:'探針的滯留時間以相鄰兩個正烷類之間的線性內插決定（線性滯留指數），峰寬也用相同方式內插。',
+sm4:'指數假設與溫度無關；但極性化合物在極性薄膜上，每 10 °C 可能改變數個單位。',sm5:'薄膜名稱代表一類相近的商用固定相；所列常數是每一類中某個代表性產品的典型值。',sm6:'每個化合物注射量相同，峰高只反映峰寬。',
+hub:'看見分子：全部互動模擬',ai:'本頁由 AI 輔助製作。'}};
+document.querySelectorAll('[data-i]').forEach(el=>{TX.en[el.dataset.i]=el.textContent});
+let LANG='en';const t=k=>TX[LANG][k]??TX.en[k];
+const CV={en:{min:'min',notesH:'What is happening',forces:'Forces it offers',disp:'dispersion',pi:'π / polarizability',dip:'dipole',hba:'accepts H-bonds',hbd:'donates H-bonds',
+  mcr:'McReynolds constant ΔI (index units)',sq:'Squalane',ri:'retention index',coel:'overlap'},
+ zh:{min:'分鐘',notesH:'現在發生什麼事',forces:'能提供的作用力',disp:'分散力',pi:'π／極化度',dip:'偶極',hba:'接受氫鍵',hbd:'提供氫鍵',mcr:'McReynolds 常數 ΔI（指數單位）',sq:'角鯊烷',ri:'滯留指數',coel:'重疊'}};
+const c=k=>CV[LANG][k];
+/* ---------- data: McReynolds constants (X' benzene, Y' butanol, Z' 2-pentanone, U' nitropropane, S' pyridine), Supelco Bulletin 880 ---------- */
+const PROBES=[
+ {id:'bz',en:'Benzene',zh:'苯',I0:649,c:'#d9822b',f:'pi'},
+ {id:'bu',en:'1-Butanol',zh:'1-丁醇',I0:590,c:'#c0423b',f:'hba'},
+ {id:'pt',en:'2-Pentanone',zh:'2-戊酮',I0:627,c:'#2f6db5',f:'dip'},
+ {id:'np',en:'1-Nitropropane',zh:'1-硝基丙烷',I0:652,c:'#6a52c4',f:'dip'},
+ {id:'py',en:'Pyridine',zh:'吡啶',I0:699,c:'#3d8a3d',f:'hbd'}];
+const PH=[
+ {id:'pdms',en:'100% dimethyl­polysiloxane',zh:'100% 二甲基聚矽氧烷',sh:'PDMS',ex:'SE-30',d:[15,53,44,64,41],tmax:'325–350 °C',
+  unit:['–[ Si(CH₃)₂–O ]ₙ–'],uz:['–[ Si(CH₃)₂–O ]ₙ–']},
+ {id:'p5',en:'5% phenyl, 95% dimethyl',zh:'5% 苯基、95% 二甲基',sh:'5% phenyl',shz:'5% 苯基',ex:'SE-52',d:[32,72,65,98,67],tmax:'325–350 °C',
+  unit:['95%  –[ Si(CH₃)₂–O ]–','  5%  –[ Si(C₆H₅)₂–O ]–'],uz:['95%  –[ Si(CH₃)₂–O ]–','  5%  –[ Si(C₆H₅)₂–O ]–']},
+ {id:'cn',en:'14% cyanopropylphenyl',zh:'14% 氰丙基苯基',sh:'cyanopropyl',shz:'氰丙基',ex:'OV-1701',d:[67,170,153,228,171],tmax:'~280 °C',
+  unit:['86%  –[ Si(CH₃)₂–O ]–','14%  –[ Si(C₆H₅)(CH₂CH₂CH₂C≡N)–O ]–'],uz:['86%  –[ Si(CH₃)₂–O ]–','14%  –[ Si(C₆H₅)(CH₂CH₂CH₂C≡N)–O ]–']},
+ {id:'p50',en:'50% phenyl, 50% methyl',zh:'50% 苯基、50% 甲基',sh:'50% phenyl',shz:'50% 苯基',ex:'OV-17',d:[119,158,162,243,202],tmax:'280–300 °C',
+  unit:['–[ Si(CH₃)(C₆H₅)–O ]ₙ–'],uz:['–[ Si(CH₃)(C₆H₅)–O ]ₙ–']},
+ {id:'peg',en:'Polyethylene glycol (WAX)',zh:'聚乙二醇（WAX）',sh:'PEG',ex:'Carbowax 20M',d:[322,536,368,572,510],tmax:'~250 °C',
+  unit:['HO–[ CH₂–CH₂–O ]ₙ–H'],uz:['HO–[ CH₂–CH₂–O ]ₙ–H']}];
+const nm=a=>a[LANG];const shn=p=>LANG==='zh'&&p.shz?p.shz:p.sh;
+/* ---------- retention engine (same alkane model as the other GC pages) ---------- */
+const Rg=8.314e-3,TR=373.15,L=3000,U=30,DC=0.025,DF=0.25,TM=L/U/60;
+const lnk=(n,T)=>Math.log(3)+(n-10)*Math.log(1.9)+((4.5+3.95*n)/Rg)*(1/(T+273.15)-1/TR);
+const Tof=t=>t<2?40:Math.min(220,40+(t-2)*10);
+function plates(k,T){const TK=T+273.15,Dm=0.30*Math.pow(TK/TR,1.75),Ds=3e-6*Math.exp(-2500*(1/TK-1/TR)),d=DF*1e-4;return L/(2*Dm/U+(1+6*k+11*k*k)/(96*(1+k)**2)*DC*DC*U/Dm+2*k/(3*(1+k)**2)*d*d*U/Ds)}
+const ALK=[];for(let n=5;n<=14;n++){let z=0,tt=0;const dt=0.003;while(z<1){z+=dt/(TM*(1+Math.exp(lnk(n,Tof(tt)))));tt+=dt}const Te=Tof(tt),ke=Math.exp(lnk(n,Te));ALK.push({n,ab:'C'+n,t:tt,sig:TM*(1+ke)/Math.sqrt(plates(ke,Te))})}
+const atI=(I,key)=>{const x=I/100,n=Math.floor(x),f=x-n,a=ALK.find(q=>q.n===n),b=ALK.find(q=>q.n===n+1);return a[key]+f*(b[key]-a[key])};
+const S={ph:'pdms',foc:'bu',ghost:true,prev:null,run:{t:0,active:false}};
+const phase=(id=S.ph)=>PH.find(p=>p.id===id);
+let R=[];
+function compute(id=S.ph){const p=phase(id);return PROBES.map((a,i)=>{const I=a.I0+p.d[i];return{a,I,dI:p.d[i],t:atI(I,'t'),sig:atI(I,'sig')}}).sort((x,y)=>x.t-y.t)}
+let TV=17;
+/* ---------- canvases ---------- */
+function setup(id,W,H){const cv=$(id);cv.width=W*2;cv.height=H*2;const g=cv.getContext('2d');g.setTransform(2,0,0,2,0,0);return g}
+const W=1200,X0=70,X1=1160;const XT=v=>X0+v/TV*(X1-X0);const SE=p=>Math.sqrt(p.sig*p.sig+(0.8*TV/(X1-X0))**2);
+const gp=setup('ph',W,250),gh=setup('chrom',W,290),gl=setup('lad',600,440);
+const F=(s,w=400,m)=>`${w} ${s}px ${m?'"JetBrains Mono",ui-monospace,monospace':'Inter,"Noto Sans TC",system-ui,sans-serif'}`;
+function txt(g,s,x,y,col,al='left',sz=13,w=500,m){g.fillStyle=col;g.font=F(sz,w,m);g.textAlign=al;g.textBaseline='middle';g.fillText(s,x,y)}
+function drawPh(){const g=gp,H=250,p=phase(),ink=css('--cv-ink'),mut=css('--cv-muted');g.fillStyle=css('--cv');g.fillRect(0,0,W,H);
+  txt(g,nm(p),24,28,ink,'left',20,700);txt(g,(LANG==='en'?'e.g. ':'例：')+p.ex,24,52,mut,'left',13,500);
+  (LANG==='en'?p.unit:p.uz).forEach((u,i)=>txt(g,u,24,86+i*26,css('--filmInk'),'left',16,600,true));
+  txt(g,c('forces'),24,150,mut,'left',12,700);
+  const sc=[1,p.d[0],p.d[2]/2+p.d[3]/2,p.d[1],p.d[4]],keys=['disp','pi','dip','hba','hbd'];
+  keys.forEach((k,i)=>{const x=24+(i%3)*168,y=176+Math.floor(i/3)*30;const lv=i===0?3:sc[i]>350?3:sc[i]>120?2:sc[i]>50?1:0;
+    g.fillStyle=lv?css('--chip'):'transparent';g.strokeStyle=css('--line');g.lineWidth=1;g.beginPath();g.roundRect(x,y-12,160,24,12);g.fill();g.stroke();
+    txt(g,c(k),x+10,y,lv?ink:mut,'left',12,lv?600:400);for(let j=0;j<3;j++){g.fillStyle=j<lv?css('--accent'):css('--line');g.beginPath();g.arc(x+130+j*9,y,3.2,0,7);g.fill()}});
+  // bars
+  const bx0=560,bx1=1170,by0=30,bh=30,max=600;txt(g,c('mcr'),bx0,16,mut,'left',12,700);
+  PROBES.forEach((a,i)=>{const y=by0+i*39,w=p.d[i]/max*(bx1-bx0-170);txt(g,nm(a),bx0+150,y+bh/2,a.c,'right',13,700);
+    g.fillStyle=css('--cv-grid');g.fillRect(bx0+160,y+4,bx1-bx0-170,bh-8);g.fillStyle=a.c;g.fillRect(bx0+160,y+4,w,bh-8);txt(g,String(p.d[i]),bx0+168+w,y+bh/2,ink,'left',13,700,true)});
+  for(const v of [0,200,400,600]){const x=bx0+160+v/max*(bx1-bx0-170);txt(g,String(v),x,by0+5*39+6,mut,'center',11)}}
+function sig(g,list,tt,yb,yh,col,w,hm){g.strokeStyle=col;g.lineWidth=w;g.beginPath();for(let x=X0;x<=X1;x++){const v=(x-X0)/(X1-X0)*TV;if(v>tt)break;let s=0;for(const p of list){const q=SE(p);s+=Math.exp(-((v-p.t)**2)/(2*q*q))/q}const y=yb-s/hm*yh;x===X0?g.moveTo(x,y):g.lineTo(x,y)}g.stroke()}
+function drawChrom(){const g=gh;g.fillStyle=css('--cv');g.fillRect(0,0,W,290);const y0=24,y1=246,tt=S.run.t,mut=css('--cv-muted');
+  g.strokeStyle=css('--cv-grid');g.lineWidth=1;for(let v=0;v<=TV;v+=2){g.beginPath();g.moveTo(XT(v),y0);g.lineTo(XT(v),y1);g.stroke();txt(g,String(v),XT(v),y1+14,mut,'center',12)}
+  txt(g,c('min'),X1,y1+32,mut,'right',12,600);g.strokeStyle=css('--cv-ink');g.beginPath();g.moveTo(X0,y1);g.lineTo(X1,y1);g.stroke();
+  const AL=ALK.filter(a=>a.n<=13),hm=Math.max(...AL.concat(R).map(p=>1/SE(p))),yh=y1-y0-40;
+  if(S.ghost&&S.prev)sig(g,S.prev.R,1e9,y1,yh,css('--line'),1.5,hm);
+  // alkanes grey, probes coloured fill
+  sig(g,AL,tt,y1,yh,css('--cv-muted'),1.5,hm);
+  for(const p of R){if(p.t>tt)continue;const q=SE(p);g.fillStyle=p.a.c;g.globalAlpha=0.85;g.beginPath();g.moveTo(XT(p.t-4*q),y1);for(let v=p.t-4*q;v<=Math.min(tt,p.t+4*q);v+=TV/2400)g.lineTo(XT(v),y1-Math.exp(-((v-p.t)**2)/(2*q*q))/q/hm*yh);g.lineTo(XT(Math.min(tt,p.t+4*q)),y1);g.fill();g.globalAlpha=1}
+  for(const a of AL){if(a.t>tt)continue;txt(g,a.ab,XT(a.t),y1-(1/SE(a))/hm*yh-12,mut,'center',11,600)}
+  const sorted=R.filter(p=>p.t<=tt);let lastX=-99,lev=0;for(const p of sorted){const x=XT(p.t);lev=x-lastX<70?lev+1:0;lastX=x;txt(g,nm(p.a),x,y1-(1/SE(p))/hm*yh-30-lev*16,p.a.c,'center',12,700)}
+  txt(g,shn(phase()),X1,y0+2,css('--cv-ink'),'right',13,700);
+  $('clock').textContent=Math.min(tt,TV).toFixed(1)+' '+c('min')}
+function drawLad(){const g=gl,CW=600,CH=440,x0=70,x1=575,y0=40,y1=400,ink=css('--cv-ink'),mut=css('--cv-muted');g.fillStyle=css('--cv');g.fillRect(0,0,CW,CH);
+  const lo=550,hi=1300,Y=I=>y1-(I-lo)/(hi-lo)*(y1-y0),cols=[{sh:c('sq'),d:[0,0,0,0,0],id:'sq'}].concat(PH),X=i=>x0+i/(cols.length-1)*(x1-x0);
+  for(let n=6;n<=13;n++){g.strokeStyle=css('--cv-grid');g.lineWidth=1;g.beginPath();g.moveTo(x0,Y(n*100));g.lineTo(x1,Y(n*100));g.stroke();txt(g,'C'+n+'  '+n*100,x0-8,Y(n*100),mut,'right',11)}
+  cols.forEach((p,i)=>{if(p.id===S.ph){g.fillStyle=css('--accent');g.globalAlpha=0.12;g.fillRect(X(i)-26,y0-8,52,y1-y0+16);g.globalAlpha=1}
+    txt(g,p.id==='sq'?p.sh:shn(p),X(i),y0-22,p.id===S.ph?css('--accent'):mut,'center',11,700)});
+  PROBES.forEach((a,j)=>{g.strokeStyle=a.c;g.lineWidth=a.id===S.foc?4:2.2;g.beginPath();cols.forEach((p,i)=>{const y=Y(a.I0+p.d[j]);i?g.lineTo(X(i),y):g.moveTo(X(i),y)});g.stroke();
+    cols.forEach((p,i)=>{g.fillStyle=a.c;g.beginPath();g.arc(X(i),Y(a.I0+p.d[j]),a.id===S.foc?5.5:4,0,7);g.fill()})});
+  const k=cols.findIndex(p=>p.id===S.ph);const lab=PROBES.map((a,j)=>({a,y:Y(a.I0+cols[k].d[j])})).sort((p,q)=>p.y-q.y);for(let i=1;i<lab.length;i++)if(lab[i].y-lab[i-1].y<15)lab[i].y=lab[i-1].y+15;
+  let lx=x0-40;PROBES.forEach(a=>{g.font=F(12,700);const w=g.measureText(nm(a)).width;g.fillStyle=a.c;g.fillRect(lx,423,14,4);txt(g,nm(a),lx+18,425,a.c,'left',12,700);lx+=w+30})}
+/* ---------- numbers & notes ---------- */
+function worst(list){let wr=1e9,wp=null;for(let i=1;i<list.length;i++){const r=(list[i].t-list[i-1].t)/(2*(list[i].sig+list[i-1].sig));if(r<wr){wr=r;wp=[list[i-1],list[i]]}}return[wr,wp]}
+function refresh(){const p=phase(),f=R.find(q=>q.a.id===S.foc);
+  $('sSum').textContent=p.d.reduce((s,v)=>s+v,0);$('sMax').textContent=p.tmax;$('sOrd').textContent=R.map(q=>nm(q.a)).join(' → ');
+  $('sI').textContent=Math.round(f.I);$('sDI').textContent='+'+f.dI;$('sTr').textContent=f.t.toFixed(2)+' '+c('min');
+  const[wr,wp]=worst(R);$('sRes').innerHTML=`<span class="pill ${wr>=1.5?'ok':wr>=1?'mid':'warn'}">${wr.toFixed(1)}</span> ${nm(wp[0].a)} / ${nm(wp[1].a)}`;
+  $('notes').innerHTML=`<h2>${c('notesH')}</h2><ul>${notes(p,f,wr,wp).map(s=>'<li>'+s+'</li>').join('')}</ul>`;
+  document.querySelectorAll('#phases button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===S.ph));
+  drawPh();drawChrom();drawLad()}
+function notes(p,f,wr,wp){const en=LANG==='en',L=[],n=nm(f.a),lo=Math.floor(f.I/100),frac=f.I-lo*100;
+  L.push(en?`On ${nm(p)}, ${n} elutes between C${lo} and C${lo+1}, ${Math.round(frac)}% of the way, so I = <span class="dyn">${Math.round(f.I)}</span>. That is ${f.dI} units more than on squalane: the extra hold this film gives it beyond dispersion.`
+   :`在${nm(p)}上，${n}在 C${lo} 與 C${lo+1} 之間、約 ${Math.round(frac)}% 的位置流出，所以 I = <span class="dyn">${Math.round(f.I)}</span>。比在角鯊烷上多 ${f.dI} 個單位：這就是分散力以外，這層薄膜額外給它的滯留。`);
+  if(S.prev&&S.prev.id!==S.ph){const old=S.prev.R.map(q=>q.a.id),now=R.map(q=>q.a.id),sw=[];
+    for(let i=0;i<now.length;i++)for(let j=i+1;j<now.length;j++)if(old.indexOf(now[i])>old.indexOf(now[j]))sw.push([now[i],now[j]]);
+    const N=id=>nm(PROBES.find(a=>a.id===id));const pp=phase(S.prev.id);
+    L.push(sw.length?(en?`Compared with ${nm(pp)}: ${sw.map(([a,b])=>N(a)+' now passes '+N(b)).join('; ')}.`:`與${nm(pp)}相比：${sw.map(([a,b])=>N(a)+' 超越了 '+N(b)).join('；')}。`)
+      :(en?`Compared with ${nm(pp)} the order of the five probes is unchanged; only the spacing moved.`:`與${nm(pp)}相比，五個探針的順序不變，只有間距改變。`))}
+  const bu=R.find(q=>q.a.id==='bu'),bz=R.find(q=>q.a.id==='bz');
+  L.push(bu.t<bz.t?(en?`1-Butanol boils at 118 °C, 38 °C above benzene, yet on this film it still elutes first (I ${Math.round(bu.I)} vs ${Math.round(bz.I)}). Its high boiling point comes from hydrogen bonds between butanol molecules, which this film can barely replace.`:`1-丁醇沸點 118 °C，比苯高 38 °C，但在這層薄膜上它仍然先出來（I ${Math.round(bu.I)} 對 ${Math.round(bz.I)}）。它的高沸點來自丁醇分子之間的氫鍵，而這層薄膜幾乎無法取代這種作用。`)
+    :(en?`1-Butanol now elutes after benzene (I ${Math.round(bu.I)} vs ${Math.round(bz.I)}): the film accepts its O–H hydrogen bond, something PDMS barely does.`:`1-丁醇現在在苯之後流出（I ${Math.round(bu.I)} 對 ${Math.round(bz.I)}）：這層薄膜能接受它 O–H 的氫鍵，而 PDMS 幾乎做不到。`));
+  L.push(en?`Closest probe pair: ${nm(wp[0].a)} / ${nm(wp[1].a)}, R_s = ${wr.toFixed(1)}${wr<1?', an overlap':wr<1.5?', not quite baseline':''}.`:`最靠近的探針對：${nm(wp[0].a)} / ${nm(wp[1].a)}，R_s = ${wr.toFixed(1)}${wr<1?'，重疊':wr<1.5?'，未達基線分離':''}。`);
+  if(p.id==='peg')L.push(en?`Every probe moves up by 300 to 570 units on PEG. The film is so polar that hydrogen bonding and dipoles dominate, which is why WAX columns are chosen for alcohols, acids and flavour compounds.`:`在 PEG 上，每個探針都往後移了 300 到 570 個單位。這層薄膜極性很強，氫鍵與偶極作用占主導，所以醇類、酸類與香味化合物常選 WAX 管柱。`);
+  return L}
+/* ---------- controls ---------- */
+function setPhase(id,run=true){if(S.ghost&&id!==S.ph)S.prev={id:S.ph,R};S.ph=id;R=compute();S.run=run?{t:0,active:true}:{t:1e9,active:false};refresh()}
+function fillPh(){$('phases').innerHTML=PH.map(p=>`<button class="btn" type="button" data-p="${p.id}" aria-pressed="${p.id===S.ph}">${shn(p)} <span style="opacity:.65">(${p.ex})</span></button>`).join('');
+  $('phases').querySelectorAll('button').forEach(b=>b.onclick=()=>setPhase(b.dataset.p))}
+function fillFoc(){$('foc').innerHTML=PROBES.map(a=>`<option value="${a.id}">${nm(a)}</option>`).join('');$('foc').value=S.foc}
+function applyLang(){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{const v=t(el.dataset.i);if(typeof v==='string')el.textContent=v});
+  $('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh');fillPh();fillFoc();refresh()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+$('foc').onchange=e=>{S.foc=e.target.value;refresh()};$('ghost').onchange=e=>{S.ghost=e.target.checked;if(!S.ghost)S.prev=null;refresh()};
+$('inj').onclick=()=>{S.run={t:0,active:true}};
+let last=performance.now();function frame(now){const dt=Math.min(0.05,(now-last)/1000);last=now;if(S.run.active){S.run.t+=dt*TV/8;if(S.run.t>=TV){S.run.t=TV;S.run.active=false}drawChrom()}requestAnimationFrame(frame)}
+window.__gc3={S,setPhase,refresh,get R(){return R},inject:()=>{S.run={t:0,active:true}}};
+R=compute();S.run={t:1e9,active:false};applyLang();requestAnimationFrame(frame);
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);
+new MutationObserver(refresh).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+})();
+</script>
+
+</body></html>

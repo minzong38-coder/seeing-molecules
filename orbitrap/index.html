@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}</style></head><body>
+<title>Orbitrap Mass Analyzer</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+@media (max-width:520px){input[type=range]{width:130px}}
+#orb{min-width:820px;aspect-ratio:1200/680}
+#rv{min-width:560px;aspect-ratio:640/260}
+.btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.dyn{font-weight:600;color:var(--accent)}
+.val{min-width:7ch}
+</style>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · Mass analyzers</span>
+      <h1 data-i="h1">The Orbitrap: From Ion Motion to a Mass Spectrum</h1>
+      <p class="lede" data-i="lede">An Orbitrap never lets ions hit a detector. Ions circle a spindle-shaped electrode and swing back and forth along it, and the frequency of that swing depends only on m/z. Follow the four steps: the motion, the tiny current it induces in the outer electrodes, the whole recorded signal, and the Fourier transform that turns frequencies into a mass spectrum.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card">
+    <div class="card-h"><h2 data-i="orH">From motion to spectrum in four steps</h2><span class="sub" data-i="orS">① ion packets oscillate along z ② each induces an image current; they add up ③ the whole transient is recorded ④ the Fourier transform finds each frequency, and each frequency is one m/z.</span></div>
+    <div class="controls first"><div class="ctl presets" id="pre"></div><div class="ctl"><button class="btn" id="play" type="button" data-i="playB">Pause motion</button></div></div>
+    <div class="cv-scroll"><canvas id="orb" aria-label="Orbitrap motion, image current, transient and spectrum"></canvas></div>
+    <div class="controls">
+      <div class="ctl"><label for="T" data-i="lblT">Transient length</label><input type="range" id="T" min="1.2" max="3.3" step="0.01" value="2.41"><span class="val" id="Tv"></span></div>
+      <div class="ctl"><label for="tau" data-i="lblTau">Signal decay time (collisions)</label><input type="range" id="tau" min="-1.3" max="1" step="0.01" value="0.7"><span class="val" id="tauv"></span></div>
+      <div class="ctl"><label for="n" data-i="lblN">Ions per packet</label><input type="range" id="n" min="1" max="4" step="0.05" value="3"><span class="val" id="nv"></span></div>
+    </div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="stF">Axial frequencies</span><span class="v" id="sF"></span></div>
+      <div class="stat"><span class="k" id="kR"></span><span class="v" id="sR"></span></div>
+      <div class="stat"><span class="k" data-i="stSep">Close peaks resolved?</span><span class="v" id="sSep"></span></div>
+      <div class="stat"><span class="k" data-i="stRate">Spectra per second (transient only)</span><span class="v" id="sRate"></span></div>
+    </div>
+  </section>
+
+  <section class="detail">
+    <section class="card">
+      <div class="card-h"><h2 data-i="rvH">Resolving power across m/z</h2><span class="sub" data-i="rvS">With a fixed transient, frequency falls as 1/√(m/z), so R falls the same way. Dashed: the 1/(m/z) fall of an FT-ICR, for comparison (next episode).</span></div>
+      <div class="cv-scroll"><canvas id="rv" aria-label="Resolving power against m/z"></canvas></div>
+    </section>
+    <div class="card notes" id="notes"></div>
+  </section>
+
+  <section class="detail">
+    <div class="card formula">
+      <h3 data-i="fH">Why only the axial frequency is used</h3>
+      <div class="row"><span class="eqb">ω_z = √( k · z/m )</span><span class="eqb">R = f / (2Δf) ∝ T / √(m/z)</span></div>
+      <p data-i="f1">The field between the electrodes is purely electrostatic and is harmonic along the axis: the restoring force grows in proportion to z. Like a mass on a spring, the period does not depend on how far the ion swings or how fast it went in, only on m/z. The rotation and radial frequencies do depend on the ion's energy, so they are not used.</p>
+      <p data-i="f2">A peak in the frequency spectrum is about 1.2/T wide (full width at half maximum, no apodization). Doubling the recording time halves Δf and doubles R, as long as the ions keep oscillating coherently that long.</p>
+    </div>
+    <div class="card formula">
+      <h3 data-i="gH">Getting ions in</h3>
+      <p data-i="g1">Ions are first collected in a curved RF trap (the C-trap), cooled, and squeezed into a short packet. A fast pulse throws the packet into the Orbitrap off-centre, while the central electrode voltage is still rising, so the packet is captured already swinging. This coherent start is what makes all ions of one m/z oscillate in step and produce a measurable current.</p>
+      <p data-i="g2">The basic idea of trapping ions around a charged wire goes back to Kingdon (1923). Makarov shaped the electrodes so the axial motion became perfectly harmonic, which made the trap a mass analyzer (2000).</p>
+    </div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">Frequencies use f = 680 kHz × √(200 / (m/z)), an illustrative constant of the right size for a standard Orbitrap. The motion in step ① is slowed down by about a million times.</li>
+      <li data-i="sm2">The image current is taken as proportional to the ion number and the axial velocity; all packets start in phase. Space charge and frequency shifts between packets are ignored.</li>
+      <li data-i="sm3">The spectrum is the exact magnitude Fourier transform of the modelled transient with a rectangular window and exponential decay. Commercial instruments apply apodization and can use phase-corrected (absorption-mode) processing, which narrows peaks further.</li>
+      <li data-i="sm4">Noise is white and the same in every setting; its level relative to the signal falls as the ion number grows.</li>
+      <li data-i="sm5">Ions: caffeine [M+H]⁺ 195.09, MRFA peptide [M+H]⁺ 524.26 and a fluorinated calibrant ion 1221.99; the ¹³C and ¹⁵N isotopologues of caffeine [M+H]⁺ near m/z 196.09; angiotensin II [M+2H]²⁺ isotopes.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol id="refs">
+      <li>Makarov, A. Electrostatic axially harmonic orbital trapping: a high-performance technique of mass analysis. Anal. Chem. 2000, 72, 1156–1162. doi:10.1021/ac991131p</li>
+      <li>Hu, Q.; Noll, R. J.; Li, H.; Makarov, A.; Hardman, M.; Cooks, R. G. The Orbitrap: a new mass spectrometer. J. Mass Spectrom. 2005, 40, 430–443. doi:10.1002/jms.856</li>
+      <li>Zubarev, R. A.; Makarov, A. Orbitrap mass spectrometry. Anal. Chem. 2013, 85, 5288–5296. doi:10.1021/ac4001223</li>
+      <li>Kingdon, K. H. A method for the neutralization of electron space charge by positive ionization at very low gas pressures. Phys. Rev. 1923, 21, 408–418. doi:10.1103/PhysRev.21.408</li>
+    </ol>
+  </footer>
+</div>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · 質量分析器',h1:'Orbitrap：從離子運動到質譜',
+lede:'Orbitrap 從來不讓離子撞上偵測器。離子繞著紡錘形電極旋轉，同時沿著它來回擺動，而擺動的頻率只和 m/z 有關。跟著四個步驟走：離子的運動、它在外電極上感應出的微小電流、記錄下來的完整訊號，以及把頻率變成質譜的傅立葉轉換。',
+orH:'四個步驟：從運動到質譜',orS:'① 離子團沿 z 軸振盪 ② 每一團感應出影像電流，疊加在一起 ③ 記錄整段暫態訊號 ④ 傅立葉轉換找出每個頻率，每個頻率對應一個 m/z。',
+playB:'暫停運動',lblT:'暫態長度',lblTau:'訊號衰減時間（碰撞）',lblN:'每團離子數',stF:'軸向頻率',stSep:'相近的峰分得開嗎？',stRate:'每秒質譜數（只算暫態）',
+rvH:'不同 m/z 的解析度',rvS:'暫態長度固定時，頻率隨 1/√(m/z) 下降，R 也一樣。虛線是 FT-ICR 隨 1/(m/z) 下降的情形，供比較（下一集）。',
+fH:'為什麼只用軸向頻率',f1:'電極之間是純靜電場，沿軸方向是簡諧的：回復力和 z 成正比。就像彈簧上的質量，週期和擺幅、入射速度都無關，只和 m/z 有關。旋轉頻率和徑向頻率會受離子能量影響，所以不拿來量測。',
+f2:'頻譜上一根峰的寬度約為 1.2/T（半高寬，未加窗函數）。記錄時間加倍，Δf 減半，R 加倍；前提是離子能一直同步振盪那麼久。',
+gH:'離子怎麼進去',g1:'離子先收集在一個彎曲的射頻離子阱（C-trap）裡，冷卻後擠成一個短短的離子團。一個快速脈衝把離子團偏離中心射進 Orbitrap，同時中心電極電壓還在上升，於是離子團一被捕捉就已經在擺動。正是這個同步的起點，讓同一 m/z 的離子步調一致，產生量得到的電流。',
+g2:'用帶電導線把離子困在周圍的基本想法可追溯到 Kingdon（1923）。Makarov 設計了電極形狀，讓軸向運動成為完美的簡諧運動，使這個離子阱成為質量分析器（2000）。',
+smH:'這個模型簡化了什麼',sm1:'頻率用 f = 680 kHz × √(200 / (m/z))，是大小合理的示意常數。步驟 ① 的運動放慢了約一百萬倍。',
+sm2:'影像電流視為與離子數和軸向速度成正比；所有離子團同相位起跑。忽略空間電荷與離子團之間的頻率偏移。',
+sm3:'質譜是模型暫態訊號的精確傅立葉轉換絕對值，使用矩形窗與指數衰減。商用儀器會加窗函數，也可能用相位校正（吸收模式）處理，峰會更窄。',
+sm4:'雜訊為白雜訊，各設定相同；離子數越多，雜訊相對越小。',
+sm5:'離子：咖啡因 [M+H]⁺ 195.09、MRFA 胜肽 [M+H]⁺ 524.26 與含氟校正離子 1221.99；咖啡因 [M+H]⁺ 在 m/z 196.09 附近的 ¹³C 與 ¹⁵N 同位素；血管收縮素 II [M+2H]²⁺ 的同位素。',
+hub:'看見分子：全部互動模擬',ai:'本頁由 AI 輔助製作。'}};
+document.querySelectorAll('[data-i]').forEach(el=>{TX.en[el.dataset.i]=el.textContent});
+let LANG='en';const t=k=>TX[LANG][k]??TX.en[k];
+const CV={en:{pre:['Three ions far apart','Caffeine M+1: ¹⁵N vs ¹³C','Peptide 2+ isotopes'],p1:'① ion motion (slowed ~10⁶×)',p2:'② image current, first 20 µs',p3:'③ whole transient',p4:'④ Fourier transform → mass spectrum',
+ sum:'sum = what the amplifier sees',t_us:'time (µs)',t_ms:'time (ms)',mz:'m/z',khz:'frequency (kHz)',inner:'central electrode',outer:'outer electrode halves',amp:'to amplifier',
+ rAt:'R at m/z {m}',yes:'yes',no:'no, merged',part:'partly',pause:'Pause motion',play:'Resume motion',notesH:'What is happening',orb:'Orbitrap',icr:'FT-ICR (same R at m/z 200)'},
+ zh:{pre:['三個相距很遠的離子','咖啡因 M+1：¹⁵N 與 ¹³C','胜肽 2+ 同位素'],p1:'① 離子運動（放慢約 10⁶ 倍）',p2:'② 影像電流，前 20 µs',p3:'③ 整段暫態訊號',p4:'④ 傅立葉轉換 → 質譜',
+ sum:'總和 = 放大器看到的訊號',t_us:'時間（µs）',t_ms:'時間（ms）',mz:'m/z',khz:'頻率（kHz）',inner:'中心電極',outer:'外電極（兩半）',amp:'接放大器',
+ rAt:'m/z {m} 的 R',yes:'分開',no:'沒有，合在一起',part:'部分分開',pause:'暫停運動',play:'繼續運動',notesH:'現在發生什麼事',orb:'Orbitrap',icr:'FT-ICR（m/z 200 處 R 相同）'}};
+const c=k=>CV[LANG][k];const fmt=(s,o)=>s.replace(/\{(\w+)\}/g,(_,k)=>o[k]);
+const F0=680e3,fOf=m=>F0*Math.sqrt(200/m),mOf=f=>200*(F0/f)**2;
+const COL=['#1f7a8c','#d9822b','#6a52c4','#c0423b'];
+const PRE=[{ions:[{m:195.0877,w:1,lab:'195.09'},{m:524.2650,w:0.8,lab:'524.26'},{m:1221.9906,w:0.6,lab:'1221.99'}],lo:150,hi:1300,pair:null},
+ {ions:[{m:196.0847,w:0.17,lab:'¹⁵N 196.0847'},{m:196.0911,w:1,lab:'¹³C 196.0911'}],lo:196.076,hi:196.100,pair:[0,1]},
+ {ions:[{m:523.7745,w:1,lab:'M 523.77'},{m:524.2762,w:0.68,lab:'M+1 524.28'},{m:524.7778,w:0.25,lab:'M+2 524.78'}],lo:523.5,hi:525.1,pair:[0,1]}];
+const S={pre:0,logT:2.41,logTau:0.7,logN:3,play:true};
+const T=()=>10**S.logT/1000,TAU=()=>10**S.logTau;
+/* spectrum: complex sum of damped sinusoids, rectangular window */
+function specAt(f,ions,Tt,tau){let re=0,im=0;for(const io of ions){const fi=fOf(io.m),A=io.w*10**S.logN*fi/1e5;const a=1/tau,b=2*Math.PI*(fi-f);
+  // integral_0^T e^{-a t} e^{i b t} dt = (1 - e^{(-a+ib)T})/(a - ib)
+  const eR=Math.exp(-a*Tt)*Math.cos(b*Tt),eI=Math.exp(-a*Tt)*Math.sin(b*Tt);const nr=1-eR,ni=-eI;const d=a*a+b*b;re+=A*(nr*a-ni*b)/d;im+=A*(nr*b+ni*a)/d}
+  return[re,im]}
+let nseed=1;const nr=()=>{nseed=(nseed*16807)%2147483647;return nseed/2147483647};
+const gauss=()=>Math.sqrt(-2*Math.log(nr()+1e-12))*Math.cos(2*Math.PI*nr());
+function spectrum(P,N){const Tt=T(),tau=TAU(),pts=[];const fl=fOf(P.hi),fh=fOf(P.lo);for(let i=0;i<=N;i++)pts.push(fl+(fh-fl)*i/N);P.ions.forEach(io=>pts.push(fOf(io.m)));pts.sort((a,b)=>a-b);
+  const sig=40*Math.sqrt(Tt);// noise amplitude grows as sqrt(T)
+  return pts.map((f,i)=>{nseed=(Math.floor(f*1000)%2147483646)+1;const[re,im]=specAt(f,P.ions,Tt,tau);const r2=re+sig*gauss(),i2=im+sig*gauss();return{f,m:mOf(f),a:Math.hypot(r2,i2)}})}
+function fwhmF(m){// numeric FWHM of single peak in Hz
+  const f0=fOf(m),Tt=T(),tau=TAU();const io=[{m,w:1}];const sv=S.logN;S.logN=0;const a0=Math.hypot(...specAt(f0,io,Tt,tau));let lo=0,hi=50/Tt;for(let k=0;k<50;k++){const mid=(lo+hi)/2;if(Math.hypot(...specAt(f0+mid,io,Tt,tau))>a0/2)lo=mid;else hi=mid}S.logN=sv;return 2*lo}
+const Rof=m=>fOf(m)/(2*fwhmF(m));
+/* canvas */
+function setup(id,W,H){const cv=$(id);cv.width=W*2;cv.height=H*2;const g=cv.getContext('2d');g.setTransform(2,0,0,2,0,0);return g}
+const go=setup('orb',1200,680),gr=setup('rv',640,260);
+const Fn=(s,w=400)=>`${w} ${s}px Inter,"Noto Sans TC",system-ui,sans-serif`;
+function txt(g,s,x,y,col,al='left',sz=13,w=500){g.fillStyle=col;g.font=Fn(sz,w);g.textAlign=al;g.textBaseline='middle';g.fillText(s,x,y)}
+let tAnim=0,last=performance.now();
+function panel1(g,x0,y0,w,h){const mut=css('--cv-muted'),ink=css('--cv-ink');txt(g,c('p1'),x0+10,y0+14,ink,'left',13,700);
+  const cx=x0+w/2,cy=y0+h/2+14,L=230;// z axis horizontal
+  // outer electrode halves (barrel)
+  g.fillStyle=css('--colwall');g.globalAlpha=0.28;for(const s of[-1,1]){g.beginPath();g.moveTo(cx,cy-95);for(let z=0;z<=L/2;z+=4){g.lineTo(cx+s*z,cy-95+z*z*0.0035)}for(let z=L/2;z>=0;z-=4){g.lineTo(cx+s*z,cy+95-z*z*0.0035)}g.closePath();g.fill()}g.globalAlpha=1;
+  g.strokeStyle=css('--cv');g.lineWidth=3;g.beginPath();g.moveTo(cx,cy-100);g.lineTo(cx,cy+100);g.stroke();
+  // central spindle
+  g.fillStyle=css('--colwall');g.beginPath();for(let z=-L/2-20;z<=L/2+20;z+=4){const r=14-z*z*0.0004;g.lineTo(cx+z,cy-Math.max(5,r))}for(let z=L/2+20;z>=-L/2-20;z-=4){const r=14-z*z*0.0004;g.lineTo(cx+z,cy+Math.max(5,r))}g.closePath();g.fill();
+  txt(g,c('inner'),cx,cy+124,mut,'center',11,600);txt(g,c('outer'),cx,y0+44,mut,'center',11,600);
+  // amplifier
+  g.strokeStyle=mut;g.lineWidth=1;g.beginPath();g.moveTo(cx-60,cy-88);g.lineTo(cx-60,y0+60);g.lineTo(cx-20,y0+60);g.moveTo(cx+60,cy-88);g.lineTo(cx+60,y0+60);g.lineTo(cx+20,y0+60);g.stroke();
+  g.beginPath();g.moveTo(cx-20,y0+52);g.lineTo(cx+20,y0+60);g.lineTo(cx-20,y0+68);g.closePath();g.stroke();
+  // packets
+  const P=PRE[S.pre];P.ions.forEach((io,k)=>{const fv=fOf(io.m)/F0*0.9;const z=Math.cos(2*Math.PI*fv*tAnim)*(L/2-20)*Math.exp(-tAnim/(TAU()*20));const rr=40+k*14;
+    g.strokeStyle=COL[k];g.lineWidth=3;g.globalAlpha=0.85;g.beginPath();g.ellipse(cx+z,cy,6,rr,0,0,7);g.stroke();g.globalAlpha=1;
+    const ph=tAnim*3.2*(1+k*0.3);g.fillStyle=COL[k];g.beginPath();g.arc(cx+z+Math.cos(ph)*6,cy+Math.sin(ph)*rr,3.5,0,7);g.fill()});
+  g.strokeStyle=mut;g.setLineDash([3,4]);g.beginPath();g.moveTo(cx-L/2-30,cy);g.lineTo(cx+L/2+30,cy);g.stroke();g.setLineDash([]);txt(g,'z',cx+L/2+36,cy,mut,'left',12,700)}
+function panel2(g,x0,y0,w,h){const mut=css('--cv-muted'),ink=css('--cv-ink');txt(g,c('p2'),x0+10,y0+14,ink,'left',13,700);
+  const P=PRE[S.pre],X0=x0+40,X1=x0+w-20,ym=y0+h/2+10,hh=h/2-40,tw=20e-6;const sig=t=>P.ions.reduce((s,io,k)=>s+io.w*fOf(io.m)/F0*Math.sin(2*Math.PI*fOf(io.m)*t),0);
+  let mx=0;P.ions.forEach(io=>mx+=io.w*fOf(io.m)/F0);
+  g.strokeStyle=css('--cv-grid');g.beginPath();g.moveTo(X0,ym);g.lineTo(X1,ym);g.stroke();for(let k=0;k<=4;k++)txt(g,String(k*5),X0+k/4*(X1-X0),y0+h-12,mut,'center',10);txt(g,c('t_us'),X1,y0+h-26,mut,'right',10,600);
+  P.ions.forEach((io,k)=>{g.strokeStyle=COL[k];g.globalAlpha=0.55;g.lineWidth=1;g.beginPath();for(let i=0;i<=500;i++){const tt=tw*i/500,v=io.w*fOf(io.m)/F0*Math.sin(2*Math.PI*fOf(io.m)*tt);const x=X0+i/500*(X1-X0),y=ym-v/mx*hh*0.5-(k-1)*0;i?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()});
+  g.globalAlpha=1;g.strokeStyle=ink;g.lineWidth=2;g.beginPath();for(let i=0;i<=800;i++){const tt=tw*i/800;const x=X0+i/800*(X1-X0),y=ym-sig(tt)/mx*hh;i?g.lineTo(x,y):g.moveTo(x,y)}g.stroke();
+  txt(g,c('sum'),X1,y0+34,ink,'right',11,700)}
+function panel3(g,x0,y0,w,h){const mut=css('--cv-muted'),ink=css('--cv-ink');txt(g,c('p3'),x0+10,y0+14,ink,'left',13,700);
+  const P=PRE[S.pre],X0=x0+40,X1=x0+w-20,ym=y0+h/2+6,hh=h/2-44,Tt=T(),tau=TAU();let mx=0;P.ions.forEach(io=>mx+=io.w*fOf(io.m)/F0);
+  g.fillStyle=css('--accent');g.globalAlpha=0.55;nseed=7;
+  for(let px=0;px<=X1-X0;px++){let lo=Infinity,hi=-Infinity;for(let j=0;j<48;j++){const tt=(px+nr())/(X1-X0)*Tt;let v=0;for(const io of P.ions){const f=fOf(io.m);v+=io.w*f/F0*Math.sin(2*Math.PI*f*tt)}v*=Math.exp(-tt/tau);lo=Math.min(lo,v);hi=Math.max(hi,v)}
+    g.fillRect(X0+px,ym-hi/mx*hh,1,(hi-lo)/mx*hh)}g.globalAlpha=1;
+  g.strokeStyle=css('--cv-grid');g.beginPath();g.moveTo(X0,ym);g.lineTo(X1,ym);g.stroke();
+  for(let k=0;k<=4;k++)txt(g,(Tt*1000*k/4).toFixed(Tt<0.1?1:0),X0+k/4*(X1-X0),y0+h-12,mut,'center',10);txt(g,c('t_ms'),X1,y0+h-26,mut,'right',10,600)}
+function panel4(g,x0,y0,w,h){const mut=css('--cv-muted'),ink=css('--cv-ink');txt(g,c('p4'),x0+10,y0+14,ink,'left',13,700);
+  const P=PRE[S.pre],X0=x0+40,X1=x0+w-20,y1=y0+h-40,yt=y0+44,XM=m=>X0+(m-P.lo)/(P.hi-P.lo)*(X1-X0);const sp=spectrum(P,1400);let mx=0;sp.forEach(p=>mx=Math.max(mx,p.a));ST.sp=sp;
+  // grid in m/z
+  const span=P.hi-P.lo,steps=[0.002,0.005,0.01,0.2,0.5,100,200];const st=span<0.05?0.005:span<3?0.5:200;const dec=st<0.01?3:st<1?1:0;
+  g.strokeStyle=css('--cv-grid');for(let m=Math.ceil(P.lo/st)*st;m<=P.hi+1e-9;m+=st){const x=XM(m);g.beginPath();g.moveTo(x,yt);g.lineTo(x,y1);g.stroke();txt(g,m.toFixed(dec),x,y1+12,mut,'center',10);txt(g,(fOf(m)/1000).toFixed(span<0.05?3:1),x,yt-8,mut,'center',9)}
+  txt(g,c('mz'),X1,y1+26,mut,'right',10,600);txt(g,c('khz'),X1,yt-20,mut,'right',9,600);
+  P.ions.forEach((io,k)=>{g.strokeStyle=COL[k];g.setLineDash([3,4]);g.beginPath();g.moveTo(XM(io.m),yt);g.lineTo(XM(io.m),y1);g.stroke();g.setLineDash([])});
+  const pts=sp.map(p=>[XM(p.m),y1-p.a/mx*(y1-yt)*0.9]).filter(p=>p[0]>=X0-1&&p[0]<=X1+1).sort((a,b)=>a[0]-b[0]);
+  g.beginPath();g.moveTo(pts[0][0],y1);pts.forEach(p=>g.lineTo(p[0],p[1]));g.lineTo(pts[pts.length-1][0],y1);g.closePath();g.fillStyle=css('--accent');g.globalAlpha=0.16;g.fill();g.globalAlpha=1;
+  g.strokeStyle=css('--accent');g.lineWidth=1.6;g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke();
+  P.ions.forEach((io,k)=>txt(g,io.lab,XM(io.m),yt+10+k*13,COL[k],XM(io.m)>X1-60?'right':'center',10,700))}
+const ST={};
+function drawOrb(static_){const g=go,W=1200,H=680;g.fillStyle=css('--cv');g.fillRect(0,0,W,H);
+  g.strokeStyle=css('--cv-grid');g.lineWidth=1;g.beginPath();g.moveTo(600,10);g.lineTo(600,H-10);g.moveTo(10,340);g.lineTo(W-10,340);g.stroke();
+  panel1(g,0,0,600,340);if(!static_){panel2(g,600,0,600,340);panel3(g,0,340,600,340);panel4(g,600,340,600,340)}}
+let cache=null;
+function drawAll(){drawOrb(false);cache=null}
+function drawRv(){const g=gr,W=640,H=260,X0=60,X1=620,y0=24,y1=210,mut=css('--cv-muted');g.fillStyle=css('--cv');g.fillRect(0,0,W,H);
+  const r200=Rof(200);const ms=[100,200,400,800,1600,2000];const RM=Math.max(r200*1.5,1000);const XM=m=>X0+(Math.log(m)-Math.log(100))/(Math.log(2000)-Math.log(100))*(X1-X0),YR=r=>y1-r/RM*(y1-y0);
+  g.strokeStyle=css('--cv-grid');ms.forEach(m=>{g.beginPath();g.moveTo(XM(m),y0);g.lineTo(XM(m),y1);g.stroke();txt(g,String(m),XM(m),y1+14,mut,'center',11)});
+  for(let k=0;k<=4;k++){const r=RM*k/4;g.beginPath();g.moveTo(X0,YR(r));g.lineTo(X1,YR(r));g.stroke();txt(g,r>=1000?Math.round(r/1000)+'k':String(Math.round(r)),X0-6,YR(r),mut,'right',11)}
+  txt(g,c('mz'),X1,y1+32,mut,'right',11,600);
+  g.strokeStyle=css('--accent');g.lineWidth=2.2;g.beginPath();for(let i=0;i<=100;i++){const m=100*20**(i/100);const r=r200*Math.sqrt(200/m);const x=XM(m),y=YR(r);i?g.lineTo(x,y):g.moveTo(x,y)}g.stroke();
+  g.save();g.beginPath();g.rect(X0,y0,X1-X0,y1-y0);g.clip();g.strokeStyle=css('--accent2');g.setLineDash([5,4]);g.beginPath();for(let i=0;i<=100;i++){const m=100*20**(i/100);const r=r200*200/m;const x=XM(m),y=YR(r);i?g.lineTo(x,y):g.moveTo(x,y)}g.stroke();g.setLineDash([]);g.restore();
+  txt(g,c('orb'),XM(1600),YR(r200*Math.sqrt(200/1600))-12,css('--accent'),'center',11,700);txt(g,c('icr'),XM(900),YR(r200*200/900)+14,css('--accent2'),'left',11,700)}
+function resolved(){const P=PRE[S.pre];if(!P.pair)return null;const A=P.ions[P.pair[0]],B=P.ions[P.pair[1]];const need=(A.m+B.m)/2/Math.abs(B.m-A.m);return Rof(A.m)/need}
+function notes(){const en=LANG==='en',L=[],P=PRE[S.pre],Tt=T(),tau=TAU();const m0=P.ions[0].m,R=Rof(m0);
+  L.push(en?`The transient lasts <span class="dyn">${(Tt*1000).toFixed(0)} ms</span>. At m/z ${m0.toFixed(2)} the axial frequency is ${(fOf(m0)/1000).toFixed(1)} kHz, so the ions swing about ${Math.round(fOf(m0)*Tt).toLocaleString('en')} times while being recorded.`:`暫態訊號長 <span class="dyn">${(Tt*1000).toFixed(0)} ms</span>。m/z ${m0.toFixed(2)} 的軸向頻率是 ${(fOf(m0)/1000).toFixed(1)} kHz，記錄期間離子來回擺動約 ${Math.round(fOf(m0)*Tt).toLocaleString('en')} 次。`);
+  L.push(en?`That gives R ≈ ${Math.round(R).toLocaleString('en')} at m/z ${m0.toFixed(0)}.`+(tau<Tt*0.7?` But the signal decays in about ${(tau*1000).toFixed(0)} ms: the last part of the recording is mostly noise, so a longer transient barely helps. Better vacuum, not longer recording, is what is needed here.`:'')
+   :`對應 m/z ${m0.toFixed(0)} 的 R ≈ ${Math.round(R).toLocaleString('en')}。`+(tau<Tt*0.7?`但訊號約 ${(tau*1000).toFixed(0)} ms 就衰減掉了：記錄的後段幾乎都是雜訊，再延長暫態也沒什麼幫助。這時需要的是更好的真空，而不是更長的記錄。`:''));
+  if(P.pair){const a=P.ions[P.pair[0]],b=P.ions[P.pair[1]];const df=Math.abs(fOf(a.m)-fOf(b.m));
+    L.push(en?`${a.lab.split(' ')[0]} and ${b.lab.split(' ')[0]} differ by only ${df.toFixed(df<100?1:0)} Hz. To tell two frequencies apart you must watch long enough for them to drift out of step: roughly 1/Δf = ${(1/df*1000).toFixed(0)} ms. In panel ③ that drift shows up as a slow beat.`
+      :`${a.lab.split(' ')[0]} 和 ${b.lab.split(' ')[0]} 的頻率只差 ${df.toFixed(df<100?1:0)} Hz。要分辨兩個頻率，必須看得夠久，久到它們的步調錯開：大約 1/Δf = ${(1/df*1000).toFixed(0)} ms。在第 ③ 格裡，這個錯開就是緩慢的拍頻。`)}
+  else L.push(en?`The three frequencies are far apart, so even a short transient separates them. Notice that the heaviest ion has the lowest frequency.`:`三個頻率相差很遠，即使暫態很短也分得開。注意最重的離子頻率最低。`);
+  if(S.logN<1.6)L.push(en?`With so few ions per packet the image current is tiny and the noise is comparable to the peaks.`:`每團離子這麼少，影像電流非常微弱，雜訊和峰差不多大。`);
+  return L}
+function refresh(){const P=PRE[S.pre],Tt=T(),tau=TAU();drawAll();drawRv();
+  $('Tv').textContent=(Tt*1000).toFixed(Tt<0.1?1:0)+' ms';$('tauv').textContent=(tau>=1?tau.toFixed(1)+' s':(tau*1000).toFixed(0)+' ms');$('nv').textContent=Math.round(10**S.logN).toLocaleString('en');
+  $('sF').textContent=P.ions.map(io=>(fOf(io.m)/1000).toFixed(P.pair&&S.pre===1?3:1)).join(' · ')+' kHz';
+  $('kR').textContent=fmt(c('rAt'),{m:P.ions[0].m.toFixed(0)});$('sR').textContent='≈ '+Math.round(Rof(P.ions[0].m)).toLocaleString('en');
+  const v=resolved();$('sSep').innerHTML=v==null?'—':`<span class="pill ${v>=1.4?'ok':v>=0.9?'mid':'warn'}">${v>=1.4?c('yes'):v>=0.9?c('part'):c('no')}</span>`;
+  $('sRate').textContent='≈ '+(1/Tt).toFixed(Tt>0.5?2:1)+' Hz';
+  $('notes').innerHTML=`<h2>${c('notesH')}</h2><ul>${notes().map(s=>`<li>${s}</li>`).join('')}</ul>`;
+  $('play').textContent=S.play?c('pause'):c('play')}
+function fill(){$('pre').innerHTML=c('pre').map((s,i)=>`<button class="btn" type="button" data-p="${i}" aria-pressed="${i===S.pre}">${s}</button>`).join('');$('pre').querySelectorAll('button').forEach(b=>b.onclick=()=>set({pre:+b.dataset.p}))}
+function set(o){Object.assign(S,o);$('T').value=S.logT;$('tau').value=S.logTau;$('n').value=S.logN;fill();refresh()}
+function loop(n){const dt=(n-last)/1000;last=n;if(S.play){tAnim+=dt;const g=go;g.save();g.beginPath();g.rect(0,0,599,339);g.clip();g.fillStyle=css('--cv');g.fillRect(0,0,599,339);panel1(g,0,0,600,340);g.restore()}requestAnimationFrame(loop)}
+$('T').addEventListener('input',e=>{S.logT=+e.target.value;refresh()});$('tau').addEventListener('input',e=>{S.logTau=+e.target.value;refresh()});$('n').addEventListener('input',e=>{S.logN=+e.target.value;refresh()});
+$('play').onclick=()=>{S.play=!S.play;refresh()};
+function applyLang(){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{const v=t(el.dataset.i);if(typeof v==='string')el.textContent=v});
+  $('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh');fill();refresh()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+window.__ma5={S,set,refresh,Rof,fOf,setAnim:v=>{tAnim=v}};
+applyLang();requestAnimationFrame(loop);
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);
+new MutationObserver(refresh).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+})();
+</script>
+
+</body></html>

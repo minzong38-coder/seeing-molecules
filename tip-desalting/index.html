@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}</style></head><body>
+<title>Tip Desalting Simulator</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+#cart{min-width:640px;aspect-ratio:1200/540}
+.bars{padding:14px 16px 4px;display:flex;flex-direction:column;gap:10px}
+.brow{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:12px;align-items:center}
+.bl{font-size:14px;font-weight:600}
+.btrack{display:flex;height:28px;border-radius:6px;overflow:hidden;background:var(--chip);border:1px solid var(--line)}
+.btrack span{display:flex;align-items:center;justify-content:center;font:600 12px var(--mono);color:#fff;white-space:nowrap;overflow:hidden}
+.seg0{background:#b5553c}.seg1{background:#c99a3a}.seg2{background:var(--accent)}.seg3{background:#6b7680}
+.bleg{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--muted);padding-top:4px}
+.bleg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.btn:disabled{opacity:.45;cursor:default}
+@media (max-width:600px){.brow{grid-template-columns:minmax(0,1fr)}}
+.btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.val{min-width:9ch}
+.big{font:700 22px var(--mono)!important}
+
+.bleg{display:flex;gap:16px;flex-wrap:wrap;padding:4px 16px 14px;font-size:13px;color:var(--muted)}.bleg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.btrack span{min-width:0}
+.seg2{background:#6b7680}.seg3{background:var(--accent)}.seg4{background:#8a6bb8}.segA{background:var(--accent2)}
+</style>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · Sample preparation</span>
+      <h1 data-i="h1">Desalting Peptides in a Pipette Tip</h1>
+      <p class="lede" data-i="lede">A pipette tip with a tiny C18 bed works like a microlitre-scale SPE cartridge. Choose how many times to pass the sample, how many washes to give, and what to elute with, then look at the mass spectrum you would get.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card" id="benchCard">
+    <div class="card-h"><h2 data-i="cH">1 · Tip and spectrum</h2><span class="sub" data-i="cS">Orange: peptide (Glu-fibrinopeptide B). Blue: sodium salt from the buffer. The spectrum shows the protonated peptide and its sodium adducts.</span></div>
+    <div class="controls first"><div class="ctl presets" id="presets"></div></div>
+    <div class="cv-scroll"><canvas id="cart" aria-label="Pipette tip and predicted mass spectrum"></canvas></div>
+    <div class="controls">
+      <button class="btn primary" type="button" id="go" data-i="go">Run the protocol</button>
+      <button class="btn" type="button" id="reset" data-i="reset">Reset</button>
+    </div>
+    <div class="controls">
+      <div class="ctl"><label for="ld" data-i="lLd">Load passes (aspirate + dispense)</label><input type="range" id="ld" min="1" max="10" step="1" value="5"><span class="val" id="ldV"></span></div>
+      <div class="ctl"><label for="wa" data-i="lWa">Washes</label><input type="range" id="wa" min="0" max="4" step="1" value="2"><span class="val" id="waV"></span></div>
+      <div class="ctl"><label for="ac" data-i="lAc">Elution % acetonitrile</label><input type="range" id="ac" min="5" max="90" step="5" value="60"><span class="val" id="acV"></span></div>
+      <div class="ctl"><label for="am" data-i="lAm">Peptide loaded</label><input type="range" id="am" min="0.1" max="20" step="0.1" value="1"><span class="val" id="amV"></span></div>
+    </div>
+    <div class="controls">
+      <div class="ctl"><span class="lab" data-i="lAcid">Acid in load and wash</span><span class="seg" id="acid" role="group" aria-label="Acid"></span></div>
+      <div class="ctl"><span class="lab" data-i="lEa">Acid in eluent</span><span class="seg" id="eacid" role="group" aria-label="Eluent acid"></span></div>
+      <div class="ctl"><span class="lab" data-i="lDe">Destination</span><span class="seg" id="dest" role="group" aria-label="Destination"></span></div>
+    </div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="stRec">Peptide recovered</span><span class="v big" id="sRec"></span></div>
+      <div class="stat"><span class="k" data-i="stSalt">Sodium left in eluate</span><span class="v" id="sSalt"></span></div>
+      <div class="stat"><span class="k" data-i="stSig">Protonated peptide signal vs. ideal</span><span class="v" id="sSig"></span></div>
+      <div class="stat"><span class="k" data-i="stVer">Verdict</span><span class="v" id="sVer"></span></div>
+    </div>
+  </section>
+
+  <section class="detail">
+    <div class="card notes" id="notes"></div>
+    <section class="card formula">
+      <h3 data-i="fH">The model behind the numbers</h3>
+      <div class="row"><span class="eqb">bound = 1 − (1 − p)ⁿ, capped by capacity</span><span class="eqb">salt left = s₀ × 0.08 × 0.1^washes</span><span class="eqb">eluted = 1 / (1 + e^(−(%ACN − 30)/6))</span></div>
+      <p data-i="fP">p is the fraction of peptide captured in one pass (higher with TFA, which pairs with basic residues). Each wash dilutes the salt left in the bed about tenfold. Sodium adducts and ion suppression grow with the salt left in the eluate; TFA in the eluent suppresses electrospray but not MALDI.</p>
+    </section>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">Why desalt at all?</h3><p data-i="e1">Salts, urea and non-volatile buffers spread the peptide signal over sodium and potassium adducts, suppress ionization, and spoil MALDI crystals.</p></div>
+    <div class="card"><h3 data-i="e2H">SPE in a tip</h3><p data-i="e2">Wet with acetonitrile, equilibrate with acidic water, pass the sample several times, wash, then elute in one to a few microlitres. Same four ideas as a cartridge, a thousand times smaller.</p></div>
+    <div class="card"><h3 data-i="e3H">ZipTip or StageTip</h3><p data-i="e3">Commercial tips hold a small packed bed. StageTips are home-made: a punched-out C18 membrane disc pressed into a tip, and discs of different materials can be stacked.</p></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">One peptide stands in for a digest. Very hydrophilic peptides are lost more easily, very hydrophobic ones need more acetonitrile.</li>
+      <li data-i="sm2">Capacity (about 5 µg here), capture per pass and adduct strengths are illustrative values.</li>
+      <li data-i="sm3">Only sodium is shown; potassium and other adducts behave similarly.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol>
+      <li>Rappsilber, J.; Ishihama, Y.; Mann, M. Stop and go extraction tips for matrix-assisted laser desorption/ionization, nanoelectrospray, and LC/MS sample pretreatment in proteomics. Anal. Chem. 2003, 75, 663–670. doi:10.1021/ac026117i</li>
+      <li>Rappsilber, J.; Mann, M.; Ishihama, Y. Protocol for micro-purification, enrichment, pre-fractionation and storage of peptides for proteomics using StageTips. Nat. Protoc. 2007, 2, 1896–1906. doi:10.1038/nprot.2007.261</li>
+    </ol>
+  </footer>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · 樣品前處理',h1:'微量吸頭幫胜肽去鹽',
+lede:'吸頭底部一小段 C18，就是一支微升級的 SPE 卡匣。決定樣品要吸放幾次、清洗幾次、用什麼沖提，再看看你會得到什麼樣的質譜。',
+cH:'1 · 吸頭與質譜',cS:'橘色：胜肽（Glu-fibrinopeptide B）。藍色：緩衝液中的鈉鹽。質譜顯示質子化胜肽與它的鈉加成峰。',
+go:'執行步驟',reset:'重設',lLd:'上樣吸放次數',lWa:'清洗次數',lAc:'沖提液 % 乙腈',lAm:'胜肽上樣量',lAcid:'上樣與清洗用的酸',lEa:'沖提液的酸',lDe:'送到哪裡',
+stRec:'胜肽回收率',stSalt:'沖提液中殘留的鈉',stSig:'質子化胜肽訊號（相對理想值）',stVer:'判讀',
+fH:'數字背後的模型',fP:'p 是每次吸放抓到的胜肽比例（用 TFA 時較高，因為 TFA 會和鹼性胺基酸形成離子對）。每次清洗把床裡殘留的鹽稀釋約十倍。鈉加成峰與離子抑制隨沖提液殘鹽增加；沖提液裡的 TFA 會抑制電灑，但不影響 MALDI。',
+e1H:'為什麼要去鹽？',e1:'鹽、尿素和非揮發性緩衝液會把胜肽訊號分散到鈉、鉀加成峰，抑制游離，還會破壞 MALDI 的結晶。',
+e2H:'吸頭裡的 SPE',e2:'先用乙腈潤濕、酸水平衡，樣品反覆吸放幾次、清洗，再用一到幾微升沖提。和卡匣一樣的四個概念，只是小了一千倍。',
+e3H:'ZipTip 或 StageTip',e3:'市售吸頭裝的是一小段填充床。StageTip 是自製的：把打孔取下的 C18 膜片壓進吸頭，還可以把不同材質的膜片疊在一起。',
+smH:'這個模型簡化了什麼',sm1:'用一個胜肽代表整個酵素水解液。很親水的胜肽比較容易流失，很疏水的需要更多乙腈。',sm2:'容量（這裡約 5 µg）、每次吸放的捕捉率與加成峰強度都是示意值。',sm3:'只顯示鈉；鉀和其他加成離子的行為類似。',
+hub:'看見分子：全部互動模擬',ai:'本頁由 AI 輔助製作。'}};
+document.querySelectorAll('[data-i]').forEach(el=>{TX.en[el.dataset.i]=el.textContent});
+let LANG=/zh/.test(location.hash)?'zh':'en';const t=k=>TX[LANG][k]??TX.en[k];
+const CV={en:{acid:{tfa:'0.1 % TFA',fa:'0.1 % formic acid'},dest:{maldi:'MALDI',esi:'nanoESI'},
+ ph:{wet:'wet: 100 % acetonitrile',eq:'equilibrate: acidic water',load:k=>`load pass ${k}`,wash:k=>`wash ${k}`,elute:'elute',idle:'Press “Run the protocol”',done:'done'},
+ sample:'sample',waste:'waste',target:'MALDI target',emitter:'nanoESI emitter',bed:'C18 bed',
+ ver:{ok:'Clean, strong spectrum',lost:'Most peptide lost',salt:'Sodium adducts dominate',tfa:'TFA suppresses ESI'},
+ pre:{good:'Good protocol',nowash:'No wash',one:'One pass, formic acid',weak:'Elute with 20 % ACN',tfaesi:'TFA into nanoESI',over:'20 µg: overloaded'}},
+ zh:{acid:{tfa:'0.1 % TFA',fa:'0.1 % 甲酸'},dest:{maldi:'MALDI',esi:'nanoESI'},
+ ph:{wet:'潤濕：100 % 乙腈',eq:'平衡：酸性水',load:k=>`第 ${k} 次上樣吸放`,wash:k=>`第 ${k} 次清洗`,elute:'沖提',idle:'按「執行步驟」',done:'完成'},
+ sample:'樣品',waste:'廢液',target:'MALDI 靶片',emitter:'nanoESI 噴針',bed:'C18 床',
+ ver:{ok:'乾淨、訊號強',lost:'大部分胜肽流失',salt:'鈉加成峰占多數',tfa:'TFA 抑制 ESI'},
+ pre:{good:'標準流程',nowash:'不清洗',one:'只吸放一次、用甲酸',weak:'用 20 % ACN 沖提',tfaesi:'TFA 直接進 nanoESI',over:'20 µg：超過容量'}}};
+const c=k=>CV[LANG][k];
+
+/* ---------- model ---------- */
+const CAP=5,S0=150;
+const S={ld:5,wa:2,ac:60,am:1,acid:'tfa',eacid:'fa',dest:'esi',pre:'good'};
+function calc(s=S){const p=s.acid==='tfa'?0.45:0.28,cap=Math.min(1,CAP/s.am);const bound=Math.min(1-Math.pow(1-p,s.ld),cap);
+ const loss=s.acid==='tfa'?0.01:0.04,kept=bound*Math.pow(1-loss,s.wa);const el=1/(1+Math.exp(-(s.ac-30)/6));const rec=kept*el;
+ const salt=S0*0.08*Math.pow(0.1,s.wa)*5;const esi=s.dest==='esi';const sup=1/(1+salt/(esi?10:25))*(esi&&s.eacid==='tfa'?0.35:1);
+ const x=salt/(salt+15);const fr=[(1-x)**2,2*x*(1-x),x*x];const tot=rec*sup;return {p,cap,bound,kept,el,rec,salt,sup,x,fr,tot,sigH:tot*fr[0]}}
+let R=calc();
+
+/* ---------- animation ---------- */
+let st;function fresh(){st={anim:null,done:false}}fresh();
+function phases(){const P=[{k:'wet',d:0.9},{k:'eq',d:0.9}];for(let i=1;i<=S.ld;i++)P.push({k:'load',i,d:0.85});for(let i=1;i<=S.wa;i++)P.push({k:'wash',i,d:0.8});P.push({k:'elute',d:1.8});let t0=0;P.forEach(p=>{p.t0=t0;t0+=p.d});return P}
+function run(){st.anim={t:0,P:phases()};st.done=false;refreshBtns()}
+function finish(){st.anim=null;st.done=true;refreshBtns();refresh()}
+function step(dt){if(!st.anim)return;st.anim.t+=dt;const P=st.anim.P,L=P[P.length-1];if(st.anim.t>=L.t0+L.d+0.4)finish()}
+function cur(){if(!st.anim)return null;const P=st.anim.P;let p=P[0];for(const q of P)if(st.anim.t>=q.t0)p=q;return {p,u:Math.min(1,(st.anim.t-p.t0)/p.d)}}
+
+/* ---------- drawing ---------- */
+const cv=$('cart');let g;
+function isDark(){return matchMedia('(prefers-color-scheme: dark)').matches&&document.documentElement.dataset.theme!=='light'||document.documentElement.dataset.theme==='dark'}
+function size(){const d=Math.min(2,devicePixelRatio||1);const r=cv.getBoundingClientRect();cv.width=r.width*d;cv.height=r.height*d;g=cv.getContext('2d');g.setTransform(d*r.width/1200,0,0,d*r.height/540,0,0)}
+function txt(G,s,x,y,o={}){G.font=`${o.w||600} ${o.sz||18}px Inter, "Noto Sans TC", sans-serif`;G.fillStyle=o.col||css('--cv-ink');G.textAlign=o.al||'center';G.textBaseline='middle';G.fillText(s,x,y)}
+function hexd(x,y,r,col){g.beginPath();for(let k=0;k<6;k++){const an=k*Math.PI/3+Math.PI/6;g.lineTo(x+r*1.15*Math.cos(an),y+r*1.15*Math.sin(an))}g.closePath();g.fillStyle=col;g.fill();g.lineWidth=1;g.strokeStyle=css('--cv-ink');g.stroke()}
+function cir(x,y,r,col){g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=col;g.fill();g.lineWidth=1;g.strokeStyle=css('--cv-ink');g.stroke()}
+const TX0=200,TT=40,TB=330,BED0=272,BED1=312;const halfW=y=>8+ (TB-y)/(TB-TT)*62;
+const RNG=(s=>()=>(s=s*16807%2147483647)/2147483647)(31);const PP=[...Array(30)].map(()=>[RNG(),RNG()]),SP=[...Array(40)].map(()=>[RNG(),RNG()]);
+function tipPath(){g.beginPath();g.moveTo(TX0-70,TT);g.lineTo(TX0-8,TB);g.lineTo(TX0+8,TB);g.lineTo(TX0+70,TT);g.closePath()}
+function inTip(p,y0,y1){const y=y0+p[1]*(y1-y0);const w=halfW(y)-6;return [TX0+(p[0]-0.5)*2*w,y]}
+function draw(){if(!g)return;const ink=css('--cv-ink'),mut=css('--cv-muted'),a2=css('--accent2'),acc=css('--accent'),blue=isDark()?'#7fb2e5':'#3f78b5';
+ g.clearRect(0,0,1200,540);g.fillStyle=css('--cv');g.fillRect(0,0,1200,540);
+ const cu=cur();const ph=cu?cu.p.k:(st.done?'done':'idle'),u=cu?cu.u:1;
+ // vessel below the tip
+ const VY=395;const vessel=ph==='load'?'sample':ph==='elute'||ph==='done'?S.dest:'waste';
+ if(vessel==='sample'||vessel==='waste'){g.fillStyle=css('--panel');g.beginPath();g.moveTo(TX0-55,VY);g.lineTo(TX0-55,VY+95);g.quadraticCurveTo(TX0,VY+130,TX0+55,VY+95);g.lineTo(TX0+55,VY);g.closePath();g.fill();g.lineWidth=2.5;g.strokeStyle=ink;g.stroke();
+  txt(g,vessel==='sample'?c('sample'):c('waste'),TX0+70,VY+60,{al:'left',sz:15,col:mut})}
+ else if(vessel==='maldi'){g.fillStyle=isDark()?'#5a6670':'#c9d1d8';g.fillRect(TX0-90,VY+80,180,22);g.strokeStyle=ink;g.lineWidth=2;g.strokeRect(TX0-90,VY+80,180,22);txt(g,c('target'),TX0+100,VY+91,{al:'left',sz:15,col:mut})}
+ else{g.strokeStyle=ink;g.lineWidth=2;g.fillStyle=css('--panel');g.beginPath();g.moveTo(TX0-12,VY+20);g.lineTo(TX0-3,VY+120);g.lineTo(TX0+3,VY+120);g.lineTo(TX0+12,VY+20);g.closePath();g.fill();g.stroke();txt(g,c('emitter'),TX0+30,VY+70,{al:'left',sz:15,col:mut})}
+ // tip body
+ g.fillStyle=css('--panel');tipPath();g.fill();
+ g.save();tipPath();g.clip();
+ // liquid column
+ let lq=null,lqCol=isDark()?'#1f3a4a':'#cfe6ef';
+ if(ph==='wet'||ph==='eq'||ph==='load'||ph==='wash'){const lvl=u<0.5?u*2:2-u*2;lq=TB-(TB-120)*Math.min(1,lvl*1.1);if(ph==='wet')lqCol=isDark()?'#4a4224':'#fff0bf'}
+ if(ph==='elute'){lq=TB-(TB-200)*(u<0.4?u/0.4:Math.max(0,1-(u-0.4)/0.5));lqCol=isDark()?'#4a4224':'#fff0bf'}
+ if(lq!==null){g.fillStyle=lqCol;g.fillRect(TX0-80,lq,160,TB-lq)}
+ g.fillStyle=isDark()?'#5b6a73':'#9fb0b9';g.fillRect(TX0-80,BED0,160,BED1-BED0);g.restore();
+ g.lineWidth=3;g.strokeStyle=ink;tipPath();g.stroke();g.strokeStyle=ink;g.lineWidth=1.5;g.beginPath();g.moveTo(TX0-halfW(BED0),BED0);g.lineTo(TX0+halfW(BED0),BED0);g.moveTo(TX0-halfW(BED1),BED1);g.lineTo(TX0+halfW(BED1),BED1);g.stroke();
+ txt(g,c('bed'),TX0-halfW(BED0)-12,(BED0+BED1)/2,{al:'right',sz:14,col:mut,w:700});
+ // dots
+ const r=R;const NP=PP.length;let nb=0,nIn=NP;
+ if(ph==='load'){const k=cu.p.i-1+(u>0.5?1:0);nb=Math.round(NP*Math.min(1-Math.pow(1-r.p,k),r.cap))}
+ else if(ph==='wash'||ph==='elute'||ph==='done')nb=Math.round(NP*r.bound);
+ if(ph==='wash'||ph==='elute'||ph==='done')nb=Math.round(NP*r.kept);
+ const nOut=ph==='elute'?Math.round(NP*r.rec*Math.min(1,Math.max(0,(u-0.3)/0.5))):ph==='done'?Math.round(NP*r.rec):0;
+ // salt residual in bed after load
+ const sRes0=Math.round(40*0.08);let sRes=ph==='wash'?Math.round(sRes0*Math.pow(0.1,cu.p.i-1+(u>0.5?1:0))):(ph==='elute'||ph==='done')?Math.round(sRes0*Math.pow(0.1,S.wa)+(S.wa===0?0:0)):0;
+ if(S.wa===0&&(ph==='elute'||ph==='done'))sRes=sRes0;
+ // free liquid during load: in tip if aspirated, else in vessel
+ if(ph==='load'){const up=u<0.5;const lvl=u<0.5?u*2:2-u*2;const top=TB-(TB-120)*Math.min(1,lvl*1.1);
+  for(let i=nb;i<NP;i++){const p=PP[i];const [x,y]=lvl>0.15?inTip(p,Math.max(top+6,TT+10),BED0-8):[TX0-45+p[0]*90,VY+30+p[1]*70];hexd(x,y,4.5,a2)}
+  for(let i=0;i<40;i++){const p=SP[i];const [x,y]=lvl>0.15?inTip(p,Math.max(top+6,TT+10),BED0-8):[TX0-45+p[0]*90,VY+30+p[1]*70];cir(x,y,3.2,blue)}}
+ else if(ph==='idle'){for(let i=0;i<NP;i++){const p=PP[i];hexd(TX0-45+p[0]*90,VY+30+p[1]*70,4.5,a2)}for(let i=0;i<40;i++){const p=SP[i];cir(TX0-45+p[0]*90,VY+30+p[1]*70,3.2,blue)}}
+ else if(ph==='wash'&&u<0.5){for(let i=0;i<sRes0;i++){}}
+ // bound
+ for(let i=0;i<nb-(nOut>0?Math.min(nOut,nb):0);i++){const p=PP[i];hexd(TX0+(p[0]-0.5)*2*(halfW(BED1)-6),BED0+5+p[1]*(BED1-BED0-10),4,a2)}
+ for(let i=0;i<sRes;i++){const p=SP[i];cir(TX0+(p[0]-0.5)*2*(halfW(BED1)-6),BED0+5+p[1]*(BED1-BED0-10),3,blue)}
+ // eluate drop
+ if(nOut>0||ph==='done'){const dy=S.dest==='maldi'?VY+68:VY+8;g.fillStyle=isDark()?'#4a4224':'#fff0bf';g.beginPath();g.ellipse(TX0,dy,26,14,0,0,7);g.fill();g.strokeStyle=ink;g.lineWidth=1.5;g.stroke();
+  for(let i=0;i<Math.min(nOut,12);i++)hexd(TX0-18+(i%6)*7,dy-4+Math.floor(i/6)*8,3,a2);
+  const sd=Math.round(sRes*0.6);for(let i=0;i<Math.min(sd,6);i++)cir(TX0+10-(i%3)*7,dy+5,2.4,blue)}
+ // status label
+ const lab=ph==='load'?c('ph').load(cu.p.i):ph==='wash'?c('ph').wash(cu.p.i):c('ph')[ph];txt(g,lab,TX0,18,{sz:16,w:700});
+ spectrum()}
+function spectrum(){const ink=css('--cv-ink'),mut=css('--cv-muted'),a2=css('--accent2'),grid=css('--cv-grid');
+ const x0=480,x1=1170,y0=470,y1=60;const esi=S.dest==='esi';const lo=esi?780:1560,hi=esi?815:1625;const X=m=>x0+(m-lo)/(hi-lo)*(x1-x0);
+ g.strokeStyle=grid;g.lineWidth=1;const stp=esi?5:10;for(let m=Math.ceil(lo/stp)*stp;m<=hi;m+=stp){g.beginPath();g.moveTo(X(m),y1);g.lineTo(X(m),y0);g.stroke();txt(g,String(m),X(m),y0+16,{sz:13,col:mut,w:500})}
+ txt(g,'m/z',x1,y0+38,{al:'right',sz:14,col:mut});txt(g,LANG==='zh'?'相對強度（理想 = 100）':'intensity (ideal = 100)',x0,y1-22,{al:'left',sz:14,col:mut});
+ let zm=1;if(st.done){const mx=Math.max(...R.fr)*R.tot;for(const k of [2,5,10,20,50,100,200])if(mx*k<=0.9)zm=k}
+ [0,50,100].forEach(v=>{const y=y0-v/100*(y0-y1)*0.85;g.beginPath();g.moveTo(x0,y);g.lineTo(x1,y);g.stroke();txt(g,String(+(v/zm).toPrecision(2)),x0-8,y,{al:'right',sz:13,col:mut,w:500})});
+ if(zm>1){g.save();g.fillStyle='#e0703f';g.beginPath();g.roundRect(x1-200,y1-36,200,30,15);g.fill();g.restore();txt(g,(LANG==='zh'?'縱軸放大 ×':'y-axis zoomed ×')+zm,x1-100,y1-21,{sz:15,w:800,col:'#fff'})}
+ if(!st.done){txt(g,LANG==='zh'?'執行步驟後顯示質譜':'spectrum appears after the protocol',(x0+x1)/2,(y0+y1)/2,{sz:18,w:700,col:mut});return}const shown=1;
+ const z=esi?2:1,mono=esi?785.84:1570.68,dNa=21.982/z,iso=[1,0.86,0.45,0.16],dI=1.0034/z;
+ const peaks=[];R.fr.forEach((f,j)=>iso.forEach((a,k)=>peaks.push([mono+j*dNa+k*dI,f*a*R.tot])));
+ const H=v=>v*zm*(y0-y1)*0.85;const w=esi?0.06:0.12;
+ g.save();g.globalAlpha=shown;g.strokeStyle=a2;g.lineWidth=2;g.beginPath();
+ const RN2=(s=>()=>(s=s*16807%2147483647)/2147483647)(77);
+ for(let i=0;i<=700;i++){const m=lo+(hi-lo)*i/700;let v=peaks.reduce((s,[c,a])=>s+a*Math.exp(-0.5*((m-c)/w)**2),0)+0.012*RN2()/zm;g.lineTo(X(m),y0-H(Math.min(1.15/zm,v)))}g.stroke();
+ const lbl=[['[M+H]⁺',0],['[M+Na]⁺',1],['[M−H+2Na]⁺',2]];if(esi){lbl[0][0]='[M+2H]²⁺';lbl[1][0]='[M+H+Na]²⁺';lbl[2][0]='[M+2Na]²⁺'}
+ lbl.forEach(([s,j])=>{const a=R.fr[j]*R.tot;if(a*zm>0.03||j===0)txt(g,s,X(mono+j*dNa+dI),y0-H(Math.min(1.1/zm,a))-16,{sz:14,w:700,col:j?'#3f78b5':ink})});
+ g.restore()}
+
+/* ---------- outputs ---------- */
+const pct=x=>(x*100).toFixed(x<0.1?1:0)+' %';
+function refresh(){R=calc();$('ldV').textContent=S.ld+'×';$('waV').textContent=S.wa+'×';$('acV').textContent=S.ac+' %';$('amV').textContent=S.am.toFixed(1)+' µg';
+ $('sRec').textContent=pct(R.rec);$('sSalt').textContent=(R.salt<0.1?R.salt.toFixed(2):R.salt.toFixed(R.salt<10?1:0))+' mM';$('sSig').textContent=pct(R.sigH);
+ let v,cl;if(R.rec<0.5){v=c('ver').lost;cl='warn'}else if(R.x>0.3){v=c('ver').salt;cl='warn'}else if(S.dest==='esi'&&S.eacid==='tfa'){v=c('ver').tfa;cl='mid'}else{v=c('ver').ok;cl='ok'}$('sVer').innerHTML=`<span class="pill ${cl}">${v}</span>`;
+ const L=[],zh=LANG==='zh';
+ if(R.cap<1&&R.bound>=R.cap-1e-9)L.push(zh?`上樣 ${S.am} µg 超過吸頭約 5 µg 的容量，多出來的胜肽直接穿透。`:`${S.am} µg exceeds the tip's capacity of about 5 µg; the excess breaks through.`);
+ else if(R.bound<0.8)L.push(zh?`只抓到 ${pct(R.bound)} 的胜肽：多吸放幾次${S.acid==='fa'?'，並改用 TFA 增加保留':''}。`:`Only ${pct(R.bound)} of the peptide was captured: pass the sample more times${S.acid==='fa'?' and use TFA to improve retention':''}.`);
+ if(R.el<0.9)L.push(zh?`${S.ac} % 乙腈不夠強，只有 ${pct(R.el)} 被沖下來。`:`${S.ac} % acetonitrile is too weak; only ${pct(R.el)} is eluted.`);
+ if(R.x>0.3)L.push(zh?`沖提液還有約 ${R.salt.toFixed(1)} mM 鈉，大部分訊號變成鈉加成峰。多洗一兩次。`:`About ${R.salt.toFixed(1)} mM sodium is left, so most of the signal moves to sodium adducts. Add a wash or two.`);
+ if(S.dest==='esi'&&S.eacid==='tfa')L.push(zh?'TFA 和胜肽形成很穩定的離子對，會壓低電灑訊號；上 nanoESI 前改用甲酸。':'TFA forms tight ion pairs with the peptide and suppresses electrospray; switch to formic acid before nanoESI.');
+ if(!L.length)L.push(zh?`回收 ${pct(R.rec)}，殘鹽 ${R.salt.toFixed(2)} mM，[M+H]⁺ 幾乎是唯一的峰。`:`${pct(R.rec)} recovered, ${R.salt.toFixed(2)} mM sodium left, and the protonated peptide is almost the only peak.`);
+ $('notes').innerHTML=`<h2>${zh?'現在發生什麼事':'What is happening'}</h2><ul>${L.map(s=>`<li>${s}</li>`).join('')}</ul>`;draw()}
+function refreshBtns(){$('go').disabled=!!st.anim}
+const PRE={good:{ld:5,wa:2,ac:60,am:1,acid:'tfa',eacid:'fa',dest:'esi'},nowash:{ld:5,wa:0,ac:60,am:1,acid:'tfa',eacid:'fa',dest:'esi'},one:{ld:1,wa:2,ac:60,am:1,acid:'fa',eacid:'fa',dest:'esi'},
+ weak:{ld:5,wa:2,ac:20,am:1,acid:'tfa',eacid:'fa',dest:'esi'},tfaesi:{ld:5,wa:2,ac:60,am:1,acid:'tfa',eacid:'tfa',dest:'esi'},over:{ld:5,wa:2,ac:60,am:20,acid:'tfa',eacid:'fa',dest:'esi'}};
+function segs(){[['acid',['tfa','fa'],'acid'],['eacid',['tfa','fa'],'acid'],['dest',['maldi','esi'],'dest']].forEach(([id,ks,lab])=>{$(id).innerHTML=ks.map(k=>`<button type="button" data-k="${k}" aria-pressed="${k===S[id]}">${c(lab)[k]}</button>`).join('');
+  $(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{S[id]=b.dataset.k;S.pre=null;fresh();fillBtns();refreshBtns();refresh()})})}
+function fillBtns(){$('presets').innerHTML=Object.keys(PRE).map(k=>`<button class="btn" type="button" data-p="${k}" aria-pressed="${k===S.pre}">${c('pre')[k]}</button>`).join('');
+ $('presets').querySelectorAll('button').forEach(b=>b.onclick=()=>set(Object.assign({pre:b.dataset.p},PRE[b.dataset.p])));segs()}
+const IDS=['ld','wa','ac','am'];function sync(){IDS.forEach(k=>$(k).value=S[k])}
+function set(o){Object.assign(S,o);sync();fresh();fillBtns();refreshBtns();refresh()}
+IDS.forEach(k=>$(k).addEventListener('input',e=>{S[k]=+e.target.value;S.pre=null;fresh();fillBtns();refreshBtns();refresh()}));
+$('go').onclick=()=>run();$('reset').onclick=()=>{fresh();refreshBtns();refresh()};
+function applyLang(){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{const v=t(el.dataset.i);if(typeof v==='string')el.textContent=v});
+ $('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh');fillBtns();refreshBtns();refresh()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+let last=performance.now();function loop(now){const dt=Math.min(0.05,(now-last)/1000);last=now;if(!window.__simManual&&st.anim){step(dt);draw()}requestAnimationFrame(loop)}
+window.__sim={S,set,run,PRE,get st(){return st},busy:()=>!!st.anim,tick(dt){step(dt);draw()},setLang(l){LANG=l;applyLang()},get R(){return R},calc};
+const ro=new ResizeObserver(()=>{size();draw()});ro.observe(cv);size();sync();applyLang();requestAnimationFrame(loop);
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);
+new MutationObserver(refresh).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+}
+</script>
+
+</body></html>

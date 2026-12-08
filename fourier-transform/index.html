@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}</style></head><body>
+<title>Fourier Transform Simulator</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+#tube{min-width:640px;aspect-ratio:1200/360}
+#ruler{min-width:720px;aspect-ratio:1200/300}
+.btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.val{min-width:9ch}
+.big{font:700 22px var(--mono)!important}
+
+.figs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:0;border-top:1px solid var(--line)}
+@media (max-width:860px){.figs{grid-template-columns:minmax(0,1fr)}}
+.figs>div{min-width:0;display:flex;flex-direction:column}
+.figs>div+div{border-left:1px solid var(--line)}
+@media (max-width:860px){.figs>div+div{border-left:0;border-top:1px solid var(--line)}}
+.plab{font:600 13px var(--body);color:var(--muted);padding:8px 16px 0}
+footer{color:var(--muted);font-size:13px}
+footer ol{padding-left:1.2em}
+footer a{color:var(--accent)}
+@media (max-width:860px){.figs{grid-template-columns:minmax(0,1fr)!important}.figs>div+div{border-left:0!important;border-top:1px solid var(--line)}}
+</style>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span data-i="eyebrow" class="eyebrow">Seeing Molecules · Interactive simulation · Spectroscopy</span>
+      <h1 data-i="h1">Fourier Transform: From Interferogram to Spectrum</h1>
+      <p data-i="lede" class="lede">An FTIR records the detector signal against path difference δ and turns it into a spectrum. Choose the bands, set how far the mirror travels, pick an apodization, and test any wavenumber to see how much of its cosine is hidden in the signal.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+  <section class="card" id="main">
+    <div class="card-h"><h2 data-i="h2a">1 · Set the mirror travel and test a wavenumber</h2><span class="sub" data-i="s2a">Only a 120 cm⁻¹ window is shown. The fast fringes are left out of the top plot: it shows the beat envelope, which is what sets resolution.</span></div>
+    <div class="controls first"><div class="ctl presets" id="presets"></div></div>
+    <div class="figs" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><div><div class="plab"><span data-i="f_ig">Interferogram envelope vs δ (grey = beyond δmax)</span></div><canvas id="ig" aria-label="Interferogram envelope vs δ (grey = beyond δmax)"></canvas><div class="plab"><span data-i="f_pr">Signal × test cosine (fast part averaged out)</span></div><canvas id="pr" aria-label="Signal × test cosine (fast part averaged out)"></canvas></div><div><div class="plab"><span data-i="f_sp">Recovered spectrum (sticks = true bands)</span></div><canvas id="sp" aria-label="Recovered spectrum (sticks = true bands)"></canvas></div></div>
+    <div class="controls"><div class="ctl" id="w_L"><label for="L"><span data-i="l_L">Max path difference δmax</span></label><input type="range" id="L" min="0.05" max="2" step="0.01"><span class="val" id="Lv"></span></div><div class="ctl" id="w_ap"><label for="ap"><span data-i="l_ap">Apodization</span></label><select id="ap"><option value="box" data-i="o_ap_box">None (boxcar)</option><option value="tri" data-i="o_ap_tri">Triangular</option></select></div><div class="ctl" id="w_sep"><label for="sep"><span data-i="l_sep">Band separation</span></label><input type="range" id="sep" min="0.5" max="20" step="0.5"><span class="val" id="sepv"></span></div><div class="ctl" id="w_tn"><label for="tn"><span data-i="l_tn">Test wavenumber</span></label><input type="range" id="tn" min="960" max="1080" step="0.5"><span class="val" id="tnv"></span></div></div>
+    <div class="status"><div class="stat"><span class="k"><span data-i="st_sR">Resolution ≈ 1/δmax</span></span><span class="v big" id="sR"></span></div><div class="stat"><span class="k"><span data-i="st_sX">Mirror travel x = δmax/2</span></span><span class="v" id="sX"></span></div><div class="stat"><span class="k"><span data-i="st_sS">Largest side lobe</span></span><span class="v" id="sS"></span></div><div class="stat"><span class="k"><span data-i="st_sT">Answer at test wavenumber</span></span><span class="v" id="sT"></span></div><div class="stat"><span class="k"><span data-i="st_sP">Close pair</span></span><span class="v" id="sP"></span></div></div>
+  </section>
+  <section class="explain"><div class="card"><h3 data-i="e0h">A sum of cosines</h3><p data-i="e0">Each wavenumber ν̃ adds a cosine cos(2πν̃δ) to the interferogram, weighted by its intensity. The detector only sees the sum.</p></div><div class="card"><h3 data-i="e1h">The question the transform asks</h3><p data-i="e1">Multiply the interferogram by cos(2πν̃δ) and integrate over δ. In step: a large sum. Out of step: positives and negatives cancel. Doing this for every ν̃ gives the spectrum.</p></div><div class="card"><h3 data-i="e2h">Resolution</h3><p data-i="e2">Two bands Δν̃ apart drift out of step only after δ ≈ 1/Δν̃. A longer mirror travel resolves closer bands: δmax = 0.25 cm gives about 4 cm⁻¹, 1 cm gives about 1 cm⁻¹.</p></div><div class="card"><h3 data-i="e3h">Apodization</h3><p data-i="e3">A sudden cut-off gives each peak sinc-shaped side lobes; the largest dips to about −22 %. A triangular taper lowers them to about 5 % and widens the peak.</p></div></section>
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance. Band positions are illustrative; the spectrum is computed analytically from the truncated interferogram.</span></div>
+    <ol><li>Griffiths, P. R. Fourier transform infrared spectrometry. Science 1983, 222, 297–302. doi:10.1126/science.6623077</li><li>Fellgett, P. B. Les principes généraux des méthodes nouvelles en spectroscopie interférentielle. J. Phys. Radium 1958, 19, 237–240. doi:10.1051/jphysrad:01958001903023700</li><li>Jacquinot, P. The luminosity of spectrometers with prisms, gratings, or Fabry-Perot etalons. J. Opt. Soc. Am. 1954, 44, 761–765. doi:10.1364/JOSA.44.000761</li></ol>
+  </footer>
+</div><script>
+{
+
+const $=id=>document.getElementById(id);const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function setup(cv,h){const r=window.devicePixelRatio||1,w=cv.clientWidth||600;cv.width=w*r;cv.height=h*r;cv.style.height=h+'px';const c=cv.getContext('2d');c.setTransform(r,0,0,r,0,0);c.fillStyle=css('--cv');c.fillRect(0,0,w,h);return[c,w,h]}
+function fmt(v,u){const a=Math.abs(v);return (a>=100?v.toFixed(0):a>=10?v.toFixed(1):v.toFixed(2))+(u?' '+u:'')}
+function rrect(c,x,y,w,h,r){c.beginPath();c.roundRect(x,y,w,h,r)}
+function txt(c,s,x,y,o={}){c.font=(o.w||'600')+' '+(o.sz||13)+'px Inter,"Noto Sans TC",sans-serif';c.fillStyle=o.col||css('--cv-ink');c.textAlign=o.al||'left';c.textBaseline=o.bl||'alphabetic';c.fillText(s,x,y)}
+function plotAxes(c,L,R,Tp,B,o={}){c.strokeStyle=css('--cv-grid');c.lineWidth=1;(o.gy||[]).forEach(v=>{const y=B-(B-Tp)*v;c.beginPath();c.moveTo(L,y);c.lineTo(R,y);c.stroke()});c.strokeStyle=css('--cv-muted');c.beginPath();c.moveTo(L,Tp);c.lineTo(L,B);c.lineTo(R,B);c.stroke();
+ if(o.xl)txt(c,o.xl,(L+R)/2,B+30,{al:'center',col:css('--cv-muted'),w:'500',sz:12});if(o.yl){c.save();c.translate(12,(Tp+B)/2);c.rotate(-Math.PI/2);txt(c,o.yl,0,0,{al:'center',col:css('--cv-muted'),w:'500',sz:12});c.restore()}}
+function wl2rgb(nm,a=1){let r=0,g=0,b=0;if(nm<440){r=-(nm-440)/60;b=1}else if(nm<490){g=(nm-440)/50;b=1}else if(nm<510){g=1;b=-(nm-510)/20}else if(nm<580){r=(nm-510)/70;g=1}else if(nm<645){r=1;g=-(nm-645)/65}else{r=1}
+ let f=nm<420?0.35+0.65*(nm-380)/40:nm>700?0.35+0.65*(780-nm)/80:1;f=Math.max(0.3,Math.min(1,f));if(nm<380||nm>780){r=g=b=0.6;f=1}return `rgba(${Math.round(255*r*f)},${Math.round(255*g*f)},${Math.round(255*b*f)},${a})`}
+
+const ZH={"f_ig": "干涉圖包絡線對 δ（灰色＝超過 δmax）", "f_pr": "訊號 × 測試餘弦（快速部分已平均掉）", "f_sp": "還原的光譜（直線＝真正的吸收帶）", "l_L": "最大光程差 δmax", "o_ap_box": "無（方框）", "o_ap_tri": "三角形", "l_ap": "切趾函數", "l_sep": "兩帶間距", "l_tn": "測試波數", "st_sR": "解析度 ≈ 1/δmax", "st_sX": "動鏡行程 x = δmax/2", "st_sS": "最大旁波瓣", "st_sT": "測試波數的答案", "st_sP": "兩個靠近的帶", "e0h": "餘弦波的總和", "e0": "每個波數 ν̃ 都在干涉圖上加一條 cos(2πν̃δ)，高度依它的強度而定；偵測器只看到總和。", "e1h": "轉換在問的問題", "e1": "把干涉圖乘上 cos(2πν̃δ) 再對 δ 積分。同步時總和很大，不同步時正負抵消。對每個 ν̃ 都做一次，就得到光譜。", "e2h": "解析度", "e2": "相距 Δν̃ 的兩個帶要到 δ ≈ 1/Δν̃ 才會錯開。動鏡走得越遠，分得開越近的帶：δmax = 0.25 cm 約 4 cm⁻¹，1 cm 約 1 cm⁻¹。", "e3h": "切趾", "e3": "突然截斷會讓每個峰帶有 sinc 形狀的旁波瓣，最大的一個約 −22 %。三角形切趾把它降到約 5 %，峰則稍微變寬。", "hub": "全部「看見分子」互動模擬", "ai": "AI 輔助製作。吸收帶位置為示意；光譜由截斷後的干涉圖解析計算。", "eyebrow": "看見分子 · 互動模擬 · 光譜", "h1": "傅立葉轉換：從干涉圖到光譜", "lede": "FTIR 記錄偵測器訊號對光程差 δ 的變化，再把它轉成光譜。選擇吸收帶、設定動鏡走多遠、挑一種切趾函數，再測試任何一個波數，看訊號裡藏了多少它的餘弦波。", "h2a": "1 · 設定動鏡行程，測試一個波數", "s2a": "這裡只顯示 120 cm⁻¹ 的範圍。上圖省略快速振盪的亮暗紋，只畫拍頻包絡線，因為決定解析度的正是它。"};
+const EN={};document.querySelectorAll('[data-i]').forEach(e=>EN[e.dataset.i]=e.textContent);
+const CT=[{"id": "L", "type": "range", "key": "L"}, {"id": "ap", "type": "select", "key": "ap"}, {"id": "sep", "type": "range", "key": "sep"}, {"id": "tn", "type": "range", "key": "tn"}];
+const N0=960,N1=1080;
+const M={S:{pre:'two',L:0.3,ap:'box',sep:4,tn:1000},
+PRE:{one:{},two:{},three:{},gas:{}},
+T:{en:{pre:{one:'One band',two:'Two close bands',three:'Three bands',gas:'Gas lines (2 cm⁻¹ apart)'},wn:'wavenumber (cm⁻¹)',dl:'δ (cm)',res:'resolved',nres:'not resolved',sum:'sum'},
+ zh:{pre:{one:'單一吸收帶',two:'兩個靠近的帶',three:'三個吸收帶',gas:'氣體譜線（間距 2 cm⁻¹）'},wn:'波數 (cm⁻¹)',dl:'δ (cm)',res:'分得開',nres:'分不開',sum:'總和'}},
+fmt:{L:v=>v.toFixed(2)+' cm',sep:v=>v+' cm⁻¹',tn:v=>v.toFixed(1)+' cm⁻¹'},
+vis(){return{sep:this.S.pre=='two'}},
+lines(){const p=this.S.pre;if(p=='one')return[[1010,1]];if(p=='two')return[[1010,1],[1010+this.S.sep,1]];if(p=='three')return[[985,1],[1012,0.6],[1050,0.8]];const L=[];for(let k=-9;k<=9;k++){if(k==0)continue;L.push([1020+2*k,0.35+0.65*Math.exp(-Math.pow((Math.abs(k)-4)/3,2))])}return L},
+kern(D){const L=this.S.L,x=2*Math.PI*D;if(this.S.ap=='tri')return Math.abs(x)<1e-9?L/2:(1-Math.cos(x*L))/(L*x*x);return Math.abs(x)<1e-9?L:Math.sin(x*L)/x},
+spec(n){let s=0;for(const[c,a]of this.lines())s+=a*this.kern(n-c);return s/(this.S.ap=='tri'?this.S.L/2:this.S.L)},
+apo(d){return d>this.S.L?0:this.S.ap=='tri'?1-d/this.S.L:1},
+draw(){const S=this.S,t=this.T[S.lang],ink=css('--cv-ink'),mut=css('--cv-muted'),acc=css('--accent'),a2=css('--accent2'),LN=this.lines();const amax=LN.reduce((s,l)=>s+l[1],0);
+ {const[c,w,h]=setup($('ig'),190);const L=40,R=w-12,Tp=12,B=h-36,ym=(Tp+B)/2,D=2;const X=d=>L+(R-L)*d/D;plotAxes(c,L,R,Tp,B,{xl:t.dl});c.fillStyle=mut;c.font='11px Inter,sans-serif';c.textAlign='center';[0,0.5,1,1.5,2].forEach(d=>c.fillText(d,X(d),B+13));
+  c.fillStyle='rgba(31,122,140,.18)';c.strokeStyle=acc;c.lineWidth=1.5;c.beginPath();const env=[];for(let i=0;i<=400;i++){const d=D*i/400;let re=0,im=0;for(const[n,a]of LN){re+=a*Math.cos(2*Math.PI*(n-1010)*d);im+=a*Math.sin(2*Math.PI*(n-1010)*d)}env.push(Math.hypot(re,im)/amax)}
+  env.forEach((e,i)=>{const px=X(D*i/400),py=ym-e*(B-Tp)*0.45;i?c.lineTo(px,py):c.moveTo(px,py)});for(let i=400;i>=0;i--){c.lineTo(X(D*i/400),ym+env[i]*(B-Tp)*0.45)}c.closePath();c.fill();c.stroke();
+  if(S.ap=='tri'){c.strokeStyle=a2;c.setLineDash([5,4]);c.beginPath();c.moveTo(X(0),ym-(B-Tp)*0.45);c.lineTo(X(S.L),ym);c.stroke();c.setLineDash([])}
+  c.fillStyle='rgba(120,120,120,.28)';c.fillRect(X(S.L),Tp,R-X(S.L),B-Tp);c.strokeStyle=a2;c.lineWidth=2;c.beginPath();c.moveTo(X(S.L),Tp);c.lineTo(X(S.L),B);c.stroke();txt(c,'δmax',X(S.L)+4,Tp+12,{sz:12,w:'700',col:a2})}
+ {const[c,w,h]=setup($('pr'),170);const L=40,R=w-12,Tp=12,B=h-36,ym=(Tp+B)/2;const X=d=>L+(R-L)*d/S.L;plotAxes(c,L,R,Tp,B,{xl:t.dl});c.strokeStyle=css('--cv-grid');c.beginPath();c.moveTo(L,ym);c.lineTo(R,ym);c.stroke();
+  const n=260;let acc2=0;for(let i=0;i<n;i++){const d=S.L*(i+0.5)/n;let v=0;for(const[nu,a]of LN)v+=a*Math.cos(2*Math.PI*(nu-S.tn)*d);v=v*this.apo(d)/amax;acc2+=v/n;c.fillStyle=v>0?'rgba(31,122,140,.75)':'rgba(217,130,43,.75)';c.fillRect(X(S.L*i/n),ym,(R-L)/n+0.5,-v*(B-Tp)*0.45)}
+  c.fillStyle=mut;c.font='11px Inter,sans-serif';c.textAlign='center';[0,0.5,1].forEach(u=>c.fillText((u*S.L).toFixed(2),X(u*S.L),B+13));txt(c,t.sum+' = '+(acc2*(S.ap=='tri'?2:1)).toFixed(2),R-4,Tp+12,{al:'right',sz:13,w:'700',col:ink})}
+ {const[c,w,h]=setup($('sp'),360);const L=40,R=w-12,Tp=20,B=h-40;const X=n=>L+(R-L)*(n-N0)/(N1-N0);let mx=0;const pts=[];for(let i=0;i<=700;i++){const n=N0+(N1-N0)*i/700;const v=this.spec(n);pts.push(v);mx=Math.max(mx,v)}const lo=-0.3,Y=v=>B-(B-Tp)*(v-lo)/(1.1-lo);
+  plotAxes(c,L,R,Tp,B,{xl:t.wn});c.strokeStyle=css('--cv-grid');c.beginPath();c.moveTo(L,Y(0));c.lineTo(R,Y(0));c.stroke();c.fillStyle=mut;c.font='11px Inter,sans-serif';c.textAlign='center';[960,980,1000,1020,1040,1060,1080].forEach(n=>c.fillText(n,X(n),B+13));c.textAlign='right';c.fillText('0',L-4,Y(0)+4);c.fillText('1',L-4,Y(1)+4);
+  const am=Math.max(...LN.map(l=>l[1]));c.strokeStyle=mut;c.lineWidth=1.5;for(const[n,a]of LN){c.beginPath();c.moveTo(X(n),Y(0));c.lineTo(X(n),Y(a/am));c.stroke()}
+  c.strokeStyle=acc;c.lineWidth=2.5;c.beginPath();pts.forEach((v,i)=>{const px=L+(R-L)*i/700,py=Y(v/mx*1);i?c.lineTo(px,py):c.moveTo(px,py)});c.stroke();
+  const tv=this.spec(S.tn)/mx;c.strokeStyle=a2;c.setLineDash([4,4]);c.beginPath();c.moveTo(X(S.tn),Tp);c.lineTo(X(S.tn),B);c.stroke();c.setLineDash([]);c.fillStyle=a2;c.beginPath();c.arc(X(S.tn),Y(tv),6,0,7);c.fill();c.strokeStyle=ink;c.lineWidth=1.5;c.stroke();this._tv=tv}
+},
+resolved(){if(this.S.pre!='two')return null;const a=1010,b=1010+this.S.sep;const mid=this.spec((a+b)/2),pk=Math.max(this.spec(a),this.spec(b));return mid<0.81*pk},
+stats(){const S=this.S,t=this.T[S.lang];const r=this.resolved();this.draw;return{sR:(1/S.L).toFixed(S.L>0.5?2:1)+' cm⁻¹',sX:(S.L/2*10).toFixed(2)+' mm',sS:S.ap=='tri'?'≈ +5 %':'≈ −22 %',sT:(this._tv??0).toFixed(2),sP:r==null?'—':r?'<span class="pill ok">'+t.res+'</span>':'<span class="pill warn">'+t.nres+'</span>'}}};
+
+const S=M.S;S.lang='en';
+function sync(){CT.forEach(c=>{const e=$(c.id);if(!e||c.type=='button'||c.type=='play')return;if(c.type=='check')e.checked=!!S[c.key];else if(document.activeElement!==e||c.type=='select')e.value=S[c.key];const v=$(c.id+'v');if(v&&M.fmt&&M.fmt[c.key])v.textContent=M.fmt[c.key](S[c.key])});
+ document.querySelectorAll('#presets .btn').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k==S.pre));if($('play'))$('play').textContent=S.play?M.T[S.lang].pause:M.T[S.lang].play;
+ if(M.vis){const v=M.vis();for(const k in v){const e=$('w_'+k)||$(k);if(e)e.hidden=!v[k]}}}
+function refresh(){sync();M.draw();const st=M.stats();for(const k in st){const e=$(k);if(e)e.innerHTML=st[k]}}
+function set(o){if(o.pre&&M.PRE[o.pre])Object.assign(S,M.PRE[o.pre]);Object.assign(S,o);if(M.onset)M.onset(o);refresh()}
+function tick(dt){if(M.tick&&M.tick(dt))refresh()}
+$('presets').innerHTML=Object.keys(M.PRE).map(k=>`<button type="button" class="btn" data-k="${k}"></button>`).join('');
+function lang(l){S.lang=l;const D=l=='zh'?ZH:EN;document.querySelectorAll('[data-i]').forEach(e=>{if(D[e.dataset.i])e.textContent=D[e.dataset.i]});$('lgEn').setAttribute('aria-pressed',l=='en');$('lgZh').setAttribute('aria-pressed',l=='zh');document.querySelectorAll('#presets .btn').forEach(b=>b.textContent=M.T[l].pre[b.dataset.k]);document.documentElement.lang=l=='zh'?'zh-Hant':'en';refresh()}
+$('presets').onclick=e=>{const k=e.target.dataset.k;if(k)set({pre:k})};
+CT.forEach(c=>{const e=$(c.id);if(!e)return;if(c.type=='range')e.oninput=()=>set({[c.key]:+e.value});else if(c.type=='select')e.onchange=()=>set({[c.key]:isNaN(+e.value)?e.value:+e.value});else if(c.type=='check')e.onchange=()=>set({[c.key]:e.checked});else if(c.type=='play')e.onclick=()=>set({play:!S.play});else if(c.type=='button')e.onclick=()=>{M.btn&&M.btn(c.id);refresh()}});
+$('lgEn').onclick=()=>lang('en');$('lgZh').onclick=()=>lang('zh');
+if(M.init)M.init();if(S.pre&&M.PRE[S.pre])Object.assign(S,M.PRE[S.pre]);lang(location.hash=='#zh'?'zh':'en');
+const ro=new ResizeObserver(()=>refresh());ro.observe($('main'));
+let last=null;function loop(ts){if(!window.__manual){if(last!=null)tick(Math.min(.05,(ts-last)/1000))}last=ts;requestAnimationFrame(loop)}requestAnimationFrame(loop);
+window.__sim={S,M,set,tick,refresh};
+}
+</script>
+</body></html>

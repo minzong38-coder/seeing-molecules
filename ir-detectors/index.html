@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}</style></head><body>
+<title>IR Detector Simulator</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+#tube{min-width:640px;aspect-ratio:1200/360}
+#ruler{min-width:720px;aspect-ratio:1200/300}
+.btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.val{min-width:9ch}
+.big{font:700 22px var(--mono)!important}
+
+.figs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:0;border-top:1px solid var(--line)}
+@media (max-width:860px){.figs{grid-template-columns:minmax(0,1fr)}}
+.figs>div{min-width:0;display:flex;flex-direction:column}
+.figs>div+div{border-left:1px solid var(--line)}
+@media (max-width:860px){.figs>div+div{border-left:0;border-top:1px solid var(--line)}}
+.plab{font:600 13px var(--body);color:var(--muted);padding:8px 16px 0}
+footer{color:var(--muted);font-size:13px}
+footer ol{padding-left:1.2em}
+footer a{color:var(--accent)}
+@media (max-width:860px){.figs{grid-template-columns:minmax(0,1fr)!important}.figs>div+div{border-left:0!important;border-top:1px solid var(--line)}}
+</style>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span data-i="eyebrow" class="eyebrow">Seeing Molecules · Interactive simulation · Spectroscopy</span>
+      <h1 data-i="h1">IR Detectors: DTGS or MCT?</h1>
+      <p data-i="lede" class="lede">Every FTIR spectrum is limited by its detector. Pick DTGS or liquid-nitrogen-cooled MCT, change how fast the mirror scans and how much light reaches the detector, and compare noise, speed, low-wavenumber cut-off and saturation in a 30-second measurement.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+  <section class="card" id="main">
+    <div class="card-h"><h2 data-i="h2a">1 · Choose a detector, scan speed and light level</h2><span class="sub" data-i="s2a">Resolution is fixed at 4 cm⁻¹ and total measuring time at 30 s. Detector figures are illustrative, chosen to show the trends.</span></div>
+    <div class="controls first"><div class="ctl presets" id="presets"></div></div>
+    <div class="figs" style="grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)"><div><div class="plab"><span data-i="f_rs">Detector response vs flicker frequency (band = this scan)</span></div><canvas id="rs" aria-label="Detector response vs flicker frequency (band = this scan)"></canvas><div class="plab"><span data-i="f_sb">Single-beam signal reaching the electronics</span></div><canvas id="sb" aria-label="Single-beam signal reaching the electronics"></canvas></div><div><div class="plab"><span data-i="f_tr">Transmittance spectrum after 30 s</span></div><canvas id="tr" aria-label="Transmittance spectrum after 30 s"></canvas></div></div>
+    <div class="controls"><div class="ctl" id="w_det"><label for="det"><span data-i="l_det">Detector</span></label><select id="det"><option value="dtgs" data-i="o_det_dtgs">DTGS (room temperature)</option><option value="mct" data-i="o_det_mct">MCT (77 K, liquid N₂)</option></select></div><div class="ctl" id="w_V"><label for="V"><span data-i="l_V">Scan speed V (cm/s)</span></label><input type="range" id="V" min="0.1" max="5" step="0.01"><span class="val" id="Vv"></span></div><div class="ctl" id="w_light"><label for="light"><span data-i="l_light">Light at detector (%)</span></label><input type="range" id="light" min="1" max="100" step="1"><span class="val" id="lightv"></span></div></div>
+    <div class="status"><div class="stat"><span class="k"><span data-i="st_sF">Flicker at 1000 cm⁻¹</span></span><span class="v" id="sF"></span></div><div class="stat"><span class="k"><span data-i="st_sT">Time per scan · scans in 30 s</span></span><span class="v" id="sT"></span></div><div class="stat"><span class="k"><span data-i="st_sN">Signal-to-noise at 2000 cm⁻¹</span></span><span class="v big" id="sN"></span></div><div class="stat"><span class="k"><span data-i="st_sW">Check</span></span><span class="v" id="sW"></span></div></div>
+  </section>
+  <section class="explain"><div class="card"><h3 data-i="e0h">Flicker frequency</h3><p data-i="e0">In an FTIR each wavenumber reaches the detector modulated at f = V·ν̃, where V is how fast the path difference changes. At V = 0.32 cm/s, 1000 cm⁻¹ flickers at 320 Hz.</p></div><div class="card"><h3 data-i="e1h">DTGS</h3><p data-i="e1">A pyroelectric thermal detector: light warms the crystal and the temperature change produces charge. It works at room temperature with a flat response over the mid-IR, but its signal falls at high flicker frequency, so it needs slow scans.</p></div><div class="card"><h3 data-i="e2h">MCT</h3><p data-i="e2">HgCdTe is a photon detector with a small band gap. Cooled to 77 K it is far more sensitive and fast, but it can saturate in strong light and many types stop responding below about 600–700 cm⁻¹.</p></div><div class="card"><h3 data-i="e3h">Averaging</h3><p data-i="e3">Noise averages down as √N. In a fixed 30 s, a faster scan gives more scans, which only helps if the detector can keep up with the higher flicker frequency.</p></div></section>
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance. Detector response, sensitivity ratio and saturation are illustrative teaching values, not specifications.</span></div>
+    <ol><li>Griffiths, P. R. Fourier transform infrared spectrometry. Science 1983, 222, 297–302. doi:10.1126/science.6623077</li><li>Perkins, W. D. Fourier transform-infrared spectroscopy: Part I. Instrumentation. J. Chem. Educ. 1986, 63, A5. doi:10.1021/ed063pA5</li><li>Baker, M. J. et al. Using Fourier transform IR spectroscopy to analyze biological materials. Nat. Protoc. 2014, 9, 1771–1791. doi:10.1038/nprot.2014.110</li></ol>
+  </footer>
+</div><script>
+{
+
+const $=id=>document.getElementById(id);const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function setup(cv,h){const r=window.devicePixelRatio||1,w=cv.clientWidth||600;cv.width=w*r;cv.height=h*r;cv.style.height=h+'px';const c=cv.getContext('2d');c.setTransform(r,0,0,r,0,0);c.fillStyle=css('--cv');c.fillRect(0,0,w,h);return[c,w,h]}
+function fmt(v,u){const a=Math.abs(v);return (a>=100?v.toFixed(0):a>=10?v.toFixed(1):v.toFixed(2))+(u?' '+u:'')}
+function rrect(c,x,y,w,h,r){c.beginPath();c.roundRect(x,y,w,h,r)}
+function txt(c,s,x,y,o={}){c.font=(o.w||'600')+' '+(o.sz||13)+'px Inter,"Noto Sans TC",sans-serif';c.fillStyle=o.col||css('--cv-ink');c.textAlign=o.al||'left';c.textBaseline=o.bl||'alphabetic';c.fillText(s,x,y)}
+function plotAxes(c,L,R,Tp,B,o={}){c.strokeStyle=css('--cv-grid');c.lineWidth=1;(o.gy||[]).forEach(v=>{const y=B-(B-Tp)*v;c.beginPath();c.moveTo(L,y);c.lineTo(R,y);c.stroke()});c.strokeStyle=css('--cv-muted');c.beginPath();c.moveTo(L,Tp);c.lineTo(L,B);c.lineTo(R,B);c.stroke();
+ if(o.xl)txt(c,o.xl,(L+R)/2,B+30,{al:'center',col:css('--cv-muted'),w:'500',sz:12});if(o.yl){c.save();c.translate(12,(Tp+B)/2);c.rotate(-Math.PI/2);txt(c,o.yl,0,0,{al:'center',col:css('--cv-muted'),w:'500',sz:12});c.restore()}}
+function wl2rgb(nm,a=1){let r=0,g=0,b=0;if(nm<440){r=-(nm-440)/60;b=1}else if(nm<490){g=(nm-440)/50;b=1}else if(nm<510){g=1;b=-(nm-510)/20}else if(nm<580){r=(nm-510)/70;g=1}else if(nm<645){r=1;g=-(nm-645)/65}else{r=1}
+ let f=nm<420?0.35+0.65*(nm-380)/40:nm>700?0.35+0.65*(780-nm)/80:1;f=Math.max(0.3,Math.min(1,f));if(nm<380||nm>780){r=g=b=0.6;f=1}return `rgba(${Math.round(255*r*f)},${Math.round(255*g*f)},${Math.round(255*b*f)},${a})`}
+
+const ZH={"f_rs": "偵測器響應對閃爍頻率（色帶＝本次掃描範圍）", "f_sb": "送到電子線路的單光束訊號", "f_tr": "30 秒後的穿透率光譜", "o_det_dtgs": "DTGS（室溫）", "o_det_mct": "MCT（77 K，液態氮）", "l_det": "偵測器", "l_V": "掃描速度 V (cm/s)", "l_light": "到達偵測器的光量 (%)", "st_sF": "1000 cm⁻¹ 的閃爍頻率", "st_sT": "每次掃描時間 · 30 秒掃描次數", "st_sN": "2000 cm⁻¹ 的訊雜比", "st_sW": "檢查", "e0h": "閃爍頻率", "e0": "在 FTIR 裡，每個波數以 f = V·ν̃ 的頻率調變後到達偵測器，V 是光程差變化的速度。V = 0.32 cm/s 時，1000 cm⁻¹ 以 320 Hz 閃爍。", "e1h": "DTGS", "e1": "焦電式熱偵測器：光讓晶體升溫，溫度變化產生電荷。它在室溫下工作，對整個中紅外的響應平坦，但閃爍頻率高時訊號會下降，所以需要慢速掃描。", "e2h": "MCT", "e2": "HgCdTe 是能隙很小的光子偵測器。冷到 77 K 後靈敏又快速，但強光下會飽和，而且很多型號在約 600–700 cm⁻¹ 以下就沒有響應。", "e3h": "平均", "e3": "雜訊隨 √N 下降。在固定 30 秒內，掃描越快次數越多，但前提是偵測器跟得上更高的閃爍頻率。", "hub": "全部「看見分子」互動模擬", "ai": "AI 輔助製作。偵測器響應、靈敏度比例與飽和程度為教學示意值，不是規格。", "eyebrow": "看見分子 · 互動模擬 · 光譜", "h1": "紅外偵測器：DTGS 還是 MCT？", "lede": "每一張 FTIR 光譜都受限於偵測器。選擇 DTGS 或液態氮冷卻的 MCT，改變掃描速度與到達偵測器的光量，在 30 秒的量測裡比較雜訊、速度、低波數截止與飽和。", "h2a": "1 · 選偵測器、掃描速度與光量", "s2a": "解析度固定為 4 cm⁻¹，總量測時間固定 30 秒。偵測器數值為示意，用來呈現趨勢。"};
+const EN={};document.querySelectorAll('[data-i]').forEach(e=>EN[e.dataset.i]=e.textContent);
+const CT=[{"id": "det", "type": "select", "key": "det"}, {"id": "V", "type": "range", "key": "V"}, {"id": "light", "type": "range", "key": "light"}];
+const BANDS=[[3026,.35,12],[2920,.55,18],[2850,.3,12],[1601,.5,8],[1493,.7,8],[1452,.65,9],[1028,.3,8],[757,.6,10],[698,.85,10],[540,.4,12]];
+const M={S:{pre:'routine',det:'dtgs',V:0.32,light:60,seed:1},
+PRE:{routine:{det:'dtgs',V:0.32,light:60},fastd:{det:'dtgs',V:2.5,light:60},fastm:{det:'mct',V:2.5,light:20},weak:{det:'dtgs',V:0.32,light:3},weakm:{det:'mct',V:1.3,light:3},bright:{det:'mct',V:1.3,light:100}},
+T:{en:{pre:{routine:'Routine scan (DTGS)',fastd:'Fast scan, DTGS',fastm:'Fast scan, MCT',weak:'Weak light (microscope), DTGS',weakm:'Weak light, MCT',bright:'Strong light, MCT'},wn:'wavenumber (cm⁻¹)',hz:'flicker frequency (Hz)',ok:'OK',sat:'saturating: band depths distorted',cut:'MCT cut-off below ~650 cm⁻¹',slow:'DTGS too slow for this speed',noisy:'noisy'},
+ zh:{pre:{routine:'例行掃描（DTGS）',fastd:'快速掃描，DTGS',fastm:'快速掃描，MCT',weak:'弱光（顯微鏡），DTGS',weakm:'弱光，MCT',bright:'強光，MCT'},wn:'波數 (cm⁻¹)',hz:'閃爍頻率 (Hz)',ok:'正常',sat:'飽和：吸收帶深度失真',cut:'MCT 在約 650 cm⁻¹ 以下截止',slow:'DTGS 跟不上這個速度',noisy:'雜訊大'}},
+fmt:{V:v=>v.toFixed(2)+' cm/s',light:v=>v+' %'},
+onset(o){this.S.seed=(this.S.seed*9301+49297)%233280},
+R(nu){const S=this.S,f=S.V*nu;if(S.det=='dtgs')return 1/Math.sqrt(1+(f/600)**2);return 1/(1+Math.exp(-(nu-650)/25))},
+bg(nu){return Math.exp(-(((nu-2200)/1500)**2))*0.85+0.15},
+Tr(nu){let T=1;for(const[c,d,w]of BANDS)T*=1-d*Math.exp(-(((nu-c)/w)**2));return T},
+N(){return 30/(0.25/this.S.V)},
+snr(nu){const S=this.S;const D=S.det=='mct'?20:1;return 150*D*this.nl(S.light/100*this.bg(nu))*this.R(nu)*Math.sqrt(this.N())},
+beta(){return this.S.det=='mct'?Math.max(0,(this.S.light-15)/85)*1.6:0},
+nl(x){const b=this.beta();return x/(1+b*x)},
+draw(){const S=this.S,t=this.T[S.lang],ink=css('--cv-ink'),mut=css('--cv-muted'),acc=css('--accent'),a2=css('--accent2');
+ {const[c,w,h]=setup($('rs'),170);const L=40,R=w-12,Tp=12,B=h-36;const lx=f=>L+(R-L)*(Math.log10(f)-1)/4;plotAxes(c,L,R,Tp,B,{xl:t.hz});c.fillStyle=mut;c.font='11px Inter,sans-serif';c.textAlign='center';[10,100,1000,1e4,1e5].forEach(f=>c.fillText(f>=1000?f/1000+'k':f,lx(f),B+13));
+  c.fillStyle='rgba(217,130,43,.18)';c.fillRect(lx(Math.max(10,S.V*400)),Tp,lx(Math.min(1e5,S.V*4000))-lx(Math.max(10,S.V*400)),B-Tp);
+  const dt=f=>1/Math.sqrt(1+(f/600)**2);c.lineWidth=2.5;[[dt,'#d94f3d','DTGS'],[f=>1,'#4a7fb5','MCT']].forEach(([fn,col,n])=>{c.strokeStyle=col;c.globalAlpha=(n.toLowerCase()==S.det)?1:0.35;c.beginPath();for(let i=0;i<=200;i++){const f=Math.pow(10,1+4*i/200);const px=lx(f),py=B-(B-Tp)*0.9*fn(f);i?c.lineTo(px,py):c.moveTo(px,py)}c.stroke();txt(c,n,n=='MCT'?R-4:L+6,n=='MCT'?Tp+(B-Tp)*0.1-4:B-(B-Tp)*0.9*0.95-4,{al:n=='MCT'?'right':'left',sz:12,w:'700',col:col});c.globalAlpha=1})}
+ {const[c,w,h]=setup($('sb'),170);const L=40,R=w-12,Tp=12,B=h-36;const X=n=>L+(4000-n)/3600*(R-L);plotAxes(c,L,R,Tp,B,{xl:t.wn});c.fillStyle=mut;c.font='11px Inter,sans-serif';c.textAlign='center';[4000,3000,2000,1000,400].forEach(n=>c.fillText(n,X(n),B+13));
+  const D=S.det=='mct'?20:1;let mx=0;const pts=[];for(let i=0;i<=400;i++){const n=4000-3600*i/400;const v=this.nl(S.light/100*this.bg(n)*this.R(n)*this.Tr(n)*D/ (S.det=='mct'?20:1));pts.push(v);mx=Math.max(mx,v)}
+  c.strokeStyle=acc;c.lineWidth=2;c.beginPath();pts.forEach((v,i)=>{const px=L+(R-L)*i/400,py=B-(B-Tp)*v/1.0;i?c.lineTo(px,py):c.moveTo(px,py)});c.stroke();if(this.beta()>0.3){c.strokeStyle='#d94f3d';c.setLineDash([4,4]);const y=B-(B-Tp)*(1/(1+this.beta()));c.beginPath();c.moveTo(L,y);c.lineTo(R,y);c.stroke();c.setLineDash([])}}
+ {const[c,w,h]=setup($('tr'),380);const L=44,R=w-14,Tp=16,B=h-40;const X=n=>L+(4000-n)/3600*(R-L),Y=v=>B-(B-Tp)*(v+0.05)/1.15;plotAxes(c,L,R,Tp,B,{xl:t.wn});c.fillStyle=mut;c.font='11px Inter,sans-serif';c.textAlign='center';[4000,3000,2000,1000,400].forEach(n=>c.fillText(n,X(n),B+13));c.textAlign='right';c.fillText('100%',L-4,Y(1)+4);c.fillText('0',L-4,Y(0)+4);
+  let s=S.seed;const rnd=()=>{s=(s*1664525+1013904223)%4294967296;return s/4294967296};const g=()=>{let a=0;for(let k=0;k<4;k++)a+=rnd();return (a-2)*1.73};
+  c.strokeStyle=mut;c.globalAlpha=.4;c.lineWidth=1;c.beginPath();for(let i=0;i<=900;i++){const n=4000-3600*i/900;const px=X(n),py=Y(this.Tr(n));i?c.lineTo(px,py):c.moveTo(px,py)}c.stroke();c.globalAlpha=1;
+  c.strokeStyle=acc;c.lineWidth=1.6;c.beginPath();for(let i=0;i<=900;i++){const n=4000-3600*i/900;const x0=S.light/100*this.bg(n);let T=this.nl(x0*this.Tr(n))/Math.max(1e-9,this.nl(x0));const sn=this.snr(n);T+=g()/Math.max(sn,0.5);T=Math.max(-0.05,Math.min(1.1,T));const px=X(n),py=Y(T);i?c.lineTo(px,py):c.moveTo(px,py)}c.stroke()}
+},
+stats(){const S=this.S,t=this.T[S.lang];const sn=this.snr(2000);const w=[];if(this.beta()>0.3)w.push(['warn',t.sat]);if(S.det=='mct')w.push(['mid',t.cut]);if(S.det=='dtgs'&&S.V*2000>2500)w.push(['warn',t.slow]);if(sn<100)w.push(['warn',t.noisy]);if(!w.length)w.push(['ok',t.ok]);
+ return{sF:Math.round(S.V*1000)+' Hz',sT:(0.25/S.V).toFixed(2)+' s · '+Math.round(this.N()),sN:sn>=1000?(sn/1000).toFixed(1)+'k':Math.round(sn),sW:w.map(([k,m])=>`<span class="pill ${k}">${m}</span>`).join(' ')}}};
+
+const S=M.S;S.lang='en';
+function sync(){CT.forEach(c=>{const e=$(c.id);if(!e||c.type=='button'||c.type=='play')return;if(c.type=='check')e.checked=!!S[c.key];else if(document.activeElement!==e||c.type=='select')e.value=S[c.key];const v=$(c.id+'v');if(v&&M.fmt&&M.fmt[c.key])v.textContent=M.fmt[c.key](S[c.key])});
+ document.querySelectorAll('#presets .btn').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k==S.pre));if($('play'))$('play').textContent=S.play?M.T[S.lang].pause:M.T[S.lang].play;
+ if(M.vis){const v=M.vis();for(const k in v){const e=$('w_'+k)||$(k);if(e)e.hidden=!v[k]}}}
+function refresh(){sync();M.draw();const st=M.stats();for(const k in st){const e=$(k);if(e)e.innerHTML=st[k]}}
+function set(o){if(o.pre&&M.PRE[o.pre])Object.assign(S,M.PRE[o.pre]);Object.assign(S,o);if(M.onset)M.onset(o);refresh()}
+function tick(dt){if(M.tick&&M.tick(dt))refresh()}
+$('presets').innerHTML=Object.keys(M.PRE).map(k=>`<button type="button" class="btn" data-k="${k}"></button>`).join('');
+function lang(l){S.lang=l;const D=l=='zh'?ZH:EN;document.querySelectorAll('[data-i]').forEach(e=>{if(D[e.dataset.i])e.textContent=D[e.dataset.i]});$('lgEn').setAttribute('aria-pressed',l=='en');$('lgZh').setAttribute('aria-pressed',l=='zh');document.querySelectorAll('#presets .btn').forEach(b=>b.textContent=M.T[l].pre[b.dataset.k]);document.documentElement.lang=l=='zh'?'zh-Hant':'en';refresh()}
+$('presets').onclick=e=>{const k=e.target.dataset.k;if(k)set({pre:k})};
+CT.forEach(c=>{const e=$(c.id);if(!e)return;if(c.type=='range')e.oninput=()=>set({[c.key]:+e.value});else if(c.type=='select')e.onchange=()=>set({[c.key]:isNaN(+e.value)?e.value:+e.value});else if(c.type=='check')e.onchange=()=>set({[c.key]:e.checked});else if(c.type=='play')e.onclick=()=>set({play:!S.play});else if(c.type=='button')e.onclick=()=>{M.btn&&M.btn(c.id);refresh()}});
+$('lgEn').onclick=()=>lang('en');$('lgZh').onclick=()=>lang('zh');
+if(M.init)M.init();if(S.pre&&M.PRE[S.pre])Object.assign(S,M.PRE[S.pre]);lang(location.hash=='#zh'?'zh':'en');
+const ro=new ResizeObserver(()=>refresh());ro.observe($('main'));
+let last=null;function loop(ts){if(!window.__manual){if(last!=null)tick(Math.min(.05,(ts-last)/1000))}last=ts;requestAnimationFrame(loop)}requestAnimationFrame(loop);
+window.__sim={S,M,set,tick,refresh};
+}
+</script>
+</body></html>

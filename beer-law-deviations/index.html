@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}</style></head><body>
+<meta charset="utf-8">
+<title>Beer&#x27;s Law Deviation Simulator</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+#tube{min-width:640px;aspect-ratio:1200/360}
+#ruler{min-width:720px;aspect-ratio:1200/300}
+.btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.val{min-width:9ch}
+.big{font:700 22px var(--mono)!important}
+
+.figs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:0;border-top:1px solid var(--line)}
+@media (max-width:860px){.figs{grid-template-columns:minmax(0,1fr)}}
+.figs>div{min-width:0;display:flex;flex-direction:column}
+.figs>div+div{border-left:1px solid var(--line)}
+@media (max-width:860px){.figs>div+div{border-left:0;border-top:1px solid var(--line)}}
+.plab{font:600 13px var(--body);color:var(--muted);padding:8px 16px 0}
+footer{color:var(--muted);font-size:13px}
+footer ol{padding-left:1.2em}
+footer a{color:var(--accent)}
+@media (max-width:860px){.figs{grid-template-columns:minmax(0,1fr)!important}.figs>div+div{border-left:0!important;border-top:1px solid var(--line)}}
+</style>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span data-i="eyebrow" class="eyebrow">Seeing Molecules · Interactive simulation · Spectroscopy</span>
+      <h1 data-i="h1">When Beer’s Law Breaks Down</h1>
+      <p data-i="lede" class="lede">Beer’s law gives a straight calibration line only under ideal conditions. Add stray light, widen the spectral bandwidth, let the analyte take part in an equilibrium, and watch the line bend. Then find the absorbance range where the concentration error is smallest.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+  <section class="card" id="main">
+    <div class="card-h"><h2 data-i="h2a">1 · Bend the calibration line</h2><span class="sub" data-i="s2a">One absorbing band (λmax 520 nm). Concentration is given as a percentage of the range; at 100 % the ideal absorbance at the peak is 3. Equilibrium constants and noise levels are illustrative.</span></div>
+    <div class="controls first"><div class="ctl presets" id="presets"></div></div>
+    <div class="figs" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><div><div class="plab"><span data-i="f_cal">Calibration: absorbance vs concentration</span></div><canvas id="cal" aria-label="Calibration: absorbance vs concentration"></canvas></div><div><div class="plab"><span data-i="f_spc">Absorption band and the instrument’s bandwidth</span></div><canvas id="spc" aria-label="Absorption band and the instrument’s bandwidth"></canvas><div class="plab"><span data-i="f_err">Concentration error vs absorbance</span></div><canvas id="err" aria-label="Concentration error vs absorbance"></canvas></div></div>
+    <div class="controls"><div class="ctl" id="w_c"><label for="c"><span data-i="l_c">Concentration</span></label><input type="range" id="c" min="0" max="100" step="1"><span class="val" id="cv"></span></div><div class="ctl" id="w_sl"><label for="sl"><span data-i="l_sl">Stray light</span></label><select id="sl"><option value="0" data-i="o_sl_0">none</option><option value="0.01" data-i="o_sl_0.01">0.01 %</option><option value="0.1" data-i="o_sl_0.1">0.1 %</option><option value="1" data-i="o_sl_1">1 %</option><option value="5" data-i="o_sl_5">5 %</option></select></div><div class="ctl" id="w_bw"><label for="bw"><span data-i="l_bw">Spectral bandwidth</span></label><input type="range" id="bw" min="1" max="30" step="1"><span class="val" id="bwv"></span></div><div class="ctl" id="w_wl"><label for="wl"><span data-i="l_wl">Wavelength</span></label><input type="range" id="wl" min="460" max="580" step="1"><span class="val" id="wlv"></span></div><div class="ctl" id="w_chem"><label for="chem"><span data-i="l_chem">Chemistry</span></label><select id="chem"><option value="none" data-i="o_chem_none">Stable absorber</option><option value="acid" data-i="o_chem_acid">Indicator, unbuffered</option><option value="buffer" data-i="o_chem_buffer">Indicator, buffered</option><option value="dimer" data-i="o_chem_dimer">Dye that dimerizes</option></select></div><div class="ctl" id="w_nz"><label for="nz"><span data-i="l_nz">Main noise source</span></label><select id="nz"><option value="const" data-i="o_nz_const">Readout (constant %T)</option><option value="shot" data-i="o_nz_shot">Photon shot noise</option></select></div></div>
+    <div class="status"><div class="stat"><span class="k"><span data-i="st_sA">Measured A (Beer’s law)</span></span><span class="v" id="sA"></span></div><div class="stat"><span class="k"><span data-i="st_sD">Deviation</span></span><span class="v" id="sD"></span></div><div class="stat"><span class="k"><span data-i="st_sE">Concentration error</span></span><span class="v" id="sE"></span></div><div class="stat"><span class="k"><span data-i="st_sW">Check</span></span><span class="v" id="sW"></span></div></div>
+  </section>
+  <section class="explain"><div class="card"><h3 data-i="e0h">Stray light</h3><p data-i="e0">Light that reaches the detector without passing through the sample at the chosen wavelength. It sets a ceiling: with 1 % stray light the measured absorbance can never exceed 2, so the top of the calibration line bends down.</p></div><div class="card"><h3 data-i="e1h">Polychromatic light</h3><p data-i="e1">Beer’s law holds for one wavelength. A real band of wavelengths averages the transmitted light, not the absorbance. The error is small at a broad peak and larger on a steep slope; keep the bandwidth below about a tenth of the band width.</p></div><div class="card"><h3 data-i="e2h">Chemical deviations</h3><p data-i="e2">If the analyte dissociates, associates or reacts, the absorbing form is not proportional to the total concentration. Buffer the solution, or measure at an isosbestic point.</p></div><div class="card"><h3 data-i="e3h">Optimum absorbance</h3><p data-i="e3">At low A the signal is a tiny difference; at high A almost no light is left. With constant readout noise the error is smallest near A = 0.43, with photon shot noise near A ≈ 0.96. In practice aim for about 0.2 to 0.8.</p></div></section>
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance. Equilibrium constants and noise are illustrative teaching values.</span></div>
+    <ol><li>Slavin, W. Stray light in ultraviolet, visible, and near-infrared spectrophotometry. Anal. Chem. 1963, 35, 561–566. doi:10.1021/ac60197a007</li><li>Rothman, L. D.; Crouch, S. R.; Ingle, J. D. Theoretical and experimental investigation of factors affecting precision in molecular absorption spectrophotometry. Anal. Chem. 1975, 47, 1226–1233. doi:10.1021/ac60358a029</li><li>Mayerhöfer, T. G.; Pahlow, S.; Popp, J. The Bouguer–Beer–Lambert law: shining light on the obscure. ChemPhysChem 2020, 21, 2029–2046. doi:10.1002/cphc.202000464</li><li>Skoog, D. A.; Holler, F. J.; Crouch, S. R. Principles of Instrumental Analysis (limitations of Beer’s law).</li></ol>
+  </footer>
+</div><script>
+{
+
+const $=id=>document.getElementById(id);const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function setup(cv,h){const r=window.devicePixelRatio||1,w=cv.clientWidth||600;cv.width=w*r;cv.height=h*r;cv.style.height=h+'px';const c=cv.getContext('2d');c.setTransform(r,0,0,r,0,0);c.fillStyle=css('--cv');c.fillRect(0,0,w,h);return[c,w,h]}
+function fmt(v,u){const a=Math.abs(v);return (a>=100?v.toFixed(0):a>=10?v.toFixed(1):v.toFixed(2))+(u?' '+u:'')}
+function rrect(c,x,y,w,h,r){c.beginPath();c.roundRect(x,y,w,h,r)}
+function txt(c,s,x,y,o={}){c.font=(o.w||'600')+' '+(o.sz||13)+'px Inter,"Noto Sans TC",sans-serif';c.fillStyle=o.col||css('--cv-ink');c.textAlign=o.al||'left';c.textBaseline=o.bl||'alphabetic';c.fillText(s,x,y)}
+function plotAxes(c,L,R,Tp,B,o={}){c.strokeStyle=css('--cv-grid');c.lineWidth=1;(o.gy||[]).forEach(v=>{const y=B-(B-Tp)*v;c.beginPath();c.moveTo(L,y);c.lineTo(R,y);c.stroke()});c.strokeStyle=css('--cv-muted');c.beginPath();c.moveTo(L,Tp);c.lineTo(L,B);c.lineTo(R,B);c.stroke();
+ if(o.xl)txt(c,o.xl,(L+R)/2,B+30,{al:'center',col:css('--cv-muted'),w:'500',sz:12});if(o.yl){c.save();c.translate(12,(Tp+B)/2);c.rotate(-Math.PI/2);txt(c,o.yl,0,0,{al:'center',col:css('--cv-muted'),w:'500',sz:12});c.restore()}}
+function wl2rgb(nm,a=1){let r=0,g=0,b=0;if(nm<440){r=-(nm-440)/60;b=1}else if(nm<490){g=(nm-440)/50;b=1}else if(nm<510){g=1;b=-(nm-510)/20}else if(nm<580){r=(nm-510)/70;g=1}else if(nm<645){r=1;g=-(nm-645)/65}else{r=1}
+ let f=nm<420?0.35+0.65*(nm-380)/40:nm>700?0.35+0.65*(780-nm)/80:1;f=Math.max(0.3,Math.min(1,f));if(nm<380||nm>780){r=g=b=0.6;f=1}return `rgba(${Math.round(255*r*f)},${Math.round(255*g*f)},${Math.round(255*b*f)},${a})`}
+
+const ZH={"f_cal": "檢量線：吸光度對濃度", "f_spc": "吸收帶與儀器頻寬", "f_err": "濃度誤差對吸光度", "l_c": "濃度", "o_sl_0": "無", "o_sl_0.01": "0.01 %", "o_sl_0.1": "0.1 %", "o_sl_1": "1 %", "o_sl_5": "5 %", "l_sl": "雜散光", "l_bw": "光譜頻寬", "l_wl": "波長", "o_chem_none": "穩定的吸光物", "o_chem_acid": "指示劑，未緩衝", "o_chem_buffer": "指示劑，有緩衝", "o_chem_dimer": "會形成二聚體的染料", "l_chem": "化學狀況", "o_nz_const": "讀值雜訊（%T 固定）", "o_nz_shot": "光子散粒雜訊", "l_nz": "主要雜訊來源", "st_sA": "量到的 A（比爾定律值）", "st_sD": "偏差", "st_sE": "濃度誤差", "st_sW": "判斷", "e0h": "雜散光", "e0": "沒有以選定波長通過樣品就抵達偵測器的光。它設下上限：1 % 雜散光時量到的吸光度永遠不會超過 2，所以檢量線高濃度端會往下彎。", "e1h": "多色光", "e1": "比爾定律只對單一波長成立。實際的一段波長平均的是穿透光，而不是吸光度。在寬的峰頂誤差小，在陡的斜坡上誤差大；頻寬最好小於吸收帶寬度的約十分之一。", "e2h": "化學偏差", "e2": "如果分析物會解離、締合或反應，吸光型態的濃度就不和總濃度成正比。可加緩衝液，或在等吸光點量測。", "e3h": "最佳吸光度", "e3": "A 太低時訊號只是很小的差值，A 太高時幾乎沒有光。讀值雜訊固定時誤差最小在 A = 0.43 附近，光子散粒雜訊時在 A ≈ 0.96 附近。實務上以 0.2 到 0.8 左右為目標。", "hub": "全部「看見分子」互動模擬", "ai": "由 AI 輔助製作。平衡常數與雜訊為教學示意值。", "eyebrow": "看見分子 · 互動模擬 · 光譜", "h1": "比爾定律什麼時候失效", "lede": "只有在理想條件下，比爾定律的檢量線才是直線。加入雜散光、加大光譜頻寬、讓分析物參與化學平衡，看看直線怎麼彎掉；再找出濃度誤差最小的吸光度範圍。", "h2a": "1 · 讓檢量線彎掉", "s2a": "只有一個吸收帶（λmax 520 nm）。濃度以範圍百分比表示，100 % 時峰頂的理想吸光度為 3。平衡常數與雜訊大小為示意。"};
+const EN={};document.querySelectorAll('[data-i]').forEach(e=>EN[e.dataset.i]=e.textContent);
+const CT=[{"id": "c", "type": "range", "key": "c"}, {"id": "sl", "type": "select", "key": "sl"}, {"id": "bw", "type": "range", "key": "bw"}, {"id": "wl", "type": "range", "key": "wl"}, {"id": "chem", "type": "select", "key": "chem"}, {"id": "nz", "type": "select", "key": "nz"}];
+const g1=(x,c,w)=>Math.exp(-Math.pow((x-c)/w,2));
+const L0=400,L1=640;
+const M={S:{pre:'ideal',sl:0,bw:1,wl:520,chem:'none',c:30,nz:'const'},
+PRE:{ideal:{sl:0,bw:1,wl:520,chem:'none',c:30},stray1:{sl:1,bw:1,wl:520,chem:'none',c:90},stray01:{sl:0.1,bw:1,wl:520,chem:'none',c:90},peak:{sl:0,bw:12,wl:520,chem:'none',c:30},slope:{sl:0,bw:12,wl:545,chem:'none',c:60},indic:{sl:0,bw:1,wl:520,chem:'acid',c:30},buffer:{sl:0,bw:1,wl:520,chem:'buffer',c:30},dimer:{sl:0,bw:1,wl:520,chem:'dimer',c:30},low:{sl:0,bw:1,wl:520,chem:'none',c:2},opt:{sl:0,bw:1,wl:520,chem:'none',c:18}},
+T:{en:{pre:{ideal:'Ideal',stray1:'1 % stray light',stray01:'0.1 % stray light',peak:'Wide bandwidth at the peak',slope:'Wide bandwidth on the slope',indic:'Indicator, unbuffered',buffer:'Indicator, buffered',dimer:'Dye that dimerizes',low:'Very dilute',opt:'Optimum range'},
+ conc:'concentration (% of range)',abs:'absorbance',wl:'wavelength (nm)',ideal:'Beer’s law',meas:'measured',mono:'absorbing form',dim:'dimer',win:'bandwidth',err:'relative concentration error (%)',best:'best range',now:'this sample',sl:'stray light',
+ ok:'within Beer’s law and the optimum range',dev:'Beer’s law deviation: dilute, or remove the cause',lowA:'absorbance too low: error is large',highA:'absorbance too high: dilute or use a shorter cell'},
+ zh:{pre:{ideal:'理想狀況',stray1:'1 % 雜散光',stray01:'0.1 % 雜散光',peak:'寬頻寬、在峰頂',slope:'寬頻寬、在斜坡',indic:'指示劑，未緩衝',buffer:'指示劑，有緩衝',dimer:'會形成二聚體的染料',low:'非常稀',opt:'最佳範圍'},
+ conc:'濃度（範圍百分比）',abs:'吸光度',wl:'波長 (nm)',ideal:'比爾定律',meas:'量到的',mono:'吸光的型態',dim:'二聚體',win:'頻寬',err:'濃度相對誤差 (%)',best:'最佳範圍',now:'目前樣品',sl:'雜散光',
+ ok:'符合比爾定律且在最佳範圍',dev:'偏離比爾定律：稀釋，或排除原因',lowA:'吸光度太低：誤差大',highA:'吸光度太高：稀釋或改用短光徑'}},
+fmt:{sl:v=>v+' %',bw:v=>v+' nm',wl:v=>v+' nm',c:v=>v+' %'},
+eps(l){return g1(l,520,30)},
+epsD(l){return 0.8*g1(l,470,26)},
+form(C){const S=this.S;if(S.chem=='acid'){const Ka=0.6;return(-Ka+Math.sqrt(Ka*Ka+4*Ka*C))/2}if(S.chem=='dimer'){const K=1.2;const m=(-1+Math.sqrt(1+8*K*C))/(4*K);return m}return C},
+dimer(C){return this.S.chem=='dimer'?(C-this.form(C))/2:0},
+Ameas(C){const S=this.S,AP=3;const m=this.form(C),d=this.dimer(C);let s=0,n=0;const bw=Math.max(0.2,S.bw);for(let k=-1;k<=1.0001;k+=0.05){const w=1-Math.abs(k),l=S.wl+k*bw;const A=AP*(m*this.eps(l)+2*d*this.epsD(l));s+=w*Math.pow(10,-A);n+=w}const st=S.sl/100;return -Math.log10((s/n+st)/(1+st))},
+Aideal(C){return 3*C*this.eps(this.S.wl)},
+relErr(A){const T=Math.pow(10,-A);const s=this.S.nz=='shot'?0.003*Math.sqrt(T+T*T)/Math.SQRT2:0.003;return 100*0.434*s/(T*Math.max(1e-6,A))},
+draw(){const S=this.S,t=this.T[S.lang],ink=css('--cv-ink'),mut=css('--cv-muted'),acc=css('--accent'),a2=css('--accent2');const C=S.c/100;
+ {const[c,w,h]=setup($('cal'),($('cal').clientWidth||600)<600?340:590);const L=46,R=w-14,Tp=14,B=h-40;const X=v=>L+(R-L)*v,Y=v=>B-(B-Tp)*v/3.2;plotAxes(c,L,R,Tp,B,{xl:t.conc});c.fillStyle=mut;c.font='11px Inter,sans-serif';c.textAlign='center';[0,25,50,75,100].forEach(v=>c.fillText(v,X(v/100),B+13));c.textAlign='right';[0,1,2,3].forEach(v=>c.fillText(v,L-4,Y(v)+4));
+  c.strokeStyle=mut;c.setLineDash([5,4]);c.lineWidth=1.5;c.beginPath();c.moveTo(X(0),Y(0));const top=Math.min(1,3.2/Math.max(0.01,this.Aideal(1)));c.lineTo(X(top),Y(this.Aideal(top)));c.stroke();c.setLineDash([]);
+  c.strokeStyle=a2;c.lineWidth=3;c.beginPath();for(let v=0;v<=1.0001;v+=0.01){const p=[X(v),Y(Math.min(3.2,this.Ameas(v)))];v==0?c.moveTo(...p):c.lineTo(...p)}c.stroke();
+  const am=this.Ameas(C);c.fillStyle=acc;c.beginPath();c.arc(X(C),Y(Math.min(3.2,am)),6,0,7);c.fill();
+  txt(c,'- - '+t.ideal,L+10,Tp+12,{sz:12,w:'700',col:mut});txt(c,'— '+t.meas,L+10,Tp+28,{sz:12,w:'700',col:a2});if(S.sl>0)txt(c,t.sl+': '+S.sl+' %',R-6,B-10,{sz:12,w:'700',al:'right',col:acc})}
+ {const[c,w,h]=setup($('spc'),270);const L=46,R=w-14,Tp=14,B=h-40;const X=l=>L+(R-L)*(l-L0)/(L1-L0),Y=v=>B-(B-Tp)*v/1.15;plotAxes(c,L,R,Tp,B,{xl:t.wl});c.fillStyle=mut;c.font='11px Inter,sans-serif';c.textAlign='center';[400,450,500,550,600].forEach(l=>c.fillText(l,X(l),B+13));
+  c.fillStyle='rgba(42,157,143,.18)';c.fillRect(X(S.wl-S.bw/2),Tp,Math.max(2,X(S.wl+S.bw/2)-X(S.wl-S.bw/2)),B-Tp);c.strokeStyle=acc;c.lineWidth=1.5;c.beginPath();c.moveTo(X(S.wl),Tp);c.lineTo(X(S.wl),B);c.stroke();
+  c.strokeStyle=a2;c.lineWidth=3;c.beginPath();for(let l=L0;l<=L1;l++){const p=[X(l),Y(this.eps(l))];l==L0?c.moveTo(...p):c.lineTo(...p)}c.stroke();
+  if(S.chem=='dimer'){c.strokeStyle='#6a5acd';c.lineWidth=2;c.setLineDash([6,4]);c.beginPath();for(let l=L0;l<=L1;l++){const p=[X(l),Y(this.epsD(l))];l==L0?c.moveTo(...p):c.lineTo(...p)}c.stroke();c.setLineDash([]);txt(c,'- - '+t.dim,R-6,Tp+30,{sz:12,w:'700',al:'right',col:'#6a5acd'})}
+  txt(c,'— '+t.mono,R-6,Tp+14,{sz:12,w:'700',al:'right',col:a2});txt(c,t.win+' '+S.bw+' nm',X(S.wl)+6,B-10,{sz:12,w:'700',col:acc})}
+ {const[c,w,h]=setup($('err'),270);const L=46,R=w-14,Tp=14,B=h-40;const X=a=>L+(R-L)*a/2.5,Y=v=>B-(B-Tp)*Math.min(v,5)/5;plotAxes(c,L,R,Tp,B,{xl:t.abs});c.fillStyle=mut;c.font='11px Inter,sans-serif';c.textAlign='center';[0,0.5,1,1.5,2,2.5].forEach(a=>c.fillText(a,X(a),B+13));c.textAlign='right';[0,1,2,3,4,5].forEach(v=>c.fillText(v,L-4,Y(v)+4));
+  c.fillStyle='rgba(42,157,143,.15)';c.fillRect(X(0.2),Tp,X(0.8)-X(0.2),B-Tp);txt(c,t.best,(X(0.2)+X(0.8))/2,Tp+12,{sz:12,w:'700',al:'center',col:acc});
+  c.save();c.beginPath();c.rect(L,Tp,R-L,B-Tp);c.clip();c.strokeStyle=ink;c.lineWidth=2.5;c.beginPath();let f=true;for(let a=0.02;a<=2.5;a+=0.01){const p=[X(a),B-(B-Tp)*Math.min(this.relErr(a),6)/5];f?c.moveTo(...p):c.lineTo(...p);f=false}c.stroke();c.restore();
+  const am=this.Ameas(C);if(am<2.5&&this.relErr(am)<5){c.fillStyle=a2;c.beginPath();c.arc(X(am),Y(this.relErr(am)),6,0,7);c.fill()}txt(c,t.err,R-6,Tp+12,{sz:11,w:'700',al:'right',col:mut})}},
+stats(){const S=this.S,t=this.T[S.lang];const C=S.c/100;const am=this.Ameas(C),ai=this.Aideal(C);const dev=ai>0.001?100*(am-ai)/ai:0;const er=this.relErr(am);const w=[];if(Math.abs(dev)>5)w.push(['warn',t.dev]);if(am<0.1)w.push(['warn',t.lowA]);else if(am>1.5)w.push(['mid',t.highA]);if(!w.length)w.push(['ok',t.ok]);
+ return{sA:am.toFixed(3)+' <small>('+ai.toFixed(3)+')</small>',sD:(dev>0?'+':'')+dev.toFixed(1)+' %',sE:'± '+er.toFixed(2)+' %',sW:w.map(([k,m])=>`<span class="pill ${k}">${m}</span>`).join(' ')}}};
+
+const S=M.S;S.lang='en';
+function sync(){CT.forEach(c=>{const e=$(c.id);if(!e||c.type=='button'||c.type=='play')return;if(c.type=='check')e.checked=!!S[c.key];else if(document.activeElement!==e||c.type=='select')e.value=S[c.key];const v=$(c.id+'v');if(v&&M.fmt&&M.fmt[c.key])v.textContent=M.fmt[c.key](S[c.key])});
+ document.querySelectorAll('#presets .btn').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k==S.pre));if($('play'))$('play').textContent=S.play?M.T[S.lang].pause:M.T[S.lang].play;
+ if(M.vis){const v=M.vis();for(const k in v){const e=$('w_'+k)||$(k);if(e)e.hidden=!v[k]}}}
+function refresh(){sync();M.draw();const st=M.stats();for(const k in st){const e=$(k);if(e)e.innerHTML=st[k]}}
+function set(o){if(o.pre&&M.PRE[o.pre])Object.assign(S,M.PRE[o.pre]);Object.assign(S,o);if(M.onset)M.onset(o);refresh()}
+function tick(dt){if(M.tick&&M.tick(dt))refresh()}
+$('presets').innerHTML=Object.keys(M.PRE).map(k=>`<button type="button" class="btn" data-k="${k}"></button>`).join('');
+function lang(l){S.lang=l;const D=l=='zh'?ZH:EN;document.querySelectorAll('[data-i]').forEach(e=>{if(D[e.dataset.i])e.textContent=D[e.dataset.i]});$('lgEn').setAttribute('aria-pressed',l=='en');$('lgZh').setAttribute('aria-pressed',l=='zh');document.querySelectorAll('#presets .btn').forEach(b=>b.textContent=M.T[l].pre[b.dataset.k]);document.documentElement.lang=l=='zh'?'zh-Hant':'en';refresh()}
+$('presets').onclick=e=>{const k=e.target.dataset.k;if(k)set({pre:k})};
+CT.forEach(c=>{const e=$(c.id);if(!e)return;if(c.type=='range')e.oninput=()=>set({[c.key]:+e.value});else if(c.type=='select')e.onchange=()=>set({[c.key]:isNaN(+e.value)?e.value:+e.value});else if(c.type=='check')e.onchange=()=>set({[c.key]:e.checked});else if(c.type=='play')e.onclick=()=>set({play:!S.play});else if(c.type=='button')e.onclick=()=>{M.btn&&M.btn(c.id);refresh()}});
+$('lgEn').onclick=()=>lang('en');$('lgZh').onclick=()=>lang('zh');
+if(M.init)M.init();if(S.pre&&M.PRE[S.pre])Object.assign(S,M.PRE[S.pre]);lang(location.hash=='#zh'?'zh':'en');
+const ro=new ResizeObserver(()=>refresh());ro.observe($('main'));
+let last=null;function loop(ts){if(!window.__manual){if(last!=null)tick(Math.min(.05,(ts-last)/1000))}last=ts;requestAnimationFrame(loop)}requestAnimationFrame(loop);
+window.__sim={S,M,set,tick,refresh};
+}
+</script>
+</body></html>

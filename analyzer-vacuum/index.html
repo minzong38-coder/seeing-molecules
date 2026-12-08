@@ -1,0 +1,266 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Analyzer Vacuum Explorer</title>
+<meta name="claude:search" content="Interactive comparison of how much vacuum each mass analyzer needs: quadrupole, time-of-flight, ion trap, Orbitrap and FT-ICR. Set the analyzer pressure and transient length to see the ion mean free path, the fraction of ions measured without a collision, a damped transient and the resulting resolution. Bilingual English and Traditional Chinese teaching page.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+#pc{min-width:640px;aspect-ratio:1200/420}
+#tv{min-width:320px;aspect-ratio:600/330}
+.btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.big{font:700 22px var(--mono)!important}
+</style>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · Vacuum systems</span>
+      <h1 data-i="h1">How Much Vacuum Does Each Analyzer Need?</h1>
+      <p class="lede" data-i="lede">A quadrupole is happy at 10⁻⁵ Torr, an Orbitrap wants 10⁻¹⁰. The reason is how far an ion travels while it is being measured. Pick an analyzer and a pressure and compare the ion's path with its mean free path.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+  <section class="card">
+    <div class="card-h"><h2 data-i="pcH">1 · Ions that finish the measurement without a collision</h2><span class="sub" data-i="pcS">Each curve is e^(−L/λ) for an ion of m/z 500, where L is the distance the ion travels during one measurement. Drag on the chart to set the pressure.</span></div>
+    <div class="controls first"><div class="ctl presets" id="ans"></div></div>
+    <div class="cv-scroll"><canvas id="pc" aria-label="Survival against pressure"></canvas></div>
+    <div class="controls">
+      <div class="ctl"><label for="lp" data-i="lblP">Analyzer pressure</label><input type="range" id="lp" min="-11" max="-2" step="0.05" value="-7"><span class="val" id="lpv"></span></div>
+      <div class="ctl" id="tctl"><label for="tt" data-i="lblT">Transient length</label><input type="range" id="tt" min="-1.5" max="0.5" step="0.05" value="-0.29"><span class="val" id="ttv"></span></div>
+    </div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="stL">Ion mean free path</span><span class="v big" id="sL"></span></div>
+      <div class="stat"><span class="k" data-i="stD">Distance flown per measurement</span><span class="v big" id="sD"></span></div>
+      <div class="stat"><span class="k" data-i="stF">Ions without a collision</span><span class="v big" id="sF"></span></div>
+      <div class="stat"><span class="k" data-i="stTau">Mean time between collisions</span><span class="v" id="sTau"></span></div>
+      <div class="stat"><span class="k" data-i="stR">Resolution (FT analyzers)</span><span class="v" id="sR"></span></div>
+      <div class="stat"><span class="k" data-i="stN">Typical working pressure</span><span class="v" id="sN"></span></div>
+    </div>
+  </section>
+  <section class="detail">
+    <section class="card">
+      <div class="card-h"><h2 id="tvH" data-i="tvH">2 · What collisions do to the signal</h2><span class="sub" id="tvS" data-i="tvS">For Orbitrap and FT-ICR: the image-current transient and its peak. Collisions make the transient die early and the peak wider.</span></div>
+      <div class="cv-scroll"><canvas id="tv" aria-label="Transient and peak"></canvas></div>
+    </section>
+    <div class="card notes" id="notes"></div>
+  </section>
+  <section class="card formula">
+    <h3 data-i="fH">The model</h3>
+    <div class="row"><span class="eqb">λ = kT / (σ p)</span><span class="eqb">survival = e^(−L/λ)</span><span class="eqb">τ = λ / v</span><span class="eqb">R ≈ f / (2Δf),  Δf = 1/T + 1/(πτ)</span></div>
+    <p data-i="fP">An ion's mean free path λ depends on its collision cross-section σ and the gas pressure p. In a quadrupole or TOF the path L is the length of the analyzer. In an Orbitrap or FT-ICR cell the ion circles for the whole transient T, so L = v·T runs to kilometres. A collision damps the signal with time constant τ, which widens the peak and limits the resolution R.</p>
+  </section>
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">Quadrupole and TOF</h3><p data-i="e1">An ion crosses a quadrupole in about 20 cm and a TOF tube in one to two metres. At 10⁻⁵ Torr its mean free path is about 1.5 m, so a quadrupole loses few ions. A TOF needs 10⁻⁶ to 10⁻⁷ Torr, because a collision also changes flight time and smears the peak.</p></div>
+    <div class="card"><h3 data-i="e2H">The ion trap is the exception</h3><p data-i="e2">A Paul ion trap is filled on purpose with about 10⁻³ Torr of helium. Light helium atoms take energy from the ions without scattering them away, so the ions settle into a small cloud at the centre and the mass spectrum gets sharper. The rest of the instrument still needs high vacuum.</p></div>
+    <div class="card"><h3 data-i="e3H">Orbitrap and FT-ICR</h3><p data-i="e3">Ions are measured by the frequency of their motion, recorded for up to a few seconds. In that time an ion travels kilometres. To keep most ions collision-free the cell must sit near 10⁻¹⁰ Torr, ultra-high vacuum.</p></div>
+    <div class="card"><h3 data-i="e4H">Pumps for ultra-high vacuum</h3><p data-i="e4">Below about 10⁻⁹ Torr, turbo pumps are often helped by pumps that trap gas instead of moving it. Ion pumps bury ionised gas in titanium; cryopumps freeze gas onto surfaces near 10 K. Baking the chamber removes water from the walls. FT-ICR magnets and Orbitrap analyzers rely on these steps.</p></div>
+  </section>
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">An ion of m/z 500 with a collision cross-section of 2 × 10⁻¹⁸ m² (200 Å²) in N₂ at 25 °C. Any collision counts as a loss, which overstates small-angle collisions.</li>
+      <li data-i="sm2">Paths: quadrupole 0.2 m, TOF 1.5 m, Orbitrap v = 2.5 × 10⁴ m/s, FT-ICR (7 T, 1 cm orbit) v = 1.35 × 10⁴ m/s. Orbitrap frequency at m/z 500 ≈ 346 kHz, FT-ICR ≈ 215 kHz.</li>
+      <li data-i="sm3">The ion trap curve is not shown: its helium bath gas is a deliberate part of the method.</li>
+    </ul>
+  </section>
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol>
+      <li>Makarov, A. Electrostatic axially harmonic orbital trapping: a high-performance technique of mass analysis. Anal. Chem. 2000, 72, 1156–1162. doi:10.1021/ac991131p</li>
+      <li>Zubarev, R. A.; Makarov, A. Orbitrap mass spectrometry. Anal. Chem. 2013, 85, 5288–5296. doi:10.1021/ac4001223 (open access)</li>
+      <li>Sanders, J. D.; Grinfeld, D.; Aizikov, K.; Makarov, A.; Holden, D. D.; Brodbelt, J. S. Determination of collision cross-sections of protein ions in an Orbitrap mass analyzer. Anal. Chem. 2018, 90, 5896–5902. doi:10.1021/acs.analchem.8b00724 (open access)</li>
+      <li>Marshall, A. G.; Hendrickson, C. L.; Jackson, G. S. Fourier transform ion cyclotron resonance mass spectrometry: a primer. Mass Spectrom. Rev. 1998, 17, 1–35.</li>
+      <li>Chiggiato, P. Vacuum technology for ion sources. CERN Accelerator School lecture notes, arXiv:1404.0960 (2014). Free to read.</li>
+    </ol>
+  </footer>
+</div>
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+const TX={en:{}};
+function t(k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function grabEn(){document.querySelectorAll('[data-i]').forEach(el=>{TX.en[el.dataset.i]=el.textContent})}
+function applyText(){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{const v=t(el.dataset.i);if(typeof v==='string')el.textContent=v});
+ $('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+const SUP='⁰¹²³⁴⁵⁶⁷⁸⁹';const sup=n=>String(n).replace('-','⁻').replace(/\d/g,d=>SUP[d]);
+function sci(x,dig=2){if(!isFinite(x))return '∞';if(x===0)return '0';const e=Math.floor(Math.log10(Math.abs(x)));if(e>=-2&&e<4){return Number(x.toPrecision(dig)).toLocaleString('en',{maximumSignificantDigits:Math.max(dig,e+1)})}
+ const m=x/10**e;const ms=m.toFixed(dig-1);return (ms==='1'||ms==='1.0'?'':ms+' × ')+'10'+sup(e)}
+const TORR=133.322,kB=1.380649e-23;
+function pStr(pT,u){u=u||'Torr';const v=u==='Torr'?pT:u==='mbar'?pT*1.33322:pT*TORR;return sci(v,2)+' '+u}
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function font(x,sz,w,fam){x.font=`${w||600} ${sz}px ${fam||'Inter,"Noto Sans TC",sans-serif'}`}
+const MONO='"JetBrains Mono",monospace';
+Object.assign(TX,{zh:{eyebrow:'看見分子 · 互動模擬 · 真空系統',h1:'每種分析器需要多好的真空？',
+lede:'四極桿在 10⁻⁵ Torr 就很開心，Orbitrap 卻要 10⁻¹⁰。原因在於離子被量測的那段時間裡，到底飛了多遠。選一種分析器和一個壓力，比較離子的飛行距離和它的平均自由路徑。',
+pcH:'1 · 量測期間完全沒碰撞的離子',pcS:'每條曲線是 m/z 500 離子的 e^(−L/λ)，L 是離子在一次量測中飛過的距離。在圖上拖曳可以設定壓力。',
+lblP:'分析器壓力',lblT:'暫態訊號長度',
+stL:'離子平均自由路徑',stD:'每次量測飛行的距離',stF:'沒有碰撞的離子',stTau:'兩次碰撞的平均間隔',stR:'解析度（FT 型分析器）',stN:'典型工作壓力',
+tvH:'2 · 碰撞對訊號做了什麼',tvS:'Orbitrap 與 FT-ICR：影像電流暫態訊號和它的峰。碰撞讓暫態訊號提早衰減，峰也變寬。',
+fH:'模型',fP:'離子的平均自由路徑 λ 由它的碰撞截面 σ 和氣體壓力 p 決定。在四極桿或 TOF 中，路徑 L 就是分析器的長度。在 Orbitrap 或 FT-ICR 裡，離子在整段暫態時間 T 內一直繞，L = v·T 可以長達數公里。碰撞會讓訊號以時間常數 τ 衰減，使峰變寬、限制解析度 R。',
+e1H:'四極桿與 TOF',e1:'離子穿過四極桿約 20 cm，穿過 TOF 飛行管約一到兩公尺。在 10⁻⁵ Torr，它的平均自由路徑約 1.5 m，所以四極桿損失的離子不多。TOF 需要 10⁻⁶ 到 10⁻⁷ Torr，因為碰撞也會改變飛行時間、把峰抹寬。',
+e2H:'離子阱是例外',e2:'Paul 離子阱會刻意充入約 10⁻³ Torr 的氦氣。很輕的氦原子能帶走離子的能量，卻不會把它撞飛，於是離子在中心聚成一小團，質譜變得更銳利。儀器其他部分仍然需要高真空。',
+e3H:'Orbitrap 與 FT-ICR',e3:'這兩種分析器靠離子運動的頻率來量測，記錄時間可達幾秒。這段時間裡離子飛了好幾公里。要讓大多數離子不碰撞，分析腔必須接近 10⁻¹⁰ Torr，也就是超高真空。',
+e4H:'超高真空用的泵',e4:'低於約 10⁻⁹ Torr 時，常會在渦輪分子泵之外再加上「把氣體困住而不是送走」的泵。離子泵把游離的氣體埋進鈦裡；低溫泵在接近 10 K 的表面把氣體凍住。烘烤腔體可以除去牆上的水。FT-ICR 磁鐵和 Orbitrap 分析器都靠這些步驟。',
+smH:'這個模型簡化了什麼',sm1:'m/z 500 的離子，碰撞截面 2 × 10⁻¹⁸ m²（200 Å²），背景氣體為 25 °C 的 N₂。任何一次碰撞都算損失，這會高估小角度碰撞的影響。',
+sm2:'路徑：四極桿 0.2 m、TOF 1.5 m、Orbitrap v = 2.5 × 10⁴ m/s、FT-ICR（7 T、軌道半徑 1 cm）v = 1.35 × 10⁴ m/s。m/z 500 時 Orbitrap 頻率約 346 kHz、FT-ICR 約 215 kHz。',
+sm3:'離子阱沒有畫曲線：它的氦氣緩衝氣是方法本身刻意的一部分。',
+hub:'看見分子：全部互動模擬',ai:'本頁由 AI 輔助製作。'}});
+const AN={quad:{en:'Quadrupole',zh:'四極桿',L:0.2,op:[-6,-5]},tof:{en:'TOF',zh:'飛行時間',L:1.5,op:[-7,-6]},trap:{en:'Ion trap',zh:'離子阱',L:null,op:[-3.3,-2.7]},orb:{en:'Orbitrap',zh:'Orbitrap',v:2.5e4,f:346e3,T:0.512,op:[-10,-9]},icr:{en:'FT-ICR',zh:'FT-ICR',v:1.35e4,f:215e3,T:1.5,op:[-10,-9]}};
+const AO=['quad','tof','trap','orb','icr'];const SIG=2e-18,TK=298.15;
+const S={an:'orb',lp:-9,lt:Math.log10(0.512)};let ST={};
+const lam=pT=>kB*TK/(SIG*pT*TORR);
+function pathL(k,lt){const a=AN[k];return a.L!=null?a.L:a.v*10**lt}
+function lenS(m){if(m>=1000)return sci(m/1000,2)+' km';if(m>=1)return m.toFixed(m<10?1:0)+' m';if(m>=0.01)return (m*100).toFixed(1)+' cm';if(m>=1e-3)return (m*1000).toFixed(1)+' mm';return (m*1e6).toFixed(0)+' µm'}
+function tS(s){if(s>=3600)return sci(s/3600,2)+' h';if(s>=1)return s.toFixed(s<10?1:0)+' s';if(s>=1e-3)return (s*1000).toFixed(s<0.01?1:0)+' ms';return (s*1e6).toFixed(0)+' µs'}
+const pc=$('pc'),tv=$('tv');let px=setup(pc,1200,420),vx=setup(tv,600,330);
+const XL=90,XR=1160,YT=30,YB=340,PMX=-2,PMN=-11,X=lp=>XL+(PMX-lp)/(PMX-PMN)*(XR-XL),Y=f=>YB-f*(YB-YT);
+const COL=k=>({quad:css('--accent'),tof:css('--mid'),orb:css('--accent2'),icr:css('--cv-ink')})[k];
+function drawPC(){const x=px,ink=css('--cv-ink'),mu=css('--cv-muted'),grid=css('--cv-grid');x.clearRect(0,0,1200,420);x.fillStyle=css('--cv');x.fillRect(0,0,1200,420);
+ font(x,12,500,MONO);x.fillStyle=mu;x.textAlign='center';for(let e=PMX;e>=PMN;e--){const xx=X(e);x.strokeStyle=grid;x.lineWidth=1;x.beginPath();x.moveTo(xx,YT);x.lineTo(xx,YB);x.stroke();x.fillText('10'+sup(e),xx,YB+20)}
+ x.fillText('Torr',X(PMX)+10,YB+40);x.textAlign='right';[0,.25,.5,.75,1].forEach(f=>{x.strokeStyle=grid;x.beginPath();x.moveTo(XL,Y(f));x.lineTo(XR,Y(f));x.stroke();x.fillText(f*100+' %',XL-8,Y(f)+4)});
+ // trap band
+ const tr=AN.trap.op;x.fillStyle=css('--chip');x.globalAlpha=.8;x.fillRect(X(tr[1]),YT,X(tr[0])-X(tr[1]),YB-YT);x.globalAlpha=1;font(x,12,700);x.fillStyle=mu;x.textAlign='center';
+ x.save();x.translate(X(-3)+4,YT+90);x.rotate(-Math.PI/2);x.fillText(LANG==='en'?'ion trap: He bath gas':'離子阱：氦緩衝氣',0,0);x.restore();
+ ['quad','tof','orb','icr'].forEach(k=>{const L=pathL(k,k===S.an?S.lt:Math.log10(AN[k].T||1));x.strokeStyle=COL(k);x.lineWidth=k===S.an?5:2.5;x.globalAlpha=k===S.an?1:.6;x.beginPath();
+  for(let i=0;i<=300;i++){const lp=PMN+(PMX-PMN)*i/300,f=Math.exp(-L/lam(10**lp));i?x.lineTo(X(lp),Y(f)):x.moveTo(X(lp),Y(f))}x.stroke();x.globalAlpha=1;
+  let lp50=Math.log10(kB*TK/(SIG*TORR)*Math.LN2/L);font(x,14,700);x.fillStyle=COL(k);const yy={quad:.5,tof:.5,orb:.72,icr:.3}[k];x.textAlign=k==='icr'?'left':'right';const lpy=Math.log10(kB*TK/(SIG*TORR)*(-Math.log(yy))/L);x.fillText(AN[k][LANG],X(lpy)+(k==='icr'?10:-10),Y(yy)+5)});
+ const xp=X(S.lp);x.strokeStyle=css('--accent2');x.setLineDash([6,5]);x.lineWidth=2;x.beginPath();x.moveTo(xp,YT);x.lineTo(xp,YB);x.stroke();x.setLineDash([]);
+ if(S.an!=='trap'){const f=Math.exp(-pathL(S.an,S.lt)/lam(10**S.lp));x.fillStyle=css('--accent2');x.beginPath();x.arc(xp,Y(f),8,0,7);x.fill()}
+ font(x,13,700);x.fillStyle=ink;x.textAlign=xp>1000?'right':'left';x.fillText(pStr(10**S.lp),xp+(xp>1000?-8:8),YT+14)}
+function ftR(k,lp,lt){const a=AN[k],T=10**lt,tau=lam(10**lp)/a.v,df=1/T+1/(Math.PI*tau);return {R:a.f/(2*df),R0:a.f*T/2,tau}}
+function drawTV(){const x=vx,ink=css('--cv-ink'),mu=css('--cv-muted'),acc=css('--accent'),ac2=css('--accent2'),grid=css('--cv-grid');x.clearRect(0,0,600,330);x.fillStyle=css('--cv');x.fillRect(0,0,600,330);
+ const k=S.an;if(AN[k].v==null){// beam picture
+  const L=AN[k].L,l=lam(10**S.lp);font(x,14,700);x.fillStyle=ink;x.textAlign='center';
+  if(k==='trap'){x.fillText(LANG==='en'?'He atoms cool the ions into a tight cloud':'氦原子把離子冷卻成一小團',300,30);const R=mulberry(4),cool=Math.max(0,Math.min(1,(S.lp+5)/2));
+   x.strokeStyle=mu;x.lineWidth=3;x.beginPath();x.ellipse(300,180,200,110,0,0,7);x.stroke();x.fillStyle=ac2;for(let i=0;i<60;i++){const r=(1-0.8*cool)*90*Math.sqrt(R()),a=R()*6.28;x.beginPath();x.arc(300+r*Math.cos(a)*1.6,180+r*Math.sin(a),4,0,7);x.fill()}
+   font(x,13,600);x.fillStyle=mu;x.fillText(cool>0.7?(LANG==='en'?'cooled: sharp peaks':'已冷卻：峰銳利'):(LANG==='en'?'too little He: hot, spread-out cloud':'氦氣太少：離子雲又熱又散'),300,316);return}
+  x.fillText((LANG==='en'?'Ion path ':'離子路徑 ')+lenS(L)+(LANG==='en'?' vs mean free path ':' 對比平均自由路徑 ')+lenS(l),300,30);
+  const R=mulberry(8);x.strokeStyle=mu;x.lineWidth=3;x.strokeRect(40,80,520,180);for(let i=0;i<24;i++){let xx=40,yy=120+i*6,hit=false;x.strokeStyle=ac2;x.lineWidth=2;x.beginPath();x.moveTo(xx,yy);
+   const d=-Math.log(1-R())*l;const xc=40+520*Math.min(1,d/L);x.lineTo(xc,yy);if(d<L){x.lineTo(xc+30,yy+(R()-.5)*120);hit=true}x.globalAlpha=hit?.5:1;x.stroke();x.globalAlpha=1}
+  font(x,13,600);x.fillStyle=mu;x.fillText(LANG==='en'?'lines that bend have collided':'轉彎的線代表發生了碰撞',300,300);return}
+ const a=AN[k],{R,R0,tau}=ftR(k,S.lp,S.lt),T=10**S.lt;font(x,13,700);x.fillStyle=ink;x.textAlign='left';x.fillText(LANG==='en'?'transient (image current)':'暫態訊號（影像電流）',20,24);
+ const env=t=>Math.exp(-t/tau);x.strokeStyle=acc;x.lineWidth=1.2;x.beginPath();for(let i=0;i<=1100;i++){const t=i/1100*T,yy=90-60*env(t)*Math.sin(i*0.9);i?x.lineTo(20+i/1100*560,yy):x.moveTo(20,yy)}x.stroke();
+ x.strokeStyle=mu;x.setLineDash([4,4]);x.beginPath();for(let i=0;i<=100;i++){const t=i/100*T;x.lineTo(20+i/100*560,90-60*env(t))}x.stroke();x.setLineDash([]);
+ font(x,12,500,MONO);x.fillStyle=mu;x.textAlign='right';x.fillText('T = '+tS(T)+'   τ = '+tS(tau),580,24);
+ // peak
+ font(x,13,700);x.fillStyle=ink;x.textAlign='left';x.fillText(LANG==='en'?'peak at m/z 500':'m/z 500 的峰',20,184);
+ const w=500/R,w0=500/R0,span=Math.max(w*8,0.002);x.strokeStyle=grid;x.beginPath();x.moveTo(20,300);x.lineTo(580,300);x.stroke();
+ const prof=(w,col,lw,dash)=>{x.strokeStyle=col;x.lineWidth=lw;x.setLineDash(dash||[]);x.beginPath();for(let i=0;i<=400;i++){const m=500+(i/400-0.5)*span,y=1/(1+((m-500)/(w/2))**2);const xx=20+i/400*560,yy=300-100*y;i?x.lineTo(xx,yy):x.moveTo(xx,yy)}x.stroke();x.setLineDash([])};
+ prof(w0,mu,1.5,[4,4]);prof(w,ac2,3);font(x,12,500,MONO);x.fillStyle=mu;x.textAlign='center';x.fillText('± '+sci(span/2,2)+' Da',300,320);
+ font(x,13,700);x.fillStyle=ac2;x.textAlign='right';x.fillText('R = '+Math.round(R).toLocaleString('en'),580,196);x.fillStyle=mu;font(x,12,600);x.fillText((LANG==='en'?'no collisions: ':'無碰撞：')+Math.round(R0).toLocaleString('en'),580,214)}
+function notes(){const en=LANG==='en',k=S.an,p=10**S.lp,l=lam(p),o=[];
+ if(k==='trap'){o.push(en?'An ion trap runs with about 10⁻³ Torr of helium. Here the mean free path is only '+lenS(l)+', and that is fine: the ions are stored, not flying past.':'離子阱在約 10⁻³ Torr 的氦氣中運作。這裡的平均自由路徑只有 '+lenS(l)+'，但沒關係：離子是被存放著，不是一路飛過去。');
+  if(S.lp<-4.5)o.push(en?'With too little helium the ions stay hot and spread out, and peaks get broader.':'氦氣太少時，離子一直很熱、散得很開，峰就變寬。');return o}
+ const L=pathL(k,S.lt),f=Math.exp(-L/l);
+ o.push(en?`During one measurement the ion flies ${lenS(L)}; its mean free path here is ${lenS(l)}. ${(f*100).toFixed(f>0.99?1:0)} % finish without a collision.`:`一次量測中離子飛了 ${lenS(L)}；這裡的平均自由路徑是 ${lenS(l)}。有 ${(f*100).toFixed(f>0.99?1:0)} % 完全沒碰撞。`);
+ if(AN[k].v){const {R,R0}=ftR(k,S.lp,S.lt);o.push(R<0.9*R0&&R>=0.5*R0?(en?`Collisions already cost resolution: ${Math.round(R).toLocaleString('en')} instead of ${Math.round(R0).toLocaleString('en')}. Both the transient length and the vacuum matter here.`:`碰撞已經吃掉一部分解析度：${Math.round(R).toLocaleString('en')}，而不是 ${Math.round(R0).toLocaleString('en')}。這裡暫態長度和真空都有影響。`):R<0.5*R0?(en?`Collisions now limit the resolution: ${Math.round(R).toLocaleString('en')} instead of ${Math.round(R0).toLocaleString('en')}. A longer transient will not help; better vacuum will.`:`現在是碰撞在限制解析度：只有 ${Math.round(R).toLocaleString('en')}，而不是 ${Math.round(R0).toLocaleString('en')}。把暫態訊號拉長也沒用，要的是更好的真空。`):(en?'The transient length, not the vacuum, limits the resolution here. Longer transients give higher resolution.':'這裡限制解析度的是暫態訊號長度，不是真空。暫態訊號越長，解析度越高。'))}
+ if(k==='tof'&&f<0.9)o.push(en?'In a TOF a collision also changes flight time, so lost ions are not the only problem: peaks get tails.':'在 TOF 裡，碰撞還會改變飛行時間，所以問題不只是離子損失：峰會拖尾。');
+ return o}
+function refresh(){px=setup(pc,1200,420);vx=setup(tv,600,330);const k=S.an,p=10**S.lp,l=lam(p),a=AN[k];
+ $('tctl').style.display=a.v?'':'none';$('lpv').textContent=pStr(p);$('ttv').textContent=tS(10**S.lt);$('lp').value=S.lp;$('tt').value=S.lt;
+ const L=a.L!=null||a.v?pathL(k,S.lt):null;ST={lam:l,L,f:L?Math.exp(-L/l):null};
+ $('sL').textContent=lenS(l);$('sD').textContent=L?lenS(L):(LANG==='en'?'stored ions':'離子被存放');$('sF').textContent=L?(ST.f*100).toFixed(ST.f>0.99?1:0)+' %':'—';
+ const v=a.v||(k==='trap'?600:2e4);$('sTau').textContent=tS(l/v);
+ if(a.v){const r=ftR(k,S.lp,S.lt);ST.R=r.R;$('sR').textContent=Math.round(r.R).toLocaleString('en')+(LANG==='en'?' (max ':'（上限 ')+Math.round(r.R0).toLocaleString('en')+(LANG==='en'?')':'）')}else $('sR').textContent='—';
+ $('sN').textContent=pStr(10**a.op[0]).replace(' Torr','')+' – '+pStr(10**a.op[1]);
+ $('notes').innerHTML=`<h2>${LANG==='en'?'What the numbers say':'數字告訴我們什麼'}</h2><ul>${notes().map(s=>`<li>${s}</li>`).join('')}</ul>`;drawPC();drawTV()}
+function fillBtns(){$('ans').innerHTML=AO.map(k=>`<button class="btn" type="button" data-a="${k}" aria-pressed="${k===S.an}">${AN[k][LANG]}</button>`).join('');
+ $('ans').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.an=b.dataset.a;if(AN[S.an].T)S.lt=Math.log10(AN[S.an].T);fillBtns();refresh()})}
+function applyLang(){applyText();fillBtns();refresh()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+$('lp').addEventListener('input',e=>{S.lp=+e.target.value;refresh()});$('tt').addEventListener('input',e=>{S.lt=+e.target.value;refresh()});
+function dragSet(ev){const r=pc.getBoundingClientRect();const fx=(ev.clientX-r.left)/r.width*1200;S.lp=Math.max(PMN,Math.min(PMX,PMX-(fx-XL)/(XR-XL)*(PMX-PMN)));refresh()}
+let drag=false;pc.addEventListener('pointerdown',e=>{drag=true;dragSet(e)});addEventListener('pointerup',()=>drag=false);pc.addEventListener('pointermove',e=>{if(drag)dragSet(e)});
+let sweep=null;function tick(dt){if(sweep){S.lp+=sweep.r*dt;if((sweep.r<0&&S.lp<=sweep.to)||(sweep.r>0&&S.lp>=sweep.to)){S.lp=sweep.to;sweep=null}refresh()}}
+let last=performance.now();function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(!window.__manual)tick(dt);requestAnimationFrame(loop)}
+function set(o){if(o.an&&o.lt==null&&AN[o.an].T)o.lt=Math.log10(AN[o.an].T);Object.assign(S,o);fillBtns();refresh()}
+window.__vac={S,set,refresh,tick,sweep(to,r){sweep={to,r}},get ST(){return ST},setLang(l){LANG=l;applyLang()}};
+grabEn();applyLang();requestAnimationFrame(loop);addEventListener('resize',refresh);
+})();</script>

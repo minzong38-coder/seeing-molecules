@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}</style></head><body>
+<title>Time-of-Flight Mass Analyzer</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+@media (max-width:520px){input[type=range]{width:130px}}
+#tof{min-width:760px;aspect-ratio:1200/330}
+#tsp{min-width:720px;aspect-ratio:1200/300}
+.btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.dyn{font-weight:600;color:var(--accent)}
+.val{min-width:7ch}
+</style>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · Mass analyzers</span>
+      <h1 data-i="h1">Time of Flight: Why Ions Need a Mirror</h1>
+      <p class="lede" data-i="lede">Give every ion the same push and let them race down a tube: light ions arrive first, because t is proportional to √(m/z). The trouble is that ions never start perfectly together. Fire a MALDI laser pulse, watch the packets spread, then switch on the reflectron and delayed extraction and see the isotope peaks of a peptide come apart.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card">
+    <div class="card-h"><h2 data-i="tfH">1 · The race down the flight tube</h2><span class="sub" data-i="tfS">Angiotensin I [M+H]⁺, m/z 1296.7, and its ¹³C isotopes. Dots are coloured by how fast each ion was moving when the laser fired. Source region not to scale.</span></div>
+    <div class="controls first"><div class="ctl presets" id="modes"></div><div class="ctl"><button class="btn primary" id="fire" type="button" data-i="fireB">Fire the laser</button></div></div>
+    <div class="cv-scroll"><canvas id="tof" aria-label="Animated ion packets in a time-of-flight tube"></canvas></div>
+    <div class="controls">
+      <div class="ctl"><label for="vs" data-i="lblVs">Initial velocity spread (σ)</label><input type="range" id="vs" min="0" max="500" step="10" value="250"><span class="val" id="vsv"></span></div>
+      <div class="ctl"><label for="tau" data-i="lblTau">Delayed extraction</label><input type="range" id="tau" min="0" max="1500" step="10" value="0"><span class="val" id="tauv"></span></div>
+      <div class="ctl"><label for="dep" data-i="lblDep">Reflectron turn-around depth</label><input type="range" id="dep" min="10" max="40" step="0.1" value="30"><span class="val" id="depv"></span></div>
+      <div class="ctl"><button class="btn" id="tune" type="button" data-i="tuneB">Tune for best resolution</button></div>
+    </div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="stT">Flight time</span><span class="v" id="sT"></span></div>
+      <div class="stat"><span class="k" data-i="stDt">Arrival spread (FWHM)</span><span class="v" id="sDt"></span></div>
+      <div class="stat"><span class="k" data-i="stR">Resolving power R</span><span class="v" id="sR"></span></div>
+      <div class="stat"><span class="k" data-i="stIso">Isotope peaks 1 apart</span><span class="v" id="sIso"></span></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><h2 data-i="spH">2 · What the detector records</h2><span class="sub" data-i="spS">Arrival times converted to m/z with t ∝ √(m/z). The grey trace keeps the previous setting for comparison.</span></div>
+    <div class="cv-scroll"><canvas id="tsp" aria-label="Time-of-flight mass spectrum"></canvas></div>
+  </section>
+
+  <section class="detail">
+    <div class="card formula">
+      <h3 data-i="fH">The one equation</h3>
+      <div class="row"><span class="eqb">zeV = ½ m v²</span><span class="eqb">t = L √( m / 2zeV )</span></div>
+      <p data-i="f1">Every ion with charge z gets the same kinetic energy zeV from the accelerating voltage (here 20 kV), so its speed depends only on m/z. Double the m/z and the flight time grows by √2. Nothing scans: all m/z values are recorded from every single pulse.</p>
+      <div class="row"><span class="eqb">R = t / (2Δt)</span><span class="eqb">drift = 4 × depth</span></div>
+      <p data-i="f2">Resolving power is set by how tightly ions of one m/z arrive. For a single-stage reflectron, energy focusing to first order needs the total drift length to be four times the depth where an ion of nominal energy turns around (here 120 cm and 30 cm).</p>
+    </div>
+    <div class="card notes" id="notes"></div>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">Same m/z, different start</h3><p data-i="e1">A laser-desorbed ion leaves the plate already moving, at a few hundred metres per second, and not all ions move at the same speed. A faster ion leaves the source earlier and ends up with slightly different energy. In a plain linear tube those differences arrive as a smeared peak.</p></div>
+    <div class="card"><h3 data-i="e2H">The mirror</h3><p data-i="e2">A reflectron is a stack of rings that builds an opposing electric field. An ion with more energy goes deeper before turning back, so it travels a longer path. Tuned correctly, the extra distance exactly cancels its head start and same-m/z ions reach the detector together. The reflectron also roughly doubles the flight path.</p><span class="who">Mamyrin et al. 1973</span></div>
+    <div class="card"><h3 data-i="e3H">Wait before you push</h3><p data-i="e3">With delayed extraction the field is switched on a few hundred nanoseconds after the laser. During the wait, faster ions drift further from the plate, so they are accelerated through less of the field and get less energy. Slower ions catch up downstream. The idea goes back to Wiley and McLaren's time-lag focusing.</p><span class="who">Wiley &amp; McLaren 1955</span></div>
+    <div class="card"><h3 data-i="e4H">No upper mass limit, and fast</h3><p data-i="e4">A TOF has no field that runs out of strength: heavy ions simply arrive later. Each pulse records a whole spectrum in microseconds, so thousands of spectra per second are possible. Feeding ESI ions in at right angles (orthogonal acceleration) is what makes the Q-TOF work.</p><span class="who">Chernushevich et al. 2001</span></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">One-dimensional motion. Two-stage source: 1.5 kV over 3 mm, then 18.5 kV over 12 mm; total 20 kV. Linear drift 100 cm; reflectron mode 60 cm in, 60 cm back.</li>
+      <li data-i="sm2">Initial velocities are Gaussian, mean 500 m/s; starting positions are within a few micrometres of the plate; ion formation times are spread by 1 ns. Collisions in the plume and space charge are ignored.</li>
+      <li data-i="sm3">The reflectron is single-stage with an ideal uniform field and no grid losses. Real instruments use two-stage or gridless mirrors that do better.</li>
+      <li data-i="sm4">Resolving power uses the standard deviation of arrival times (FWHM = 2.355σ). Detector response and digitiser bins are ignored.</li>
+      <li data-i="sm5">Isotope ratios for C62H90N17O14⁺ are calculated from natural ¹³C, ¹⁵N, ²H and ¹⁸O abundances and rounded.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol id="refs">
+      <li>Wiley, W. C.; McLaren, I. H. Time-of-flight mass spectrometer with improved resolution. Rev. Sci. Instrum. 1955, 26, 1150–1157. doi:10.1063/1.1715212</li>
+      <li>Mamyrin, B. A.; Karataev, V. I.; Shmikk, D. V.; Zagulin, V. A. The mass-reflectron, a new nonmagnetic time-of-flight mass spectrometer with high resolution. Sov. Phys. JETP 1973, 37, 45–48.</li>
+      <li>Guilhaus, M. Principles and instrumentation in time-of-flight mass spectrometry. J. Mass Spectrom. 1995, 30, 1519–1532.</li>
+      <li>Chernushevich, I. V.; Loboda, A. V.; Thomson, B. A. An introduction to quadrupole–time-of-flight mass spectrometry. J. Mass Spectrom. 2001, 36, 849–865. doi:10.1002/jms.207</li>
+    </ol>
+  </footer>
+</div>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · 質量分析器',h1:'飛行時間：為什麼離子需要一面鏡子',
+lede:'給每個離子同樣的推力，讓它們在管子裡賽跑：輕的先到，因為 t 與 √(m/z) 成正比。問題是離子從來不會完全同時起跑。發射一次 MALDI 雷射脈衝，看離子團怎麼散開；再打開反射器和延遲引出，看胜肽的同位素峰一根根分開。',
+tfH:'1 · 飛行管裡的賽跑',tfS:'血管收縮素 I [M+H]⁺，m/z 1296.7，以及它的 ¹³C 同位素。點的顏色代表雷射發射當下每個離子的初速。離子源區域未按比例。',
+fireB:'發射雷射',lblVs:'初速分散（σ）',lblTau:'延遲引出',lblDep:'反射器折返深度',tuneB:'調到最佳解析度',
+stT:'飛行時間',stDt:'到達時間分散（FWHM）',stR:'解析度 R',stIso:'相差 1 的同位素峰',
+spH:'2 · 偵測器記錄到什麼',spS:'到達時間用 t ∝ √(m/z) 換算成 m/z。灰線保留上一個設定，方便比較。',
+fH:'一條方程式',f1:'電荷為 z 的離子都從加速電壓（這裡 20 kV）得到相同的動能 zeV，所以速度只由 m/z 決定。m/z 加倍，飛行時間變成 √2 倍。不需要掃描：每一次脈衝都記錄所有 m/z。',
+f2:'解析度取決於同一 m/z 的離子到達得多整齊。單段反射器要做到一階能量聚焦，總漂移長度必須是標稱能量離子折返深度的四倍（這裡是 120 cm 與 30 cm）。',
+e1H:'同樣的 m/z，不同的起跑',e1:'雷射脫附出來的離子離開樣品板時本來就在動，速度每秒幾百公尺，而且每個離子都不一樣。跑得快的離子較早離開離子源，最後的能量也略有不同。在單純的直線管裡，這些差異就變成一根被抹寬的峰。',
+e2H:'鏡子',e2:'反射器是一疊環狀電極，建立一個反向電場。能量較高的離子鑽得較深才折返，所以多走一段路。調得剛好時，多走的距離正好抵消它的領先，同 m/z 的離子一起到達偵測器。反射器也讓飛行路徑大約加倍。',
+e3H:'等一下再推',e3:'延遲引出是在雷射之後幾百奈秒才打開電場。等待期間，快的離子離樣品板較遠，經過的電場較少，得到的能量也較少；慢的離子在下游追上來。這個想法來自 Wiley 與 McLaren 的時間延遲聚焦。',
+e4H:'沒有質量上限，而且快',e4:'TOF 沒有一個會「不夠力」的場：重的離子只是比較晚到。每次脈衝在幾微秒內記錄整張質譜，每秒可以記錄上千張。把 ESI 離子從直角方向推進去（正交加速），就是 Q-TOF 的做法。',
+smH:'這個模型簡化了什麼',sm1:'一維運動。兩段式離子源：3 mm 內 1.5 kV，再 12 mm 內 18.5 kV，共 20 kV。直線模式漂移 100 cm；反射模式去程 60 cm、回程 60 cm。',
+sm2:'初速為高斯分布，平均 500 m/s；起始位置在樣品板幾微米內；離子形成時間分散 1 ns。忽略雲團中的碰撞與空間電荷。',
+sm3:'反射器為單段、理想均勻電場、無網格損失。真實儀器用兩段式或無網格反射器，表現更好。',
+sm4:'解析度以到達時間的標準差計算（FWHM = 2.355σ）。忽略偵測器響應與數位化取樣間隔。',
+sm5:'C62H90N17O14⁺ 的同位素比例由 ¹³C、¹⁵N、²H、¹⁸O 天然豐度計算後取整。',
+hub:'看見分子：全部互動模擬',ai:'本頁由 AI 輔助製作。'}};
+document.querySelectorAll('[data-i]').forEach(el=>{TX.en[el.dataset.i]=el.textContent});
+let LANG='en';const t=k=>TX[LANG][k]??TX.en[k];
+const CV={en:{modes:['Linear','Linear + delayed extraction','Reflectron','Reflectron + delayed extraction'],src:'source',det:'detector',refl:'reflectron',drift:'field-free drift',
+ slow:'slow start',fast:'fast start',mz:'m/z',prev:'previous',notesH:'What is happening',yes:'resolved',part:'partly',no:'merged',us:'µs',ns:'ns',off:'off',
+ pen:'nominal ion turns at {d} cm'},
+ zh:{modes:['直線式','直線式＋延遲引出','反射式','反射式＋延遲引出'],src:'離子源',det:'偵測器',refl:'反射器',drift:'無場漂移區',
+ slow:'起跑慢',fast:'起跑快',mz:'m/z',prev:'上一個設定',notesH:'現在發生什麼事',yes:'分開',part:'部分分開',no:'合在一起',us:'µs',ns:'ns',off:'關閉',
+ pen:'標稱離子在 {d} cm 折返'}};
+const c=k=>CV[LANG][k];const fmt=(s,o)=>s.replace(/\{(\w+)\}/g,(_,k)=>o[k]);
+
+/* ---------- physics ---------- */
+const QE=1.602176634e-19,U=1.66053907e-27;
+const G={V:20000,V1:1500,s1:0.003,s2:0.012,L:1.0,L1:0.6,L2:0.6};
+const ISO=[{m:1296.6848,w:1},{m:1297.688,w:0.75},{m:1298.691,w:0.31},{m:1299.694,w:0.09}];
+const S={refl:false,tau:0,vs:250,dep:30,prev:null,anim:null};
+function flight(m,x0,v0,t0,o){const M=m*U;let x=x0,v=v0;const seg={tau:o.tau,x0,v0,t0};let t=t0+o.tau;if(o.tau>0)x+=v*o.tau;
+  const d1=G.s1-x;if(d1<=0)return null;const a1=QE*G.V1/(M*G.s1);const t1=(-v+Math.sqrt(v*v+2*a1*d1))/a1;const v1=Math.sqrt(v*v+2*a1*d1);
+  const a2=QE*(G.V-G.V1)/(M*G.s2);const t2=(-v1+Math.sqrt(v1*v1+2*a2*G.s2))/a2;const v2=Math.sqrt(v1*v1+2*a2*G.s2);
+  Object.assign(seg,{xs:x,v:v,a1,t1,v1,a2,t2,v2,tS:t+t1+t2});t+=t1+t2;
+  if(!o.refl){seg.tD=G.L/v2;seg.T=t+seg.tD;return seg}
+  const Er=G.V/(o.dep/100);const ar=QE*Er/M;seg.ar=ar;seg.tA=G.L1/v2;seg.tR=2*v2/ar;seg.pen=v2*v2/(2*ar);seg.tB=G.L2/v2;seg.T=t+seg.tA+seg.tR+seg.tB;return seg}
+const hal=(b,n)=>{let f=1,r=0;while(n>0){f/=b;r+=f*(n%b);n=Math.floor(n/b)}return r};
+const rn=(i,b1,b2)=>Math.sqrt(-2*Math.log(Math.max(1e-12,hal(b1,i+1))))*Math.cos(2*Math.PI*hal(b2,i+1));
+const NI=700;const BASE=[];for(let i=0;i<NI;i++)BASE.push({zv:rn(i,2,3),x:Math.abs(4e-6*rn(i,5,7)),t0:1e-9*rn(i,11,13)});
+function runAll(o){const out=ISO.map(io=>{const arr=[];for(let i=0;i<NI;i++){const b=BASE[i];const f=flight(io.m,b.x,500+o.vs*b.zv,b.t0,o);if(f){f.zv=b.zv;arr.push(f)}}return arr});
+  const T=out[0].map(f=>f.T),mu=T.reduce((a,b)=>a+b,0)/T.length,sd=Math.sqrt(T.reduce((a,b)=>a+(b-mu)**2,0)/T.length);
+  return{ions:out,mu,sd,R:mu/(2*2.355*sd)}}
+let RN=null;
+function quickR(o){const T=[];for(let i=0;i<260;i++){const b=BASE[i];const f=flight(ISO[0].m,b.x,500+o.vs*b.zv,b.t0,o);if(f)T.push(f.T)}const mu=T.reduce((a,b)=>a+b,0)/T.length,sd=Math.sqrt(T.reduce((a,b)=>a+(b-mu)**2,0)/T.length);return mu/(2*2.355*sd)}
+function opts(){return{refl:S.refl,tau:S.tau*1e-9,vs:S.vs,dep:S.dep}}
+function tune(){let best={R:0};const taus=S.tau>0||mode()%2===1?[...Array(31)].map((_,i)=>i*50):[0];
+  for(const tau of taus){const deps=S.refl?[...Array(61)].map((_,i)=>10+i*0.5):[S.dep];for(const dep of deps){const r=quickR({refl:S.refl,tau:tau*1e-9,vs:S.vs,dep});if(r>best.R)best={R:r,tau,dep}}}
+  return best}
+const mode=()=>(S.refl?2:0)+(S.tau>0?1:0);
+
+/* ---------- canvas ---------- */
+function setup(id,W,H){const cv=$(id);cv.width=W*2;cv.height=H*2;const g=cv.getContext('2d');g.setTransform(2,0,0,2,0,0);return g}
+const gt=setup('tof',1200,330),gs=setup('tsp',1200,300);
+const F=(s,w=400)=>`${w} ${s}px Inter,"Noto Sans TC",system-ui,sans-serif`;
+function txt(g,s,x,y,col,al='left',sz=13,w=500){g.fillStyle=col;g.font=F(sz,w);g.textAlign=al;g.textBaseline='middle';g.fillText(s,x,y)}
+const velCol=z=>{const f=Math.max(0,Math.min(1,(z+2)/4));const a=[31,122,140],b=[217,130,43];return`rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*f)).join(',')})`};
+// geometry px
+const SX0=40,SX1=110;// source drawn 15 mm -> 70 px
+function posXY(f,tt){// returns {x,y} or null (not yet / arrived)
+  if(tt<f.t0)return{x:SX0,y:null,s:0};let t=tt-f.t0;let x;
+  if(t<f.tau){x=f.x0+f.v0*t;return{u:x/(G.s1+G.s2)}}t-=f.tau;
+  if(t<f.t1){x=f.xs+f.v*t+0.5*f.a1*t*t;return{u:x/(G.s1+G.s2)}}t-=f.t1;
+  if(t<f.t2){x=G.s1+f.v1*t+0.5*f.a2*t*t;return{u:x/(G.s1+G.s2)}}t-=f.t2;
+  if(!S.refl){if(t<f.tD)return{d:f.v2*t/G.L};return{done:1}}
+  if(t<f.tA)return{d:f.v2*t/G.L1};t-=f.tA;
+  if(t<f.tR){const p=f.v2*t-0.5*f.ar*t*t;return{r:p,fr:t/f.tR}}t-=f.tR;
+  if(t<f.tB)return{b:f.v2*t/G.L2};return{done:1}}
+function drawTof(tt){const g=gt,W=1200,H=330,mut=css('--cv-muted'),ink=css('--cv-ink');g.fillStyle=css('--cv');g.fillRect(0,0,W,H);
+  const yIn=S.refl?235:165,yBack=95,DX1=S.refl?860:1150,RX1=1170;
+  // source
+  g.fillStyle=css('--colwall');g.fillRect(SX0-14,yIn-34,14,68);txt(g,c('src'),SX0+30,yIn+52,mut,'center',11,600);
+  g.strokeStyle=mut;g.setLineDash([2,3]);[SX0+(G.s1/(G.s1+G.s2))*(SX1-SX0),SX1].forEach(x=>{g.beginPath();g.moveTo(x,yIn-30);g.lineTo(x,yIn+30);g.stroke()});g.setLineDash([]);
+  // tube
+  g.strokeStyle=css('--cv-grid');g.lineWidth=1;g.beginPath();g.moveTo(SX1,yIn-26);g.lineTo(DX1,yIn-26);g.moveTo(SX1,yIn+26);g.lineTo(DX1,yIn+26);g.stroke();
+  txt(g,c('drift'),(SX1+DX1)/2,yIn+42,mut,'center',11,600);
+  if(S.refl){// reflectron rings
+    for(let i=0;i<=12;i++){const x=DX1+i*(RX1-DX1)/12;g.strokeStyle=css('--accent');g.globalAlpha=0.25+0.5*i/12;g.beginPath();g.moveTo(x,yBack-40);g.lineTo(x,yIn+40);g.stroke()}g.globalAlpha=1;
+    txt(g,c('refl'),(DX1+RX1)/2,yIn+56,css('--accent'),'center',12,700);
+    const px=DX1+S.dep/40*(RX1-DX1);g.strokeStyle=css('--accent2');g.setLineDash([4,3]);g.beginPath();g.moveTo(px,yBack-30);g.lineTo(px,yIn+30);g.stroke();g.setLineDash([]);
+    txt(g,fmt(c('pen'),{d:S.dep.toFixed(0)}),px,yBack-44,css('--accent2'),'center',11,700);
+    g.strokeStyle=css('--cv-grid');g.beginPath();g.moveTo(SX1,yBack-26);g.lineTo(DX1,yBack-26);g.moveTo(SX1,yBack+26);g.lineTo(DX1,yBack+26);g.stroke();
+    g.fillStyle=css('--colwall');g.fillRect(SX1-16,yBack-30,16,60);txt(g,c('det'),SX1+30,yBack-40,mut,'center',11,600)}
+  else{g.fillStyle=css('--colwall');g.fillRect(DX1,yIn-30,16,60);txt(g,c('det'),DX1-6,yIn-42,mut,'right',11,600)}
+  // ions
+  if(!RN)return;const sub=[[0,90],[1,40],[2,18]];
+  for(const[k,n]of sub){const arr=RN.ions[k];for(let i=0;i<n&&i<arr.length;i++){const f=arr[i];const p=posXY(f,tt);let x,y;const jit=((i*37)%17-8)*1.6;
+      if(p.u!==undefined){x=SX0+p.u*(SX1-SX0);y=yIn+jit}
+      else if(p.d!==undefined){x=SX1+p.d*(DX1-SX1);y=yIn+jit}
+      else if(p.r!==undefined){x=DX1+p.r/0.4*(RX1-DX1);y=yIn+(yBack-yIn)*(0.5-0.5*Math.cos(Math.PI*p.fr))+jit}
+      else if(p.b!==undefined){x=DX1-p.b*(DX1-SX1);y=yBack+jit}
+      else if(p.done){x=S.refl?SX1-8:DX1+8;y=(S.refl?yBack:yIn)+jit;g.globalAlpha=0.25}
+      else continue;
+      g.fillStyle=k===0?velCol(f.zv):css('--cv-muted');g.beginPath();g.arc(x,y,k===0?3.2:2.4,0,7);g.fill();g.globalAlpha=1}}
+  // legend
+  g.fillStyle=velCol(-2);g.beginPath();g.arc(30,22,5,0,7);g.fill();txt(g,c('slow'),40,22,mut,'left',11,600);
+  g.fillStyle=velCol(2);g.beginPath();g.arc(130,22,5,0,7);g.fill();txt(g,c('fast'),140,22,mut,'left',11,600);
+  g.fillStyle=css('--cv-muted');g.beginPath();g.arc(230,22,4,0,7);g.fill();txt(g,'¹³C',240,22,mut,'left',11,600);
+  txt(g,'t = '+(tt*1e6).toFixed(2)+' µs',W-20,22,ink,'right',13,700)}
+function spec(R){// KDE on m/z axis
+  const lo=1294.6,hi=1301.0,N=1100,v=new Float64Array(N+1);const mu=R.mu,m0=ISO[0].m;
+  R.ions.forEach((arr,k)=>{const w=ISO[k].w/arr.length;const bw=Math.max(0.004,0.4*R.sd/mu*2*m0);for(const f of arr){const m=m0*(f.T/mu)**2;const i0=Math.floor((m-4*bw-lo)/(hi-lo)*N),i1=Math.ceil((m+4*bw-lo)/(hi-lo)*N);
+      for(let i=Math.max(0,i0);i<=Math.min(N,i1);i++){const x=lo+i/N*(hi-lo);v[i]+=w*Math.exp(-0.5*((x-m)/bw)**2)}}});
+  return{lo,hi,N,v}}
+function drawSp(){const g=gs,W=1200,H=300,X0=70,X1=1170,y0=24,y1=250,mut=css('--cv-muted');g.fillStyle=css('--cv');g.fillRect(0,0,W,H);
+  const sp=spec(RN);const XM=m=>X0+(m-sp.lo)/(sp.hi-sp.lo)*(X1-X0);
+  g.strokeStyle=css('--cv-grid');for(let m=1295;m<=1301;m++){g.beginPath();g.moveTo(XM(m),y0);g.lineTo(XM(m),y1);g.stroke();txt(g,String(m),XM(m),y1+14,mut,'center',11)}
+  txt(g,c('mz'),X1,y1+32,mut,'right',12,600);
+  const draw=(s,col,fill)=>{let mx=0;for(const x of s.v)mx=Math.max(mx,x);const Y=x=>y1-x/mx*(y1-y0)*0.92;
+    if(fill){g.beginPath();g.moveTo(X0,y1);for(let i=0;i<=s.N;i++)g.lineTo(X0+i/s.N*(X1-X0),Y(s.v[i]));g.lineTo(X1,y1);g.closePath();g.fillStyle=col;g.globalAlpha=0.16;g.fill();g.globalAlpha=1}
+    g.strokeStyle=col;g.lineWidth=fill?1.8:1.2;g.beginPath();for(let i=0;i<=s.N;i++){const x=X0+i/s.N*(X1-X0),y=Y(s.v[i]);i?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()};
+  if(S.prev)draw(S.prev,css('--cv-muted'),false);draw(sp,css('--accent'),true);ST.sp=sp;
+  ISO.forEach((io,k)=>{g.strokeStyle=css('--accent2');g.setLineDash([3,4]);g.beginPath();g.moveTo(XM(io.m),y0);g.lineTo(XM(io.m),y1);g.stroke();g.setLineDash([]);txt(g,k?'M+'+k:'M',XM(io.m),y0-8,css('--accent2'),'center',11,700)})}
+const ST={};
+function valley(sp){// dip between M and M+1 relative to M+1 height
+  const idx=m=>Math.round((m-sp.lo)/(sp.hi-sp.lo)*sp.N);const a=idx(ISO[0].m),b=idx(ISO[1].m);let mn=Infinity;for(let i=a;i<=b;i++)mn=Math.min(mn,sp.v[i]);
+  const hb=Math.max(...sp.v.slice(b-5,b+6));return mn/hb}
+function notes(){const en=LANG==='en',L=[],R=RN.R,fw=RN.sd*2.355;
+  L.push(en?`Ions of m/z 1296.7 fly for ${(RN.mu*1e6).toFixed(2)} µs and arrive spread over ${(fw*1e9).toFixed(1)} ns (FWHM). R = t/(2Δt) ≈ <span class="dyn">${Math.round(R).toLocaleString('en')}</span>.`:`m/z 1296.7 的離子飛行 ${(RN.mu*1e6).toFixed(2)} µs，到達時間分散 ${(fw*1e9).toFixed(1)} ns（FWHM）。R = t/(2Δt) ≈ <span class="dyn">${Math.round(R).toLocaleString('en')}</span>。`);
+  const need=1297;L.push(R<need?(en?`Isotope peaks 1 apart need R of at least about 1,300 here. They ${ST.val>0.8?'run together into one broad hump':'show as bumps on one broad envelope'}.`:`這裡相差 1 的同位素峰至少需要 R 約 1,300。現在它們${ST.val>0.8?'疊成一個寬峰':'只是寬峰上的小起伏'}。`)
+    :(en?`That is enough to separate isotope peaks 1 apart at m/z 1297, so the monoisotopic peak can be picked out.`:`足以分開 m/z 1297 附近相差 1 的同位素峰，可以找出單一同位素峰。`));
+  // correlation of arrival time with start velocity
+  const arr=RN.ions[0],mv=arr.reduce((a,f)=>a+f.zv,0)/arr.length;let cov=0,vv=0;arr.forEach(f=>{cov+=(f.zv-mv)*(f.T-RN.mu);vv+=(f.zv-mv)**2});const slope=cov/vv*1e9;
+  L.push(Math.abs(slope)<0.2*RN.sd*1e9?(en?`Arrival time hardly depends on the starting speed any more: fast and slow starters arrive together.`:`到達時間幾乎和初速無關了：起跑快的和起跑慢的一起到達。`)
+    :slope<0?(en?`Fast starters still arrive ${Math.abs(slope).toFixed(1)} ns early per standard deviation of start speed: they are under-compensated.`:`起跑快的離子，每差一個初速標準差就早到 ${Math.abs(slope).toFixed(1)} ns：補償不足。`)
+    :(en?`Fast starters now arrive ${slope.toFixed(1)} ns late per standard deviation of start speed: the correction overshoots.`:`起跑快的離子，每差一個初速標準差反而晚到 ${slope.toFixed(1)} ns：補償過頭了。`));
+  if(S.refl&&S.tau===0)L.push(en?`The mirror corrects the energy differences, but not the time ions spend leaving the source. Delayed extraction attacks that part.`:`反射器修正了能量差異，但沒有修正離子離開離子源所花的時間差。延遲引出處理的是這一部分。`);
+  return L}
+function refresh(keep){RN=runAll(opts());drawSp();ST.val=valley(ST.sp);drawTof(S.anim?S.anim.t:RN.mu*0.55);
+  $('vsv').textContent=S.vs+' m/s';$('tauv').textContent=S.tau?S.tau+' ns':c('off');$('depv').textContent=S.dep.toFixed(1)+' cm';$('dep').disabled=!S.refl;
+  $('sT').textContent=(RN.mu*1e6).toFixed(3)+' µs';$('sDt').textContent=(RN.sd*2.355*1e9).toFixed(2)+' ns';$('sR').textContent='≈ '+Math.round(RN.R).toLocaleString('en');
+  const v=ST.val;$('sIso').innerHTML=`<span class="pill ${v<0.5?'ok':v<0.9?'mid':'warn'}">${v<0.5?c('yes'):v<0.9?c('part'):c('no')}</span>`;
+  $('notes').innerHTML=`<h2>${c('notesH')}</h2><ul>${notes().map(s=>`<li>${s}</li>`).join('')}</ul>`;
+  $('modes').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',i===mode()))}
+function remember(){S.prev=ST.sp}
+let raf=null;
+function fire(){cancelAnimationFrame(raf);const T=RN.mu*1.03,D=5500,t0=performance.now();S.anim={t:0};
+  const st=n=>{const f=Math.min(1,(n-t0)/D);S.anim.t=T*f;drawTof(S.anim.t);if(f<1)raf=requestAnimationFrame(st);else S.anim=null};raf=requestAnimationFrame(st)}
+function set(o){cancelAnimationFrame(raf);S.anim=null;remember();Object.assign(S,o);$('vs').value=S.vs;$('tau').value=S.tau;$('dep').value=S.dep;refresh()}
+function fillModes(){$('modes').innerHTML=c('modes').map((s,i)=>`<button class="btn" type="button" data-m="${i}">${s}</button>`).join('');
+  $('modes').querySelectorAll('button').forEach(b=>b.onclick=()=>{const m=+b.dataset.m;const refl=m>=2,de=m%2===1;let o={refl,tau:de?(S.tau||400):0};
+    S.refl=refl;S.tau=o.tau;if(de||refl){const bt=tune();o.tau=de?bt.tau:0;o.dep=bt.dep}set(o)})}
+$('vs').addEventListener('input',e=>{if(!S.drag){S.drag=1;remember()}S.vs=+e.target.value;refresh()});
+$('tau').addEventListener('input',e=>{if(!S.drag){S.drag=1;remember()}S.tau=+e.target.value;refresh()});
+$('dep').addEventListener('input',e=>{if(!S.drag){S.drag=1;remember()}S.dep=+e.target.value;refresh()});
+['vs','tau','dep'].forEach(id=>$(id).addEventListener('change',()=>{S.drag=0}));
+$('fire').onclick=fire;$('tune').onclick=()=>{const b=tune();set({tau:b.tau,dep:b.dep})};
+function applyLang(){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{const v=t(el.dataset.i);if(typeof v==='string')el.textContent=v});
+  $('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh');fillModes();refresh()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+window.__ma3={S,set,refresh,fire,tune,runAll,get RN(){return RN},drawTof};
+applyLang();
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>refresh());
+new MutationObserver(()=>refresh()).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+})();
+</script>
+
+</body></html>

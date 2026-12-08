@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}</style></head><body>
+<title>APCI Simulator</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Companion to the ESI page: same instrument-console layout. Source chamber on top, mechanism zoom, notes and a live mass spectrum beneath. */
+:root{
+  --bg:#eef0f4; --panel:#ffffff; --fg:#16212b; --muted:#59666f; --line:#d3d9e2;
+  --accent:#5a46b4; --accent-fg:#ffffff; --chip:#e5e8ef; --chamber:#09111a; --warn:#b42318; --ok:#1f7a4d;
+  --f-display:"Noto Serif TC","Songti TC",serif;
+  --f-body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0c1117; --panel:#131a22; --fg:#e2e8ed; --muted:#97a4af; --line:#25303c;
+  --accent:#a998ff; --accent-fg:#140c2e; --chip:#1c2530; --chamber:#060c12; --warn:#ff8a7a; --ok:#5fd39b; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0c1117; --panel:#131a22; --fg:#e2e8ed; --muted:#97a4af; --line:#25303c;
+  --accent:#a998ff; --accent-fg:#140c2e; --chip:#1c2530; --chamber:#060c12; --warn:#ff8a7a; --ok:#5fd39b; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.65;margin:0}
+.wrap{max-width:1280px;margin:0 auto;padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:18px}
+header{display:flex;flex-direction:column;gap:6px}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+h1{font-family:var(--f-display);font-weight:700;font-size:clamp(24px,3.2vw,34px);line-height:1.25;margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.stages{display:flex;flex-wrap:wrap;gap:6px}
+.stages button{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--panel);color:var(--fg);padding:6px 12px;border-radius:999px;cursor:pointer;display:flex;gap:6px;align-items:baseline}
+.stages button .n{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.stages button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.stages button[aria-pressed="true"] .n{color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.chamber{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+.cv-scroll{overflow-x:auto;background:var(--chamber)}
+#main{display:block;width:100%;min-width:760px;aspect-ratio:1200/440}
+.controls{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--fg);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--fg);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.03em}
+.stat .v{font-family:var(--f-mono);font-variant-numeric:tabular-nums;font-size:15px;font-weight:600;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:13px;font-family:var(--f-body);font-weight:700}
+.pill.ok{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,#c58a00 20%,transparent);color:#a06d00}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .pill.mid{color:#f2c14e}}
+:root[data-theme="dark"] .pill.mid{color:#f2c14e}
+.detail{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,.95fr);gap:16px;align-items:start}
+@media (max-width:1100px){.detail{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.detail .chart{grid-column:1/-1;max-width:640px}}
+@media (max-width:720px){.detail{grid-template-columns:minmax(0,1fr)}}
+figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+figure canvas{display:block;width:100%;background:var(--chamber)}
+#inset{aspect-ratio:560/360}
+#chart{aspect-ratio:420/310}
+figcaption{padding:10px 14px;font-size:13px;color:var(--muted)}
+.notes{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;min-width:0}
+.notes h2{font-family:var(--f-display);font-size:21px;margin:0 0 2px;text-wrap:balance}
+.notes .en{font-family:var(--f-mono);font-size:12px;color:var(--accent);letter-spacing:.04em;margin-bottom:10px}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:7px}
+.notes .eq{font-family:var(--f-mono);font-size:13px;background:var(--chip);padding:1px 6px;border-radius:4px}
+.notes .dyn{color:var(--accent);font-weight:700}
+.simp{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px;font-family:var(--f-display)}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:2px 24px}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Atmospheric Pressure Chemical Ionization · Teaching animation</div>
+    <h1>APCI: From Heated Vaporization to Ion–Molecule Reactions</h1>
+    <p class="lede">APCI first vaporizes the whole liquid stream into neutral gas; reagent ions made by a corona discharge then pass their charge to the analyte in the gas phase. Top: a live simulation of the source, where each ion changes identity by reaction probability. Bottom right: a simulated mass spectrum built from ions entering the MS. Change corona current, vaporizer temperature, solvent, analyte, polarity and dopant to see which ion wins.</p>
+  </header>
+
+  <nav class="stages" id="stages" aria-label="Steps"></nav>
+
+  <section class="chamber">
+    <div class="cv-scroll"><canvas id="main" aria-label="APCI source simulation"></canvas></div>
+    <div class="controls">
+      <div class="ctl">
+        <button class="btn" id="play" type="button">Pause</button>
+        <button class="btn" id="tour" type="button" aria-pressed="false">Auto tour</button>
+        <button class="btn" id="reset" type="button">Reset</button>
+        <select id="speed" aria-label="Speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+      </div>
+      <div class="ctl"><label for="cur">Corona current</label>
+        <input id="cur" type="range" min="0" max="10" step="0.5" value="4">
+        <output id="curOut" class="mono">4.0 µA</output>
+      </div>
+      <div class="ctl"><label for="temp">Vaporizer temperature</label>
+        <input id="temp" type="range" min="150" max="600" step="10" value="400">
+        <output id="tempOut" class="mono">400 °C</output>
+      </div>
+      <div class="ctl"><label for="solv">Solvent</label>
+        <select id="solv">
+          <option value="mix" selected>Water/MeOH 1:1</option>
+          <option value="water">Water H₂O</option>
+          <option value="meoh">Methanol MeOH</option>
+          <option value="acn">Acetonitrile ACN</option>
+        </select>
+      </div>
+      <div class="ctl"><label for="an">Analyte</label>
+        <select id="an">
+          <option value="tea">Triethylamine TEA (PA 982)</option>
+          <option value="pyr">Pyridine (PA 930)</option>
+          <option value="phenol" selected>Phenol (PA 817)</option>
+          <option value="naph">Naphthalene (PA 803)</option>
+          <option value="acoh">Acetic acid (PA 784)</option>
+          <option value="nb">Nitrobenzene (PA 800)</option>
+          <option value="benz">Benzene (PA 750)</option>
+        </select>
+      </div>
+      <div class="ctl"><span class="lab">Polarity</span>
+        <div class="seg"><button id="polPos" type="button" aria-pressed="true">Positive +</button><button id="polNeg" type="button" aria-pressed="false">Negative −</button></div>
+      </div>
+      <div class="ctl"><button class="btn" id="dop" type="button" aria-pressed="false">Dopant: off</button></div>
+    </div>
+    <div class="status">
+      <div class="stat"><span class="k">Corona discharge</span><span class="v" id="sCor">–</span></div>
+      <div class="stat"><span class="k">Vaporization</span><span class="v" id="sVap">–</span></div>
+      <div class="stat"><span class="k">Main reagent ion</span><span class="v" id="sRg">–</span></div>
+      <div class="stat"><span class="k" id="sThK">Thermodynamics</span><span class="v" id="sTh">–</span></div>
+      <div class="stat"><span class="k">Expected analyte ion</span><span class="v" id="sPred">–</span></div>
+      <div class="stat"><span class="k">Analyte ions / ions entering MS</span><span class="v" id="sTx">–</span></div>
+    </div>
+  </section>
+
+  <section class="detail">
+    <figure class="inset"><canvas id="inset" aria-label="Mechanism zoom"></canvas><figcaption id="insetCap">Mechanism zoom</figcaption></figure>
+    <article class="notes" id="notes"></article>
+    <figure class="chart"><canvas id="chart" aria-label="Simulated mass spectrum"></canvas><figcaption>Simulated spectrum: ions entering the MS inlet over the last few seconds (normalized to the base peak). Gold = analyte ions, blue = reagent ion clusters, purple = primary ions. Change temperature to shift the cluster distribution; change current to see the analyte signal saturate.</figcaption></figure>
+  </section>
+
+  <section class="simp">
+    <h3>Simplifications in this animation</h3>
+    <ul>
+      <li>The time axis is heavily compressed: real ions stay in the source about 0.1 to 1 ms and collide with neutrals about 10⁹ to 10¹⁰ times per second, so reactions nearly reach equilibrium; here they are shown as probabilistic reactions with illustrative rate constants.</li>
+      <li>The fraction of neutral analyte is deliberately exaggerated and finite, to show signal saturation when reagent ions far outnumber the analyte. At real LC flows, solvent outnumbers analyte by about 10⁵ to 10⁸.</li>
+      <li>Cluster size depends only on vaporizer temperature here; the real gas temperature in the ion region is lower than the setpoint and depends on water vapor and gas flow. The effective proton affinity of clusters is approximated as monomer PA plus fixed increments (about +117, +171, +209 kJ/mol).</li>
+      <li>Reaction direction is set by the sign of ΔPA, ΔH<sub>acid</sub>, IE and EA, with only a simplified reverse proton transfer (solvent far outnumbers analyte, so a near-thermoneutral MH⁺ loses its proton back to solvent). Entropy, ligand exchange, adducts (such as [M+H₃O]⁺, [M+NH₄]⁺) and air ions such as O₂⁺• and NO⁺ are not included.</li>
+      <li>The field is a sum of a radial field from the needle and a uniform field toward the inlet, not a real electrostatic solution; the inlet fraction reflects only this geometry, not transmission efficiency.</li>
+      <li>Thermal degradation, in-source fragmentation, space charge, ion recombination and leftover droplets are shown only qualitatively.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a></div>
+    <div>Thermochemical values (PA, IE, EA, ΔH<sub>acid</sub>) are from the NIST Chemistry WebBook / Hunter & Lias evaluations, rounded; solvent cluster PAs are approximate and for comparing directions only.</div>
+    <ol>
+      <li>Horning, E. C.; Horning, M. G.; Carroll, D. I.; Dzidic, I.; Stillwell, R. N. <i>Anal. Chem.</i> 1973, 45, 936.</li>
+      <li>Horning, E. C. et al. <i>J. Chromatogr. Sci.</i> 1974, 12, 725.</li>
+      <li>Carroll, D. I.; Dzidic, I.; Stillwell, R. N.; Haegele, K. D.; Horning, E. C. <i>Anal. Chem.</i> 1975, 47, 2369.</li>
+      <li>Good, A.; Durden, D. A.; Kebarle, P. <i>J. Chem. Phys.</i> 1970, 52, 212.</li>
+      <li>Kebarle, P. <i>Annu. Rev. Phys. Chem.</i> 1977, 28, 445.</li>
+      <li>Sunner, J.; Nicol, G.; Kebarle, P. <i>Anal. Chem.</i> 1988, 60, 1300.</li>
+      <li>Bruins, A. P. <i>Mass Spectrom. Rev.</i> 1991, 10, 53.</li>
+      <li>Hunter, E. P. L.; Lias, S. G. <i>J. Phys. Chem. Ref. Data</i> 1998, 27, 413.</li>
+      <li>Robb, D. B.; Covey, T. R.; Bruins, A. P. <i>Anal. Chem.</i> 2000, 72, 3653.</li>
+      <li>Kauppila, T. J. et al. <i>Anal. Chem.</i> 2002, 74, 5470.</li>
+      <li>Raffaelli, A.; Saba, A. <i>Mass Spectrom. Rev.</i> 2003, 22, 318.</li>
+      <li>Kostiainen, R.; Kauppila, T. J. <i>J. Chromatogr. A</i> 2009, 1216, 685.</li>
+      <li>Linstrom, P. J.; Mallard, W. G., Eds. <i>NIST Chemistry WebBook</i>, SRD 69.</li>
+    </ol>
+  </footer>
+</div>
+
+<script>
+(()=>{
+"use strict";
+/* ---------- chemistry data ---------- */
+const AN={
+  tea:{n:"triethylamine",en:"Triethylamine",M:101,PA:981.8,IE:7.53,EA:0,acid:0,cl:false},
+  pyr:{n:"pyridine",en:"Pyridine",M:79,PA:930.0,IE:9.26,EA:0,acid:0,cl:false},
+  phenol:{n:"phenol",en:"Phenol",M:94,PA:817.3,IE:8.49,EA:0,acid:1461,cl:true},
+  naph:{n:"naphthalene",en:"Naphthalene",M:128,PA:802.9,IE:8.14,EA:0,acid:0,cl:false},
+  acoh:{n:"acetic acid",en:"Acetic acid",M:60,PA:783.7,IE:10.65,EA:0,acid:1456,cl:true},
+  nb:{n:"nitrobenzene",en:"Nitrobenzene",M:123,PA:800.3,IE:9.92,EA:1.00,acid:0,cl:false},
+  benz:{n:"benzene",en:"Benzene",M:78,PA:750.4,IE:9.24,EA:0,acid:0,cl:false}
+};
+const SUBD="₀₁₂₃₄₅₆₇₈₉";
+const sub=n=>n===1?"":String(n).split("").map(d=>SUBD[+d]).join("");
+const SOLV={
+  mix:{n:"Water/MeOH 1:1",base:754.3,cb:k=>k===1?"CH₃OH":"CH₃OH(H₂O)"+sub(k-1),rad:["CH₃OH⁺•",32],lossD:3,
+       lab:k=>k===1?"CH₃OH₂⁺":"CH₃OH₂⁺(H₂O)"+sub(k-1),mz:k=>33+18*(k-1)},
+  water:{n:"water",base:691.0,cb:k=>k===1?"H₂O":"(H₂O)"+SUBD[k],rad:["H₂O⁺•",18],lossD:2,
+       lab:k=>k===1?"H₃O⁺":"H₃O⁺(H₂O)"+sub(k-1),mz:k=>1+18*k},
+  meoh:{n:"methanol",base:754.3,cb:k=>k===1?"CH₃OH":"(CH₃OH)"+SUBD[k],rad:["CH₃OH⁺•",32],lossD:3,
+       lab:k=>k===1?"CH₃OH₂⁺":"H⁺(CH₃OH)"+sub(k),mz:k=>1+32*k},
+  acn:{n:"acetonitrile",base:779.2,cb:k=>k===1?"CH₃CN":"(CH₃CN)"+SUBD[k],rad:["CH₃CN⁺•",41],lossD:0.8,
+       lab:k=>k===1?"CH₃CNH⁺":"H⁺(CH₃CN)"+sub(k),mz:k=>1+41*k}
+};
+const CLINC=[0,117,171,209,234];
+const IE_TOL=8.83, PA_BENZYL=831, ACID_HO2=1475, EA_O2=0.45;
+const S={I:4,T:400,solv:"mix",an:"phenol",pol:1,dop:false,speed:1,playing:true,tour:false,stage:0,tourT:0};
+const reduceMotion=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+if(reduceMotion)S.playing=false;
+const A=()=>AN[S.an], SV=()=>SOLV[S.solv];
+const paEff=k=>SV().base+CLINC[Math.min(k,5)-1];
+const kMean=()=>1+2.8*Math.exp(-(S.T-150)/300);
+function poisson(m){const L=Math.exp(-m);let k=0,p=1;do{k++;p*=Math.random();}while(p>L&&k<20);return k-1;}
+const sampleK=()=>Math.min(5,1+poisson(kMean()-1));
+const kProb=k=>{const m=kMean()-1;const pm=j=>{let f=1;for(let i=2;i<=j;i++)f*=i;return Math.exp(-m)*Math.pow(m,j)/f;};
+  if(k<5)return pm(k-1);let s=0;for(let j=0;j<4;j++)s+=pm(j);return 1-s;};
+const tau=()=>0.75*Math.pow(300/S.T,2);
+const sig=x=>1/(1+Math.exp(-x));
+const ptF=d=>d>=0?1:Math.exp(d/2.5);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+
+/* ---------- colors: the canvas is a dark instrument view in both themes ---------- */
+const COL={N2:[180,140,255],N4:[180,140,255],Srad:[255,140,200],R:[111,195,255],MH:[255,209,102],MR:[255,159,67],D:[123,216,143],
+  e:[235,242,255],O2:[80,225,190],Cl:[123,216,143],MmH:[255,209,102],Mneg:[255,159,67],MCl:[255,122,182]};
+const C={text:"#c8d5e1",dim:"#6f8193",metal1:"#9aa6b2",metal2:"#4b5662",liquid:[198,220,255],an:[255,209,102],solv:[150,165,182],field:"rgba(140,170,210,0.15)"};
+const rgb=(a,al=1)=>`rgba(${a[0]|0},${a[1]|0},${a[2]|0},${al})`;
+const FONT='"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
+const MONO='"JetBrains Mono",ui-monospace,monospace';
+const chamberCol=()=>getComputedStyle(document.documentElement).getPropertyValue("--chamber").trim()||"#09111a";
+
+/* species label / m/z */
+function info(o){const a=A(),sv=SV();
+  switch(o.sp){
+    case"N2":return["N₂⁺•",28];case"N4":return["N₄⁺•",56];case"Srad":return sv.rad;
+    case"R":return[sv.lab(o.k),sv.mz(o.k)];case"MH":return["[M+H]⁺",a.M+1];case"MR":return["M⁺•",a.M];
+    case"D":return["C₇H₈⁺•",92];case"e":return["e⁻",0];
+    case"O2":return[o.k>1?"O₂⁻•(H₂O)"+sub(o.k-1):"O₂⁻•",32+18*(o.k-1)];case"Cl":return["Cl⁻",35];
+    case"MmH":return["[M−H]⁻",a.M-1];case"Mneg":return["M⁻•",a.M];case"MCl":return["[M+Cl]⁻",a.M+35];}
+  return["?",0];}
+const isAnalyteIon=sp=>sp==="MH"||sp==="MR"||sp==="MmH"||sp==="Mneg"||sp==="MCl";
+
+/* ---------- canvases ---------- */
+function setup(id,lw,lh){const cv=document.getElementById(id);const c=cv.getContext("2d");const o={cv,c,lw,lh,s:1};
+  o.fit=()=>{const dpr=Math.min(window.devicePixelRatio||1,2);const w=cv.clientWidth||lw;cv.width=Math.round(w*dpr);cv.height=Math.round(w*lh/lw*dpr);o.s=cv.width/lw;};o.fit();return o;}
+const M=setup("main",1200,440), I=setup("inset",560,360), G=setup("chart",420,310);
+window.addEventListener("resize",()=>{M.fit();I.fit();G.fit();if(!S.playing)render();});
+
+/* ---------- geometry ---------- */
+const MW=1200,MH=440,CY=250,PX=300,PIN=24,NX=600,NY=CY-46,PLATE=1100,ORIF=12;
+
+/* ---------- simulation ---------- */
+let drops=[],neuS=[],neuA=[],ions=[],flashes=[],spec={},simT=0,acc={d:0,i:0},stats={inn:0,an:0,lostDrop:0};
+const ICAP=650,NCAP=520;
+function resetSim(){drops=[];neuS=[];neuA=[];ions=[];flashes=[];spec={};simT=0;acc={d:0,i:0};stats={inn:0,an:0,lostDrop:0};}
+const gasU=x=>x<PX?260:60+200*Math.exp(-(x-PX)/420);
+function plumeW(x){return x<PX?PIN-4:20+0.16*(x-PX);}
+
+function spawnNeutral(x,y,an){const arr=an?neuA:neuS;if(neuA.length+neuS.length>NCAP)return;
+  arr.push({x,y,vx:gasU(x),vy:(Math.random()-0.5)*20,dead:false});}
+function spawnDrop(){drops.push({x:40,y:CY+(Math.random()-0.5)*10,vx:240,vy:(Math.random()-0.5)*8,age:0,R0:4.2*(0.8+Math.random()*0.4),nv:10,out:false,dead:false});}
+function addIon(sp,x,y){if(ions.length>ICAP)return;const a=Math.random()*Math.PI*2,r=Math.random()*5;
+  ions.push({sp,x:x+Math.cos(a)*r,y:y+Math.sin(a)*r,vx:0,vy:0,k:1,age:0,dead:false});}
+function flash(x,y,col){if(flashes.length<80)flashes.push({x,y,col,t:0});}
+function nearAnalyte(o,rad){const r2=rad*rad;for(let i=0;i<neuA.length;i++){const n=neuA[i];if(n.dead)continue;const dx=n.x-o.x,dy=n.y-o.y;if(dx*dx+dy*dy<r2)return n;}return null;}
+const hit=(rate,dt)=>Math.random()<1-Math.exp(-rate*dt);
+
+function react(o,dt){const a=A(),sv=SV();
+  if(S.pol>0){
+    switch(o.sp){
+      case"N2":if(hit(30,dt))o.sp="N4";break;
+      case"N4":if(hit(14,dt)){o.sp=(S.dop&&Math.random()<0.65)?"D":"Srad";}break;
+      case"Srad":if(hit(12,dt)){o.sp="R";o.k=sampleK();}break;
+      case"R":{if(Math.random()<dt*0.6)o.k=sampleK();
+        const n=nearAnalyte(o,20);if(n){const f=ptF(a.PA-paEff(o.k));if(hit(4*f,dt)){o.sp="MH";n.dead=true;flash(o.x,o.y,COL.MH);}}break;}
+      case"MH":{// reverse proton transfer: solvent vastly outnumbers analyte, so a near-thermoneutral MH⁺ is taken back
+        const d=a.PA-paEff(1);if(d<12&&hit(20*Math.exp(-Math.max(0,d)/2.5),dt)){o.sp="R";o.k=1;}break;}
+      case"D":{const n=nearAnalyte(o,24);
+        if(n){if(a.IE<IE_TOL){if(hit(10,dt)){o.sp="MR";n.dead=true;flash(o.x,o.y,COL.MR);break;}}
+          else if(a.PA>PA_BENZYL){if(hit(8,dt)){o.sp="MH";n.dead=true;flash(o.x,o.y,COL.MH);break;}}}
+        if(hit(sv.lossD*0.5,dt)){o.sp="R";o.k=sampleK();}break;}
+    }
+  }else{
+    switch(o.sp){
+      case"e":{if(a.EA>0){const n=nearAnalyte(o,24);if(n&&hit(25,dt)){o.sp="Mneg";n.dead=true;flash(o.x,o.y,COL.Mneg);break;}}
+        if(hit(40,dt)){if(S.dop&&Math.random()<0.6)o.sp="Cl";else{o.sp="O2";o.k=Math.min(4,1+poisson(Math.max(0,kMean()-1.6)));}}break;}
+      case"O2":{const n=nearAnalyte(o,24);if(!n)break;
+        if(a.acid){const f=sig((ACID_HO2-a.acid)/6);if(hit(10*f,dt)){o.sp="MmH";n.dead=true;flash(o.x,o.y,COL.MmH);}}
+        else if(a.EA>EA_O2){if(hit(9,dt)){o.sp="Mneg";n.dead=true;flash(o.x,o.y,COL.Mneg);}}break;}
+      case"Cl":{if(!a.cl)break;const n=nearAnalyte(o,24);if(n&&hit(9,dt)){o.sp="MCl";n.dead=true;flash(o.x,o.y,COL.MCl);}break;}
+    }
+  }
+}
+
+function update(dt){
+  simT+=dt;
+  // liquid → droplets in the heated probe
+  acc.d+=14*dt;while(acc.d>=1){acc.d--;spawnDrop();}
+  const ta=tau();
+  for(let i=drops.length-1;i>=0;i--){const d=drops[i];d.age+=dt*(d.out?0.55:1)*(d.out?0.8:1);
+    if(!d.out){d.vx+= (240-d.vx)*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;if(Math.abs(d.y-CY)>PIN-8)d.vy*=-1;if(d.x>=PX)d.out=true;}
+    else{d.vx+=(gasU(d.x)-d.vx)*Math.min(1,1.5*dt);d.vy+=(Math.random()-0.5)*30*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;
+      if(d.x>850)d.vy-=(d.y-CY)*((d.x-850)/250)*1.5*dt;}
+    const frac=Math.max(0,1-d.age/ta);
+    while(d.nv>0&&frac*10<d.nv){d.nv--;spawnNeutral(d.x,d.y+(Math.random()-0.5)*4,Math.random()<0.22);}
+    if(frac<=0.04){d.dead=true;}
+    if(d.out&&!d.dead){const r=d.R0*Math.sqrt(frac)*1.6+5,r2=r*r;
+      for(const o of ions){if(o.dead)continue;const dx=o.x-d.x,dy=o.y-d.y;if(dx*dx+dy*dy<r2){o.dead=true;stats.lostDrop++;}}
+      if(d.x>=PLATE)d.dead=true;}
+    if(d.dead)drops.splice(i,1);
+  }
+  // neutral vapor
+  for(const arr of[neuS,neuA]){for(let i=arr.length-1;i>=0;i--){const n=arr[i];
+    if(!n.dead){const u=gasU(n.x);n.vx+=(u-n.vx)*Math.min(1,2*dt);n.vy+=(Math.random()-0.5)*(n.x<PX?40:110)*dt*4;n.vy*=Math.exp(-1.2*dt);
+      n.x+=n.vx*dt;n.y+=n.vy*dt;if(n.x<PX){if(Math.abs(n.y-CY)>PIN-5){n.y=CY+Math.sign(n.y-CY)*(PIN-5);n.vy*=-0.5;}}
+      if(n.x>PLATE-4||n.y<-5||n.y>MH+5)n.dead=true;}
+    if(n.dead)arr.splice(i,1);}}
+  // corona: new primary ions / electrons
+  if(S.I>0){acc.i+=S.I*11*dt;while(acc.i>=1){acc.i--;addIon(S.pol>0?"N2":"e",NX,NY+3);}}
+  // ions
+  for(let i=ions.length-1;i>=0;i--){const o=ions[i];o.age+=dt;
+    if(o.x<PLATE){
+      const dx=o.x-NX,dy=o.y-NY,r=Math.max(10,Math.hypot(dx,dy));
+      const mob=o.sp==="e"?3:(o.sp==="R"?1-0.08*(o.k-1):1);
+      const rad=Math.min(420,2600/r)*mob;
+      let vx=dx/r*rad+105*mob, vy=dy/r*rad*(dy<0?0.2:1);
+      if(Math.abs(o.y-CY)<plumeW(o.x))vx+=gasU(o.x)*0.35;
+      if(o.x>820){const f=(o.x-820)/280;vy-=(o.y-CY)*f*f*9;}
+      // keep ions out of the needle shaft
+      if(o.y<NY+4&&Math.abs(dx)<14){vx+=Math.sign(dx||1)*160;vy+=60;}
+      o.vx=lerp(o.vx,vx,Math.min(1,8*dt));o.vy=lerp(o.vy,vy+(Math.random()-0.5)*80,Math.min(1,8*dt));
+      o.x+=o.vx*dt;o.y+=o.vy*dt;
+      react(o,dt);
+      if(o.x>=PLATE){if(Math.abs(o.y-CY)<ORIF&&o.sp!=="e"){o.inn=true;const[lab,mz]=info(o);const key=o.sp+"|"+lab;
+          if(!spec[key])spec[key]={lab,mz,sp:o.sp,c:0};spec[key].c+=1;stats.inn++;if(isAnalyteIon(o.sp))stats.an++;}
+        else o.dead=true;}
+    }else{o.vx=330;o.vy=-(o.y-CY)*6;o.x+=o.vx*dt;o.y+=o.vy*dt;
+      // declustering in the heated inlet
+      if(o.sp==="R"&&o.k>1&&Math.random()<dt*0.8)o.k--;
+      if(o.x>MW+5)o.dead=true;}
+    if(o.y<-8||o.y>MH+8)o.dead=true;
+    if(o.dead)ions.splice(i,1);
+  }
+  for(let i=flashes.length-1;i>=0;i--){flashes[i].t+=dt;if(flashes[i].t>0.6)flashes.splice(i,1);}
+  const dec=Math.exp(-dt/5);for(const k in spec){spec[k].c*=dec;if(spec[k].c<0.02)delete spec[k];}
+  stats.inn*=dec;stats.an*=dec;
+}
+
+/* ---------- main drawing ---------- */
+function metalRect(c,x,y,w,h,vert){const g=vert?c.createLinearGradient(x,0,x+w,0):c.createLinearGradient(0,y,0,y+h);g.addColorStop(0,"#c3ccd5");g.addColorStop(0.45,C.metal1);g.addColorStop(1,C.metal2);c.fillStyle=g;c.fillRect(x,y,w,h);}
+function label(c,txt,x,y,o={}){c.font=`${o.w||500} ${o.s||13}px ${o.mono?MONO:FONT}`;c.textAlign=o.a||"left";c.textBaseline=o.b||"alphabetic";c.fillStyle=o.col||C.text;c.fillText(txt,x,y);}
+function heatCol(T){const t=clamp((T-150)/450,0,1);return[lerp(120,255,t),lerp(30,190,t*t),lerp(20,60,t)];}
+const REGION={1:[0,150,320,200,"Vaporization"],2:[520,110,170,170,"Corona discharge"],3:[520,110,240,220,"Primary ions"],4:[560,110,330,260,"Reagent ions"],5:[620,60,460,340,"Proton transfer"],6:[520,60,560,340,"Negative ions"],7:[520,60,560,340,"Charge exchange"],8:[960,120,240,260,"MS inlet"]};
+
+function drawMain(){
+  const c=M.c;c.setTransform(M.s,0,0,M.s,0,0);c.fillStyle=chamberCol();c.fillRect(0,0,MW,MH);
+  // field lines from needle tip to plate
+  if(S.I>0){c.save();c.strokeStyle=C.field;c.lineWidth=1;c.setLineDash([3,6]);
+    for(let i=-5;i<=5;i++){const ey=CY+i*34;c.beginPath();c.moveTo(NX+i*2,NY+4);c.bezierCurveTo(NX+i*22,NY+60+Math.abs(i)*6,PLATE-240,ey,PLATE,ey);c.stroke();}
+    c.restore();}
+  // plume envelope
+  c.save();c.fillStyle="rgba(150,165,182,0.05)";c.beginPath();c.moveTo(PX,CY-PIN+4);c.lineTo(PLATE,CY-plumeW(PLATE));c.lineTo(PLATE,CY+plumeW(PLATE));c.lineTo(PX,CY+PIN-4);c.closePath();c.fill();c.restore();
+  // inlet plate + capillary + curtain gas
+  metalRect(c,PLATE,20,14,CY-ORIF-20,true);metalRect(c,PLATE,CY+ORIF,14,MH-20-CY-ORIF,true);
+  const hg=c.createLinearGradient(PLATE+14,0,MW,0);hg.addColorStop(0,"#8c5a46");hg.addColorStop(1,"#5b3a30");c.fillStyle=hg;
+  c.fillRect(PLATE+14,CY-ORIF-16,MW-PLATE-14,16);c.fillRect(PLATE+14,CY+ORIF,MW-PLATE-14,16);
+  label(c,"Curtain plate",PLATE-8,36,{a:"right",col:C.dim,s:12});
+  label(c,"MS inlet",PLATE+20,CY-40,{s:12,col:"#e0b19b",mono:true});
+  c.strokeStyle="rgba(170,200,230,0.35)";c.lineWidth=1.2;
+  for(const s of[-1,1]){const y0=CY+s*30,ph=(simT*40)%30;for(let k=0;k<2;k++){const x=PLATE-10-ph-k*30;c.beginPath();c.moveTo(x,y0);c.lineTo(x-10,y0);c.lineTo(x-6,y0-3);c.moveTo(x-10,y0);c.lineTo(x-6,y0+3);c.stroke();}}
+  label(c,"N₂ curtain gas",PLATE-14,CY+56,{a:"right",col:C.dim,s:11,mono:true});
+  // heated nebulizer probe
+  const hc=heatCol(S.T);
+  metalRect(c,0,CY-PIN-14,PX,12);metalRect(c,0,CY+PIN+2,PX,12);
+  c.fillStyle="rgba(190,215,240,0.10)";c.fillRect(0,CY-PIN-2,PX,PIN*2+4);
+  c.strokeStyle="rgba(200,225,250,0.35)";c.lineWidth=1;c.strokeRect(0,CY-PIN-2,PX,PIN*2+4);
+  const glowA=clamp((S.T-150)/450,0.15,1);
+  for(let x=70;x<PX-10;x+=14){c.strokeStyle=rgb(hc,0.5+0.5*glowA);c.lineWidth=3;c.beginPath();c.moveTo(x,CY-PIN-14);c.lineTo(x+7,CY-PIN-2);c.moveTo(x,CY+PIN+14);c.lineTo(x+7,CY+PIN+2);c.stroke();}
+  c.save();c.globalCompositeOperation="lighter";const gg=c.createLinearGradient(0,CY-PIN-30,0,CY-PIN);gg.addColorStop(0,rgb(hc,0));gg.addColorStop(1,rgb(hc,0.18*glowA));c.fillStyle=gg;c.fillRect(70,CY-PIN-30,PX-80,16);c.restore();
+  // liquid capillary + nebulizer gas
+  c.fillStyle="#7d8792";c.fillRect(0,CY-4,46,8);c.fillStyle=rgb(C.liquid,0.7);c.fillRect(0,CY-2,46,4);
+  c.strokeStyle="rgba(170,200,230,0.45)";c.lineWidth=1.2;
+  for(const s of[-1,1]){const ph=(simT*60)%26;for(let k=0;k<2;k++){const x=6+ph+k*26,y=CY+s*13;c.beginPath();c.moveTo(x,y);c.lineTo(x+9,y);c.lineTo(x+5,y-3);c.moveTo(x+9,y);c.lineTo(x+5,y+3);c.stroke();}}
+  label(c,"Heated nebulizer",8,CY-PIN-22,{s:12,col:"#e8c3a6"});
+  label(c,`${S.T} °C`,PX-6,CY-PIN-22,{s:12,col:rgb(hc,1),mono:true,a:"right",w:600});
+  label(c,"LC flow + N₂ nebulizer gas",8,CY+PIN+32,{s:12,col:C.dim});
+  // corona glow
+  if(S.I>0){const gl=c.createRadialGradient(NX,NY,0,NX,NY,16+S.I*4);const gc=S.pol>0?[190,160,255]:[110,240,210];
+    const fl=0.75+0.25*Math.sin(simT*40)*Math.random();gl.addColorStop(0,rgb(gc,0.85*fl));gl.addColorStop(0.35,rgb(gc,0.25*fl));gl.addColorStop(1,rgb(gc,0));
+    c.save();c.globalCompositeOperation="lighter";c.fillStyle=gl;c.beginPath();c.arc(NX,NY,16+S.I*4,0,Math.PI*2);c.fill();c.restore();}
+  // needle
+  const ng=c.createLinearGradient(NX-8,0,NX+8,0);ng.addColorStop(0,"#c3ccd5");ng.addColorStop(0.5,C.metal1);ng.addColorStop(1,C.metal2);
+  c.fillStyle=ng;c.beginPath();c.moveTo(NX-7,0);c.lineTo(NX+7,0);c.lineTo(NX+7,NY-60);c.lineTo(NX,NY);c.lineTo(NX-7,NY-60);c.closePath();c.fill();
+  label(c,"Corona needle",NX+16,30,{s:12,col:C.dim});
+  label(c,`${S.pol>0?"+":"−"}${(S.I).toFixed(1)} µA (constant current)`,NX+16,46,{s:12,col:S.pol>0?"#c9b6ff":"#8ee8cf",mono:true});
+  // droplets
+  for(const d of drops){const frac=Math.max(0,1-d.age/tau());const r=Math.max(0.8,d.R0*Math.sqrt(frac));
+    c.fillStyle=rgb(C.liquid,d.out?0.85:0.65);c.beginPath();c.arc(d.x,d.y,r,0,Math.PI*2);c.fill();
+    if(d.out){c.strokeStyle="rgba(120,170,255,0.9)";c.lineWidth=1;c.stroke();}}
+  // neutrals
+  c.fillStyle=rgb(C.solv,0.45);for(const n of neuS){c.fillRect(n.x-0.8,n.y-0.8,1.6,1.6);}
+  c.strokeStyle=rgb(C.an,0.65);c.lineWidth=1;for(const n of neuA){c.beginPath();c.arc(n.x,n.y,2.4,0,Math.PI*2);c.stroke();}
+  // ions
+  for(const o of ions){const col=COL[o.sp];
+    if(o.sp==="e"){c.fillStyle=rgb(col,0.9);c.fillRect(o.x-0.8,o.y-0.8,1.6,1.6);continue;}
+    const r=o.sp==="R"?2.2+0.45*o.k:(o.sp==="O2"?2.2+0.4*o.k:isAnalyteIon(o.sp)?3.6:2.6);
+    c.fillStyle=rgb(col,0.95);c.beginPath();c.arc(o.x,o.y,r,0,Math.PI*2);c.fill();
+    if(isAnalyteIon(o.sp)){c.strokeStyle=rgb(col,0.45);c.lineWidth=1;c.beginPath();c.arc(o.x,o.y,r+2.5,0,Math.PI*2);c.stroke();}}
+  for(const f of flashes){const t=f.t/0.6;c.strokeStyle=rgb(f.col,0.9*(1-t));c.lineWidth=1.5;c.beginPath();c.arc(f.x,f.y,4+t*14,0,Math.PI*2);c.stroke();}
+  // stage highlight
+  const rg=REGION[S.stage];if(rg){c.save();c.strokeStyle="rgba(255,209,102,0.7)";c.setLineDash([6,5]);c.lineWidth=1.5;c.strokeRect(rg[0],rg[1],rg[2],rg[3]);c.setLineDash([]);
+    label(c,rg[4],rg[0]+6,rg[1]-6,{s:12,col:"#ffd166",w:700});c.restore();}
+  // legend
+  const leg=S.pol>0?[["N2","N₂⁺• / N₄⁺•"],["Srad","Solvent⁺•"],["R","Protonated solvent clusters"],...(S.dop?[["D","Toluene⁺•"]]:[]),["MH","[M+H]⁺"],["MR","M⁺•"]]
+                  :[["e","e⁻"],["O2","O₂⁻•"],...(S.dop?[["Cl","Cl⁻"]]:[]),["MmH","[M−H]⁻"],["Mneg","M⁻•"],...(S.dop?[["MCl","[M+Cl]⁻"]]:[])];
+  let lx=14;const ly=MH-14;c.font=`500 12px ${FONT}`;
+  c.strokeStyle=rgb(C.an,0.8);c.beginPath();c.arc(lx+4,ly-4,2.4,0,Math.PI*2);c.stroke();label(c,"Neutral analyte",lx+12,ly,{s:12,col:C.dim});lx+=12+c.measureText("Neutral analyte").width+16;
+  c.fillStyle=rgb(C.liquid,0.85);c.beginPath();c.arc(lx+4,ly-4,3,0,Math.PI*2);c.fill();label(c,"Leftover droplet",lx+12,ly,{s:12,col:C.dim});lx+=12+c.measureText("Leftover droplet").width+16;
+  for(const[sp,t]of leg){c.fillStyle=rgb(COL[sp]);c.beginPath();c.arc(lx+4,ly-4,3,0,Math.PI*2);c.fill();label(c,t,lx+12,ly,{s:12,col:C.dim});c.font=`500 12px ${FONT}`;lx+=12+c.measureText(t).width+16;}
+}
+
+/* ---------- mass spectrum ---------- */
+function specColor(sp){return COL[sp]||[200,200,200];}
+function drawChart(){
+  const c=G.c;c.setTransform(G.s,0,0,G.s,0,0);const W=420,H=310,l=40,r=14,t=40,b=40;
+  c.fillStyle=chamberCol();c.fillRect(0,0,W,H);
+  const mzMax=170;const x=mz=>l+mz/mzMax*(W-l-r);const y=v=>H-b-v*(H-t-b);
+  c.strokeStyle="rgba(140,160,185,0.15)";c.lineWidth=1;
+  for(let m=0;m<=mzMax;m+=20){c.beginPath();c.moveTo(x(m),t);c.lineTo(x(m),H-b);c.stroke();label(c,String(m),x(m),H-b+15,{a:"center",s:11,col:C.dim,mono:true});}
+  [0,0.5,1].forEach(v=>{c.beginPath();c.moveTo(l,y(v));c.lineTo(W-r,y(v));c.stroke();label(c,(v*100)+"",l-5,y(v)+4,{a:"right",s:11,col:C.dim,mono:true});});
+  label(c,"m/z",l+(W-l-r)/2,H-8,{a:"center",s:12,col:C.text,mono:true});
+  label(c,`${S.pol>0?"Positive":"Negative"} ion mode · relative intensity %`,l,18,{s:12,col:C.text});
+  const arr=Object.values(spec);if(!arr.length){label(c,"Waiting for ions to enter the MS…",W/2,H/2,{a:"center",s:12,col:C.dim});return;}
+  // merge same m/z
+  const byMz={};for(const p of arr){const k=p.mz;if(!byMz[k])byMz[k]={mz:k,c:0,lab:p.lab,sp:p.sp,best:0};byMz[k].c+=p.c;if(p.c>byMz[k].best){byMz[k].best=p.c;byMz[k].lab=p.lab;byMz[k].sp=p.sp;}}
+  const peaks=Object.values(byMz);const mx=Math.max(...peaks.map(p=>p.c));
+  peaks.forEach(p=>{const v=p.c/mx;c.fillStyle=rgb(specColor(p.sp),0.95);c.fillRect(x(p.mz)-1.6,y(v),3.2,H-b-y(v));});
+  const top=peaks.filter(p=>p.c/mx>0.06).sort((a,b)=>b.c-a.c).slice(0,6).sort((a,b)=>a.mz-b.mz);
+  const placed=[];c.font=`500 10.5px ${MONO}`;
+  top.sort((a,b)=>b.c-a.c).forEach(p=>{const v=p.c/mx;const txt=`${p.lab} ${p.mz}`;const w=c.measureText(txt).width+6;
+    const cx=clamp(x(p.mz),l+w/2,W-r-w/2);let ty=y(v)-6;
+    for(let it=0;it<20;it++){const hitB=placed.find(b=>Math.abs(b.x-cx)<(b.w+w)/2&&Math.abs(b.y-ty)<12);if(!hitB)break;ty=hitB.y-13;}
+    if(ty<t-6){ty=y(v)-6;for(let it=0;it<20;it++){const hitB=placed.find(b=>Math.abs(b.x-cx)<(b.w+w)/2&&Math.abs(b.y-ty)<12);if(!hitB)break;ty=hitB.y+13;}}
+    placed.push({x:cx,y:ty,w});label(c,txt,cx,ty,{a:"center",s:10.5,col:rgb(specColor(p.sp)),mono:true});});
+}
+
+/* ---------- inset mechanism animations ---------- */
+const INS={st:{},t:0};
+function arrow(c,x1,y1,x2,y2,col,w=1.6){c.strokeStyle=col;c.fillStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();const a=Math.atan2(y2-y1,x2-x1);c.beginPath();c.moveTo(x2,y2);c.lineTo(x2-8*Math.cos(a-0.4),y2-8*Math.sin(a-0.4));c.lineTo(x2-8*Math.cos(a+0.4),y2-8*Math.sin(a+0.4));c.closePath();c.fill();}
+function ball(c,x,y,r,col,txt){c.fillStyle=rgb(col);c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();if(txt)label(c,txt,x,y+r+14,{a:"center",s:12,mono:true});}
+function ladder(c,x0,x1,top,bot,vmin,vmax,ticks,unit,title){
+  const y=v=>bot-(v-vmin)/(vmax-vmin)*(bot-top);
+  c.strokeStyle="rgba(140,160,185,0.35)";c.lineWidth=1;c.beginPath();c.moveTo(x0,top);c.lineTo(x0,bot);c.stroke();
+  ticks.forEach(v=>{c.beginPath();c.moveTo(x0-4,y(v));c.lineTo(x0,y(v));c.stroke();label(c,String(v),x0-7,y(v)+4,{a:"right",s:10.5,col:C.dim,mono:true});});
+  label(c,title,x0-36,top-12,{s:12,col:C.text});label(c,unit,x0-36,top+2,{s:10.5,col:C.dim,mono:true});
+  return y;}
+function lvl(c,y,x0,x1,col,txt,w=2,right){c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(x0,y);c.lineTo(x1,y);c.stroke();if(txt)label(c,txt,right?x1+6:x0,y-5,{s:11.5,col,mono:true});}
+
+const INSETS=[
+ // 0 overview: live ion population
+ (c,t)=>{const cnt={};for(const o of ions)cnt[o.sp]=(cnt[o.sp]||0)+1;
+   const order=S.pol>0?["N2","N4","Srad","D","R","MH","MR"]:["e","O2","Cl","MmH","Mneg","MCl"];
+   const names={N2:"N₂⁺•",N4:"N₄⁺•",Srad:SV().rad[0],D:"C₇H₈⁺•",R:"[Solvent]ₙH⁺",MH:"[M+H]⁺",MR:"M⁺•",e:"e⁻",O2:"O₂⁻•",Cl:"Cl⁻",MmH:"[M−H]⁻",Mneg:"M⁻•",MCl:"[M+Cl]⁻"};
+   label(c,"Ion counts in the source (live)",24,32,{s:14,w:700});label(c,"Reaction direction: top → bottom",24,52,{s:12,col:C.dim});
+   const mx=Math.max(10,...order.map(k=>cnt[k]||0));const rows=order.filter(k=>S.pol<0||S.dop||k!=="D").filter(k=>S.dop||k!=="Cl");
+   rows.forEach((k,i)=>{const yy=78+i*38;label(c,names[k],128,yy+14,{a:"right",s:13,mono:true,col:rgb(COL[k])});
+     c.fillStyle="rgba(140,160,185,0.12)";c.fillRect(140,yy,380,20);const w=380*(cnt[k]||0)/mx;c.fillStyle=rgb(COL[k],0.9);c.fillRect(140,yy,w,20);
+     label(c,String(cnt[k]||0),146+w,yy+15,{s:12,mono:true,col:C.text});
+     if(i<rows.length-1){c.strokeStyle="rgba(140,160,185,0.35)";c.beginPath();c.moveTo(100,yy+24);c.lineTo(100,yy+34);c.stroke();}});
+ },
+ // 1 vaporizer
+ (c,t)=>{const T=S.T,ta=tau(),hc=heatCol(T);const x0=40,x1=520,yc=180,h=70;
+   c.fillStyle="rgba(190,215,240,0.08)";c.fillRect(x0,yc-h,x1-x0,2*h);c.strokeStyle="rgba(200,225,250,0.4)";c.strokeRect(x0,yc-h,x1-x0,2*h);
+   for(let x=x0+10;x<x1;x+=18){c.strokeStyle=rgb(hc,0.85);c.lineWidth=4;c.beginPath();c.moveTo(x,yc-h-14);c.lineTo(x+9,yc-h-2);c.moveTo(x,yc+h+14);c.lineTo(x+9,yc+h+2);c.stroke();}
+   label(c,`Quartz tube heated to ${T} °C`,x0,yc-h-24,{s:12,col:rgb(hc)});
+   const L=x1-x0,transit=1.15;const st=INS.st;if(!st.d)st.d=[];
+   if(!st.acc)st.acc=0;st.acc+=(st.dt||0)*6;while(st.acc>=1){st.acc--;st.d.push({x:x0,y:yc+(Math.random()-0.5)*(h*1.4),age:0,R:10+Math.random()*5});}
+   st.d.forEach(d=>{d.age+=st.dt||0;d.x=x0+d.age/transit*L;});st.d=st.d.filter(d=>d.x<x1+80);
+   for(const d of st.d){const fr=Math.max(0,1-d.age/ta);if(fr>0.03){c.fillStyle=rgb(C.liquid,0.75);c.beginPath();c.arc(d.x,d.y,d.R*Math.sqrt(fr),0,Math.PI*2);c.fill();}
+     const nv=Math.round((1-fr)*8);for(let k=0;k<nv;k++){const a=k*2.4+d.R,rr=(1-fr)*26*(0.4+0.6*((k*37)%10)/10);c.fillStyle=k===3?rgb(C.an,0.9):rgb(C.solv,0.7);c.fillRect(d.x+Math.cos(a)*rr-1.5,d.y+Math.sin(a)*rr-1.5,3,3);}}
+   const full=ta/transit;const xf=x0+Math.min(1.3,full)*L;
+   if(full<=1){c.strokeStyle="rgba(95,211,155,0.8)";c.setLineDash([4,4]);c.beginPath();c.moveTo(xf,yc-h);c.lineTo(xf,yc+h);c.stroke();c.setLineDash([]);
+     label(c,"Fully vaporized",xf+4,yc+h-6,{s:12,col:"#5fd39b"});}
+   else label(c,"Droplets still at the exit: incomplete vaporization",x1-4,yc+h+38,{a:"right",s:12,col:"#ff8a7a"});
+   label(c,`Droplet lifetime τ ≈ ${ta.toFixed(2)} s (illustrative) · residence ≈ ${transit} s`,x0,yc+h+38,{s:12,col:C.dim,mono:true});
+   label(c,"N₂ nebulizer gas + liquid",x0,330,{s:12,col:C.dim});
+   if(T>=520)label(c,"Too hot: thermally labile analytes may degrade",x1,330,{a:"right",s:12,col:"#ff8a7a"});
+ },
+ // 2 corona discharge
+ (c,t)=>{const tipX=180,tipY=110,pos=S.pol>0;const gc=pos?[190,160,255]:[110,240,210];
+   const g=c.createRadialGradient(tipX,tipY,0,tipX,tipY,70);g.addColorStop(0,rgb(gc,0.6));g.addColorStop(1,rgb(gc,0));c.save();c.globalCompositeOperation="lighter";c.fillStyle=g;c.beginPath();c.arc(tipX,tipY,70,0,Math.PI*2);c.fill();c.restore();
+   c.fillStyle="#9aa6b2";c.beginPath();c.moveTo(tipX-14,0);c.lineTo(tipX+14,0);c.lineTo(tipX+14,tipY-80);c.lineTo(tipX,tipY);c.lineTo(tipX-14,tipY-80);c.closePath();c.fill();
+   c.strokeStyle=rgb(gc,0.5);c.setLineDash([3,4]);c.beginPath();c.arc(tipX,tipY,62,0,Math.PI*2);c.stroke();c.setLineDash([]);
+   label(c,"Ionization zone",tipX+66,tipY-40,{s:12,col:rgb(gc)});
+   label(c,pos?"Needle positive: electrons accelerate toward the tip":"Needle negative: electrons leave the tip and accelerate outward",232,24,{s:12,col:C.text});
+   const N=14;for(let i=0;i<N;i++){const ph=((t*0.5+i/N)%1);const a=i*2.39;
+     const r=pos?lerp(150,8,ph):lerp(8,150,ph);const ex=tipX+Math.cos(a)*r,ey=tipY+Math.sin(a)*r*0.9;
+     if(ey>tipY-30){c.fillStyle=rgb(COL.e);c.fillRect(ex-1.5,ey-1.5,3,3);}
+     if(r<62&&ey>tipY-30){const kx=tipX+Math.cos(a+0.5)*(r+10),ky=tipY+Math.sin(a+0.5)*(r+10);if(((i+Math.floor(t*3))%3)===0){c.strokeStyle="rgba(255,255,255,0.6)";c.beginPath();c.arc(kx,ky,6,0,Math.PI*2);c.stroke();}}}
+   if(pos){for(let i=0;i<8;i++){const ph=((t*0.35+i/8)%1);const a=0.3+i*0.35;const r=lerp(40,220,ph);ball(c,tipX+Math.cos(a)*r,tipY+Math.sin(a)*r*0.8,4,COL.N2);}}
+   else{for(let i=0;i<8;i++){const ph=((t*0.35+i/8)%1);const a=0.3+i*0.35;const r=lerp(90,240,ph);ball(c,tipX+Math.cos(a)*r,tipY+Math.sin(a)*r*0.8,4,COL.O2);}}
+   c.fillStyle="rgba(10,16,24,0.75)";c.fillRect(300,250,250,96);
+   label(c,"Electron impact ionization (Townsend avalanche)",312,272,{s:12,w:700});
+   label(c,"e⁻ + N₂ → N₂⁺• + 2 e⁻",312,294,{s:12.5,mono:true,col:"#c9b6ff"});
+   label(c,pos?"N₂⁺• drifts away from the tip with the field":"e⁻ + O₂ + N₂ → O₂⁻• + N₂",312,316,{s:12.5,mono:true,col:pos?C.dim:"#8ee8cf"});
+   label(c,`Current ${S.I.toFixed(1)} µA ≈ ${(S.I*1e-6/1.602e-19/1e13).toFixed(1)}×10¹³ e/s`,312,338,{s:11.5,mono:true,col:C.dim});
+ },
+ // 3 primary ions N2+ -> N4+
+ (c,t)=>{const T=4,ph=(t%T)/T;const y0=150;
+   label(c,"Three-body association: N₂⁺• + 2 N₂ → N₄⁺• + N₂",24,32,{s:14,w:700,mono:true});
+   const p1=ease(clamp(ph/0.45,0,1));const xA=lerp(80,250,p1),xB=lerp(440,290,p1),xC=lerp(270,270,p1),yC=lerp(300,190,p1);
+   if(ph<0.5){ball(c,xA,y0,14,COL.N2,"N₂⁺•");ball(c,xB,y0,11,C.solv,"N₂");ball(c,xC,yC,11,C.solv,"N₂ (third body)");}
+   else{const q=ease(clamp((ph-0.5)/0.4,0,1));ball(c,270-q*40,y0,17,COL.N4,"N₄⁺•");ball(c,270+q*170,190+q*90,11,C.solv,"N₂ carries away energy");
+     if(ph<0.6){c.strokeStyle="rgba(255,255,255,"+(1-(ph-0.5)*10)+")";c.beginPath();c.arc(270,y0,30+(ph-0.5)*200,0,Math.PI*2);c.stroke();}}
+   label(c,"At atmospheric pressure, about 10⁹ to 10¹⁰ collisions per second turn N₂⁺• into N₄⁺• within nanoseconds.",24,300,{s:12,col:C.dim});
+   label(c,"With O₂ (air): N₄⁺• + O₂ → O₂⁺• + 2 N₂ (IE O₂ 12.07 < N₂ 15.58 eV)",24,322,{s:12,col:C.dim});
+   label(c,"Primary ions are energetic and short-lived; they almost never reach the MS.",24,344,{s:12,col:C.dim});
+ },
+ // 4 charge transfer to water/solvent clusters
+ (c,t)=>{const sv=SV();const steps=[
+     ["N₄⁺• + H₂O → H₂O⁺• + 2 N₂","Charge transfer (IE H₂O 12.62 eV)",COL.N4],
+     ["H₂O⁺• + H₂O → H₃O⁺ + OH•","Proton transfer",COL.Srad],
+     ["H₃O⁺ + n H₂O ⇌ H₃O⁺(H₂O)ₙ","Clustering (exothermic, equilibrium)",COL.R],
+     [S.solv==="water"?"(pure water: stays as H₃O⁺(H₂O)ₙ)":S.solv==="acn"?"H₃O⁺(H₂O)ₙ + ACN → H⁺(ACN)ₘ":"H₃O⁺(H₂O)ₙ + MeOH → CH₃OH₂⁺(…)","Ligand exchange: the solvent with higher PA takes the proton",COL.R]];
+   const cur=Math.floor((t*0.6)%steps.length);
+   steps.forEach((s,i)=>{const yy=40+i*46;c.fillStyle=i===cur?"rgba(255,209,102,0.12)":"rgba(0,0,0,0)";c.fillRect(16,yy-18,528,40);
+     label(c,s[0],28,yy,{s:13.5,mono:true,col:i===cur?"#ffd166":rgb(s[2])});label(c,s[1],28,yy+17,{s:11.5,col:C.dim});});
+   // cluster distribution at current T
+   const bx=60,by=330,bw=440;label(c,`Cluster distribution at ${S.T} °C (illustrative) · ${sv.n}`,bx-30,232,{s:12,w:700});
+   for(let k=1;k<=5;k++){const p=Math.max(0,kProb(k));const x=bx+(k-1)*(bw/5)+10,w=bw/5-24,hh=p*80;c.fillStyle=rgb(COL.R,0.85);c.fillRect(x,by-hh,w,hh);
+     label(c,sv.lab(k),x+w/2,by+14,{a:"center",s:10,mono:true,col:C.text});label(c,(p*100).toFixed(0)+"%",x+w/2,by-hh-4,{a:"center",s:10.5,mono:true,col:C.dim});}
+ },
+ // 5 proton transfer PA ladder
+ (c,t)=>{const a=A(),sv=SV();const y=ladder(c,120,520,46,330,650,1000,[700,800,900,1000],"kJ/mol","Proton affinity PA");
+   label(c,"Conjugate bases of reagent ions",200,30,{s:12,col:rgb(COL.R)});label(c,"Analyte",420,30,{s:12,col:"#ffd166"});
+   for(let k=1;k<=4;k++){const p=kProb(k);lvl(c,y(paEff(k)),150,300,rgb(COL.R,0.35+0.65*Math.min(1,p*2.2)),`${sv.cb(k)} ${paEff(k).toFixed(0)}`,1.5+p*5);}
+   label(c,`(${sv.n} as example; thicker line = more common at ${S.T} °C)`,150,y(paEff(1))+18,{s:10.5,col:C.dim});
+   lvl(c,y(a.PA),400,520,"#ffd166",`${a.en} ${a.PA.toFixed(0)}`,3);
+   const kd=Math.max(1,Math.round(kMean()));const d=a.PA-paEff(kd);const ok=d>0;
+   const ph=(t*0.5)%1;const x=lerp(300,400,ph),yy=lerp(y(paEff(kd)),y(a.PA),ph);
+   arrow(c,300,y(paEff(kd)),400,y(a.PA),ok?"rgba(95,211,155,0.85)":"rgba(255,138,122,0.7)");
+   if(ok){c.fillStyle="#fff";c.beginPath();c.arc(x,yy,4,0,Math.PI*2);c.fill();label(c,"H⁺",x+7,yy-4,{s:11,mono:true});}
+   label(c,`Main reagent (k=${kd}) ΔPA = ${d>=0?"+":""}${d.toFixed(0)} kJ/mol → ${ok?"exothermic, proceeds":"unfavorable"}; reactive fraction of all clusters ${(fracPT()*100).toFixed(0)}%`,24,354,{s:12,col:fracPT()>0.6?"#5fd39b":fracPT()>0.08?"#f2c14e":"#ff8a7a"});
+ },
+ // 6 negative mode
+ (c,t)=>{const a=A();
+   const y=ladder(c,90,250,60,300,1420,1560,[1440,1480,1520,1560],"kJ/mol","ΔH_acid");
+   lvl(c,y(ACID_HO2),100,240,rgb(COL.O2),`HO₂• ${ACID_HO2}`,2.5);
+   if(a.acid){lvl(c,y(a.acid),100,240,"#ffd166",`${a.en} ${a.acid}`,3);}else label(c,`${a.en}: no sufficiently acidic H`,100,y(1540),{s:11.5,col:"#ffd166"});
+   label(c,"Lower = more acidic",100,320,{s:11,col:C.dim});
+   const y2=ladder(c,360,520,60,300,-0.2,1.6,[0,0.4,0.8,1.2,1.6],"eV","Electron affinity EA");
+   lvl(c,y2(EA_O2),370,510,rgb(COL.O2),`O₂ ${EA_O2}`,2.5);
+   lvl(c,y2(a.EA>0?a.EA:0),370,510,"#ffd166",a.EA>0?`${a.en} ${a.EA.toFixed(2)}`:`${a.en} ≤ 0 (unstable)`,3);
+   label(c,"Higher = grabs electrons better",370,320,{s:11,col:C.dim});
+   let msg;if(a.acid&&a.acid<ACID_HO2)msg=["O₂⁻• + M → [M−H]⁻ + HO₂•  deprotonation","#5fd39b"];
+   else if(a.EA>EA_O2)msg=["e⁻ + M → M⁻• (electron capture); O₂⁻• + M → M⁻• + O₂","#5fd39b"];
+   else msg=[S.dop&&a.cl?"Only [M+Cl]⁻ can form":"Almost no signal in negative mode","#ff8a7a"];
+   label(c,msg[0],24,350,{s:12.5,mono:true,col:msg[1]});
+   if(S.dop)label(c,"Dopant CH₂Cl₂: e⁻ + CH₂Cl₂ → Cl⁻ + •CH₂Cl",24,26,{s:12,mono:true,col:rgb(COL.Cl)});
+ },
+ // 7 charge exchange / dopant
+ (c,t)=>{const a=A();const y=ladder(c,110,520,50,296,7,16,[8,10,12,14,16],"eV","Ionization energy IE");
+   const L=[["N₂",15.58,COL.N2],["H₂O",12.62,COL.Srad],["CH₃CN",12.20,C.solv],["O₂",12.07,COL.O2],["CH₃OH",10.84,C.solv],["Toluene",IE_TOL,COL.D]];
+   L.forEach(([n,v,col],i)=>{const x0=130+(i%3)*90;lvl(c,y(v),x0,x0+100,rgb(col),`${n} ${v}`,2);});
+   lvl(c,y(a.IE),430,530,"#ffd166",`${a.en} ${a.IE}`,3);
+   const ok=a.IE<IE_TOL;arrow(c,410,y(IE_TOL),430,y(a.IE),ok?"rgba(95,211,155,0.9)":"rgba(255,138,122,0.7)");
+   label(c,"Rule: X⁺• + M → M⁺• + X, requires IE(M) < IE(X)",24,324,{s:12,mono:true,col:C.text});
+   label(c,ok?`Toluene⁺• can pass its charge to ${a.en} → M⁺•`:(a.PA>PA_BENZYL?`IE too high; but PA > 831, so toluene⁺• can protonate directly → [M+H]⁺`:`IE ≥ 8.83 and PA < 831: toluene dopant has no effect`),24,348,{s:12,col:ok||a.PA>PA_BENZYL?"#5fd39b":"#ff8a7a"});
+ },
+ // 8 inlet / declustering
+ (c,t)=>{const px=320;metalRect(c,px,0,18,150,true);metalRect(c,px,210,18,150,true);c.fillStyle="#7a4f40";c.fillRect(px+18,130,222,20);c.fillRect(px+18,210,222,20);
+   for(let i=0;i<5;i++){const ph=((t*0.7+i/5)%1);const yy=i<3?100+i*20:240+(i-3)*20;arrow(c,px-10-ph*60,yy,px-30-ph*60,yy,"rgba(170,200,230,0.5)",1.2);}
+   label(c,"N₂ curtain gas counterflow: blocks neutrals and droplets",24,30,{s:12,col:C.dim});
+   const sv=SV();for(let i=0;i<4;i++){const ph=((t*0.3+i/4)%1);const x=lerp(40,540,ph);const k=Math.max(1,4-Math.floor(clamp((x-px)/50,0,3)));
+     const yy=180+Math.sin(i*2+t)*6*(1-ph);ball(c,x,yy,4+k*1.6,COL.R);for(let j=1;j<k;j++){c.fillStyle=rgb(C.solv,0.8);c.beginPath();c.arc(x+Math.cos(j*2.1)*(6+k*1.6),yy+Math.sin(j*2.1)*(6+k*1.6),3,0,Math.PI*2);c.fill();}
+     if(i===0)label(c,sv.lab(k),x,yy-20,{a:"center",s:11,mono:true});}
+   label(c,"Heated capillary / declustering voltage: collisions strip solvent molecules",px+20,280,{s:12,col:"#e0b19b"});
+   label(c,"Atmospheric 760 Torr → about 1 Torr",px+20,300,{s:12,mono:true,col:C.dim});
+   label(c,"Too much declustering causes in-source fragmentation",24,330,{s:12,col:"#ff8a7a"});
+ }
+];
+function drawInset(dt){const c=I.c;c.setTransform(I.s,0,0,I.s,0,0);c.fillStyle=chamberCol();c.fillRect(0,0,560,360);INS.st.dt=dt;INSETS[S.stage](c,INS.t,INS.st);}
+
+/* ---------- stage content ---------- */
+const dPA=()=>A().PA-paEff(Math.max(1,Math.round(kMean())));
+const fracPT=()=>{if(A().PA-paEff(1)<5)return 0;let s=0;for(let k=1;k<=5;k++)s+=kProb(k)*ptF(A().PA-paEff(k));return s;};
+const STAGES=[
+ {n:"All",t:"Overview",en:"APCI OVERVIEW",cap:"Live ion counts in the source: primary ions → reagent ions → analyte ions.",
+  html:()=>`<ul><li>The key difference from ESI: ESI moves ions already in solution into the gas phase; APCI first <b>vaporizes the whole liquid stream into neutral gas</b>, then makes ions in the gas phase through <b>ion–molecule reactions</b>. It is essentially chemical ionization (CI) at atmospheric pressure.</li>
+  <li>Four steps: (1) a heated nebulizer (350 to 500 °C) vaporizes the flow; (2) a corona needle (2 to 5 µA) discharges and makes N₂⁺•, N₄⁺•; (3) charge passes to water and solvent, forming protonated solvent clusters (reagent ions); (4) reagent ions pass a proton or charge to the analyte as thermodynamics allows.</li>
+  <li>Best for low to medium polarity, thermally stable compounds below about 1500 Da (steroids, fat-soluble vitamins, pesticides, PAHs, lipids); flows up to 0.2 to 2 mL/min, and matrix effects are usually smaller than in ESI.</li>
+  <li>Yellow open circles in the main view are neutral analyte molecules; when a reagent ion comes close and thermodynamics allows, it becomes a gold analyte ion with a flash.</li></ul>`},
+ {n:"1",t:"Heated nebulization & vaporization",en:"HEATED NEBULIZER · VAPORIZATION",cap:"Droplets fully vaporize in the heated quartz tube; if it is not hot enough, droplets leave the tube still carrying analyte.",
+  html:()=>{const ta=tau();return`<ul><li>Coaxial N₂ nebulizes the flow into a fine mist that enters the heated quartz tube (vaporizer). Solvent and analyte both become neutral gas molecules; this step <b>makes no ions</b>.</li>
+  <li>Now ${S.T} °C: droplet lifetime τ ≈ <span class="dyn">${ta.toFixed(2)} s</span> (illustrative), residence about 1.15 s, ${ta<1.15?'<b>fully vaporized</b>':'<b>incomplete vaporization</b>; leftover droplets capture ions, lowering signal and adding noise'}.</li>
+  <li>The setpoint is high, but evaporation absorbs heat, so the actual gas temperature is usually much lower (often only 120 to 150 °C); most thermally labile compounds survive, but too much heat still drives dehydration, decarboxylation and other degradation.</li>
+  <li>Temperature also sets reagent cluster size (see steps 4 and 5), so the best temperature balances complete vaporization, minimal degradation and suitable clusters.</li></ul>`}},
+ {n:"2",t:"Corona discharge",en:"CORONA DISCHARGE · TOWNSEND AVALANCHE",cap:"The strong field at the needle tip accelerates electrons that hit N₂ and make more electrons and N₂⁺•.",
+  html:()=>`<ul><li>The needle tip has a small radius, so the local field is very strong. Free electrons gain enough energy to ionize N₂ (IE 15.58 eV), forming a Townsend avalanche: <span class="eq">e⁻ + N₂ → N₂⁺• + 2e⁻</span>.</li>
+  <li>The APCI supply runs in <b>constant-current</b> mode (typically 2 to 5 µA), with the voltage adjusting itself (about 3 to 6 kV). ${S.I.toFixed(1)} µA is about <span class="dyn">${(S.I*1e-6/1.602e-19/1e13).toFixed(1)}×10¹³</span> elementary charges per second.</li>
+  <li>${S.pol>0?"Positive corona: the needle is positive, electrons accelerate toward the tip, and positive ions drift out toward the inlet.":"Negative corona: the needle is negative; electrons leave the tip and quickly attach to O₂. Negative corona is less stable and often uses lower current."}</li>
+  <li>Too much current turns into spark or arc discharge, making the signal unstable and possibly damaging the tip. Above a few µA, analyte signal usually stops rising in proportion, because analyte molecules, not reagent ions, are the limit.</li></ul>`},
+ {n:"3",t:"Primary ions",en:"PRIMARY IONS · N₂⁺• → N₄⁺•",cap:"N₂⁺• collides with two N₂; the third body carries away energy to form N₄⁺•.",
+  html:()=>`<ul><li>At atmospheric pressure N₂⁺• quickly forms <span class="eq">N₄⁺•</span> by three-body association: <span class="eq">N₂⁺• + 2N₂ → N₄⁺• + N₂</span> (Good, Durden & Kebarle, 1970).</li>
+  <li>The third body absorbs the energy released, so the product does not fall apart at once. This is the biggest difference between atmospheric pressure (high collision rate) and vacuum EI/CI.</li>
+  <li>With air in the source, N₄⁺• first passes its charge to O₂ (IE 12.07 eV), forming O₂⁺•; NO⁺ may also appear. This animation uses pure N₂ only.</li>
+  <li>Primary ions are energetic and react very fast with water and solvent, so m/z 28 or 56 is almost never seen in normal operation.</li></ul>`},
+ {n:"4",t:"Reagent ions: water clusters",en:"CHARGE TRANSFER · H₃O⁺(H₂O)ₙ",cap:"Charge passes from N₄⁺• via H₂O⁺• to H₃O⁺, which then clusters with water.",
+  html:()=>`<ul><li>Even with trace water: <span class="eq">N₄⁺• + H₂O → H₂O⁺• + 2N₂</span>, <span class="eq">H₂O⁺• + H₂O → H₃O⁺ + OH•</span>, <span class="eq">H₃O⁺ + nH₂O ⇌ H₃O⁺(H₂O)ₙ</span>.</li>
+  <li>Clustering is an exothermic equilibrium; lower temperature means larger n. At ${S.T} °C the average size is about <span class="dyn">${kMean().toFixed(1)}</span> (illustrative).</li>
+  <li>Organic solvents have higher PA than water (MeOH 754, ACN 779 kJ/mol) and take over the proton by ligand exchange, so the LC mobile phase is effectively APCI's “CI reagent gas”. Current solvent: <b>${SV().n}</b>, main reagent ion <span class="eq">${SV().lab(Math.max(1,Math.round(kMean())))}</span>.</li>
+  <li>The blue cluster peaks in the simulated spectrum shift with temperature, matching background ions seen in real experiments.</li></ul>`},
+ {n:"5",t:"Proton transfer & PA",en:"PROTON TRANSFER · PROTON AFFINITY",cap:"Proton transfer is exothermic when the reagent's conjugate base has a lower PA than the analyte.",
+  html:()=>{const a=A(),d=dPA();return`<ul><li>Main positive-mode reaction: <span class="eq">[S]ₙH⁺ + M → MH⁺ + nS</span>. When PA(M) > PA([S]ₙ), the reaction is exothermic and near collision rate (Sunner, Nicol & Kebarle, 1988). Near thermoneutral, solvent outnumbers analyte by orders of magnitude and pushes the equilibrium back, so in practice PA(M) must be clearly higher than the solvent's.</li>
+  <li>Clustering <b>raises</b> the reagent's effective PA: water monomer 691, dimer about 808, trimer about 862 kJ/mol. At low temperature with large clusters, only high-PA analytes get protonated: more selective, less universal.</li>
+  <li>Now: ${a.n} ${a.en} (PA ${a.PA.toFixed(1)}) vs. the main ${SV().n} reagent, ΔPA ≈ <span class="dyn">${d>=0?"+":""}${d.toFixed(0)} kJ/mol</span>; including the cluster distribution, about <span class="dyn">${(fracPT()*100).toFixed(0)}%</span> of reagent ions can give it a proton, ${fracPT()>0.6?"efficient protonation.":fracPT()>0.08?"only small clusters react; it is borderline and sensitivity depends strongly on temperature and solvent.":"hard to protonate; try a dopant or negative mode."}</li>
+  <li>Try raising the temperature (smaller clusters) or switching to water, and watch [M+H]⁺ of borderline analytes such as naphthalene or acetic acid appear or vanish.</li></ul>`}},
+ {n:"6",t:"Negative mode",en:"NEGATIVE MODE · O₂⁻• · DEPROTONATION · ELECTRON CAPTURE",cap:"Negative corona makes thermal electrons and O₂⁻•; analytes form negative ions by acidity or electron affinity.",
+  html:()=>{const a=A();return`<ul><li>Negative corona releases electrons, which attach by three-body capture to form superoxide: <span class="eq">e⁻ + O₂ + N₂ → O₂⁻• + N₂</span> (EA(O₂) = 0.45 eV); with water, mostly O₂⁻•(H₂O)ₙ.</li>
+  <li><b>Deprotonation</b> by three-body association: <span class="eq">O₂⁻• + MH → [M−H]⁻ + HO₂•</span>, needs ΔH<sub>acid</sub>(M) &lt; ΔH<sub>acid</sub>(HO₂•) ≈ 1475 kJ/mol; suits phenols and carboxylic acids.</li>
+  <li><b>Electron capture / charge transfer</b>: high-EA molecules (nitroaromatics, polyhalides) capture thermal electrons directly or take an electron from O₂⁻•, forming <span class="eq">M⁻•</span>; this is why APCI is so sensitive for explosives and halogenated pesticides.</li>
+  <li><b>Anion attachment</b>: a dopant such as CH₂Cl₂ makes Cl⁻, forming <span class="eq">[M+Cl]⁻</span>, useful for oxygenated compounds that are not acidic enough.</li>
+  <li>Now ${a.n}: ${a.acid&&a.acid<ACID_HO2?`ΔH<sub>acid</sub> ${a.acid}, expect [M−H]⁻ m/z ${a.M-1}`:a.EA>EA_O2?`EA ${a.EA.toFixed(2)} eV, expect M⁻• m/z ${a.M}`:"no acidic H and low EA; barely ionizes in negative mode"}.</li></ul>`}},
+ {n:"7",t:"Charge exchange & dopants",en:"CHARGE EXCHANGE · DOPANT (APPI-LIKE)",cap:"A radical cation with higher ionization energy passes its charge to an analyte with lower ionization energy.",
+  html:()=>{const a=A();return`<ul><li>Nonpolar, low-PA molecules (PAHs, benzene derivatives) are hard to protonate but can form M⁺• by <b>Charge exchange</b>: <span class="eq">X⁺• + M → M⁺• + X</span>, requiring IE(M) < IE(X).</li>
+  <li>N₂⁺• and O₂⁺• have high IE, but in a source full of water and solvent they are almost always intercepted by solvent first, so ordinary APCI rarely shows M⁺•.</li>
+  <li>Adding a <b>dopant</b> (such as toluene, IE 8.83 eV) makes plenty of C₇H₈⁺•, which passes charge to lower-IE analytes: the chemistry of dopant-assisted APPI (Robb et al., 2000; Kauppila et al., 2002). If PA(M) > PA(benzyl radical) ≈ 831 kJ/mol, toluene⁺• can also protonate the analyte directly.</li>
+  <li>Protic solvents (water, methanol) form high-PA clusters that steal the proton from toluene⁺•, lowering charge-exchange efficiency; acetonitrile interferes less (shown here as a loss rate).</li>
+  <li>Now ${a.n} (IE ${a.IE} eV): ${S.pol<0?"this step is positive-ion chemistry; switch back to positive mode and turn on the dopant.":S.dop?(a.IE<IE_TOL?"dopant on, M⁺• expected.":"dopant on, but IE is too high for charge exchange."):"click “Dopant” to turn on toluene and watch the spectrum change."}</li></ul>`}},
+ {n:"8",t:"Into the MS",en:"ATMOSPHERE-TO-VACUUM INTERFACE",cap:"Counterflow gas blocks neutrals; the heated capillary and declustering voltage strip solvent molecules.",
+  html:()=>`<ul><li>The field and gas flow bring ions to the inlet plate; counterflowing N₂ (curtain gas) keeps neutral solvent vapor and leftover droplets out of the vacuum.</li>
+  <li>The declustering potential (cone voltage) at the heated capillary or sampling cone strips solvent from clusters by collisions, so the MS mainly sees [M+H]⁺ and small clusters.</li>
+  <li>Too much declustering causes in-source fragmentation (in-source CID), such as [M+H−H₂O]⁺ common for steroids; too little leaves more cluster peaks and splits the signal.</li>
+  <li>Most APCI ions form near the needle tip, so the tip's position relative to the inlet directly affects sensitivity; the inlet fraction in the animation reflects only this geometry.</li></ul>`}
+];
+const nav=document.getElementById("stages");
+STAGES.forEach((s,i)=>{const b=document.createElement("button");b.type="button";b.id="st"+i;b.innerHTML=(i?`<span class="n">${s.n}</span>`:"")+s.t;b.onclick=()=>{setStage(i);setTour(false);};nav.appendChild(b);});
+function setStage(i){S.stage=i;S.tourT=0;INS.t=0;INS.st={};STAGES.forEach((_,k)=>document.getElementById("st"+k).setAttribute("aria-pressed",k===i?"true":"false"));renderNotes();if(!S.playing)render();}
+function renderNotes(){const s=STAGES[S.stage];document.getElementById("notes").innerHTML=`<h2>${s.t}</h2><div class="en">${s.en}</div>${s.html()}`;document.getElementById("insetCap").textContent=s.cap;}
+
+/* ---------- controls ---------- */
+const $=id=>document.getElementById(id);
+$("play").onclick=()=>{S.playing=!S.playing;$("play").textContent=S.playing?"Pause":"Play";};
+function setTour(on){S.tour=on;$("tour").setAttribute("aria-pressed",on?"true":"false");S.tourT=0;}
+$("tour").onclick=()=>{setTour(!S.tour);if(S.tour&&!S.playing){S.playing=true;$("play").textContent="Pause";}};
+$("reset").onclick=()=>{resetSim();if(!S.playing)render();};
+$("speed").onchange=e=>S.speed=+e.target.value;
+function changed(clearSpec){if(clearSpec){spec={};stats.inn=0;stats.an=0;}renderNotes();statusStatic();if(!S.playing)render();}
+$("cur").oninput=e=>{S.I=+e.target.value;$("curOut").textContent=S.I.toFixed(1)+" µA";changed(false);};
+$("temp").oninput=e=>{S.T=+e.target.value;$("tempOut").textContent=S.T+" °C";changed(false);};
+$("solv").onchange=e=>{S.solv=e.target.value;changed(true);};
+$("an").onchange=e=>{S.an=e.target.value;changed(true);};
+function setPol(p){S.pol=p;$("polPos").setAttribute("aria-pressed",p>0?"true":"false");$("polNeg").setAttribute("aria-pressed",p<0?"true":"false");ions=[];updDop();changed(true);}
+$("polPos").onclick=()=>setPol(1);$("polNeg").onclick=()=>setPol(-1);
+function updDop(){$("dop").setAttribute("aria-pressed",S.dop?"true":"false");$("dop").textContent=`Dopant: ${S.dop?(S.pol>0?"Toluene":"CH₂Cl₂"):"off"}`;}
+$("dop").onclick=()=>{S.dop=!S.dop;updDop();changed(true);};
+
+function predict(){const a=A(),d=dPA();
+  if(S.pol>0){const out=[],fr=fracPT();if(fr>0.08)out.push(`[M+H]⁺ m/z ${a.M+1}`);if(S.dop&&a.IE<IE_TOL)out.push(`M⁺• m/z ${a.M}`);if(S.dop&&a.IE>=IE_TOL&&a.PA>PA_BENZYL&&!out.length)out.push(`[M+H]⁺ m/z ${a.M+1}`);
+    return out.length?[out.join(", "),fr>0.6||(S.dop&&a.IE<IE_TOL)?"ok":"mid"]:["almost no signal","warn"];}
+  const out=[];if(a.acid&&a.acid<ACID_HO2)out.push(`[M−H]⁻ m/z ${a.M-1}`);if(a.EA>EA_O2)out.push(`M⁻• m/z ${a.M}`);if(S.dop&&a.cl)out.push(`[M+Cl]⁻ m/z ${a.M+35}`);
+  return out.length?[out.join(", "),"ok"]:["almost no signal","warn"];}
+function statusStatic(){
+  const lim=S.pol>0?7.5:5;let cor;
+  if(S.I===0)cor=`<span class="pill warn">Off</span>`;else if(S.I<1)cor=`<span class="pill mid">Current low</span>`;else if(S.I>lim)cor=`<span class="pill warn">Too high: arc risk</span>`;else cor=`<span class="pill ok">Stable corona</span>`;
+  $("sCor").innerHTML=cor+` <span class="mono">${S.pol>0?"+":"−"}${S.I.toFixed(1)} µA</span>`;
+  const ta=tau();$("sVap").innerHTML=ta>=1.15?`<span class="pill warn">Incomplete</span>`:S.T>=520?`<span class="pill mid">Complete, degradation risk</span>`:`<span class="pill ok">Fully vaporized</span>`;
+  const a=A();
+  if(S.pol>0){const k=Math.max(1,Math.round(kMean()));$("sRg").textContent=S.dop?`C₇H₈⁺• + ${SV().lab(k)}`:SV().lab(k);
+    $("sThK").textContent="ΔPA = PA(M) − PA(reagent)";const d=dPA();$("sTh").textContent=`${a.PA.toFixed(0)} − ${paEff(k).toFixed(0)} = ${d>=0?"+":""}${d.toFixed(0)} kJ/mol · reactive reagent ${(fracPT()*100).toFixed(0)}%`;}
+  else{$("sRg").textContent=S.dop?"O₂⁻• + Cl⁻":"O₂⁻•(H₂O)ₙ";$("sThK").textContent="ΔH_acid / EA";$("sTh").textContent=`${a.acid?a.acid+" kJ/mol":"No acidic H"} · EA ${a.EA>0?a.EA.toFixed(2)+" eV":"≤ 0"}`;}
+  const p=predict();$("sPred").innerHTML=`<span class="pill ${p[1]}">${p[0]}</span>`;
+}
+let stTimer=0;
+function statusLive(){$("sTx").textContent=stats.inn>0.5?`${(stats.an/stats.inn*100).toFixed(0)}% (last 5 s)`:"–";}
+
+/* ---------- loop ---------- */
+function render(dt=0){drawMain();drawInset(dt);drawChart();}
+let last=performance.now();
+function frame(now){let dt=Math.min(0.05,(now-last)/1000);last=now;
+  if(S.playing){const d=dt*S.speed;const steps=Math.ceil(d/0.02);for(let i=0;i<steps;i++)update(d/steps);INS.t+=d;
+    if(S.tour){S.tourT+=dt;if(S.tourT>13)setStage((S.stage+1)%STAGES.length);}
+    render(d);stTimer+=dt;if(stTimer>0.25){stTimer=0;statusLive();if(S.stage===0)0;}}
+  requestAnimationFrame(frame);}
+setStage(0);statusStatic();updDop();
+for(let i=0;i<400;i++)update(0.02);
+render(0);statusLive();
+requestAnimationFrame(frame);
+window.__apci={S,stats,spec:()=>spec,ions:()=>ions,update};
+})();
+</script>
+</body></html>

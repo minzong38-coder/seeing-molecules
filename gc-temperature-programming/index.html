@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}</style></head><body>
+<title>GC Temperature Programming</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+/* Same visual system as the Seeing Molecules hub and LC series: cream panels, teal accent, Fraunces headings. GC-02: temperature programming. */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+#prog{min-width:720px;aspect-ratio:1200/210}
+#col{min-width:720px;aspect-ratio:1200/120}
+#chrom{min-width:720px;aspect-ratio:1200/290}
+#tn{aspect-ratio:600/420}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+@media (max-width:520px){input[type=range]{width:130px}}
+:root{--poly:#a5622a;--silica:#dfe6e8;--film:#bfe0d6;--filmInk:#2f7a64;--gas:#fbf8f1}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--poly:#c98a4e;--silica:#3a464d;--film:#24483f;--filmInk:#7fd1b5;--gas:#182027}}
+:root[data-theme="dark"]{--poly:#c98a4e;--silica:#3a464d;--film:#24483f;--filmInk:#7fd1b5;--gas:#182027}
+.val{min-width:6ch}
+</style>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · GC separation</span>
+      <h1 data-i="h1">Temperature Programming: Why the GC Oven Heats Up During a Run</h1>
+      <p class="lede" data-i="lede">At a single oven temperature a sample with a wide boiling range is a bad compromise: the light compounds rush out together and the heavy ones crawl out as low, broad humps, or not at all. Heating the oven during the run fixes both ends. Run a series of n-alkanes (C8 to C20) isothermally and with a temperature program, and compare the spacing, the widths and the run time.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card">
+    <div class="card-h"><h2 data-i="prH">1 · Oven program</h2><span class="sub" data-i="prS">Oven temperature against time. A ramp rate of 0 means an isothermal run at the starting temperature.</span></div>
+    <div class="controls first">
+      <div class="ctl presets" id="presets"></div>
+    </div>
+    <div class="cv-scroll"><canvas id="prog" aria-label="Oven temperature program"></canvas></div>
+    <div class="controls">
+      <div class="ctl"><label for="t0" data-i="lblT0">Start</label><input type="range" id="t0" min="40" max="250" step="5" value="50"><span class="val" id="t0v"></span></div>
+      <div class="ctl"><label for="hold" data-i="lblHold">Initial hold</label><select id="hold"><option value="0">0 min</option><option value="1" selected>1 min</option><option value="2">2 min</option><option value="5">5 min</option></select></div>
+      <div class="ctl"><label for="rate" data-i="lblRate">Ramp</label><select id="rate"><option value="0" data-i="iso">0 (isothermal)</option><option value="2">2 °C/min</option><option value="5">5 °C/min</option><option value="10" selected>10 °C/min</option><option value="20">20 °C/min</option><option value="30">30 °C/min</option></select></div>
+      <div class="ctl"><label for="t1" data-i="lblT1">Final</label><input type="range" id="t1" min="150" max="320" step="10" value="300"><span class="val" id="t1v"></span></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><h2 data-i="colH">2 · Column and chromatogram</h2><span class="sub" data-i="colS">30 m × 0.25 mm × 0.25 µm PDMS, helium at 30 cm/s average, n-alkanes C8 to C20. The column colour follows the oven temperature.</span></div>
+    <div class="cv-scroll"><canvas id="col" aria-label="Column with bands"></canvas></div>
+    <div class="cv-scroll"><canvas id="chrom" aria-label="Chromatogram against time"></canvas></div>
+    <div class="controls">
+      <div class="ctl"><button class="btn primary" id="inj" type="button" data-i="inject">Inject</button></div>
+      <div class="ctl"><label for="foc" data-i="lblFoc">Follow</label><select id="foc"></select></div>
+      <div class="ctl"><input type="checkbox" id="ghost" checked><label for="ghost" data-i="lblGhost">Keep previous run as a grey trace</label></div>
+      <div class="ctl"><span class="lab" id="clock"></span></div>
+    </div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="stRun">Last peak (C20)</span><span class="v" id="sRun"></span></div>
+      <div class="stat"><span class="k" data-i="stOut">Peaks out within 60 min</span><span class="v" id="sOut"></span></div>
+      <div class="stat"><span class="k" data-i="stW">Width of C20 peak vs C10 peak</span><span class="v" id="sW"></span></div>
+      <div class="stat"><span class="k" data-i="stRes">Worst resolution (pair)</span><span class="v" id="sRes"></span></div>
+    </div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="stTe">Followed: elution temperature</span><span class="v" id="sTe"></span></div>
+      <div class="stat"><span class="k" data-i="stKe">Followed: k at the moment it elutes</span><span class="v" id="sKe"></span></div>
+      <div class="stat"><span class="k" data-i="stTr">Followed: retention time</span><span class="v" id="sTr"></span></div>
+      <div class="stat"><span class="k" data-i="stSg">Followed: peak width (4σ)</span><span class="v" id="sSg"></span></div>
+    </div>
+  </section>
+
+  <section class="detail">
+    <figure class="card" style="margin:0"><canvas id="tn" aria-label="Retention time against carbon number"></canvas><figcaption data-i="tnCap">Retention time against carbon number. Isothermally the points curve upward, because every extra CH₂ multiplies the retention by about the same factor. With a linear ramp they fall almost on a straight line, evenly spaced. Grey: the previous run.</figcaption></figure>
+    <div class="card notes" id="notes"></div>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">One temperature cannot suit everyone</h3><p data-i="e1">Isothermally, each extra CH₂ multiplies k by a near-constant factor, so retention times grow exponentially with chain length. Pick a low temperature and the heavy compounds take hours; pick a high one and the light compounds crowd at the start. Chromatographers call this the general elution problem.</p></div>
+    <div class="card"><h3 data-i="e2H">Parked, then released</h3><p data-i="e2">In a programmed run a heavy compound sits almost still near the inlet while the oven is cool. As the temperature climbs its k falls, it starts to move, and it leaves the column at roughly its own elution temperature. Because every compound leaves with a similar k, the peaks have similar widths and the members of a homologous series come out evenly spaced. It is the GC counterpart of gradient elution in LC.</p><span class="who">Giddings 1962</span></div>
+    <div class="card"><h3 data-i="e3H">Choosing the ramp</h3><p data-i="e3">A faster ramp gives a shorter run and lower elution temperatures, but the peaks move closer together. A slower ramp spreads them out at the cost of time. A common starting point is a ramp of about 10 °C per hold-up time, which here is about 6 °C/min.</p><span class="who">Blumberg &amp; Klee 2000</span></div>
+    <div class="card"><h3 data-i="e4H">Retention index for programmed runs</h3><p data-i="e4">The Kováts index uses logarithms of adjusted retention times, which only works isothermally. In a linear ramp the alkanes are evenly spaced, so the index is calculated with retention times directly: I = 100[n + (t_x − t_n)/(t_n+1 − t_n)]. This linear retention index is what most GC–MS libraries list.</p><span class="who">van den Dool &amp; Kratz 1963</span></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">Retention uses the same alkane model as the capillary-column page: a van 't Hoff line for each alkane, anchored so that n-decane has k = 3 at 100 °C on this column.</li>
+      <li data-i="sm2">Each band moves at u/(1 + k) with k taken at the current oven temperature; the oven is uniform and follows the program exactly.</li>
+      <li data-i="sm3">The average gas velocity stays at 30 cm/s. In a real constant-pressure run it falls as the oven heats, because gas viscosity rises.</li>
+      <li data-i="sm4">Peak width at elution is t_M(1 + k_e)/√N, with N from the Golay equation at the elution temperature.</li>
+      <li data-i="sm5">The solvent peak, column bleed at high temperature and the cool-down time between runs are not shown.</li>
+      <li data-i="sm6">Every compound is injected in the same amount; peak height reflects only peak width.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol id="refs">
+      <li>Giddings, J. C. Elementary theory of programmed temperature gas chromatography. J. Chem. Educ. 1962, 39, 569–573.</li>
+      <li>van den Dool, H.; Kratz, P. D. A generalization of the retention index system including linear temperature programmed gas–liquid partition chromatography. J. Chromatogr. 1963, 11, 463–471. doi:10.1016/S0021-9673(01)80947-X</li>
+      <li>Blumberg, L. M.; Klee, M. S. Optimal heating rate in gas chromatography. J. Microcolumn Sep. 2000, 12, 508–514.</li>
+      <li>Skoog, D. A.; West, D. M.; Holler, F. J.; Crouch, S. R. Fundamentals of Analytical Chemistry, 9th ed. Brooks/Cole, 2014 (gas chromatography).</li>
+    </ol>
+  </footer>
+</div>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · GC 分離',h1:'程式升溫：為什麼 GC 烘箱要在分析中途加熱',
+lede:'只用一個烘箱溫度時，沸點範圍很寬的樣品就是一場糟糕的妥協：輕的化合物一起衝出來，重的則拖成又低又寬的峰，甚至根本出不來。在分析過程中把烘箱升溫，可以同時解決頭尾兩端的問題。用一系列正烷類（C8 到 C20）分別做恆溫與程式升溫，比較峰的間距、寬度與分析時間。',
+prH:'1 · 烘箱程式',prS:'烘箱溫度對時間。升溫速率設為 0 表示在起始溫度下恆溫分析。',lblT0:'起始',lblHold:'起始維持',lblRate:'升溫速率',iso:'0（恆溫）',lblT1:'最終',
+colH:'2 · 管柱與層析圖',colS:'30 m × 0.25 mm × 0.25 µm PDMS，氦氣平均線速度 30 cm/s，正烷類 C8 到 C20。管柱顏色跟著烘箱溫度變化。',
+inject:'注射',lblFoc:'追蹤',lblGhost:'保留上一次的結果（灰線）',stRun:'最後一支峰（C20）',stOut:'60 分鐘內流出的峰數',stW:'C20 峰寬與 C10 峰寬之比',stRes:'最差解析度（峰對）',
+stTe:'追蹤：流出溫度',stKe:'追蹤：流出那一刻的 k',stTr:'追蹤：滯留時間',stSg:'追蹤：峰寬（4σ）',
+tnCap:'滯留時間對碳數。恆溫時各點向上彎，因為每多一個 CH₂，滯留就乘上差不多固定的倍數。線性升溫時各點幾乎落在一條直線上，間距均勻。灰色：上一次的結果。',
+e1H:'一個溫度無法照顧所有人',e1:'恆溫時，每多一個 CH₂，k 就乘上近乎固定的倍數，所以滯留時間隨碳鏈長度呈指數增加。選低溫，重的化合物要好幾個小時；選高溫，輕的化合物全擠在開頭。層析界把這稱為「一般沖提問題」（general elution problem）。',
+e2H:'先停住，再放行',e2:'程式升溫時，烘箱還冷，重的化合物幾乎停在注射口附近。溫度上升，它的 k 下降，開始移動，最後大約在它自己的「流出溫度」離開管柱。因為每個化合物離開時的 k 都差不多，峰寬相近，同系物的峰也均勻排開。這就是 LC 梯度沖提在 GC 的對應版本。',
+e3H:'怎麼選升溫速率',e3:'升溫越快，分析越短、流出溫度越低，但峰會靠得更近；升溫越慢，峰拉得越開，但要花更多時間。常用的起點是「每一個氣體滯留時間升約 10 °C」，在這支管柱上約為 6 °C/min。',
+e4H:'程式升溫下的滯留指數',e4:'Kováts 指數用的是校正滯留時間的對數，只適用於恆溫。線性升溫時正烷類間距均勻，所以直接用滯留時間計算：I = 100[n + (t_x − t_n)/(t_n+1 − t_n)]。這個線性滯留指數就是大多數 GC–MS 資料庫所列的數值。',
+smH:'這個模型簡化了什麼',sm1:'滯留沿用毛細管柱那一頁的正烷類模型：每個正烷類一條 van \'t Hoff 直線，並設定 n-癸烷在這支管柱 100 °C 時 k = 3。',
+sm2:'每個色帶以 u/(1 + k) 前進，k 取當下烘箱溫度的值；烘箱溫度均勻，完全照程式走。',sm3:'平均氣體線速度固定在 30 cm/s。實際定壓操作時，升溫會使氣體黏度上升，線速度隨之下降。',
+sm4:'流出時峰寬取 t_M(1 + k_e)/√N，N 由流出溫度下的 Golay 方程式算出。',sm5:'未顯示溶劑峰、高溫時的管柱流失，以及兩次分析之間的降溫時間。',sm6:'每個化合物注射量相同，峰高只反映峰寬。',
+hub:'看見分子：全部互動模擬',ai:'本頁由 AI 輔助製作。'}};
+const CV={en:{min:'min',T:'oven °C',lim:'column limit 325 °C',in:'inlet',det:'detector',still:'still in the column',n:'carbon number',tr:'retention time (min)',notesH:'What is happening',prev:'previous',
+ pre:['Isothermal 100 °C','Isothermal 150 °C','Isothermal 200 °C','50 → 300 °C at 5 °C/min','50 → 300 °C at 10 °C/min','50 → 300 °C at 20 °C/min']},
+ zh:{min:'分鐘',T:'烘箱 °C',lim:'管柱上限 325 °C',in:'注射口',det:'偵測器',still:'仍在管柱內',n:'碳數',tr:'滯留時間（分鐘）',notesH:'現在發生什麼事',prev:'上一次',
+ pre:['恆溫 100 °C','恆溫 150 °C','恆溫 200 °C','50 → 300 °C，5 °C/min','50 → 300 °C，10 °C/min','50 → 300 °C，20 °C/min']}};
+document.querySelectorAll('[data-i]').forEach(el=>{TX.en[el.dataset.i]=el.textContent});
+let LANG='en';const t=k=>TX[LANG][k]??TX.en[k],c=k=>CV[LANG][k];
+const PRE=[[100,0,0,300],[150,0,0,300],[200,0,0,300],[50,1,5,300],[50,1,10,300],[50,1,20,300]];
+/* ---------- model ---------- */
+const Rg=8.314e-3,TR=373.15,L=3000,U=30,DC=0.025,DF=0.25,TM=L/U/60,TMAX=60;
+const lnk=(n,T)=>Math.log(3)+(n-10)*Math.log(1.9)+((4.5+3.95*n)/Rg)*(1/(T+273.15)-1/TR);
+const kOf=(n,T)=>Math.exp(lnk(n,T));
+function plates(k,T){const TK=T+273.15,Dm=0.30*Math.pow(TK/TR,1.75),Ds=3e-6*Math.exp(-2500*(1/TK-1/TR)),d=DF*1e-4;
+  return L/(2*Dm/U+(1+6*k+11*k*k)/(96*(1+k)**2)*DC*DC*U/Dm+2*k/(3*(1+k)**2)*d*d*U/Ds)}
+const ALK=[];for(let n=8;n<=20;n++){const h=185-(n-8)/12*160;ALK.push({n,ab:'C'+n,c:`hsl(${h} 55% 42%)`})}
+const S={T0:50,hold:1,rate:10,T1:300,foc:14,ghost:true,prev:null,prevLast:null,drag:false,run:{t:0,active:false}};
+const Tof=(t,p=S)=>p.rate<=0||t<p.hold?p.T0:Math.min(p.T1,p.T0+(t-p.hold)*p.rate);
+let R=[];
+function simulate(){const p={...S};R=ALK.map(a=>{const dt=0.004,tr=[0];let z=0,tt=0,half=null;
+  if(p.rate<=0){const k=kOf(a.n,p.T0),tR=TM*(1+k);const N=plates(k,p.T0);return{a,t:tR,Te:p.T0,ke:k,N,sig:tR/Math.sqrt(N),half:tR/2,traj:null,iso:true}}
+  let i=0;while(z<1&&tt<240){z+=dt/(TM*(1+kOf(a.n,Tof(tt,p))));tt+=dt;if(half===null&&z>=0.5)half=tt;if(++i%5===0)tr.push(Math.min(1,z))}
+  const Te=Tof(tt,p),ke=kOf(a.n,Te),N=plates(ke,Te);return{a,t:tt,Te,ke,N,sig:TM*(1+ke)/Math.sqrt(N),half,traj:tr}})}
+const zAt=(p,tt)=>{if(tt<=0)return 0;if(p.iso)return tt/p.t;const i=tt/0.02;const j=Math.floor(i);if(j+1>=p.traj.length)return p.t<=tt?1.01:p.traj[p.traj.length-1];return p.traj[j]+(p.traj[j+1]-p.traj[j])*(i-j)};
+let TV=10;
+const tview=()=>{const m=Math.max(...R.filter(p=>p.t<TMAX).map(p=>p.t+4*p.sig),TM*3);return Math.min(TMAX,Math.max(5,m*1.04))};
+/* ---------- canvases ---------- */
+function setup(id,W,H){const cv=$(id);cv.width=W*2;cv.height=H*2;const g=cv.getContext('2d');g.setTransform(2,0,0,2,0,0);return g}
+const W=1200,X0=70,X1=1160;const XT=v=>X0+v/TV*(X1-X0);const SE=p=>Math.sqrt(p.sig*p.sig+(0.8*TV/(X1-X0))**2);
+const gp=setup('prog',W,210),gc=setup('col',W,120),gh=setup('chrom',W,290),gn=setup('tn',600,420);
+const F=(s,w=400)=>`${w} ${s}px Inter,"Noto Sans TC",system-ui,sans-serif`;
+function txt(g,s,x,y,col,al='left',sz=13,w=500){g.fillStyle=col;g.font=F(sz,w);g.textAlign=al;g.textBaseline='middle';g.fillText(s,x,y)}
+function tAxis(g,y0,y1,lab){const mut=css('--cv-muted');g.strokeStyle=css('--cv-grid');g.lineWidth=1;const step=TV>40?10:TV>16?5:TV>7?2:1;
+  for(let v=0;v<=TV+1e-6;v+=step){g.beginPath();g.moveTo(XT(v),y0);g.lineTo(XT(v),y1);g.stroke();if(lab)txt(g,String(v),XT(v),y1+14,mut,'center',12)}}
+function drawProg(){const g=gp,H=210,y0=16,y1=176,mut=css('--cv-muted'),ink=css('--cv-ink');g.fillStyle=css('--cv');g.fillRect(0,0,W,H);
+  const YT=T=>y1-(T-30)/(340-30)*(y1-y0);tAxis(g,y0,y1,true);txt(g,c('min'),X1,y1+30,mut,'right',12,600);
+  for(const T of [50,100,150,200,250,300]){g.strokeStyle=css('--cv-grid');g.beginPath();g.moveTo(X0,YT(T));g.lineTo(X1,YT(T));g.stroke();txt(g,String(T),X0-8,YT(T),mut,'right',12)}
+  txt(g,c('T'),X0+6,y0+4,mut,'left',12,600);
+  g.setLineDash([5,5]);g.strokeStyle=css('--warn');g.globalAlpha=0.6;g.beginPath();g.moveTo(X0,YT(325));g.lineTo(X1,YT(325));g.stroke();g.globalAlpha=1;g.setLineDash([]);txt(g,c('lim'),X1-4,YT(325)-9,css('--warn'),'right',11,600);
+  if(S.ghost&&S.prev){g.strokeStyle=css('--line');g.lineWidth=2.5;g.beginPath();for(let x=X0;x<=X1;x+=2){const tt=(x-X0)/(X1-X0)*TV,y=YT(Tof(tt,S.prev.p));x===X0?g.moveTo(x,y):g.lineTo(x,y)}g.stroke()}
+  g.fillStyle=css('--accent2');g.globalAlpha=0.12;g.beginPath();g.moveTo(X0,y1);for(let x=X0;x<=X1;x+=2)g.lineTo(x,YT(Tof((x-X0)/(X1-X0)*TV)));g.lineTo(X1,y1);g.fill();g.globalAlpha=1;
+  g.strokeStyle=css('--accent2');g.lineWidth=3;g.beginPath();for(let x=X0;x<=X1;x+=2){const y=YT(Tof((x-X0)/(X1-X0)*TV));x===X0?g.moveTo(x,y):g.lineTo(x,y)}g.stroke();
+  const tt=Math.min(S.run.t,TV);for(const p of R){if(p.t>TV||p.t>tt)continue;g.fillStyle=p.a.c;g.beginPath();g.arc(XT(p.t),YT(p.Te),p.a.n===S.foc?6:4,0,7);g.fill()}
+  if(S.run.active){g.strokeStyle=ink;g.lineWidth=1.5;g.beginPath();g.moveTo(XT(tt),y0);g.lineTo(XT(tt),y1);g.stroke();txt(g,Tof(tt).toFixed(0)+' °C',XT(tt)+6,YT(Tof(tt))-12,ink,'left',13,700)}}
+function mix(a,b,f){const pa=a.match(/\w\w/g).map(h=>parseInt(h,16)),pb=b.match(/\w\w/g).map(h=>parseInt(h,16));return'rgb('+pa.map((v,i)=>Math.round(v+(pb[i]-v)*f)).join(',')+')'}
+function drawCol(){const g=gc;g.fillStyle=css('--cv');g.fillRect(0,0,W,120);const cx0=X0+40,cx1=X1-110,cy=50,ch=36,tt=Math.min(S.run.t,TV),T=Tof(tt);
+  const dark=css('--cv').startsWith('#1');g.fillStyle=mix(dark?'#3a464d':'#dfe6e8',dark?'#7a3a1e':'#f2b27a',Math.max(0,Math.min(1,(T-40)/280)));g.fillRect(cx0,cy-ch/2,cx1-cx0,ch);
+  g.strokeStyle=css('--colwall');g.lineWidth=2;g.strokeRect(cx0,cy-ch/2,cx1-cx0,ch);txt(g,c('in'),cx0-6,cy,css('--cv-muted'),'right',12,600);
+  g.fillStyle=css('--colwall');g.fillRect(cx1+6,cy-14,40,28);txt(g,c('det'),cx1+26,cy+30,css('--cv-muted'),'center',12,600);
+  for(const p of R){const z=zAt(p,tt);if(z<=0||z>1)continue;const w=Math.max(3,4*Math.sqrt(z)/Math.sqrt(p.N)*(cx1-cx0)*1.6);g.fillStyle=p.a.c;g.globalAlpha=p.a.n===S.foc?1:0.75;g.fillRect(cx0+z*(cx1-cx0)-w/2,cy-ch/2+5,w,ch-10);g.globalAlpha=1}
+  txt(g,'30 m · '+T.toFixed(0)+' °C',cx0+6,cy+ch/2+14,css('--cv-muted'),'left',12,600)}
+const HM=()=>Math.max(...R.concat(S.ghost&&S.prev?S.prev.R:[]).filter(p=>p.t<TV).map(p=>1/SE(p)));
+function sig(g,list,tt,yb,yh,col,w){const hm=HM();g.strokeStyle=col;g.lineWidth=w;g.beginPath();for(let x=X0;x<=X1;x++){const v=(x-X0)/(X1-X0)*TV;if(v>tt)break;let s=0;for(const p of list){const q=SE(p);s+=Math.exp(-((v-p.t)**2)/(2*q*q))/q};const y=yb-s/hm*yh;x===X0?g.moveTo(x,y):g.lineTo(x,y)}g.stroke()}
+function drawChrom(){const g=gh;g.fillStyle=css('--cv');g.fillRect(0,0,W,290);const y0=24,y1=246,tt=S.run.t,mut=css('--cv-muted');tAxis(g,y0,y1,true);
+  txt(g,c('min'),X1,y1+32,mut,'right',12,600);g.strokeStyle=css('--cv-ink');g.lineWidth=1;g.beginPath();g.moveTo(X0,y1);g.lineTo(X1,y1);g.stroke();
+  g.setLineDash([4,4]);g.strokeStyle=mut;g.beginPath();g.moveTo(XT(TM),y0);g.lineTo(XT(TM),y1);g.stroke();g.setLineDash([]);txt(g,'t_M',XT(TM)+4,y0+6,mut,'left',12,600);
+  if(S.ghost&&S.prev)sig(g,S.prev.R,1e9,y1,y1-y0-34,css('--line'),1.5);sig(g,R,tt,y1,y1-y0-34,css('--cv-ink'),2);
+  const hm=HM();let lastX=-99,lev=0;for(const p of R){if(p.t>TV||p.t>tt)continue;const x=XT(p.t),y=y1-(1/SE(p))/hm*(y1-y0-34);if(x-lastX<30)continue;lastX=x;txt(g,p.a.ab,x,Math.max(y0+6,y-12),p.a.c,'center',12,700)}
+  const out=R.filter(p=>p.t>TMAX);if(out.length)txt(g,out[0].a.ab+(out.length>1?'–'+out[out.length-1].a.ab:'')+': '+c('still')+' (> '+TMAX+' '+c('min')+')',X1,y0+4,css('--warn'),'right',12,700);
+  $('clock').textContent=(S.run.active?Math.min(tt,TV):TV).toFixed(1)+' '+c('min')}
+function drawTn(){const g=gn,CW=600,CH=420,x0=64,x1=580,y0=20,y1=356,mut=css('--cv-muted'),ink=css('--cv-ink');g.fillStyle=css('--cv');g.fillRect(0,0,CW,CH);
+  const all=R.concat(S.ghost&&S.prev?S.prev.R:[]);const ym=Math.min(TMAX,Math.max(...all.map(p=>p.t)))*1.06;const X=n=>x0+(n-7.5)/13*(x1-x0),Y=v=>y1-Math.min(v,ym)/ym*(y1-y0);
+  g.strokeStyle=css('--cv-grid');g.lineWidth=1;const st=ym>40?10:ym>16?5:2;for(let v=0;v<=ym;v+=st){g.beginPath();g.moveTo(x0,Y(v));g.lineTo(x1,Y(v));g.stroke();txt(g,String(v),x0-8,Y(v),mut,'right',12)}
+  for(let n=8;n<=20;n+=2)txt(g,String(n),X(n),y1+14,mut,'center',12);txt(g,c('n'),x1,y1+34,mut,'right',12,600);
+  g.save();g.translate(18,(y0+y1)/2);g.rotate(-Math.PI/2);txt(g,c('tr'),0,0,mut,'center',12,600);g.restore();
+  const plot=(list,col,ghost)=>{g.strokeStyle=col;g.lineWidth=ghost?2:2.5;g.beginPath();let st=false;for(const p of list){if(p.t>ym){break}const x=X(p.a.n),y=Y(p.t);st?g.lineTo(x,y):g.moveTo(x,y);st=true}g.stroke();
+    for(const p of list){const x=X(p.a.n);if(p.t>ym){g.fillStyle=ghost?col:p.a.c;txt(g,'↑',x,y0+6,ghost?col:css('--warn'),'center',14,700);continue}g.fillStyle=ghost?col:p.a.c;g.beginPath();g.arc(x,Y(p.t),ghost?4:(p.a.n===S.foc?7:5),0,7);g.fill()}};
+  if(S.ghost&&S.prev)plot(S.prev.R,css('--line'),true);plot(R,ink,false);
+  txt(g,progLabel(S),x0+8,y0+8,ink,'left',13,700);if(R.some(p=>p.t>ym))txt(g,'↑ > '+TMAX+' '+c('min'),x1-4,y0+8,css('--warn'),'right',12,700)}
+const progLabel=p=>p.rate<=0?(LANG==='en'?'Isothermal ':'恆溫 ')+p.T0+' °C':p.T0+' → '+p.T1+' °C, '+p.rate+' °C/min';
+/* ---------- numbers & notes ---------- */
+const fmtT=v=>v>TMAX?'> '+TMAX+' '+c('min'):v.toFixed(2)+' '+c('min');
+function refresh(){TV=tview();const f=R.find(p=>p.a.n===S.foc),c10=R.find(p=>p.a.n===10),c20=R.find(p=>p.a.n===20);
+  $('t0v').textContent=S.T0+' °C';$('t1v').textContent=S.T1+' °C';$('t1').disabled=S.rate<=0;$('hold').disabled=S.rate<=0;
+  $('sRun').textContent=fmtT(c20.t);$('sOut').textContent=R.filter(p=>p.t<=TMAX).length+' / '+R.length;$('sW').textContent=(c20.sig/c10.sig).toFixed(1)+' ×';
+  let wr=1e9,wp=null;for(let i=1;i<R.length;i++){if(R[i].t>TMAX)break;const r=(R[i].t-R[i-1].t)/(2*(R[i].sig+R[i-1].sig));if(r<wr){wr=r;wp=[R[i-1],R[i]]}}
+  $('sRes').innerHTML=wp?`<span class="pill ${wr>=1.5?'ok':wr>=1?'mid':'warn'}">${wr.toFixed(1)}</span> ${wp[0].a.ab}/${wp[1].a.ab}`:'–';
+  $('sTe').textContent=f.t>TMAX?'–':f.Te.toFixed(0)+' °C';$('sKe').textContent=f.ke>=10?f.ke.toFixed(0):f.ke.toFixed(2);$('sTr').textContent=fmtT(f.t);$('sSg').textContent=(4*f.sig*60).toFixed(1)+' s';
+  $('notes').innerHTML=`<h2>${c('notesH')}</h2><ul>${notes(f,wr,wp).map(s=>'<li>'+s+'</li>').join('')}</ul>`;
+  drawProg();drawCol();drawChrom();drawTn()}
+function notes(f,wr,wp){const en=LANG==='en',L=[],iso=S.rate<=0,c8=R[0],c10=R[2],c20=R[R.length-1],kmin=Math.min(...R.map(p=>p.ke)),kmax=Math.max(...R.map(p=>p.ke));
+  if(iso){const r1=(R[3].t-R[2].t),r2=(R[6].t-R[5].t);
+    L.push(en?`Isothermal at <span class="dyn">${S.T0} °C</span>: C8 leaves with k = ${c8.ke.toFixed(2)}, C20 with k = ${c20.ke.toFixed(0)}. Each extra CH₂ multiplies k by about ${(kOf(15,S.T0)/kOf(14,S.T0)).toFixed(2)}, so the gaps keep growing: C10→C11 is ${(r1*60).toFixed(0)} s apart, C13→C14 ${r2.toFixed(1)} min.`
+     :`在 <span class="dyn">${S.T0} °C</span> 恆溫：C8 流出時 k = ${c8.ke.toFixed(2)}，C20 則是 k = ${c20.ke.toFixed(0)}。每多一個 CH₂，k 約乘上 ${(kOf(15,S.T0)/kOf(14,S.T0)).toFixed(2)}，所以間距越拉越大：C10→C11 相隔 ${(r1*60).toFixed(0)} 秒，C13→C14 相隔 ${r2.toFixed(1)} 分鐘。`);
+    if(c8.ke<0.5)L.push(en?`The light end has k below 0.5 and crowds against t_M.`:`前段的 k 小於 0.5，擠在 t_M 旁邊。`);
+    if(c20.t>TMAX)L.push(en?`C20 would need ${c20.t>600?'more than 10 hours':(c20.t/60).toFixed(1)+' hours'} at this temperature, and its peak would be ${(c20.sig/c10.sig).toFixed(0)} times wider than C10's.`:`在這個溫度下 C20 要${c20.t>600?'超過 10 小時':' '+(c20.t/60).toFixed(1)+' 小時'}才會出來，峰寬是 C10 的 ${(c20.sig/c10.sig).toFixed(0)} 倍。`);
+  }else{
+    L.push(en?`Ramp at <span class="dyn">${S.rate} °C/min</span>: every alkane leaves with k between ${kmin.toFixed(2)} and ${kmax.toFixed(2)}, so all the peaks are about the same width (C20 is ${(c20.sig/c10.sig).toFixed(1)} × as wide as C10).`
+     :`以 <span class="dyn">${S.rate} °C/min</span> 升溫：每個正烷類流出時的 k 都在 ${kmin.toFixed(2)} 到 ${kmax.toFixed(2)} 之間，所以峰寬都差不多（C20 是 C10 的 ${(c20.sig/c10.sig).toFixed(1)} 倍）。`);
+    if(f.t<=TMAX)L.push(en?`${f.a.ab} takes ${f.half.toFixed(1)} min to cover the first half of the column but only ${(f.t-f.half).toFixed(1)} min for the second half: it waits near the inlet until the oven reaches its range, then speeds up. It leaves at ${f.Te.toFixed(0)} °C.`
+     :`${f.a.ab} 走完前半段管柱花了 ${f.half.toFixed(1)} 分鐘，後半段只花 ${(f.t-f.half).toFixed(1)} 分鐘：它在注射口附近等烘箱升到它的溫度範圍，才開始加速。它在 ${f.Te.toFixed(0)} °C 流出。`);
+    const opt=10/TM;L.push(en?`Rule of thumb: about 10 °C per hold-up time, here ${opt.toFixed(0)} °C/min. ${S.rate>opt*1.6?'This ramp is faster: a shorter run, with peaks closer together.':S.rate<opt*0.6?'This ramp is slower: wide spacing, but a long run.':'This ramp is close to it.'}`
+     :`經驗法則：每一個氣體滯留時間升約 10 °C，這裡約 ${opt.toFixed(0)} °C/min。${S.rate>opt*1.6?'目前升溫較快：分析較短，但峰比較靠近。':S.rate<opt*0.6?'目前升溫較慢：峰距寬，但分析很長。':'目前的速率接近這個值。'}`);
+    if(c20.Te>=S.T1-0.5&&c20.t<=TMAX)L.push(en?`The oven reached its final ${S.T1} °C before C20 came out, so the last peaks eluted isothermally and broaden again.`:`C20 出來之前烘箱已到最終溫度 ${S.T1} °C，最後幾支峰其實是在恆溫下流出，峰又開始變寬。`);
+  }
+  if(wp)L.push(en?`Closest pair: ${wp[0].a.ab}/${wp[1].a.ab}, R_s = ${wr.toFixed(1)}.`:`最靠近的一對：${wp[0].a.ab}/${wp[1].a.ab}，R_s = ${wr.toFixed(1)}。`);
+  if(S.prev)L.push(en?`Previous run (${progLabel(S.prev.p)}): C20 at ${fmtT(S.prev.R[12].t)}. Now: ${fmtT(c20.t)}.`:`上一次（${progLabel(S.prev.p)}）：C20 在 ${fmtT(S.prev.R[12].t)}。現在：${fmtT(c20.t)}。`);
+  return L}
+/* ---------- controls ---------- */
+const snap=()=>({p:{T0:S.T0,hold:S.hold,rate:S.rate,T1:S.T1},R});
+function changed(run){simulate();S.run=run?{t:0,active:true}:{t:1e9,active:false};refresh()}
+function syncUI(){$('t0').value=S.T0;$('hold').value=S.hold;$('rate').value=S.rate;$('t1').value=S.T1}
+function setProg(T0,hold,rate,T1,run=true){if(S.ghost)S.prev=snap();Object.assign(S,{T0,hold,rate,T1:Math.max(T1,T0)});syncUI();changed(run)}
+function fillPre(){$('presets').innerHTML=c('pre').map((s,i)=>`<button class="btn" type="button" data-p="${i}">${s}</button>`).join('');
+  $('presets').querySelectorAll('button').forEach(b=>b.onclick=()=>{const p=PRE[+b.dataset.p];setProg(...p)})}
+function fillFoc(){$('foc').innerHTML=ALK.map(a=>`<option value="${a.n}">${a.ab}</option>`).join('');$('foc').value=S.foc}
+function applyLang(){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';
+  document.querySelectorAll('[data-i]').forEach(el=>{const v=t(el.dataset.i);if(typeof v==='string')el.textContent=v});
+  $('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh');fillPre();fillFoc();refresh()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+const live=(id,key)=>{$(id).addEventListener('input',e=>{if(!S.drag){S.drag=true;if(S.ghost)S.prev=snap()}S[key]=+e.target.value;if(S.T1<S.T0)S.T1=S.T0;changed(false)});$(id).addEventListener('change',()=>{S.drag=false})};
+live('t0','T0');live('t1','T1');
+$('hold').onchange=e=>{setProg(S.T0,+e.target.value,S.rate,S.T1)};$('rate').onchange=e=>{setProg(S.T0,S.hold,+e.target.value,S.T1)};
+$('foc').onchange=e=>{S.foc=+e.target.value;refresh()};
+$('ghost').onchange=e=>{S.ghost=e.target.checked;if(!S.ghost)S.prev=null;refresh()};
+$('inj').onclick=()=>{S.run={t:0,active:true}};
+let last=performance.now();
+function frame(now){const dt=Math.min(0.05,(now-last)/1000);last=now;
+  if(S.run.active){S.run.t+=dt*TV/12;if(S.run.t>=TV){S.run.t=TV;S.run.active=false}drawProg();drawCol();drawChrom()}requestAnimationFrame(frame)}
+window.__gc2={S,changed,refresh,setProg,get R(){return R},inject:()=>{S.run={t:0,active:true}}};
+simulate();S.run={t:1e9,active:false};applyLang();requestAnimationFrame(frame);
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);
+new MutationObserver(refresh).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+})();
+</script>
+
+</body></html>

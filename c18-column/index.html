@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}</style></head><body>
+<title>Inside a C18 Column</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+/* Layout: one column like the Seeing Molecules hub. Top: molecular close-up of one pore (C18 brush on silica, flowing mobile phase). Middle: the whole column with migrating bands, then the chromatogram. Bottom: log k vs %B chart, live notes, and the partition-vs-adsorption explainer. */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --silica:#e6d6b8; --silica-ink:#9a8460; --chain:#55636d; --water:#5b9bd5; --org:#d9822b;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --silica:#4a4030; --silica-ink:#c9b48d; --chain:#aab6be; --water:#6fb0ea; --org:#f0a65a;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --silica:#4a4030; --silica-ink:#c9b48d; --chain:#aab6be; --water:#6fb0ea; --org:#f0a65a;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+#mol{min-width:720px;aspect-ratio:1200/470}
+#col{min-width:720px;aspect-ratio:1200/150}
+#chrom{min-width:720px;aspect-ratio:1200/290}
+#lsk{aspect-ratio:560/400}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:180px;accent-color:var(--accent)}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:4.5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.debate{padding:18px 20px;display:grid;gap:14px}
+.debate h2{font:600 22px/1.3 var(--display);margin:0;text-wrap:balance}
+.debate .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:14px}
+.debate .col{border:1px solid var(--line);border-radius:8px;padding:12px 14px;min-width:0}
+.debate .col h3{margin:0 0 4px;font-size:15px}
+.debate .col .who{font:12px var(--mono);color:var(--muted);margin-bottom:6px}
+.debate .col p{margin:0;font-size:14px}
+.debate .col.sim{border-color:var(--accent)}
+.debate .take{margin:0;font-size:15px;max-width:90ch}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+@media (max-width:520px){input[type=range]{width:140px}}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · LC separation</span>
+      <h1 data-i="h1">Inside a C18 Column: Reversed-Phase Separation</h1>
+      <p class="lede" data-i="lede">Zoom into one pore of a C18 column. Change the share of organic solvent in the mobile phase and the polarity of the analyte, and watch how long each molecule stays among the C18 chains, how fast its band moves, and when its peak reaches the detector.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card">
+    <div class="card-h"><h2 data-i="molH">1 · Inside one pore</h2><span class="sub" data-i="molS">About 10 nm across. C18 chains are bonded to the silica wall; the mobile phase flows past.</span></div>
+    <div class="cv-scroll"><canvas id="mol" width="1200" height="470" aria-label="Molecular view of a C18 pore"></canvas></div>
+    <div class="controls">
+      <div class="ctl"><button class="btn" id="play" type="button" data-i="pause">Pause</button></div>
+      <div class="ctl"><label for="phi" data-i="lblB">Organic solvent (%B)</label><input type="range" id="phi" min="5" max="95" step="1" value="50"><span class="val" id="phiV">50%</span></div>
+      <div class="ctl"><span class="lab" data-i="lblMod">Organic solvent</span><div class="seg" role="group"><button type="button" id="mAcn" aria-pressed="true" data-i="acn">Acetonitrile</button><button type="button" id="mMeoh" aria-pressed="false" data-i="meoh">Methanol</button></div></div>
+      <div class="ctl"><label for="foc" data-i="lblFoc">Watch analyte</label><select id="foc"></select></div>
+      <div class="ctl" id="custBox" hidden><label for="lp" data-i="lblLogP">Custom log P</label><input type="range" id="lp" min="-1" max="4.5" step="0.1" value="2"><span class="val" id="lpV">2.0</span></div>
+    </div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="stK">Retention factor k</span><span class="v" id="sK"></span></div>
+      <div class="stat"><span class="k" data-i="stFrac">Molecules in stationary phase</span><span class="v" id="sFrac"></span></div>
+      <div class="stat"><span class="k" data-i="stSpeed">Band speed vs mobile phase</span><span class="v" id="sSpeed"></span></div>
+      <div class="stat"><span class="k" data-i="stSplit">Deep in chains : at interface</span><span class="v" id="sSplit"></span></div>
+      <div class="stat"><span class="k" data-i="stTr">Retention time</span><span class="v" id="sTr"></span></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><h2 data-i="colH">2 · The whole column</h2><span class="sub" data-i="colS">150 × 4.6 mm, t₀ = 1.5 min. Six test compounds injected together.</span></div>
+    <div class="cv-scroll"><canvas id="col" width="1200" height="150" aria-label="Column with migrating bands"></canvas></div>
+    <div class="cv-scroll"><canvas id="chrom" width="1200" height="290" aria-label="Chromatogram"></canvas></div>
+    <div class="controls">
+      <div class="ctl"><button class="btn primary" id="inj" type="button" data-i="inject">Inject</button></div>
+      <div class="ctl"><label for="np" data-i="lblN">Plate number N</label><select id="np"><option value="3000">3 000</option><option value="10000" selected>10 000</option><option value="25000">25 000</option></select></div>
+      <div class="ctl"><span class="lab" id="clock"></span></div>
+    </div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="stRun">Last peak elutes at</span><span class="v" id="sRun"></span></div>
+      <div class="stat"><span class="k" data-i="stRs">Worst resolution (pair)</span><span class="v" id="sRs"></span></div>
+      <div class="stat"><span class="k" data-i="stWin">k window (1 to 20)</span><span class="v" id="sWin"></span></div>
+    </div>
+  </section>
+
+  <section class="detail">
+    <figure class="card" style="margin:0"><canvas id="lsk" width="560" height="400" aria-label="log k versus percent organic"></canvas><figcaption data-i="lskCap">log k falls almost linearly as %B rises: log k = log k_w − S·φ. The shaded band is the useful range 1 &lt; k &lt; 20. Dots mark the current %B.</figcaption></figure>
+    <div class="card notes" id="notes"></div>
+  </section>
+
+  <section class="card debate">
+    <h2 data-i="dbH">Partition or adsorption? What the research says</h2>
+    <div class="cols">
+      <div class="col"><h3 data-i="dbP">Partition picture</h3><div class="who">Dill 1987; Dorsey &amp; Dill 1989</div><p data-i="dbPt">The analyte dissolves into the C18 layer, much like extraction into an oil. Because the chains are tied to the surface and partly ordered, the layer is a poorer solvent than liquid hexadecane, and nonpolar solutes collect nearer the free chain ends.</p></div>
+      <div class="col"><h3 data-i="dbA">Adsorption picture</h3><div class="who">Horváth et al. 1976; Vailaya &amp; Horváth 1998</div><p data-i="dbAt">Solvophobic theory: the analyte sits on top of the chains, at the boundary with the mobile phase. Retention comes mainly from the water-rich mobile phase pushing the nonpolar molecule out, because making a cavity for it in water is costly.</p></div>
+      <div class="col sim"><h3 data-i="dbS">Molecular simulations</h3><div class="who">Rafferty, Zhang, Siepmann &amp; Schure 2007</div><p data-i="dbSt">Both happen. Nonpolar parts of a molecule go into the chain layer, while polar groups stay near the interface where solvent can still reach them. The bonded layer behaves differently from a bulk hydrocarbon.</p></div>
+    </div>
+    <p class="take" data-i="dbTake">So this page shows a mixed mechanism. Each retained molecule is either deep among the chains (partition) or at the chain tips (adsorption), and the split shifts with polarity. Both views agree on the main driving force: a water-rich mobile phase is a poor solvent for nonpolar molecules. Adding organic solvent makes the mobile phase a better solvent, so molecules spend less time in the stationary phase.</p>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">log k_w and S values are illustrative, chosen to match typical C18 behavior; real values depend on the column.</li>
+      <li data-i="sm2">Methanol is treated as a weaker acetonitrile (about 10% more methanol for similar retention). Real selectivity also changes between the two.</li>
+      <li data-i="sm3">The deep/interface split is a teaching estimate that follows the simulation trend, not a measured number.</li>
+      <li data-i="sm4">Residual silanols, endcapping, pH and ionization, temperature and extra-column broadening are left out.</li>
+      <li data-i="sm5">Molecules, chains and pore are not drawn to scale; chain posture is schematic.</li>
+      <li data-i="sm6">Peaks are Gaussian with width from the plate number only.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <div data-i="logp">log P values: experimental octanol–water values (Hansch, Leo &amp; Hoekman 1995), rounded.</div>
+    <ol>
+      <li>Horváth, Cs.; Melander, W.; Molnár, I. J. Chromatogr. 1976, 125, 129–156. doi:10.1016/S0021-9673(00)93816-0</li>
+      <li>Dill, K. A. J. Phys. Chem. 1987, 91, 1980–1988. doi:10.1021/j100291a060</li>
+      <li>Dorsey, J. G.; Dill, K. A. Chem. Rev. 1989, 89, 331–346. doi:10.1021/cr00092a005</li>
+      <li>Vailaya, A.; Horváth, Cs. J. Chromatogr. A 1998, 829, 1–27. doi:10.1016/S0021-9673(98)00727-4</li>
+      <li>Rafferty, J. L.; Zhang, L.; Siepmann, J. I.; Schure, M. R. Anal. Chem. 2007, 79, 6551–6558. doi:10.1021/ac0705115</li>
+      <li>Schure, M. R.; Rafferty, J. L.; Zhang, L.; Siepmann, J. I. How Reversed-Phase Liquid Chromatography Works. LCGC N. Am. 2013, 31, 630–637.</li>
+      <li>Snyder, L. R.; Dolan, J. W.; Gant, J. R. J. Chromatogr. 1979, 165, 3–30 (linear solvent strength model).</li>
+      <li>Dolan, J. W. The Power of Mobile Phase Strength. LCGC N. Am. 2006, 24 (6).</li>
+      <li>Stoll, D. R. Rules of Thumb for Reversed-Phase LC. LCGC Europe 2020, 33 (9).</li>
+    </ol>
+  </footer>
+</div>
+
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+/* ---------- text ---------- */
+const TX={
+en:{eyebrow:'Seeing Molecules · Interactive simulation · LC separation',h1:'Inside a C18 Column: Reversed-Phase Separation',
+lede:'Zoom into one pore of a C18 column. Change the share of organic solvent in the mobile phase and the polarity of the analyte, and watch how long each molecule stays among the C18 chains, how fast its band moves, and when its peak reaches the detector.',
+molH:'1 · Inside one pore',molS:'About 10 nm across. C18 chains are bonded to the silica wall; the mobile phase flows past.',
+pause:'Pause',play:'Play',lblB:'Organic solvent (%B)',lblMod:'Organic solvent',acn:'Acetonitrile',meoh:'Methanol',lblFoc:'Watch analyte',lblLogP:'Custom log P',
+stK:'Retention factor k',stFrac:'Molecules in stationary phase',stSpeed:'Band speed vs mobile phase',stSplit:'Deep in chains : at interface',stTr:'Retention time',
+colH:'2 · The whole column',colS:'150 × 4.6 mm, t₀ = 1.5 min. Six test compounds injected together.',inject:'Inject',lblN:'Plate number N',
+stRun:'Last peak elutes at',stRs:'Worst resolution (pair)',stWin:'k window (1 to 20)',
+lskCap:'log k falls almost linearly as %B rises: log k = log k_w − S·φ. The shaded band is the useful range 1 < k < 20. Dots mark the current %B.',
+dbH:'Partition or adsorption? What the research says',dbP:'Partition picture',dbA:'Adsorption picture',dbS:'Molecular simulations',
+dbPt:'The analyte dissolves into the C18 layer, much like extraction into an oil. Because the chains are tied to the surface and partly ordered, the layer is a poorer solvent than liquid hexadecane, and nonpolar solutes collect nearer the free chain ends.',
+dbAt:'Solvophobic theory: the analyte sits on top of the chains, at the boundary with the mobile phase. Retention comes mainly from the water-rich mobile phase pushing the nonpolar molecule out, because making a cavity for it in water is costly.',
+dbSt:'Both happen. Nonpolar parts of a molecule go into the chain layer, while polar groups stay near the interface where solvent can still reach them. The bonded layer behaves differently from a bulk hydrocarbon.',
+dbTake:'So this page shows a mixed mechanism. Each retained molecule is either deep among the chains (partition) or at the chain tips (adsorption), and the split shifts with polarity. Both views agree on the main driving force: a water-rich mobile phase is a poor solvent for nonpolar molecules. Adding organic solvent makes the mobile phase a better solvent, so molecules spend less time in the stationary phase.',
+smH:'What this model simplifies',sm1:'log k_w and S values are illustrative, chosen to match typical C18 behavior; real values depend on the column.',
+sm2:'Methanol is treated as a weaker acetonitrile (about 10% more methanol for similar retention). Real selectivity also changes between the two.',
+sm3:'The deep/interface split is a teaching estimate that follows the simulation trend, not a measured number.',
+sm4:'Residual silanols, endcapping, pH and ionization, temperature and extra-column broadening are left out.',
+sm5:'Molecules, chains and pore are not drawn to scale; chain posture is schematic.',sm6:'Peaks are Gaussian with width from the plate number only.',
+hub:'All Seeing Molecules simulations',ai:'Made with AI assistance.',logp:'log P values: experimental octanol–water values (Hansch, Leo & Hoekman 1995), rounded.',
+custom:'Custom analyte',
+cvMobile:'Mobile phase',cvFlow:'flow',cvChains:'C18 chains (bonded phase)',cvSilica:'Silica surface',cvInterface:'interface',
+cvWater:'water',cvOrg:'organic solvent',cvAn:'analyte',cvAnS:'analyte held by chains',
+cvCount:(n,N,p)=>`In stationary phase now: ${n}/${N}   (theory k/(1+k) = ${p}%)`,
+cvInject:'inject',cvDet:'UV detector',cvTime:'time (min)',cvNotEl:n=>`${n} still in the column after 60 min`,
+clockRun:t=>`Run time ${t} min`,clockDone:'Run finished. Press Inject to watch it again.',
+notesH:'What is happening',
+},
+zh:{eyebrow:'Seeing Molecules · 互動模擬 · LC 分離機制',h1:'走進 C18 管柱：逆相層析如何分離',
+lede:'放大到 C18 管柱裡的一個孔洞。調整移動相中有機溶劑的比例和分析物的極性，看每個分子在 C18 鏈之間停留多久、它的區帶移動多快，以及峰什麼時候抵達偵測器。',
+molH:'1 · 一個孔洞的內部',molS:'寬約 10 nm。C18 鏈鍵結在矽膠壁上，移動相從上方流過。',
+pause:'暫停',play:'播放',lblB:'有機溶劑比例（%B）',lblMod:'有機溶劑',acn:'乙腈',meoh:'甲醇',lblFoc:'觀察的分析物',lblLogP:'自訂 log P',
+stK:'滯留因子 k',stFrac:'在固定相中的分子比例',stSpeed:'區帶速度／移動相速度',stSplit:'鏈層深處 : 界面',stTr:'滯留時間',
+colH:'2 · 整支管柱',colS:'150 × 4.6 mm，t₀ = 1.5 分鐘。六種測試化合物一起注射。',inject:'注射',lblN:'理論板數 N',
+stRun:'最後一支峰流出時間',stRs:'最差解析度（峰對）',stWin:'k 合適範圍（1 到 20）',
+lskCap:'%B 增加時，log k 幾乎線性下降：log k = log k_w − S·φ。陰影區為合適範圍 1 < k < 20，圓點是目前的 %B。',
+dbH:'分配還是吸附？研究怎麼說',dbP:'分配觀點',dbA:'吸附觀點',dbS:'分子模擬',
+dbPt:'分析物溶進 C18 層，很像萃取進油相。因為鏈的一端固定在表面、排列部分有序，這層對溶質的溶解力比液態十六烷差，非極性溶質較集中在靠近鏈自由端的位置。',
+dbAt:'疏溶劑理論：分析物停在鏈的上方，也就是與移動相的交界處。滯留主要來自富含水的移動相把非極性分子「擠出去」，因為在水中為它撐出空穴的代價很高。',
+dbSt:'兩者都會發生。分子的非極性部分進入鏈層，極性基團則留在界面附近，仍可被溶劑包圍。鍵結層的行為也和一般液態碳氫化合物不同。',
+dbTake:'所以本頁呈現的是混合機制。被保留的分子不是在鏈層深處（分配），就是在鏈的末端（吸附），比例隨極性改變。兩種觀點對主要驅動力看法一致：富含水的移動相對非極性分子是很差的溶劑。加入有機溶劑讓移動相變成較好的溶劑，分子待在固定相的時間就變短。',
+smH:'這個模型簡化了什麼',sm1:'log k_w 與 S 是示意值，依典型 C18 行為設定，實際數值隨管柱而異。',
+sm2:'甲醇被當成較弱的乙腈（約需多 10% 甲醇才有相近滯留）。實際上兩者的選擇性也不同。',
+sm3:'「鏈層深處／界面」的比例是依模擬趨勢給的教學估計，不是量測值。',
+sm4:'未納入殘餘矽醇基、封端、pH 與解離、溫度及管柱外擴散。',
+sm5:'分子、鏈與孔洞未依比例繪製，鏈的姿態為示意。',sm6:'峰形為高斯分布，峰寬只由理論板數決定。',
+hub:'所有 Seeing Molecules 互動模擬',ai:'本頁以 AI 輔助製作。',logp:'log P：實驗辛醇–水分配係數（Hansch, Leo & Hoekman 1995），四捨五入。',
+custom:'自訂分析物',
+cvMobile:'移動相',cvFlow:'流動方向',cvChains:'C18 鏈（鍵結相）',cvSilica:'矽膠表面',cvInterface:'界面',
+cvWater:'水',cvOrg:'有機溶劑',cvAn:'分析物',cvAnS:'被鏈留住的分析物',
+cvCount:(n,N,p)=>`目前在固定相中：${n}/${N}   （理論值 k/(1+k) = ${p}%）`,
+cvInject:'注射',cvDet:'UV 偵測器',cvTime:'時間（分鐘）',cvNotEl:n=>`60 分鐘後仍有 ${n} 個成分留在管柱中`,
+clockRun:t=>`分析時間 ${t} 分鐘`,clockDone:'分析結束。按「注射」再看一次。',
+notesH:'正在發生什麼',
+}};
+let LANG='en';const t=k=>TX[LANG][k];
+/* ---------- chemistry model ---------- */
+const AN=[
+ {id:'ura',en:'Uracil',zh:'尿嘧啶',logP:-1.07,lkw:-0.30,S:1.5,c:'#8795a8',pol:true},
+ {id:'caf',en:'Caffeine',zh:'咖啡因',logP:-0.07,lkw:1.20,S:3.5,c:'#a0663a',pol:true},
+ {id:'phe',en:'Phenol',zh:'苯酚',logP:1.46,lkw:1.60,S:3.3,c:'#c4473f',pol:true},
+ {id:'ben',en:'Benzene',zh:'苯',logP:2.13,lkw:2.20,S:3.7,c:'#1f8a8c',pol:false},
+ {id:'tol',en:'Toluene',zh:'甲苯',logP:2.73,lkw:2.75,S:4.1,c:'#6a52c4',pol:false},
+ {id:'nap',en:'Naphthalene',zh:'萘',logP:3.30,lkw:3.10,S:4.4,c:'#d9822b',pol:false}];
+const CUST={id:'cus',en:'Custom',zh:'自訂',logP:2,lkw:0,S:0,c:'#2f9e5b',pol:false};
+const T0=1.5,TMAXCAP=60;
+const S={phi:0.50,mod:'acn',foc:'tol',N:10000,playing:!matchMedia('(prefers-reduced-motion: reduce)').matches,run:{t:1e9,active:false}};
+function setCustom(lp){CUST.logP=lp;CUST.lkw=0.9*lp+0.25;CUST.S=3+0.35*Math.max(lp,0);CUST.pol=lp<1.5}
+setCustom(2);
+const eff=()=>S.mod==='acn'?S.phi:S.phi*0.78;
+const logk=(a,phi)=>a.lkw-a.S*(phi===undefined?eff():phi);
+const kOf=a=>Math.pow(10,logk(a));
+const mix=()=>S.foc==='cus'?[...AN,CUST]:AN;
+const focA=()=>S.foc==='cus'?CUST:AN.find(a=>a.id===S.foc);
+const nm=a=>a[LANG];
+const deepShare=a=>Math.min(0.75,Math.max(0.1,0.25+0.13*a.logP));
+function peaks(){return mix().map(a=>{const k=kOf(a),tr=T0*(1+k);return{a,k,tr,sig:tr/Math.sqrt(S.N)}}).sort((p,q)=>p.tr-q.tr)}
+function tmax(P){const el=P.filter(p=>p.tr<=TMAXCAP);const last=el.length?el[el.length-1].tr:T0;return Math.min(TMAXCAP,Math.max(3,last*1.12+0.3))}
+/* ---------- molecular view ---------- */
+const mc=$('mol'),g=mc.getContext('2d');const W=1200,H=470;
+const YS=405,YTOP=262,YIF=248;
+/* chains: 18 bonds each, mostly trans zigzag with a few gauche kinks, fixed per chain */
+const chains=[];for(let x=30;x<W;x+=27){const ang=[];let d=-Math.PI/2+(Math.random()-.5)*0.25;
+  for(let i=0;i<18;i++){if(Math.random()<0.10)d+=(Math.random()<.5?-1:1)*0.35;d+=(-Math.PI/2-d)*0.35;ang.push(d)}chains.push({x,ang,ph:Math.random()*6.28})}
+const solv=[];for(let i=0;i<150;i++)solv.push({x:Math.random()*W,y:24+Math.random()*(YIF-40),r:Math.random(),rot:Math.random()*6.28,sp:(Math.random()-.5)*2});
+const inL=[];for(let i=0;i<28;i++)inL.push({x:Math.random()*W,y:YTOP+24+Math.random()*(YS-YTOP-50),r:Math.random(),ph:Math.random()*6.28,rot:Math.random()*6.28});
+const NA=26;const mols=[];const TM_=1.2;
+const ex=m=>-Math.log(1-Math.random())*m;
+function resetMols(){mols.length=0;const a=focA(),k=kOf(a),f=k/(1+k),ds=deepShare(a);
+  for(let i=0;i<NA;i++){const m={x:Math.random()*W,y:40+Math.random()*170,st:'m',ty:0,tx:0,clk:ex(TM_),rot:Math.random()*6.28,r0:Math.random()*6.28,spin:(Math.random()-.5)*2.4};
+    if(Math.random()<f){m.st=Math.random()<ds?'d':'i';placeStat(m);m.y=m.ty;m.x=m.tx;m.clk=ex(k*TM_)}mols.push(m)}}
+function placeStat(m){m.tx=m.x+(Math.random()*60-30);m.ty=m.st==='d'?YTOP+44+Math.random()*(YS-YTOP-82):YIF+6+Math.random()*12;m.r0=m.st==='d'?Math.random()*6.28:0}
+const U=95;
+function rescale(){const k=kOf(focA());for(const m of mols)if(m.st!=='m')m.clk=Math.min(m.clk,ex(k*TM_))}
+/* k is the ratio of time spent in the stationary phase to time spent in the mobile phase:
+   each visit to the mobile phase lasts ~Exp(TM_), each stay in the stationary phase ~Exp(k*TM_). */
+function stepMol(dt){const a=focA(),k=kOf(a),ds=deepShare(a);
+  for(const s of solv){s.rot+=s.sp*dt;s.x+=U*dt*(0.85+0.3*s.r);s.y+=(Math.random()-0.5)*30*dt;if(s.y<22)s.y=22;if(s.y>YIF-12)s.y=YIF-12;if(s.x>W)s.x-=W}
+  for(const s of inL){s.ph+=dt*1.4;s.x+=Math.sin(s.ph)*8*dt;s.y+=Math.cos(s.ph*0.7)*6*dt}
+  for(const m of mols){m.clk-=dt;
+    if(m.st==='m'){m.rot+=m.spin*dt;m.x+=U*dt;if(m.my===undefined||Math.abs(m.my-m.y)<4)m.my=40+Math.random()*(YIF-70);m.y+=(m.my-m.y)*Math.min(1,dt*0.9)+(Math.random()-0.5)*40*dt;if(m.y<30)m.y=30;if(m.y>YIF-14)m.y=YIF-14;
+      if(m.clk<=0){m.st=Math.random()<ds?'d':'i';placeStat(m);m.clk=ex(k*TM_)}}
+    else{let dr=((m.r0-m.rot)%6.2832+9.4248)%6.2832-3.1416;m.rot+=dr*Math.min(1,dt*4);m.y+=(m.ty-m.y)*Math.min(1,dt*6);m.x+=(m.tx-m.x)*Math.min(1,dt*6);
+      if(m.clk<=0){m.st='m';m.y=YIF-16;m.my=40+Math.random()*(YIF-70);m.clk=ex(TM_)}}
+    if(m.x>W){m.x-=W;m.tx-=W}}
+}
+const PI=Math.PI,R3=Math.sqrt(3);
+const COL={O:'#d0453a',N:'#3d5bd9'};
+function atom(x,y,r,fill,stroke){g.fillStyle=fill;g.beginPath();g.arc(x,y,r,0,7);g.fill();if(stroke){g.strokeStyle=stroke;g.lineWidth=1;g.stroke()}}
+function bond(x1,y1,x2,y2,col,w){g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke()}
+function dbl(x1,y1,x2,y2,col,w,off){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),nx=-dy/L*off,ny=dx/L*off;bond(x1+nx,y1+ny,x2+nx,y2+ny,col,w);bond(x1-nx,y1-ny,x2-nx,y2-ny,col,w)}
+function hexPts(cx,cy,r){const P=[];for(let i=0;i<6;i++){const th=-PI/2+i*PI/3;P.push([cx+r*Math.cos(th),cy+r*Math.sin(th)])}return P}
+function poly(P,col,w,fill){g.beginPath();P.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();if(fill){g.fillStyle=fill;g.fill()}g.strokeStyle=col;g.lineWidth=w;g.stroke()}
+function arom(cx,cy,r,col){g.strokeStyle=col;g.lineWidth=1.3;g.beginPath();g.arc(cx,cy,r*0.55,0,7);g.stroke()}
+function hAtom(x,y,r){atom(x,y,r,css('--cv'),css('--cv-muted'))}
+/* skeletal structures in local coordinates; polar groups point up (−y) */
+function drawStruct(id,b,col,logP){const w=2.2,fl=col+'2e';const ink=css('--chain');
+  if(id==='ben'||id==='tol'||id==='phe'||id==='cus'){const P=hexPts(0,0,b);poly(P,col,w,fl);arom(0,0,b,col);
+    if(id==='tol'){bond(0,b,0,2*b,col,w);atom(0,2*b,2.6,ink)}
+    if(id==='phe'||(id==='cus'&&logP<1.5)){bond(0,-b,0,-2*b,col,w);atom(0,-2*b,3.4,COL.O);hAtom(0.8*b,-2.5*b,2)}
+    if(id==='cus'){let n=Math.max(0,Math.round(logP*1.3-2));let x=0,y=b;for(let i=0;i<n;i++){const nx=x+(i%2?-1:1)*b*0.82,ny=y+b*0.57;bond(x,y,nx,ny,col,w);x=nx;y=ny}if(n)atom(x,y,2.4,ink)}}
+  else if(id==='nap'){const c=b*R3/2;const A=hexPts(-c,0,b),B=hexPts(c,0,b);poly(A,col,w,fl);poly(B,col,w,fl);arom(-c,0,b,col);arom(c,0,b,col)}
+  else if(id==='ura'){const P=hexPts(0,0,b);poly(P,col,w,fl);
+    // 0:C4(=O) 1:N3-H 2:C2(=O) 3:N1-H 4:C6 5:C5 ; C5=C6 double bond
+    const [x4,y4]=P[4],[x5,y5]=P[5];bond(x4*0.72,y4*0.72,x5*0.72,y5*0.72,col,1.4);
+    const ox=(p,s)=>[p[0]*s,p[1]*s];
+    let [ax,ay]=P[0],[o1x,o1y]=ox(P[0],1.9);dbl(ax,ay,o1x,o1y,col,1.4,1.6);atom(o1x,o1y,3.4,COL.O);
+    [ax,ay]=P[2];[o1x,o1y]=ox(P[2],1.9);dbl(ax,ay,o1x,o1y,col,1.4,1.6);atom(o1x,o1y,3.4,COL.O);
+    for(const i of [1,3]){const [nx,ny]=P[i];atom(nx,ny,3.2,COL.N);const [hx,hy]=ox(P[i],1.6);bond(nx,ny,hx,hy,col,1.2);hAtom(hx,hy,2)}}
+  else if(id==='caf'){const cx=-b*0.45,H6=hexPts(cx,0,b);poly(H6,col,w,fl);
+    const ex2=cx+b*R3/2,pc=ex2+0.688*b,Rr=0.851*b,ang=[216,288,0,72,144].map(d=>d*PI/180);const Pn=ang.map(t2=>[pc+Rr*Math.cos(t2),Rr*Math.sin(t2)]);poly(Pn,col,w,fl);
+    const out=(p,c0,s)=>[c0[0]+(p[0]-c0[0])*s,c0[1]+(p[1]-c0[1])*s];
+    // carbonyls at C6 (top, 0) and C2 (lower-left, 4)
+    for(const i of [0,4]){const q=out(H6[i],[cx,0],1.85);dbl(H6[i][0],H6[i][1],q[0],q[1],col,1.4,1.6);atom(q[0],q[1],3.4,COL.O)}
+    // N1 (5) and N3 (3) with methyls
+    for(const i of [5,3]){const [nx,ny]=H6[i];atom(nx,ny,3.2,COL.N);const q=out(H6[i],[cx,0],1.75);bond(nx,ny,q[0],q[1],col,1.4);atom(q[0],q[1],2.4,ink)}
+    // N7 (Pn[1]) methyl, N9 (Pn[3])
+    {const [nx,ny]=Pn[1];atom(nx,ny,3.2,COL.N);const q=out(Pn[1],[pc,0],1.9);bond(nx,ny,q[0],q[1],col,1.4);atom(q[0],q[1],2.4,ink)}
+    atom(Pn[3][0],Pn[3][1],3.2,COL.N)}
+}
+function drawAn(x,y,a,held,sc=1,rot=0){const b=8.5*sc;
+  if(held){const gr=g.createRadialGradient(x,y,2,x,y,b*2.6);gr.addColorStop(0,a.c+'55');gr.addColorStop(1,a.c+'00');g.fillStyle=gr;g.beginPath();g.arc(x,y,b*2.6,0,7);g.fill()}
+  g.save();g.translate(x,y);g.rotate(rot);g.lineJoin='round';g.lineCap='round';drawStruct(a.id,b,a.c,a.logP);g.restore()}
+function drawWater(x,y,rot,al){const wat=css('--water');g.save();g.translate(x,y);g.rotate(rot);g.globalAlpha=al;
+  const hx=3.6,hy=3;g.strokeStyle=wat;g.lineWidth=1.4;g.beginPath();g.moveTo(-hx,hy);g.lineTo(0,0);g.lineTo(hx,hy);g.stroke();
+  atom(0,0,3,wat);atom(-hx,hy,1.8,css('--cv'),wat);atom(hx,hy,1.8,css('--cv'),wat);g.restore();g.globalAlpha=1}
+function drawOrg(x,y,col,rot=0){g.save();g.translate(x,y);g.rotate(rot);g.lineCap='round';
+  if(S.mod==='acn'){/* CH3–C≡N */bond(-6,0,0,0,col,2.2);g.strokeStyle=col;g.lineWidth=1;for(const o of [-1.8,0,1.8]){g.beginPath();g.moveTo(0,o);g.lineTo(6,o);g.stroke()}atom(-6,0,2.6,col);atom(6.5,0,2.6,COL.N)}
+  else{/* CH3–OH */bond(-4,0,3,0,col,2.2);atom(-4,0,2.8,col);atom(3.5,0,2.8,COL.O);hAtom(6.5,-2.4,1.6)}
+  g.restore()}
+function drawMol(time){const a=focA(),k=kOf(a);const phi=S.phi;
+  const ink=css('--cv-ink'),mut=css('--cv-muted'),wat=css('--water'),org=css('--org'),chn=css('--chain'),sil=css('--silica'),sink=css('--silica-ink');
+  g.fillStyle=css('--cv');g.fillRect(0,0,W,H);
+  g.fillStyle=org;g.globalAlpha=0.02+0.07*phi;g.fillRect(0,0,W,YIF);g.fillStyle=wat;g.globalAlpha=0.02+0.07*(1-phi);g.fillRect(0,0,W,YIF);g.globalAlpha=1;
+  // silica: Si–O–Si network
+  g.fillStyle=sil;g.fillRect(0,YS+4,W,H-YS);
+  const r1=YS+22,r2=YS+50;g.strokeStyle=sink;g.lineWidth=1.4;g.globalAlpha=.7;
+  for(let x=16;x<W;x+=27){bond(x,r1,x+13.5,r2,sink,1.4);bond(x+13.5,r2,x+27,r1,sink,1.4);bond(x,r1,x,YS+6,sink,1.4)}
+  g.globalAlpha=1;
+  for(let x=16;x<W;x+=27){atom(x,r1,5.5,sink);atom(x+13.5,r2,5.5,sink);atom(x+6.75,(r1+r2)/2,2.4,COL.O);atom(x+20.25,(r1+r2)/2,2.4,COL.O)}
+  // anchors + chains (dimethyloctadecylsilyl), residual silanols in some gaps
+  g.lineJoin='round';g.lineCap='round';
+  chains.forEach((c,ci)=>{const ax=c.x,ay=YS-6;
+    bond(ax,ay,ax,YS+6,sink,1.6);atom(ax,YS+5,2.4,COL.O);
+    bond(ax,ay,ax-7,ay+2,chn,1.6);bond(ax,ay,ax+7,ay+2,chn,1.6);atom(ax-7,ay+2,2,chn);atom(ax+7,ay+2,2,chn);
+    let x=ax,y=ay;const bl=9.2,pts=[[x,y]];
+    for(let i=0;i<18;i++){const u=i/17;const d=c.ang[i]+Math.sin(time*0.8+c.ph+i*0.35)*0.10*u*(0.6+phi)+(i%2?0.6:-0.6);x+=bl*Math.cos(d);y+=bl*Math.sin(d);pts.push([x,y])}
+    g.strokeStyle=chn;g.lineWidth=2;g.beginPath();pts.forEach(([px,py],i)=>i?g.lineTo(px,py):g.moveTo(px,py));g.stroke();
+    for(let i=1;i<pts.length;i++)atom(pts[i][0],pts[i][1],i===pts.length-1?2.8:1.6,chn);
+    atom(ax,ay,4,sink);
+    if(ci%3===1){const sx=ax+13.5;bond(sx,YS+6,sx,YS-4,sink,1.4);atom(sx,YS-4,2.6,COL.O);hAtom(sx+3,YS-9,1.7)}
+  });
+  // interface
+  g.strokeStyle=mut;g.setLineDash([6,6]);g.lineWidth=1;g.beginPath();g.moveTo(0,YIF);g.lineTo(W,YIF);g.stroke();g.setLineDash([]);
+  g.fillStyle=mut;g.font='12px JetBrains Mono, monospace';g.fillText(t('cvInterface'),W-80,YIF-6);
+  // solvent
+  for(const s of solv){if(s.r<phi)drawOrg(s.x,s.y,org,s.rot);else drawWater(s.x,s.y,s.rot,0.8)}
+  const nIn=Math.round(3+24*phi);for(let i=0;i<nIn;i++){const s=inL[i];drawOrg(s.x,s.y,org,s.rot)}
+  // analytes
+  let nS=0;for(const m of mols){if(m.st!=='m')nS++;drawAn(m.x,m.y,a,m.st!=='m',1,m.rot)}
+  // labels
+  g.fillStyle=ink;g.font='600 15px Inter, Noto Sans TC, sans-serif';g.fillText(t('cvMobile'),16,24);
+  g.font='600 13px Inter, Noto Sans TC, sans-serif';{const tw=g.measureText(t('cvChains')).width;g.fillStyle=css('--cv');g.globalAlpha=.9;g.fillRect(10,YS-34,tw+14,22);g.globalAlpha=1;g.fillStyle=ink;g.fillText(t('cvChains'),17,YS-18)}
+  g.font='600 13px Inter, Noto Sans TC, sans-serif';{const s2=t('cvSilica')+'  (Si–O–Si, Si–OH)';const tw=g.measureText(s2).width;g.fillStyle=sil;g.globalAlpha=.92;g.fillRect(10,H-30,tw+14,22);g.globalAlpha=1;g.fillStyle=ink;g.fillText(s2,17,H-14)}
+  g.strokeStyle=ink;g.lineWidth=2;g.beginPath();g.moveTo(130,19);g.lineTo(230,19);g.lineTo(222,13);g.moveTo(230,19);g.lineTo(222,25);g.stroke();
+  g.fillStyle=ink;g.font='12px Inter, Noto Sans TC, sans-serif';g.fillText(t('cvFlow'),238,23);
+  // legend (with backing)
+  g.fillStyle=css('--cv');g.globalAlpha=.85;g.fillRect(455,4,W-455,56);g.globalAlpha=1;
+  let x=470;const items=[['w',t('cvWater')],['o',t('cvOrg')+' ('+(S.mod==='acn'?'CH₃CN':'CH₃OH')+')'],['a',t('cvAn')],['s',t('cvAnS')]];
+  g.font='12px Inter, Noto Sans TC, sans-serif';
+  for(const [k2,l] of items){if(k2==='w')drawWater(x,18,0,1);else if(k2==='o')drawOrg(x,19,org);else drawAn(x+2,19,a,k2==='s',0.55,0);
+    g.fillStyle=mut;g.fillText(l,x+16,23);x+=g.measureText(l).width+46}
+  g.fillStyle=ink;g.font='600 13px JetBrains Mono, Noto Sans TC, monospace';const ftxt=t('cvCount')(nS,NA,Math.round(100*k/(1+k)));g.fillText(ftxt,W-g.measureText(ftxt).width-16,48);
+}
+/* ---------- column + chromatogram ---------- */
+const cc=$('col'),c=cc.getContext('2d');const CW=1200,CH=150,CX0=110,CX1=1040,CY=58,CHh=44;
+const hc=$('chrom'),h=hc.getContext('2d');const HW=1200,HH=290,HX0=70,HX1=1170,HY0=30,HY1=240;
+function drawCol(){const P=peaks();const L=CX1-CX0;const tt=S.run.t;
+  c.fillStyle=css('--cv');c.fillRect(0,0,CW,CH);
+  c.fillStyle=css('--silica');c.fillRect(CX0,CY,L,CHh);
+  c.fillStyle=css('--silica-ink');c.globalAlpha=.35;for(let x=CX0+6;x<CX1;x+=11)for(let y=CY+6;y<CY+CHh;y+=11){c.beginPath();c.arc(x+((y/11)%2)*5,y,3.2,0,7);c.fill()}c.globalAlpha=1;
+  for(const p of P){const z=tt/p.tr;if(z<0||z>1.02)continue;const xc=CX0+z*L;const sg=Math.max(3,Math.sqrt(Math.max(z,0.001))*L/Math.sqrt(S.N)*1.0+2);
+    for(let dx=-3*sg;dx<=3*sg;dx+=1.5){const x=xc+dx;if(x<CX0||x>CX1)continue;const v=Math.exp(-dx*dx/(2*sg*sg));c.fillStyle=p.a.c;c.globalAlpha=0.85*v;c.fillRect(x,CY+2,1.6,CHh-4)}c.globalAlpha=1}
+  c.strokeStyle=css('--cv-ink');c.lineWidth=2;c.strokeRect(CX0,CY,L,CHh);
+  c.fillStyle=css('--cv-ink');c.fillRect(CX0-30,CY+CHh/2-4,30,8);c.fillRect(CX1,CY+CHh/2-4,40,8);
+  c.fillStyle=css('--chip');c.strokeStyle=css('--cv-ink');c.beginPath();c.roundRect(CX1+40,CY-6,96,CHh+12,8);c.fill();c.stroke();
+  c.fillStyle=css('--cv-ink');c.font='600 13px Inter, Noto Sans TC, sans-serif';c.fillText(t('cvDet'),CX1+48,CY+CHh/2+5);
+  c.fillText(t('cvInject'),CX0-60,CY-12);
+  c.font='12px Inter, Noto Sans TC, sans-serif';let x=CX0;const yy=CY+CHh+30;
+  for(const p of P){c.fillStyle=p.a.c;c.fillRect(x,yy-9,10,10);c.fillStyle=css('--cv-muted');const lab=nm(p.a);c.fillText(lab,x+14,yy);x+=c.measureText(lab).width+34}
+}
+function drawChrom(){const P=peaks();const TM=tmax(P);const tt=Math.min(S.run.t,TM);
+  h.fillStyle=css('--cv');h.fillRect(0,0,HW,HH);
+  const X=v=>HX0+v/TM*(HX1-HX0);
+  const sig=v=>{let s=0;for(const p of P){const area=1;const hh=area/(p.sig*Math.sqrt(2*Math.PI));s+=hh*Math.exp(-((v-p.tr)**2)/(2*p.sig*p.sig))}return s};
+  let mx=0;for(const p of P)if(p.tr<=TM)mx=Math.max(mx,sig(p.tr));if(!mx)mx=1;
+  const Y=v=>HY1-v/mx*(HY1-HY0-14);
+  // grid & axis
+  h.strokeStyle=css('--cv-grid');h.lineWidth=1;h.fillStyle=css('--cv-muted');h.font='12px JetBrains Mono, monospace';
+  const step=TM>30?10:TM>12?5:TM>6?2:1;
+  for(let v=0;v<=TM+1e-9;v+=step){h.beginPath();h.moveTo(X(v),HY0);h.lineTo(X(v),HY1);h.stroke();h.fillText(String(v),X(v)-4,HY1+18)}
+  h.strokeStyle=css('--cv-ink');h.beginPath();h.moveTo(HX0,HY1);h.lineTo(HX1,HY1);h.stroke();
+  h.fillStyle=css('--cv-muted');h.font='12px Inter, Noto Sans TC, sans-serif';h.fillText(t('cvTime'),HX1-90,HY1+38);
+  // colored fills
+  for(const p of P){if(p.tr-4*p.sig>tt)continue;h.fillStyle=p.a.c;h.globalAlpha=0.22;h.beginPath();h.moveTo(X(Math.max(0,p.tr-4*p.sig)),HY1);
+    for(let v=Math.max(0,p.tr-4*p.sig);v<=Math.min(tt,p.tr+4*p.sig);v+=TM/1400){const hh=1/(p.sig*Math.sqrt(2*Math.PI))*Math.exp(-((v-p.tr)**2)/(2*p.sig*p.sig));h.lineTo(X(v),Y(hh))}
+    h.lineTo(X(Math.min(tt,p.tr+4*p.sig)),HY1);h.closePath();h.fill();h.globalAlpha=1}
+  // trace
+  h.strokeStyle=css('--cv-ink');h.lineWidth=1.6;h.beginPath();for(let v=0;v<=tt;v+=TM/1600)h.lineTo(X(v),Y(sig(v)));h.stroke();
+  // labels
+  h.font='600 12px Inter, Noto Sans TC, sans-serif';const boxes=[];
+  for(const p of P){if(p.tr>tt||p.tr>TM)continue;const txt=nm(p.a)+' '+p.tr.toFixed(1);const w=h.measureText(txt).width;let x=Math.min(HX1-w,Math.max(2,X(p.tr)-w/2));let y=Y(sig(p.tr))-8;
+    while(boxes.some(b=>x<b.x+b.w+4&&x+w+4>b.x&&Math.abs(y-b.y)<14))y-=15;if(y<14)y=14;boxes.push({x,y,w});h.fillStyle=p.a.c;h.fillText(txt,x,y)}
+  const ne=P.filter(p=>p.tr>TMAXCAP).length;if(ne){h.fillStyle=css('--warn');h.font='600 13px Inter, Noto Sans TC, sans-serif';const s2=t('cvNotEl')(ne);h.fillText(s2,HX1-h.measureText(s2).width,HY0-10)}
+  $('clock').textContent=S.run.active?t('clockRun')(tt.toFixed(1)):t('clockDone');
+}
+/* ---------- log k vs %B ---------- */
+const lc=$('lsk'),l=lc.getContext('2d');
+function drawLsk(){const LW=560,LH=400,x0=56,x1=536,y0=20,y1=350;l.fillStyle=css('--cv');l.fillRect(0,0,LW,LH);
+  const X=v=>x0+v/100*(x1-x0),Y=v=>y1-(v+1.5)/(5)*(y1-y0);
+  l.fillStyle=css('--accent');l.globalAlpha=0.10;l.fillRect(x0,Y(Math.log10(20)),x1-x0,Y(0)-Y(Math.log10(20)));l.globalAlpha=1;
+  l.strokeStyle=css('--cv-grid');l.lineWidth=1;l.fillStyle=css('--cv-muted');l.font='12px JetBrains Mono, monospace';
+  for(let v=-1;v<=3;v++){l.beginPath();l.moveTo(x0,Y(v));l.lineTo(x1,Y(v));l.stroke();l.fillText(String(v),x0-24,Y(v)+4)}
+  for(let v=0;v<=100;v+=20){l.beginPath();l.moveTo(X(v),y0);l.lineTo(X(v),y1);l.stroke();l.fillText(v+'%',X(v)-12,y1+18)}
+  l.fillText('log k',8,y0+4);l.font='12px Inter, Noto Sans TC, sans-serif';l.fillText('%B ('+(S.mod==='acn'?t('acn'):t('meoh'))+')',x1-120,y1+38);
+  l.save();l.beginPath();l.rect(x0,y0,x1-x0,y1-y0);l.clip();
+  const fac=S.mod==='acn'?1:0.78;
+  for(const a of mix()){l.strokeStyle=a.c;l.lineWidth=a===focA()?3.2:1.8;l.beginPath();for(let v=0;v<=100;v+=2){l.lineTo(X(v),Y(logk(a,v/100*fac)))}l.stroke()}
+  l.strokeStyle=css('--cv-ink');l.setLineDash([5,5]);l.beginPath();l.moveTo(X(S.phi*100),y0);l.lineTo(X(S.phi*100),y1);l.stroke();l.setLineDash([]);
+  for(const a of mix()){const v=logk(a);l.fillStyle=a.c;l.beginPath();l.arc(X(S.phi*100),Y(v),a===focA()?6:4.5,0,7);l.fill()}
+  l.restore();
+  l.fillStyle=css('--accent');l.font='600 12px Inter, Noto Sans TC, sans-serif';l.fillText('1 < k < 20',x1-74,Y(1.15));
+}
+/* ---------- notes & stats ---------- */
+function fmtK(k){return k>=100?k.toFixed(0):k>=10?k.toFixed(1):k.toFixed(2)}
+function refresh(){const a=focA(),k=kOf(a),f=k/(1+k),tr=T0*(1+k),ds=deepShare(a);
+  $('sK').textContent=fmtK(k);
+  $('sFrac').textContent=Math.round(f*100)+'%';
+  $('sSpeed').textContent='1/(1+k) = '+(1/(1+k)).toFixed(2);
+  $('sSplit').textContent=Math.round(ds*100)+' : '+Math.round((1-ds)*100);
+  $('sTr').textContent=tr>999?'> 999 min':tr.toFixed(1)+' min';
+  const P=peaks();const el=P.filter(p=>p.tr<=TMAXCAP);
+  $('sRun').textContent=el.length===P.length?P[P.length-1].tr.toFixed(1)+' min':(LANG==='en'?'> 60 min':'> 60 分鐘');
+  let worst=null;const PE=el.length>1?el:P;for(let i=1;i<PE.length;i++){const p=PE[i-1],q=PE[i];const rs=(q.tr-p.tr)/(2*(p.sig+q.sig));if(!worst||rs<worst.rs)worst={rs,p,q}}
+  const rsC=worst.rs>=1.5?'ok':worst.rs>=1?'mid':'warn';
+  $('sRs').innerHTML=`<span class="pill ${rsC}">${worst.rs.toFixed(2)}</span> ${nm(worst.p.a)} / ${nm(worst.q.a)}`;
+  const inW=P.filter(p=>p.a.id!=='ura'&&p.k>=1&&p.k<=20).length,nW=P.filter(p=>p.a.id!=='ura').length;
+  $('sWin').innerHTML=`<span class="pill ${inW===nW?'ok':inW>=nW-1?'mid':'warn'}">${inW}/${nW}</span>`;
+  $('notes').innerHTML=`<h2>${t('notesH')}</h2><ul>${notes(a,k,f,tr,ds).map(x=>'<li>'+x+'</li>').join('')}</ul>`;
+  $('phiV').textContent=Math.round(S.phi*100)+'%';
+  drawLsk();drawCol();drawChrom();
+}
+function notes(a,k,f,tr,ds){const pc=Math.round(S.phi*100),n=nm(a),fac10=Math.pow(10,a.S*0.1*(S.mod==='acn'?1:0.78)),L=[];
+  const mod=S.mod==='acn'?t('acn'):t('meoh');
+  if(LANG==='en'){
+    L.push(`At <b>${pc}% ${mod.toLowerCase()}</b>, <b>${n}</b> has k = <span class="dyn">${fmtK(k)}</span>. At any moment about <span class="dyn">${Math.round(f*100)}%</span> of its molecules are held by the C18 layer, so its band moves at 1/(1+k) of the mobile phase speed and elutes at <span class="eq">t_R = t₀(1 + k) = ${tr>999?'>999':tr.toFixed(1)} min</span>.`);
+    L.push(`Molecules never stop trading places. Each one enters and leaves the stationary phase thousands of times on its way down the column; k is the ratio of time spent there to time spent moving.`);
+    L.push(a.logP>1.5?`${n} is nonpolar (log P ${a.logP.toFixed(1)}). Water molecules hold on to each other through hydrogen bonds and gain little from surrounding it, so it is pushed toward the chains, where van der Waals contacts are easy. Most retained molecules sit deep in the chain layer (about ${Math.round(ds*100)}%).`
+      :`${n} is fairly polar (log P ${a.logP.toFixed(1)}). It can hydrogen-bond with water, so the mobile phase holds it well. When it is retained, its polar group (red dot) tends to stay at the chain tips, near the interface (about ${Math.round((1-ds)*100)}% at the interface).`);
+    L.push(`Lowering %B by 10 points multiplies k for ${n} by about <span class="dyn">${fac10.toFixed(1)}×</span>. That matches the rule of thumb that k changes 2 to 3 times per 10% B.`);
+    if(k<1)L.push(`<b>k &lt; 1:</b> ${n} comes out close to t₀, where peaks crowd together. Lower %B to give it more retention.`);
+    else if(k>20)L.push(`<b>k &gt; 20:</b> ${n} takes a long time and its peak is broad and low. Raise %B, or use a gradient.`);
+    else L.push(`k is inside the useful range of about 1 to 20, a good balance between resolution and run time.`);
+    L.push(S.mod==='acn'?`Try methanol: it is a weaker solvent in reversed phase, so you need roughly 10% more of it for the same retention.`:`Methanol is weaker than acetonitrile, so retention is longer at the same %B. Use roughly 10% more methanol to match acetonitrile.`);
+  }else{
+    L.push(`在 <b>${pc}% ${mod}</b> 下，<b>${n}</b> 的 k = <span class="dyn">${fmtK(k)}</span>。任何時刻約有 <span class="dyn">${Math.round(f*100)}%</span> 的分子被 C18 層留住，所以它的區帶以移動相速度的 1/(1+k) 前進，在 <span class="eq">t_R = t₀(1 + k) = ${tr>999?'>999':tr.toFixed(1)} 分鐘</span> 流出。`);
+    L.push(`分子一直在兩相之間交換。每個分子在管柱中進出固定相上千次；k 就是待在固定相的時間與在移動相中前進的時間之比。`);
+    L.push(a.logP>1.5?`${n} 是非極性分子（log P ${a.logP.toFixed(1)}）。水分子之間靠氫鍵彼此吸引，包圍它沒有什麼好處，所以它被推向 C18 鏈，在那裡可以形成凡得瓦接觸。被留住的分子大多在鏈層深處（約 ${Math.round(ds*100)}%）。`
+      :`${n} 極性較大（log P ${a.logP.toFixed(1)}），可以和水形成氫鍵，移動相對它的溶解力好。被留住時，它的極性基團（紅點）傾向停在鏈的末端、靠近界面（約 ${Math.round((1-ds)*100)}% 在界面）。`);
+    L.push(`%B 降低 10 個百分點，${n} 的 k 約變為 <span class="dyn">${fac10.toFixed(1)} 倍</span>，符合「每 10% B，k 變 2 到 3 倍」的經驗法則。`);
+    if(k<1)L.push(`<b>k &lt; 1：</b>${n} 很接近 t₀ 就流出，這裡的峰容易擠在一起。降低 %B 讓它多停留一些。`);
+    else if(k>20)L.push(`<b>k &gt; 20：</b>${n} 要很久才出來，峰又寬又矮。提高 %B，或改用梯度沖提。`);
+    else L.push(`k 在合適範圍（約 1 到 20）內，兼顧解析度與分析時間。`);
+    L.push(S.mod==='acn'?`試試甲醇：在逆相中它是較弱的溶劑，需要多約 10% 才有相同的滯留。`:`甲醇比乙腈弱，同樣 %B 下滯留較久。大約要多 10% 甲醇才和乙腈相當。`);
+  }
+  return L}
+/* ---------- i18n ---------- */
+function applyLang(){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';
+  document.querySelectorAll('[data-i]').forEach(el=>{const v=TX[LANG][el.dataset.i];if(typeof v==='string')el.textContent=v});
+  $('play').textContent=S.playing?t('pause'):t('play');
+  $('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh');
+  const cur=S.foc;$('foc').innerHTML=[...AN,CUST].map(a=>`<option value="${a.id}">${a.id==='cus'?t('custom'):nm(a)+' (log P '+a.logP.toFixed(2)+')'}</option>`).join('');$('foc').value=cur;
+  refresh()}
+/* ---------- events ---------- */
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+$('phi').oninput=e=>{S.phi=e.target.value/100;rescale();refresh()};
+$('mAcn').onclick=()=>{S.mod='acn';rescale();$('mAcn').setAttribute('aria-pressed',true);$('mMeoh').setAttribute('aria-pressed',false);refresh()};
+$('mMeoh').onclick=()=>{S.mod='meoh';rescale();$('mMeoh').setAttribute('aria-pressed',true);$('mAcn').setAttribute('aria-pressed',false);refresh()};
+$('foc').onchange=e=>{S.foc=e.target.value;$('custBox').hidden=S.foc!=='cus';resetMols();refresh()};
+$('lp').oninput=e=>{setCustom(+e.target.value);rescale();$('lpV').textContent=(+e.target.value).toFixed(1);refresh()};
+$('np').onchange=e=>{S.N=+e.target.value;refresh()};
+$('play').onclick=()=>{S.playing=!S.playing;$('play').textContent=S.playing?t('pause'):t('play')};
+$('inj').onclick=()=>{S.run={t:0,active:true}};
+let last=performance.now(),tick=0;
+function frame(now){const dt=Math.min(0.05,(now-last)/1000);last=now;
+  if(S.playing)stepMol(dt);drawMol(now/1000);
+  if(S.run.active){const TM=tmax(peaks());S.run.t+=dt*TM/14;if(S.run.t>=TM){S.run.t=TM;S.run.active=false}drawCol();drawChrom()}
+  requestAnimationFrame(frame)}
+// initial state: finished run so the chromatogram is visible at rest
+S.run={t:tmax(peaks()),active:false};
+resetMols();for(let i=0;i<200;i++)stepMol(0.03);applyLang();requestAnimationFrame(frame);
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);
+new MutationObserver(refresh).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+})();
+</script>
+
+</body></html>

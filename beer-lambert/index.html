@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}</style></head><body>
+<title>Beer–Lambert Simulator</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+#tube{min-width:640px;aspect-ratio:1200/360}
+#ruler{min-width:720px;aspect-ratio:1200/300}
+.btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.val{min-width:9ch}
+.big{font:700 22px var(--mono)!important}
+
+.figs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:0;border-top:1px solid var(--line)}
+@media (max-width:860px){.figs{grid-template-columns:minmax(0,1fr)}}
+.figs>div{min-width:0;display:flex;flex-direction:column}
+.figs>div+div{border-left:1px solid var(--line)}
+@media (max-width:860px){.figs>div+div{border-left:0;border-top:1px solid var(--line)}}
+.plab{font:600 13px var(--body);color:var(--muted);padding:8px 16px 0}
+footer{color:var(--muted);font-size:13px}
+footer ol{padding-left:1.2em}
+footer a{color:var(--accent)}
+@media (max-width:860px){.figs{grid-template-columns:minmax(0,1fr)!important}.figs>div+div{border-left:0!important;border-top:1px solid var(--line)}}
+</style>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span data-i="eyebrow" class="eyebrow">Seeing Molecules · Interactive simulation · Spectroscopy</span>
+      <h1 data-i="h1">Beer–Lambert Law: From Colour to Concentration</h1>
+      <p data-i="lede" class="lede">Light passing through a solution loses the same fraction in every thin layer, so transmittance falls exponentially while absorbance rises in a straight line. Pick a compound, change the concentration, path length and wavelength, and see A = εbc at work.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+  <section class="card" id="main">
+    <div class="card-h"><h2 data-i="h2a">1 · Light through a cuvette</h2><span class="sub" data-i="s2a">Spectra are simplified shapes scaled to typical literature ε values. The instrument here is ideal: no stray light, perfectly narrow bandwidth.</span></div>
+    <div class="controls first"><div class="ctl presets" id="presets"></div></div>
+    <div class="figs" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><div><div class="plab"><span data-i="f_cuv">Beam through the cuvette (power along the path)</span></div><canvas id="cuv" aria-label="Beam through the cuvette (power along the path)"></canvas><div class="plab"><span data-i="f_cal">Absorbance vs concentration at the chosen wavelength</span></div><canvas id="cal" aria-label="Absorbance vs concentration at the chosen wavelength"></canvas></div><div><div class="plab"><span data-i="f_spc">Absorption spectrum (molar absorptivity ε)</span></div><canvas id="spc" aria-label="Absorption spectrum (molar absorptivity ε)"></canvas></div></div>
+    <div class="controls"><div class="ctl" id="w_cmp"><label for="cmp"><span data-i="l_cmp">Compound</span></label><select id="cmp"><option value="km" data-i="o_cmp_km">Permanganate (MnO₄⁻)</option><option value="bb" data-i="o_cmp_bb">Blue food dye (Brilliant Blue FCF)</option><option value="nadh" data-i="o_cmp_nadh">NADH</option></select></div><div class="ctl" id="w_c"><label for="c"><span data-i="l_c">Concentration (% of range)</span></label><input type="range" id="c" min="0" max="100" step="1"><span class="val" id="cv"></span></div><div class="ctl" id="w_b"><label for="b"><span data-i="l_b">Path length</span></label><select id="b"><option value="0.1" data-i="o_b_0.1">0.1 cm</option><option value="0.5" data-i="o_b_0.5">0.5 cm</option><option value="1" data-i="o_b_1">1 cm</option><option value="2" data-i="o_b_2">2 cm</option><option value="5" data-i="o_b_5">5 cm</option></select></div><div class="ctl" id="w_wl"><label for="wl"><span data-i="l_wl">Wavelength (nm)</span></label><input type="range" id="wl" min="220" max="750" step="1"><span class="val" id="wlv"></span></div><button class="btn" id="lmax" type="button"><span data-i="l_lmax">Go to λmax</span></button></div>
+    <div class="status"><div class="stat"><span class="k"><span data-i="st_sC">Concentration</span></span><span class="v" id="sC"></span></div><div class="stat"><span class="k"><span data-i="st_sE">ε at λ</span></span><span class="v" id="sE"></span></div><div class="stat"><span class="k"><span data-i="st_sA">Absorbance A</span></span><span class="v big" id="sA"></span></div><div class="stat"><span class="k"><span data-i="st_sT">Transmittance</span></span><span class="v" id="sT"></span></div><div class="stat"><span class="k"><span data-i="st_sW">Check</span></span><span class="v" id="sW"></span></div></div>
+  </section>
+  <section class="explain"><div class="card"><h3 data-i="e0h">Transmittance</h3><p data-i="e0">T = P/P₀. Every thin layer absorbs the same fraction of the light reaching it, so P falls exponentially with path length and with concentration.</p></div><div class="card"><h3 data-i="e1h">Absorbance</h3><p data-i="e1">A = −log T = εbc. A = 1 passes 10 % of the light, A = 2 only 1 %. Because A is linear in c, a calibration curve is a straight line through the origin.</p></div><div class="card"><h3 data-i="e2h">Choosing a wavelength</h3><p data-i="e2">Measure at λmax: the signal is largest and the spectrum is flat there, so a small wavelength error matters least. The colour we see is the light that is not absorbed.</p></div><div class="card"><h3 data-i="e3h">A practical range</h3><p data-i="e3">Real instruments are most precise for roughly A = 0.1 to 1.5. Very high absorbance leaves too little light, and stray light then causes negative deviations (see UV-Vis 5).</p></div></section>
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance. ε values are approximate literature values; spectral shapes are simplified.</span></div>
+    <ol><li>Mayerhöfer, T. G.; Pahlow, S.; Popp, J. The Bouguer–Beer–Lambert law: shining light on the obscure. ChemPhysChem 2020, 21, 2029–2046. doi:10.1002/cphc.202000464</li><li>Swinehart, D. F. The Beer–Lambert law. J. Chem. Educ. 1962, 39, 333. doi:10.1021/ed039p333</li><li>Ricci, R. W.; Ditzler, M. A.; Nestor, L. P. Discovering the Beer–Lambert law. J. Chem. Educ. 1994, 71, 983. doi:10.1021/ed071p983</li></ol>
+  </footer>
+</div><script>
+{
+
+const $=id=>document.getElementById(id);const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function setup(cv,h){const r=window.devicePixelRatio||1,w=cv.clientWidth||600;cv.width=w*r;cv.height=h*r;cv.style.height=h+'px';const c=cv.getContext('2d');c.setTransform(r,0,0,r,0,0);c.fillStyle=css('--cv');c.fillRect(0,0,w,h);return[c,w,h]}
+function fmt(v,u){const a=Math.abs(v);return (a>=100?v.toFixed(0):a>=10?v.toFixed(1):v.toFixed(2))+(u?' '+u:'')}
+function rrect(c,x,y,w,h,r){c.beginPath();c.roundRect(x,y,w,h,r)}
+function txt(c,s,x,y,o={}){c.font=(o.w||'600')+' '+(o.sz||13)+'px Inter,"Noto Sans TC",sans-serif';c.fillStyle=o.col||css('--cv-ink');c.textAlign=o.al||'left';c.textBaseline=o.bl||'alphabetic';c.fillText(s,x,y)}
+function plotAxes(c,L,R,Tp,B,o={}){c.strokeStyle=css('--cv-grid');c.lineWidth=1;(o.gy||[]).forEach(v=>{const y=B-(B-Tp)*v;c.beginPath();c.moveTo(L,y);c.lineTo(R,y);c.stroke()});c.strokeStyle=css('--cv-muted');c.beginPath();c.moveTo(L,Tp);c.lineTo(L,B);c.lineTo(R,B);c.stroke();
+ if(o.xl)txt(c,o.xl,(L+R)/2,B+30,{al:'center',col:css('--cv-muted'),w:'500',sz:12});if(o.yl){c.save();c.translate(12,(Tp+B)/2);c.rotate(-Math.PI/2);txt(c,o.yl,0,0,{al:'center',col:css('--cv-muted'),w:'500',sz:12});c.restore()}}
+function wl2rgb(nm,a=1){let r=0,g=0,b=0;if(nm<440){r=-(nm-440)/60;b=1}else if(nm<490){g=(nm-440)/50;b=1}else if(nm<510){g=1;b=-(nm-510)/20}else if(nm<580){r=(nm-510)/70;g=1}else if(nm<645){r=1;g=-(nm-645)/65}else{r=1}
+ let f=nm<420?0.35+0.65*(nm-380)/40:nm>700?0.35+0.65*(780-nm)/80:1;f=Math.max(0.3,Math.min(1,f));if(nm<380||nm>780){r=g=b=0.6;f=1}return `rgba(${Math.round(255*r*f)},${Math.round(255*g*f)},${Math.round(255*b*f)},${a})`}
+
+const ZH={"f_cuv": "光束通過樣品槽（沿光徑的光功率）", "f_cal": "選定波長下吸光度對濃度", "f_spc": "吸收光譜（莫耳吸光係數 ε）", "o_cmp_km": "過錳酸根 (MnO₄⁻)", "o_cmp_bb": "藍色食用色素（亮藍 FCF）", "o_cmp_nadh": "NADH", "l_cmp": "化合物", "l_c": "濃度（範圍百分比）", "o_b_0.1": "0.1 cm", "o_b_0.5": "0.5 cm", "o_b_1": "1 cm", "o_b_2": "2 cm", "o_b_5": "5 cm", "l_b": "光徑長度", "l_wl": "波長 (nm)", "l_lmax": "移到 λmax", "st_sC": "濃度", "st_sE": "λ 處的 ε", "st_sA": "吸光度 A", "st_sT": "穿透度", "st_sW": "檢查", "e0h": "穿透度", "e0": "T = P/P₀。每一薄層吸收到達它的光的相同比例，所以 P 隨光徑與濃度呈指數下降。", "e1h": "吸光度", "e1": "A = −log T = εbc。A = 1 時通過 10% 的光，A = 2 只剩 1%。因為 A 與 c 成正比，檢量線是一條通過原點的直線。", "e2h": "選擇波長", "e2": "在 λmax 量測：訊號最大，而且光譜在那裡平坦，波長稍有偏差影響最小。我們看到的顏色，是沒有被吸收的光。", "e3h": "實用範圍", "e3": "實際儀器在大約 A = 0.1 到 1.5 最精確。吸光度太高時剩下的光太少，雜散光會造成負偏差（見紫外可見光譜第 5 集）。", "hub": "全部「看見分子」互動模擬", "ai": "由 AI 輔助製作。ε 為近似文獻值，光譜形狀經過簡化。", "eyebrow": "看見分子 · 互動模擬 · 光譜", "h1": "比爾-朗伯定律：從顏色到濃度", "lede": "光通過溶液時，每一薄層吸收相同比例，所以穿透度呈指數下降，而吸光度呈直線上升。選擇化合物，改變濃度、光徑與波長，看看 A = εbc 怎麼運作。", "h2a": "1 · 光通過樣品槽", "s2a": "光譜為簡化形狀，依文獻常見 ε 值縮放。此處儀器為理想狀態：沒有雜散光，頻寬無限窄。"};
+const EN={};document.querySelectorAll('[data-i]').forEach(e=>EN[e.dataset.i]=e.textContent);
+const CT=[{"id": "cmp", "type": "select", "key": "cmp"}, {"id": "c", "type": "range", "key": "c"}, {"id": "b", "type": "select", "key": "b"}, {"id": "wl", "type": "range", "key": "wl"}, {"id": "lmax", "type": "button", "key": "lmax"}];
+const g1=(x,c,w)=>Math.exp(-Math.pow((x-c)/w,2));
+const CMP={km:{lmax:525,emax:2400,cmax:1e-3,unit:'mM',k:1e3,f:x=>0.62*g1(x,507,13)+1.0*g1(x,525,12)+0.88*g1(x,546,12)+0.3*g1(x,567,12)+0.08*g1(x,490,20)+0.55*g1(x,311,18)+0.25*g1(x,350,20)},
+ bb:{lmax:630,emax:130000,cmax:2e-5,unit:'µM',k:1e6,f:x=>0.95*g1(x,630,38)+0.25*g1(x,585,30)+0.12*g1(x,410,25)+0.1*g1(x,310,25)},
+ nadh:{lmax:340,emax:6220,cmax:3e-4,unit:'mM',k:1e3,f:x=>2.4*g1(x,259,16)+1.0*g1(x,340,24)}};
+for(const k in CMP){const o=CMP[k];o.n=o.f(o.lmax)}
+const M={S:{pre:'km',cmp:'km',c:50,b:1,wl:525},
+PRE:{km:{cmp:'km',c:50,b:1,wl:525},kmdil:{cmp:'km',c:12,b:1,wl:525},kmhi:{cmp:'km',c:100,b:2,wl:525},kmoff:{cmp:'km',c:50,b:1,wl:600},bb:{cmp:'bb',c:40,b:1,wl:630},nadh:{cmp:'nadh',c:50,b:1,wl:340}},
+T:{en:{pre:{km:'Permanganate, 1 cm',kmdil:'Dilute',kmhi:'Concentrated, 2 cm',kmoff:'Off the peak (600 nm)',bb:'Blue dye',nadh:'NADH at 340 nm'},wl:'wavelength (nm)',conc:'concentration',path:'position along the path',seen:'colour seen',none:'UV light: invisible',ok:'good range',lo:'A below 0.1: weak signal',hi:'A above 1.5: little light left',vhi:'A above 2.5: under 0.3 % light, real instruments fail here',cur:'now'},
+ zh:{pre:{km:'過錳酸根，1 cm',kmdil:'稀釋',kmhi:'濃溶液，2 cm',kmoff:'偏離吸收峰 (600 nm)',bb:'藍色色素',nadh:'NADH 於 340 nm'},wl:'波長 (nm)',conc:'濃度',path:'沿光徑的位置',seen:'看到的顏色',none:'紫外光：肉眼看不見',ok:'適當範圍',lo:'A 小於 0.1：訊號太弱',hi:'A 大於 1.5：剩下的光很少',vhi:'A 大於 2.5：剩不到 0.3% 的光，實際儀器在此失準',cur:'目前'}},
+fmt:{c:v=>{const o=CMP[M.S.cmp];return (v/100*o.cmax*o.k).toFixed(o.unit=='µM'?1:3)+' '+o.unit},wl:v=>v+' nm'},
+eps(l,k){const o=CMP[k||this.S.cmp];return o.emax*o.f(l)/o.n},
+conc(){return this.S.c/100*CMP[this.S.cmp].cmax},
+A(l){return this.eps(l??this.S.wl)*this.S.b*this.conc()},
+seen(){const S=this.S;let r=0,g=0,b=0,r0=0,g0=0,b0=0;for(let l=400;l<=700;l+=5){const c=wl2rgb(l).match(/\d+/g).map(Number);const T=Math.pow(10,-this.eps(l)*S.b*this.conc());r+=c[0]*T;g+=c[1]*T;b+=c[2]*T;r0+=c[0];g0+=c[1];b0+=c[2]}const f=v=>Math.round(255*Math.pow(Math.min(1,v),0.8));return `rgb(${f(r/r0)},${f(g/g0)},${f(b/b0)})`},
+btn(id){if(id=='lmax'){this.S.wl=CMP[this.S.cmp].lmax}},
+onset(o){if(o.cmp&&!o.pre){this.S.wl=CMP[o.cmp].lmax}},
+draw(){const S=this.S,t=this.T[S.lang],ink=css('--cv-ink'),mut=css('--cv-muted'),acc=css('--accent'),a2=css('--accent2');const A=this.A(),Tt=Math.pow(10,-A),col=this.seen();const vis=S.wl>=380&&S.wl<=780;const bc=vis?wl2rgb(S.wl):'rgba(150,120,200,1)';
+ {const[c,w,h]=setup($('cuv'),230);const x0=60,x1=w-60,cx0=x0+(x1-x0)*0.22,cx1=cx0+(x1-x0)*0.56*Math.min(1,S.b/2)+(x1-x0)*0.0;const L=cx1-cx0;
+  c.fillStyle=col;c.globalAlpha=0.85;c.fillRect(cx0,40,L,130);c.globalAlpha=1;c.strokeStyle=ink;c.lineWidth=2;c.strokeRect(cx0,40,L,130);
+  const bw=60;c.fillStyle=bc;c.globalAlpha=0.9;c.fillRect(x0,105-bw/2,cx0-x0,bw);for(let i=0;i<L;i+=2){const P=Math.pow(10,-A*i/L);c.globalAlpha=0.9;c.fillRect(cx0+i,105-bw*P/2,2,Math.max(1,bw*P))}const Pe=Tt;c.fillRect(cx1,105-Math.max(1,bw*Pe)/2,x1-cx1,Math.max(1,bw*Pe));c.globalAlpha=1;
+  txt(c,'P₀',x0+10,62,{sz:15,w:'700'});txt(c,'P = '+(100*Tt).toFixed(Tt<0.01?2:1)+' %',x1,62,{sz:15,w:'700',al:'right'});txt(c,'b = '+S.b+' cm',(cx0+cx1)/2,195,{sz:13,w:'700',al:'center',col:mut});
+  txt(c,t.seen+':',x0,222,{sz:12,col:mut});c.fillStyle=col;c.fillRect(x0+90,210,36,16);c.strokeStyle=ink;c.strokeRect(x0+90,210,36,16);if(!vis)txt(c,t.none,x1,222,{sz:12,col:mut,al:'right'})}
+ {const[c,w,h]=setup($('cal'),220);const L=50,R=w-16,Tp=14,B=h-40;const o=CMP[S.cmp];const Am=Math.max(0.5,this.eps(S.wl)*S.b*o.cmax*1.05);const X=v=>L+(R-L)*v/(o.cmax*o.k),Y=v=>B-(B-Tp)*Math.min(v,Am)/Am;plotAxes(c,L,R,Tp,B,{xl:t.conc+' ('+o.unit+')'});
+  c.fillStyle=mut;c.font='11px Inter,sans-serif';c.textAlign='center';for(let i=0;i<=4;i++)c.fillText((o.cmax*o.k*i/4).toFixed(o.unit=='µM'?0:2),X(o.cmax*o.k*i/4),B+13);c.textAlign='right';for(let i=0;i<=4;i++){const v=Am*i/4;c.fillText(v.toFixed(2),L-4,Y(v)+4)}
+  c.strokeStyle=acc;c.lineWidth=2.5;c.beginPath();c.moveTo(X(0),Y(0));c.lineTo(X(o.cmax*o.k),Y(this.eps(S.wl)*S.b*o.cmax));c.stroke();for(let i=1;i<=5;i++){const cc=o.cmax*i/5;c.fillStyle=acc;c.beginPath();c.arc(X(cc*o.k),Y(this.eps(S.wl)*S.b*cc),4,0,7);c.fill()}
+  c.fillStyle=a2;c.beginPath();c.arc(X(this.conc()*o.k),Y(A),7,0,7);c.fill();{const px=X(this.conc()*o.k),rt=px>R-90;txt(c,'A = '+A.toFixed(3),rt?px-10:px+10,Y(A)+16,{sz:12,w:'700',col:a2,al:rt?'right':'left'})}}
+ {const[c,w,h]=setup($('spc'),490);const L=56,R=w-14,Tp=20,B=h-46;const X=l=>L+(R-L)*(l-220)/530;const o=CMP[S.cmp];let Em=o.emax*Math.max(...Array.from({length:107},(_,i)=>o.f(220+i*5)))/o.n*1.08;{const p=Math.pow(10,Math.floor(Math.log10(Em)));Em=Math.ceil(Em/p*2)/2*p}const Y=v=>B-(B-Tp)*v/Em;
+  for(let l=220;l<750;l+=2){c.fillStyle=l<380?'rgba(150,120,200,.12)':wl2rgb(l,0.18);c.fillRect(X(l),Tp,X(l+2)-X(l)+0.5,B-Tp)}
+  plotAxes(c,L,R,Tp,B,{xl:t.wl});c.fillStyle=mut;c.font='11px Inter,sans-serif';c.textAlign='center';[250,300,350,400,450,500,550,600,650,700,750].forEach(l=>c.fillText(l,X(l),B+13));c.textAlign='right';for(let i=0;i<=4;i++){const v=Em*i/4;c.fillText(v>=1e4?(v/1e3).toFixed(0)+'k':v.toFixed(0),L-4,Y(v)+4)}
+  txt(c,'ε (L mol⁻¹ cm⁻¹)',L+6,Tp+12,{sz:12,w:'700',col:mut});txt(c,'UV',X(300),Tp+30,{sz:12,w:'700',col:mut,al:'center'});txt(c,'visible',X(450),Tp+30,{sz:12,w:'700',col:mut,al:'center'});
+  c.strokeStyle=ink;c.lineWidth=2.5;c.beginPath();for(let l=220;l<=750;l++){const px=X(l),py=Y(this.eps(l));l==220?c.moveTo(px,py):c.lineTo(px,py)}c.stroke();
+  c.strokeStyle=a2;c.setLineDash([5,4]);c.lineWidth=2;c.beginPath();c.moveTo(X(S.wl),Tp);c.lineTo(X(S.wl),B);c.stroke();c.setLineDash([]);c.fillStyle=a2;c.beginPath();c.arc(X(S.wl),Y(this.eps(S.wl)),6,0,7);c.fill();
+  txt(c,'λmax '+o.lmax+' nm',X(o.lmax),Y(o.emax)-10,{sz:12,w:'700',al:'center'})}},
+stats(){const S=this.S,t=this.T[S.lang],A=this.A(),o=CMP[S.cmp],T=Math.pow(10,-A);const w=A<0.1?['mid',t.lo]:A>2.5?['warn',t.vhi]:A>1.5?['mid',t.hi]:['ok',t.ok];
+ return{sC:(this.conc()*o.k).toFixed(o.unit=='µM'?1:3)+' '+o.unit,sE:Math.round(this.eps(S.wl)).toLocaleString('en-US'),sA:A.toFixed(3),sT:(100*T).toFixed(T<0.01?3:1)+' %',sW:`<span class="pill ${w[0]}">${w[1]}</span>`}}};
+
+const S=M.S;S.lang='en';
+function sync(){CT.forEach(c=>{const e=$(c.id);if(!e||c.type=='button'||c.type=='play')return;if(c.type=='check')e.checked=!!S[c.key];else if(document.activeElement!==e||c.type=='select')e.value=S[c.key];const v=$(c.id+'v');if(v&&M.fmt&&M.fmt[c.key])v.textContent=M.fmt[c.key](S[c.key])});
+ document.querySelectorAll('#presets .btn').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k==S.pre));if($('play'))$('play').textContent=S.play?M.T[S.lang].pause:M.T[S.lang].play;
+ if(M.vis){const v=M.vis();for(const k in v){const e=$('w_'+k)||$(k);if(e)e.hidden=!v[k]}}}
+function refresh(){sync();M.draw();const st=M.stats();for(const k in st){const e=$(k);if(e)e.innerHTML=st[k]}}
+function set(o){if(o.pre&&M.PRE[o.pre])Object.assign(S,M.PRE[o.pre]);Object.assign(S,o);if(M.onset)M.onset(o);refresh()}
+function tick(dt){if(M.tick&&M.tick(dt))refresh()}
+$('presets').innerHTML=Object.keys(M.PRE).map(k=>`<button type="button" class="btn" data-k="${k}"></button>`).join('');
+function lang(l){S.lang=l;const D=l=='zh'?ZH:EN;document.querySelectorAll('[data-i]').forEach(e=>{if(D[e.dataset.i])e.textContent=D[e.dataset.i]});$('lgEn').setAttribute('aria-pressed',l=='en');$('lgZh').setAttribute('aria-pressed',l=='zh');document.querySelectorAll('#presets .btn').forEach(b=>b.textContent=M.T[l].pre[b.dataset.k]);document.documentElement.lang=l=='zh'?'zh-Hant':'en';refresh()}
+$('presets').onclick=e=>{const k=e.target.dataset.k;if(k)set({pre:k})};
+CT.forEach(c=>{const e=$(c.id);if(!e)return;if(c.type=='range')e.oninput=()=>set({[c.key]:+e.value});else if(c.type=='select')e.onchange=()=>set({[c.key]:isNaN(+e.value)?e.value:+e.value});else if(c.type=='check')e.onchange=()=>set({[c.key]:e.checked});else if(c.type=='play')e.onclick=()=>set({play:!S.play});else if(c.type=='button')e.onclick=()=>{M.btn&&M.btn(c.id);refresh()}});
+$('lgEn').onclick=()=>lang('en');$('lgZh').onclick=()=>lang('zh');
+if(M.init)M.init();if(S.pre&&M.PRE[S.pre])Object.assign(S,M.PRE[S.pre]);lang(location.hash=='#zh'?'zh':'en');
+const ro=new ResizeObserver(()=>refresh());ro.observe($('main'));
+let last=null;function loop(ts){if(!window.__manual){if(last!=null)tick(Math.min(.05,(ts-last)/1000))}last=ts;requestAnimationFrame(loop)}requestAnimationFrame(loop);
+window.__sim={S,M,set,tick,refresh};
+}
+</script>
+</body></html>
