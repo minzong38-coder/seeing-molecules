@@ -206,13 +206,13 @@ sm2:'四極柱的定量評等以三段四極柱的 MRM 為準；TOF 與 Orbitrap
 sm3:'實際選擇還要看預算、維修支援、軟體、游離源和前端的層析。',sm4:'刻意不寫廠牌與特定機型。',hub:'看見分子：全部互動模擬',ai:'本頁由 AI 輔助製作。'}};
 document.querySelectorAll('[data-i]').forEach(el=>{TX.en[el.dataset.i]=el.textContent});
 let LANG='en';const t=k=>TX[LANG][k]??TX.en[k];
-const L={MA:'https://claude.ai/artifact/'};
+const L={MA:'https://minzong38-coder.github.io/seeing-molecules/'};
 const AN=[
- {k:'Q',en:'Quadrupole',zh:'四極柱',col:'#2f8f8a',r:[1,1,2,4,5,5],ep:'MA-02',url:L.MA+'P6j8FPTD1pmFeMNKsgLRuY'},
- {k:'IT',en:'Ion trap',zh:'離子阱',col:'#7b5cc4',r:[1.5,1,2,3,3,5],ep:'MA-04',url:L.MA+'A6PpR37HeDuxsrqrqk2vQL'},
- {k:'TOF',en:'TOF',zh:'TOF',col:'#d4802c',r:[3.5,4,5,5,3,3],ep:'MA-03',url:L.MA+'3nmCvFXWHP1LywAerkEwTF'},
- {k:'OT',en:'Orbitrap',zh:'Orbitrap',col:'#c9483c',r:[4.5,4.5,3,3,4,2],ep:'MA-05',url:L.MA+'DyjZKDudpZ5a2iFMpbigf4'},
- {k:'ICR',en:'FT-ICR',zh:'FT-ICR',col:'#3d6fbf',r:[5,5,3,1,3,1],ep:'MA-06',url:L.MA+'VB5nDi5Zz8Qvsus347pFHg'}];
+ {k:'Q',en:'Quadrupole',zh:'四極柱',col:'#2f8f8a',r:[1,1,2,4,5,5],ep:'MA-02',url:L.MA+'quadrupole/'},
+ {k:'IT',en:'Ion trap',zh:'離子阱',col:'#7b5cc4',r:[1.5,1,2,3,3,5],ep:'MA-04',url:L.MA+'ion-trap/'},
+ {k:'TOF',en:'TOF',zh:'TOF',col:'#d4802c',r:[3.5,4,5,5,3,3],ep:'MA-03',url:L.MA+'time-of-flight/'},
+ {k:'OT',en:'Orbitrap',zh:'Orbitrap',col:'#c9483c',r:[4.5,4.5,3,3,4,2],ep:'MA-05',url:L.MA+'orbitrap/'},
+ {k:'ICR',en:'FT-ICR',zh:'FT-ICR',col:'#3d6fbf',r:[5,5,3,1,3,1],ep:'MA-06',url:L.MA+'ft-icr/'}];
 const AX={en:['Resolving power','Mass accuracy','m/z range','Speed','Quantitation','Affordability'],zh:['解析力','質量準確度','m/z 範圍','速度','定量','負擔得起']};
 // ratings per need: [Q, IT, TOF, OT, ICR]  2 good, 1 partly, 0 no
 const NEED=[
