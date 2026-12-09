@@ -195,7 +195,7 @@ let LANG=/zh/.test(location.hash)?'zh':'en';const t=k=>TX[LANG][k]??TX.en[k];
 const HP=1.00728;
 /* analytes: masses are average except the peptide (monoisotopic, isotopes drawn) */
 const AN={
- pep:{M:1295.68,mono:true,lam:0.72,mx:'chca',z2:0.03,z3:0,R:2500,range:[0,2000],esi:{zs:[1,2,3],w:[0.15,0.55,1]},en:'Peptide: angiotensin I (1296 Da)',zh:'胜肽：血管收縮素 I（1296 Da）'},
+ pep:{M:1295.68,mono:true,lam:0.72,mx:'chca',z2:0.03,z3:0,R:2500,range:[0,2800],esi:{zs:[1,2,3],w:[0.15,0.55,1]},en:'Peptide: angiotensin I (1296 Da)',zh:'胜肽：血管收縮素 I（1296 Da）'},
  cyt:{M:12360,mono:false,R:600,mx:'sa',z2:0.12,z3:0.02,range:[0,28000],esi:{zmin:7,zmax:20,zc:15,sg:3.2},en:'Protein: cytochrome c (12.4 kDa)',zh:'蛋白質：細胞色素 c（12.4 kDa）'},
  bsa:{M:66430,mono:false,R:300,mx:'sa',z2:0.25,z3:0.07,range:[0,150000],esi:{zmin:35,zmax:75,zc:55,sg:8},en:'Protein: bovine serum albumin (66.4 kDa)',zh:'蛋白質：牛血清白蛋白（66.4 kDa）'}};
 const MX={chca:{name:'CHCA',M:189.0426,col:'#9aa3ad'},sa:{name:'SA',M:224.0685,col:'#9aa3ad'}};
