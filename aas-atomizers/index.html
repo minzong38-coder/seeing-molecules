@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}</style></head><body>
+<meta charset="utf-8">
+<title>AAS Atomizer Simulator</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+#tube{min-width:640px;aspect-ratio:1200/360}
+#ruler{min-width:720px;aspect-ratio:1200/300}
+.btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.val{min-width:9ch}
+.big{font:700 22px var(--mono)!important}
+
+.figs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:0;border-top:1px solid var(--line)}
+@media (max-width:860px){.figs{grid-template-columns:minmax(0,1fr)}}
+.figs>div{min-width:0;display:flex;flex-direction:column}
+.figs>div+div{border-left:1px solid var(--line)}
+@media (max-width:860px){.figs>div+div{border-left:0;border-top:1px solid var(--line)}}
+.plab{font:600 13px var(--body);color:var(--muted);padding:8px 16px 0}
+footer{color:var(--muted);font-size:13px}
+footer ol{padding-left:1.2em}
+footer a{color:var(--accent)}
+@media (max-width:860px){.figs{grid-template-columns:minmax(0,1fr)!important}.figs>div+div{border-left:0!important;border-top:1px solid var(--line)}}
+</style>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span data-i="eyebrow" class="eyebrow">Seeing Molecules · Interactive simulation · Spectroscopy</span>
+      <h1 data-i="h1">Flame or Graphite Furnace? Build a Furnace Temperature Program</h1>
+      <p data-i="lede" class="lede">A graphite furnace dries, pyrolyses and atomizes a few microlitres of sample in steps. Set the three temperatures, add a salty matrix or a palladium–magnesium modifier, and watch the transient peak, the background, and the pyrolysis and atomization curves. Then compare typical detection limits with the flame.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+  <section class="card" id="main">
+    <div class="card-h"><h2 data-i="h2a">1 · Temperature program</h2><span class="sub" data-i="s2a">Loss and appearance temperatures, matrix behaviour and detection limits are typical, rounded values for teaching; real programs are optimized per instrument and sample.</span></div>
+    <div class="controls first"><div class="ctl presets" id="presets"></div></div>
+    <div class="figs" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><div><div class="plab"><span data-i="f_prog">Furnace program: tube temperature vs time</span></div><canvas id="prog" aria-label="Furnace program: tube temperature vs time"></canvas><div class="plab"><span data-i="f_curve">Pyrolysis curve (orange) and atomization curve (red)</span></div><canvas id="curve" aria-label="Pyrolysis curve (orange) and atomization curve (red)"></canvas></div><div><div class="plab"><span data-i="f_peak">Transient signal during atomization</span></div><canvas id="peak" aria-label="Transient signal during atomization"></canvas><div class="plab"><span data-i="f_cmp">Flame vs furnace: typical detection limits</span></div><canvas id="cmp" aria-label="Flame vs furnace: typical detection limits"></canvas></div></div>
+    <div class="controls"><div class="ctl" id="w_el"><label for="el"><span data-i="l_el">Element</span></label><select id="el"><option value="pb" data-i="o_el_pb">Pb (volatile)</option><option value="cd" data-i="o_el_cd">Cd (very volatile)</option><option value="cu" data-i="o_el_cu">Cu (less volatile)</option></select></div><div class="ctl" id="w_dry"><label for="dry"><span data-i="l_dry">Drying</span></label><input type="range" id="dry" min="60" max="200" step="5"><span class="val" id="dryv"></span></div><div class="ctl" id="w_pyr"><label for="pyr"><span data-i="l_pyr">Pyrolysis</span></label><input type="range" id="pyr" min="150" max="1600" step="25"><span class="val" id="pyrv"></span></div><div class="ctl" id="w_atom"><label for="atom"><span data-i="l_atom">Atomization</span></label><input type="range" id="atom" min="1000" max="2700" step="50"><span class="val" id="atomv"></span></div><div class="ctl" id="w_mat"><input type="checkbox" id="mat"><label for="mat"><span data-i="l_mat">Salty sample matrix (NaCl)</span></label></div><div class="ctl" id="w_mod"><input type="checkbox" id="mod"><label for="mod"><span data-i="l_mod">Pd–Mg(NO₃)₂ modifier</span></label></div></div>
+    <div class="status"><div class="stat"><span class="k"><span data-i="st_sR">Analyte kept after pyrolysis</span></span><span class="v" id="sR"></span></div><div class="stat"><span class="k"><span data-i="st_sM">Matrix left</span></span><span class="v" id="sM"></span></div><div class="stat"><span class="k"><span data-i="st_sE">Atomization efficiency</span></span><span class="v" id="sE"></span></div><div class="stat"><span class="k"><span data-i="st_sP">Peak area (rel.)</span></span><span class="v big" id="sP"></span></div><div class="stat"><span class="k"><span data-i="st_sB">Background peak (A)</span></span><span class="v" id="sB"></span></div><div class="stat"><span class="k"><span data-i="st_sK">Check</span></span><span class="v" id="sK"></span></div></div>
+  </section>
+  <section class="explain"><div class="card"><h3 data-i="e0h">Flame: continuous but wasteful</h3><p data-i="e0">A pneumatic nebulizer sends only about 5–10 % of the solution into the flame as a fine mist; the rest drains away. Atoms cross the light path in milliseconds. In exchange, the signal is steady, measurements take seconds, and precision near 1 % is routine.</p></div><div class="card"><h3 data-i="e1h">Furnace: the whole sample, in steps</h3><p data-i="e1">L&#x27;vov (1961) heated the sample in a graphite crucible under argon so that it was atomized completely and the atoms stayed in a small volume. Modern tubes dry (about 100–130 °C), pyrolyse (a few hundred to over 1000 °C), atomize (about 2000–2700 °C) and clean out, in two to three minutes per replicate.</p></div><div class="card"><h3 data-i="e2h">Choosing the pyrolysis temperature</h3><p data-i="e2">The pyrolysis curve stays flat until the analyte starts to escape; pick the highest temperature on the plateau so as much matrix as possible is gone. A salty matrix that is not removed shows up as a large, early background peak. Pd–Mg nitrate holds volatile elements such as Pb and Cd to higher temperatures.</p></div><div class="card"><h3 data-i="e3h">Peak area, not peak height</h3><p data-i="e3">The atom cloud lasts about a second. If the atomization temperature is too low, the peak is broad and incomplete. Integrating the peak area makes the result less sensitive to how fast the atoms appear.</p></div></section>
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance. Temperatures, signals and detection limits are simplified, illustrative values.</span></div>
+    <ol><li>L&#x27;vov, B. V. The analytical use of atomic absorption spectra. Spectrochim. Acta 1961, 17, 761–770. doi:10.1016/0371-1951(61)80141-0</li><li>Schlemmer, G.; Welz, B. Palladium and magnesium nitrates, a more universal modifier for graphite furnace atomic absorption spectrometry. Spectrochim. Acta B 1986, 41, 1157–1165. doi:10.1016/0584-8547(86)80175-6</li><li>Welz, B.; Vale, M. G. R.; Borges, D. L. G.; Heitmann, U. Progress in direct solid sampling analysis using line source and high-resolution continuum source electrothermal atomic absorption spectrometry. Anal. Bioanal. Chem. 2007, 389, 2085–2095. doi:10.1007/s00216-007-1555-x</li></ol>
+  </footer>
+</div><script>
+{
+
+const $=id=>document.getElementById(id);const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function setup(cv,h){const r=window.devicePixelRatio||1,w=cv.clientWidth||600;cv.width=w*r;cv.height=h*r;cv.style.height=h+'px';const c=cv.getContext('2d');c.setTransform(r,0,0,r,0,0);c.fillStyle=css('--cv');c.fillRect(0,0,w,h);return[c,w,h]}
+function fmt(v,u){const a=Math.abs(v);return (a>=100?v.toFixed(0):a>=10?v.toFixed(1):v.toFixed(2))+(u?' '+u:'')}
+function rrect(c,x,y,w,h,r){c.beginPath();c.roundRect(x,y,w,h,r)}
+function txt(c,s,x,y,o={}){c.font=(o.w||'600')+' '+(o.sz||13)+'px Inter,"Noto Sans TC",sans-serif';c.fillStyle=o.col||css('--cv-ink');c.textAlign=o.al||'left';c.textBaseline=o.bl||'alphabetic';c.fillText(s,x,y)}
+function plotAxes(c,L,R,Tp,B,o={}){c.strokeStyle=css('--cv-grid');c.lineWidth=1;(o.gy||[]).forEach(v=>{const y=B-(B-Tp)*v;c.beginPath();c.moveTo(L,y);c.lineTo(R,y);c.stroke()});c.strokeStyle=css('--cv-muted');c.beginPath();c.moveTo(L,Tp);c.lineTo(L,B);c.lineTo(R,B);c.stroke();
+ if(o.xl)txt(c,o.xl,(L+R)/2,B+30,{al:'center',col:css('--cv-muted'),w:'500',sz:12});if(o.yl){c.save();c.translate(12,(Tp+B)/2);c.rotate(-Math.PI/2);txt(c,o.yl,0,0,{al:'center',col:css('--cv-muted'),w:'500',sz:12});c.restore()}}
+function wl2rgb(nm,a=1){let r=0,g=0,b=0;if(nm<440){r=-(nm-440)/60;b=1}else if(nm<490){g=(nm-440)/50;b=1}else if(nm<510){g=1;b=-(nm-510)/20}else if(nm<580){r=(nm-510)/70;g=1}else if(nm<645){r=1;g=-(nm-645)/65}else{r=1}
+ let f=nm<420?0.35+0.65*(nm-380)/40:nm>700?0.35+0.65*(780-nm)/80:1;f=Math.max(0.3,Math.min(1,f));if(nm<380||nm>780){r=g=b=0.6;f=1}return `rgba(${Math.round(255*r*f)},${Math.round(255*g*f)},${Math.round(255*b*f)},${a})`}
+
+const ZH={"f_prog": "升溫程式：石墨管溫度對時間", "f_curve": "熱解曲線（橘）與原子化曲線（紅）", "f_peak": "原子化時的暫態訊號", "f_cmp": "火焰與石墨爐：典型偵測極限", "o_el_pb": "Pb（易揮發）", "o_el_cd": "Cd（極易揮發）", "o_el_cu": "Cu（較不易揮發）", "l_el": "元素", "l_dry": "乾燥", "l_pyr": "熱解", "l_atom": "原子化", "l_mat": "含鹽基質（NaCl）", "l_mod": "Pd–Mg(NO₃)₂ 修飾劑", "st_sR": "熱解後元素保留", "st_sM": "殘留基質", "st_sE": "原子化效率", "st_sP": "峰面積（相對）", "st_sB": "背景峰（A）", "st_sK": "檢查", "e0h": "火焰：連續但浪費", "e0": "氣動霧化器只把約 5–10% 的溶液以細霧送進火焰，其餘流入廢液。原子在幾毫秒內就穿過光路。代價換來的是穩定的訊號、幾秒就能量完，精密度約 1% 是常態。", "e1h": "石墨爐：整份樣品，分段處理", "e1": "L'vov（1961）在氬氣下以石墨坩堝加熱樣品，使其完全原子化，原子留在小體積內。現代石墨管依序乾燥（約 100–130 °C）、熱解（幾百到一千多度）、原子化（約 2000–2700 °C）與清除，每次重複約兩到三分鐘。", "e2h": "熱解溫度怎麼選", "e2": "熱解曲線會維持平坦，直到待測元素開始逸散；選平台上最高的溫度，盡量除去基質。未除去的含鹽基質會在早期出現大的背景峰。鈀鎂硝酸鹽可讓 Pb、Cd 這類易揮發元素耐受更高溫度。", "e3h": "量峰面積，不是峰高", "e3": "原子雲只維持約一秒。原子化溫度太低時，峰變寬且原子化不完全。積分峰面積可降低結果對原子出現速度的依賴。", "hub": "全部「看見分子」互動模擬", "ai": "由 AI 輔助製作。溫度、訊號與偵測極限為簡化的示意值。", "eyebrow": "看見分子 · 互動模擬 · 光譜", "h1": "火焰還是石墨爐？設計石墨爐升溫程式", "lede": "石墨爐把幾微升樣品分段乾燥、熱解、原子化。設定三個溫度，加入含鹽基質或鈀鎂修飾劑，觀察暫態峰、背景訊號，以及熱解曲線與原子化曲線，再和火焰的典型偵測極限比較。", "h2a": "1 · 升溫程式", "s2a": "流失溫度、出現溫度、基質行為與偵測極限皆為教學用的典型概略值；實際程式需依儀器與樣品最佳化。"};
+const EN={};document.querySelectorAll('[data-i]').forEach(e=>EN[e.dataset.i]=e.textContent);
+const CT=[{"id": "el", "type": "select", "key": "el"}, {"id": "dry", "type": "range", "key": "dry"}, {"id": "pyr", "type": "range", "key": "pyr"}, {"id": "atom", "type": "range", "key": "atom"}, {"id": "mat", "type": "check", "key": "mat"}, {"id": "mod", "type": "check", "key": "mod"}];
+const EL={pb:{nm:'Pb',loss:600,lossM:1200,app:1200,opt:1700,dlF:15,dlG:0.05},cd:{nm:'Cd',loss:350,lossM:850,app:900,opt:1400,dlF:0.8,dlG:0.003},cu:{nm:'Cu',loss:1200,lossM:1300,app:1600,opt:2300,dlF:1.5,dlG:0.02}};
+const sig=(x,w)=>1/(1+Math.exp(-x/w));
+const M={S:{pre:'good',el:'pb',dry:110,pyr:500,atom:1800,mod:false,mat:false},
+PRE:{good:{el:'pb',dry:110,pyr:500,atom:1800,mod:false,mat:false},low:{el:'pb',dry:110,pyr:250,atom:1800,mod:false,mat:true},hot:{el:'pb',dry:110,pyr:900,atom:1800,mod:false,mat:true},modi:{el:'pb',dry:110,pyr:1100,atom:1800,mod:true,mat:true},cold:{el:'pb',dry:110,pyr:500,atom:1300,mod:false,mat:true},spat:{el:'pb',dry:180,pyr:500,atom:1800,mod:false,mat:true},cd:{el:'cd',dry:110,pyr:300,atom:1400,mod:false,mat:false},cu:{el:'cu',dry:110,pyr:1100,atom:2300,mod:false,mat:true}},
+T:{en:{pre:{good:'Pb in dilute acid',low:'Salty sample, 500 °C',hot:'Pyrolysis too hot',modi:'Pd–Mg modifier, 1100 °C',cold:'Atomization too cold',spat:'Drying too hot',cd:'Cd in dilute acid',cu:'Cu, salty sample, 1100 °C'},
+  time:'time (s)',temp:'tube temperature (°C)',tA:'time after atomization starts (s)',absb:'absorbance',an:'analyte',bg:'background (matrix)',tot:'measured total',pt:'temperature (°C)',ia:'integrated absorbance (rel.)',pc:'pyrolysis curve',ac:'atomization curve',dry:'dry',pyr:'pyrolysis',atom:'atomize',cln:'clean',lod:'typical detection limit (µg/L, log)',fl:'flame',gf:'furnace',
+  ok:'good program: analyte kept, matrix gone, sharp peak',low:'matrix left: large background overlaps the peak',loss:'analyte lost during pyrolysis',cold:'atomization too cold: broad, incomplete peak',spat:'drying too hot: sample spatters, poor precision'},
+ zh:{pre:{good:'Pb，稀酸樣品',low:'含鹽樣品，500 °C',hot:'熱解溫度太高',modi:'Pd–Mg 修飾劑，1100 °C',cold:'原子化溫度太低',spat:'乾燥溫度太高',cd:'Cd，稀酸樣品',cu:'Cu，含鹽樣品，1100 °C'},
+  time:'時間 (s)',temp:'石墨管溫度 (°C)',tA:'原子化開始後時間 (s)',absb:'吸光度',an:'待測元素',bg:'背景（基質）',tot:'實測總和',pt:'溫度 (°C)',ia:'積分吸光度（相對）',pc:'熱解曲線',ac:'原子化曲線',dry:'乾燥',pyr:'熱解',atom:'原子化',cln:'清除',lod:'典型偵測極限（µg/L，對數）',fl:'火焰',gf:'石墨爐',
+  ok:'程式良好：元素留住、基質除盡、峰形銳利',low:'基質殘留：大背景與分析峰重疊',loss:'待測元素在熱解時流失',cold:'原子化溫度太低：峰寬且不完全',spat:'乾燥溫度太高：樣品噴濺，精密度差'}},
+fmt:{dry:v=>v+' °C',pyr:v=>v+' °C',atom:v=>v+' °C'},
+e(){return EL[this.S.el]},
+ret(Tp){const e=this.e(),L=this.S.mod?e.lossM:e.loss;return 1-sig(Tp-L-80,45)},
+matL(Tp){return this.S.mat?(this.S.mod?1:1)*(1-sig(Tp-950,50)):0},
+eff(Ta){const e=this.e();return sig(Ta-(e.app+e.opt)/2,(e.opt-e.app)/7)},
+tau(Ta){const e=this.e();return 0.22*(1+Math.max(0,(e.opt-Ta)/180))},
+spat(){return this.S.dry>140?Math.min(1,(this.S.dry-140)/40):0},
+area(Tp,Ta){return this.ret(Tp)*this.eff(Ta)*(1-0.35*this.spat())},
+an(t,Tp,Ta){const tau=this.tau(Ta),t0=0.25*(1+((this.e().opt-Ta)>0?(this.e().opt-Ta)/600:0)),x=t-t0;if(x<=0)return 0;return this.area(Tp,Ta)*(x/tau)*(x/tau)*Math.exp(-x/tau)/(2*tau)*0.42},
+bg(t,Tp){const m=this.matL(Tp),x=t-0.12;if(x<=0||!m)return 0;return 1.6*m*(x/0.12)*Math.exp(1-x/0.12)},
+prog(){const S=this.S;return[[0,25],[10,S.dry],[30,S.dry],[40,S.pyr],[55,S.pyr],[56,S.atom],[60,S.atom],[61,2600],[64,2600],[70,25]]},
+draw(){const S=this.S,t=this.T[S.lang],e=this.e(),ink=css('--cv-ink'),mut=css('--cv-muted'),acc=css('--accent'),a2=css('--accent2'),red='#c8553d',blu='#3b7dd8',gry='#8a8f99',org='#e07a2e';
+ {const[x,w,h]=setup($('prog'),300);const L=52,R=w-14,Tp=22,B=h-42;const X=v=>L+(R-L)*v/70,Y=v=>B-(B-Tp)*v/2800;
+  plotAxes(x,L,R,Tp,B,{xl:t.time,yl:t.temp});x.fillStyle=mut;x.font='11px Inter,sans-serif';x.textAlign='center';for(let v=0;v<=70;v+=10)x.fillText(v,X(v),B+13);x.textAlign='right';for(let v=0;v<=2800;v+=700)x.fillText(v,L-4,Y(v)+4);
+  [[0,30,t.dry,'rgba(59,125,216,.10)'],[30,55,t.pyr,'rgba(224,122,46,.12)'],[55,60,t.atom,'rgba(200,85,61,.18)'],[60,64,t.cln,'rgba(138,143,153,.15)']].forEach(([a,b,n,c])=>{x.fillStyle=c;x.fillRect(X(a),Tp,X(b)-X(a),B-Tp);txt(x,n,(X(a)+X(b))/2,Tp+12+(n==t.cln?16:0),{sz:11,w:'700',col:mut,al:'center'})});
+  x.strokeStyle=red;x.lineWidth=3;x.beginPath();this.prog().forEach(([a,b],i)=>i?x.lineTo(X(a),Y(b)):x.moveTo(X(a),Y(b)));x.stroke();
+  txt(x,S.dry+' °C',X(20),Y(S.dry)-8,{sz:12,w:'700',col:blu,al:'center'});txt(x,S.pyr+' °C',X(47),Y(S.pyr)-8,{sz:12,w:'700',col:org,al:'center'});txt(x,S.atom+' °C',X(58),Y(S.atom)-8,{sz:12,w:'700',col:red,al:'right'})}
+ {const[x,w,h]=setup($('peak'),300);const L=48,R=w-14,Tp=22,B=h-42,tm=4;const X=v=>L+(R-L)*v/tm;const tot=v=>this.an(v,S.pyr,S.atom)+this.bg(v,S.pyr);let ym=0.5;for(let v=0;v<=tm;v+=0.02)ym=Math.max(ym,tot(v));const stp=[0.1,0.2,0.25,0.5,1].find(q=>ym*1.1/q<=5);ym=Math.ceil(ym*1.1/stp)*stp;const Y=v=>B-(B-Tp)*v/ym;
+  plotAxes(x,L,R,Tp,B,{xl:t.tA,yl:t.absb});x.fillStyle=mut;x.font='11px Inter,sans-serif';x.textAlign='center';for(let v=0;v<=tm;v++)x.fillText(v,X(v),B+13);x.textAlign='right';for(let v=0;v<=ym+1e-9;v+=stp)x.fillText(v.toFixed(stp<0.25?1:2),L-4,Y(v)+4);
+  const pl=(f,col,lw,fill,d)=>{x.beginPath();x.moveTo(X(0),Y(0));for(let v=0;v<=tm;v+=0.01)x.lineTo(X(v),Y(f(v)));if(fill){x.lineTo(X(tm),Y(0));x.closePath();x.fillStyle=fill;x.fill()}else{x.strokeStyle=col;x.lineWidth=lw;if(d)x.setLineDash([5,4]);x.stroke();x.setLineDash([])}};
+  pl(v=>this.an(v,S.pyr,S.atom),0,0,'rgba(59,125,216,.22)');pl(v=>this.bg(v,S.pyr),0,0,'rgba(138,143,153,.25)');pl(tot,ink,2.2,null,true);pl(v=>this.an(v,S.pyr,S.atom),blu,2.5);
+  txt(x,t.an,R-4,Tp+12,{sz:12,w:'700',col:blu,al:'right'});if(S.mat&&this.matL(S.pyr)>0.02)txt(x,t.bg,R-4,Tp+30,{sz:12,w:'700',col:gry,al:'right'});txt(x,t.tot,R-4,Tp+48,{sz:11,col:ink,al:'right'})}
+ {const[x,w,h]=setup($('curve'),300);const L=48,R=w-14,Tp=22,B=h-42,T0=0,T1=2800;const X=v=>L+(R-L)*(v-T0)/(T1-T0),Y=v=>B-(B-Tp)*v/1.35;
+  plotAxes(x,L,R,Tp,B,{xl:t.pt,yl:t.ia});x.fillStyle=mut;x.font='11px Inter,sans-serif';x.textAlign='center';for(let v=0;v<=2800;v+=700)x.fillText(v,X(v),B+13);
+  x.strokeStyle=org;x.lineWidth=2.5;x.beginPath();for(let v=100;v<=2000;v+=10){const y=Y(this.ret(v)*this.eff(S.atom));v==100?x.moveTo(X(v),y):x.lineTo(X(v),y)}x.stroke();
+  x.strokeStyle=red;x.lineWidth=2.5;x.beginPath();for(let v=600;v<=2800;v+=10){const y=Y(this.ret(S.pyr)*this.eff(v));v==600?x.moveTo(X(v),y):x.lineTo(X(v),y)}x.stroke();
+  if(S.mat){x.strokeStyle=gry;x.setLineDash([4,3]);x.lineWidth=1.5;x.beginPath();for(let v=100;v<=2000;v+=10){const y=Y(this.matL(v));v==100?x.moveTo(X(v),y):x.lineTo(X(v),y)}x.stroke();x.setLineDash([]);txt(x,S.lang=='zh'?'殘留基質':'matrix left',X(1000)+6,Y(0.5),{sz:11,col:gry})}
+  x.fillStyle=org;x.beginPath();x.arc(X(S.pyr),Y(this.ret(S.pyr)*this.eff(S.atom)),6,0,7);x.fill();x.fillStyle=red;x.beginPath();x.arc(X(S.atom),Y(this.ret(S.pyr)*this.eff(S.atom)),6,0,7);x.fill();
+  txt(x,t.pc,L+8,Tp+12,{sz:12,w:'700',col:org});txt(x,t.ac,R-4,Tp+12,{sz:12,w:'700',col:red,al:'right'});txt(x,e.nm+(S.mod?' + Pd–Mg':''),L+8,Tp+30,{sz:12,col:mut})}
+ {const[x,w,h]=setup($('cmp'),300);const L=70,R=w-20,Tp=30,B=h-50;const lo=-3,hi=2;const X=v=>L+(R-L)*(Math.log10(v)-lo)/(hi-lo);
+  txt(x,t.lod,L,Tp-12,{sz:12,w:'700',col:mut});x.strokeStyle=css('--cv-grid');x.fillStyle=mut;x.font='11px Inter,sans-serif';x.textAlign='center';for(let v=lo;v<=hi;v++){x.beginPath();x.moveTo(X(Math.pow(10,v)),Tp);x.lineTo(X(Math.pow(10,v)),B);x.stroke();x.fillText(Math.pow(10,v),X(Math.pow(10,v)),B+14)}
+  const rows=Object.keys(EL);const bh=(B-Tp)/rows.length;rows.forEach((k,i)=>{const E=EL[k],y=Tp+i*bh+8,on=k==S.el;txt(x,E.nm,L-10,y+bh/2-4,{sz:13,w:'700',al:'right',col:on?ink:mut});
+   x.fillStyle=on?'rgba(224,122,46,.9)':'rgba(224,122,46,.35)';x.fillRect(L,y,X(E.dlF)-L,bh*0.32);x.fillStyle=on?'rgba(59,125,216,.9)':'rgba(59,125,216,.35)';x.fillRect(L,y+bh*0.38,X(E.dlG)-L,bh*0.32);
+   if(on){txt(x,t.fl+' '+E.dlF,X(E.dlF)+6,y+bh*0.26,{sz:11,w:'700',col:org});txt(x,t.gf+' '+E.dlG,X(E.dlG)+6,y+bh*0.64,{sz:11,w:'700',col:blu})}})}},
+stats(){const S=this.S,t=this.T[S.lang];const r=this.ret(S.pyr),m=this.matL(S.pyr),ef=this.eff(S.atom),a=this.area(S.pyr,S.atom);let bmax=0;for(let v=0;v<4;v+=0.02)bmax=Math.max(bmax,this.bg(v,S.pyr));
+ const w=this.spat()>0.3?['warn',t.spat]:r<0.7?['warn',t.loss]:ef<0.8?['mid',t.cold]:m>0.2?['mid',t.low]:['ok',t.ok];
+ return{sR:Math.round(100*r)+' %',sM:Math.round(100*m)+' %',sE:Math.round(100*ef)+' %',sP:a.toFixed(2),sB:bmax.toFixed(2),sK:`<span class="pill ${w[0]}">${w[1]}</span>`}}};
+
+const S=M.S;S.lang='en';
+function sync(){CT.forEach(c=>{const e=$(c.id);if(!e||c.type=='button'||c.type=='play')return;if(c.type=='check')e.checked=!!S[c.key];else if(document.activeElement!==e||c.type=='select')e.value=S[c.key];const v=$(c.id+'v');if(v&&M.fmt&&M.fmt[c.key])v.textContent=M.fmt[c.key](S[c.key])});
+ document.querySelectorAll('#presets .btn').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k==S.pre));if($('play'))$('play').textContent=S.play?M.T[S.lang].pause:M.T[S.lang].play;
+ if(M.vis){const v=M.vis();for(const k in v){const e=$('w_'+k)||$(k);if(e)e.hidden=!v[k]}}}
+function refresh(){sync();M.draw();const st=M.stats();for(const k in st){const e=$(k);if(e)e.innerHTML=st[k]}}
+function set(o){if(o.pre&&M.PRE[o.pre])Object.assign(S,M.PRE[o.pre]);Object.assign(S,o);if(M.onset)M.onset(o);refresh()}
+function tick(dt){if(M.tick&&M.tick(dt))refresh()}
+$('presets').innerHTML=Object.keys(M.PRE).map(k=>`<button type="button" class="btn" data-k="${k}"></button>`).join('');
+function lang(l){S.lang=l;const D=l=='zh'?ZH:EN;document.querySelectorAll('[data-i]').forEach(e=>{if(D[e.dataset.i])e.textContent=D[e.dataset.i]});$('lgEn').setAttribute('aria-pressed',l=='en');$('lgZh').setAttribute('aria-pressed',l=='zh');document.querySelectorAll('#presets .btn').forEach(b=>b.textContent=M.T[l].pre[b.dataset.k]);document.documentElement.lang=l=='zh'?'zh-Hant':'en';refresh()}
+$('presets').onclick=e=>{const k=e.target.dataset.k;if(k)set({pre:k})};
+CT.forEach(c=>{const e=$(c.id);if(!e)return;if(c.type=='range')e.oninput=()=>set({[c.key]:+e.value});else if(c.type=='select')e.onchange=()=>set({[c.key]:isNaN(+e.value)?e.value:+e.value});else if(c.type=='check')e.onchange=()=>set({[c.key]:e.checked});else if(c.type=='play')e.onclick=()=>set({play:!S.play});else if(c.type=='button')e.onclick=()=>{M.btn&&M.btn(c.id);refresh()}});
+$('lgEn').onclick=()=>lang('en');$('lgZh').onclick=()=>lang('zh');
+if(M.init)M.init();if(S.pre&&M.PRE[S.pre])Object.assign(S,M.PRE[S.pre]);lang(location.hash=='#zh'?'zh':'en');
+const ro=new ResizeObserver(()=>refresh());ro.observe($('main'));
+let last=null;function loop(ts){if(!window.__manual){if(last!=null)tick(Math.min(.05,(ts-last)/1000))}last=ts;requestAnimationFrame(loop)}requestAnimationFrame(loop);
+window.__sim={S,M,set,tick,refresh};
+}
+</script>
+</body></html>
