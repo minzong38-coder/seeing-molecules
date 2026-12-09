@@ -144,7 +144,7 @@ footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(
     <h3 data-i="smH">What this model simplifies</h3>
     <ul>
       <li data-i="sm1">Ranges are typical values; real gauges vary by model. The capacitance manometer is shown as two heads combined.</li>
-      <li data-i="sm2">Ion gauge relative sensitivities (N₂ = 1): He 0.18, H₂ 0.46, H₂O 1.12, Ar 1.29, CO₂ 1.42, after Bartmess and Georgiadis (1983). The cold cathode gauge uses the same factors here.</li>
+      <li data-i="sm2">Ion gauge relative sensitivities (N₂ = 1): He 0.18, H₂ 0.46, H₂O 1.10, Ar 1.30, CO₂ 1.40, from the Summers (NASA, 1969) compilation reproduced in Table 1 of Bartmess and Georgiadis (1983). Their own Bayard–Alpert measurements are close: He 0.20, H₂ 0.44, H₂O 0.97, Ar 1.32, CO₂ 1.30. The cold cathode gauge uses the same factors here.</li>
       <li data-i="sm3">The Pirani response curve and its gas dependence are illustrative, not a calibration for any real gauge.</li>
     </ul>
   </section>
@@ -187,10 +187,10 @@ e2H:'皮拉尼真空計',e2:'一條加熱的細絲把熱傳給氣體。分子越
 e3H:'冷陰極真空計',e3:'高電壓加上磁鐵，把電子困在很長的螺旋路徑裡，所以壓力很低時放電仍能維持。沒有燈絲會燒斷。量程大約 10⁻² 到 10⁻⁹ Torr；壓力很低時可能要等一下才會起動。',
 e4H:'Bayard–Alpert 游離真空計',e4:'熱燈絲放出電子，電子在線圈柵極間來回振盪並游離氣體，中央一根細細的收集極把離子收走。這根細收集極正是 Bayard 和 Alpert 在 1950 年的點子：它接到柵極發出的 X 光比較少，把量測下限推到約 10⁻¹⁰ Torr。若在高於 10⁻³ Torr 時開著，熱鎢絲會燒斷。',
 smH:'這個模型簡化了什麼',sm1:'量程是典型值，實際依型號而異。電容式真空計以兩顆頭合併表示。',
-sm2:'游離真空計相對靈敏度（N₂ = 1）：He 0.18、H₂ 0.46、H₂O 1.12、Ar 1.29、CO₂ 1.42，依 Bartmess 與 Georgiadis（1983）。這裡冷陰極真空計也用同一組係數。',
+sm2:'游離真空計相對靈敏度（N₂ = 1）：He 0.18、H₂ 0.46、H₂O 1.10、Ar 1.30、CO₂ 1.40，取自 Bartmess 與 Georgiadis（1983）表 1 所收錄的 Summers（NASA，1969）彙編值；他們自己以 Bayard–Alpert 真空計實測的值相近：He 0.20、H₂ 0.44、H₂O 0.97、Ar 1.32、CO₂ 1.30。這裡冷陰極真空計也用同一組係數。',
 sm3:'皮拉尼的響應曲線和氣體相依性只是示意，不是任何真實真空計的校正。',
 hub:'看見分子：全部互動模擬',ai:'本頁由 AI 輔助製作。'}});
-const GAS={N2:{S:1,en:'N₂ / air'},He:{S:0.18,en:'He'},H2:{S:0.46,en:'H₂'},H2O:{S:1.12,en:'H₂O'},Ar:{S:1.29,en:'Ar'},CO2:{S:1.42,en:'CO₂'}};
+const GAS={N2:{S:1,en:'N₂ / air'},He:{S:0.18,en:'He'},H2:{S:0.46,en:'H₂'},H2O:{S:1.10,en:'H₂O'},Ar:{S:1.30,en:'Ar'},CO2:{S:1.40,en:'CO₂'}};
 const G=[{k:'cdg',lo:1e-4,hi:1000,en:'Capacitance manometer',zh:'電容式薄膜真空計'},{k:'pir',lo:1e-3,hi:10,en:'Pirani',zh:'皮拉尼'},{k:'cc',lo:1e-9,hi:1e-2,en:'Cold cathode',zh:'冷陰極'},{k:'ba',lo:1e-10,hi:1e-3,en:'Bayard–Alpert',zh:'Bayard–Alpert'}];
 const S={gas:'N2',lp:-6,fil:true,burned:false,kind:'ba'};let ST={};
 const L={en:{ok:'in range',over:'over range',under:'below range',off:'filament off',burn:'filament burned out!',warn:'too high: turn filament off',gasN:'reads as N₂',start:'may not start',sat:'saturated',noise:'at noise floor',xr:'X-ray limit',gasf:'gas-corrected? no',repl:'Replace filament',notesH:'What the gauges are telling you'},
