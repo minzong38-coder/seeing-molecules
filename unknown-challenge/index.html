@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Unknown Case Challenge | Seeing Molecules</title>
+<meta name="description" content="Identify an unknown LC-HRMS peak step by step and see which identification confidence level the evidence supports. Interactive simulation from Seeing Molecules.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+
+.btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.val{min-width:9ch}
+.big{font:700 22px var(--mono)!important}
+
+canvas.cv{min-width:640px}
+.btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.seg2{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}.seg2 button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:5px 11px;cursor:pointer}.seg2 button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px}
+</style>
+</head><body>
+<div class="wrap">
+<header><div class="t"><span data-i="eyebrow" class="eyebrow">Seeing Molecules · Interactive simulation · Reading mass spectra</span><h1 data-i="h1">Unknown Case Challenge: From m/z to a Confidence Level</h1><p data-i="lede" class="lede">An unknown peak shows up in an LC-HRMS run. Switch on each piece of evidence (isotope pattern, adduct check, MS/MS, library match, reference standard) and watch the candidate list shrink and the identification climb the five confidence levels of Schymanski et al. (2014).</p></div>
+<div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div></header>
+<section class="card"><div class="card-h"><h2 data-i="c1H">1 · The evidence</h2><span data-i="c1S" class="sub">Left: the MS1 peak and its isotope cluster. Right: the MS/MS spectrum, labelled when MS/MS is on.</span></div>
+<div class="controls first"><div class="ctl presets" id="presets"></div></div>
+<div class="cv-scroll"><canvas class="cv" id="cv1"></canvas></div>
+<div class="controls"><div class="ctl"><span class="lab" data-i="liso">Isotope pattern</span><div class="seg2" id="iso"></div></div><div class="ctl"><span class="lab" data-i="ladd">Adduct check</span><div class="seg2" id="add"></div></div><div class="ctl"><span class="lab" data-i="lms2">MS/MS</span><div class="seg2" id="ms2"></div></div><div class="ctl"><span class="lab" data-i="llib">Library match</span><div class="seg2" id="lib"></div></div><div class="ctl"><span class="lab" data-i="lstd">Reference standard</span><div class="seg2" id="std"></div></div></div><div class="status"><div class="stat"><span class="k" data-i="st0">Measured m/z</span><span class="v" id="sMz"></span></div><div class="stat"><span class="k" data-i="st1">Ion</span><span class="v" id="sIon"></span></div><div class="stat"><span class="k" data-i="st2">Formulas left (5 ppm)</span><span class="v" id="sN"></span></div><div class="stat"><span class="k" data-i="st3">Formula</span><span class="v" id="sF"></span></div><div class="stat"><span class="k" data-i="st4">Candidate</span><span class="v" id="sC"></span></div><div class="stat"><span class="k" data-i="st5">Confidence level</span><span class="v" id="sL"></span></div></div></section>
+<section class="card"><div class="card-h"><h2 data-i="c2H">2 · Funnel and ladder</h2><span data-i="c2S" class="sub">Left: how many formulas survive each filter. Right: the identification confidence level reached so far.</span></div><div class="cv-scroll"><canvas class="cv" id="cv2"></canvas></div></section>
+<section class="card notes" id="notes"></section>
+<section class="card formula"><h3 data-i="fH">The rules used</h3><div class="row"><span class="eqb">Level 5 → 4: unique formula (isotopes + adduct + exact mass)</span><span class="eqb">Level 4 → 3: MS/MS fits a candidate structure</span><span class="eqb">Level 3 → 2a: library spectrum match · Level → 1: reference standard (RT + MS/MS)</span></div><p data-i="fP">Formula counts: C ≤ 60, H, N ≤ 10, O ≤ 15, S ≤ 2, P ≤ 1, Cl ≤ 4, Br ≤ 2, RDBE ≥ 0 and whole, within 5 ppm of the neutral mass. Isotope filter: halogen count from M+2/M+4, and M+1 within ±1.5 percentage points (M+2 also checked for sulfur). Masses: AME2020; abundances: IUPAC.</p></section>
+<section class="explain"><div class="card"><h3 data-i="e0H">Formula is not structure</h3><p data-i="e0">Level 4 means one formula fits. Many structures share that formula, so MS/MS evidence is needed before naming a candidate.</p></div><div class="card"><h3 data-i="e1H">Libraries help, isomers hurt</h3><p data-i="e1">A library match gives level 2a, unless positional isomers give almost the same spectrum. Try the hydroxy-metabolite case.</p></div><div class="card"><h3 data-i="e2H">Only a standard confirms</h3><p data-i="e2">Level 1 needs a reference standard measured with the same method: same retention time, same exact mass, same MS/MS.</p></div><div class="card"><h3 data-i="e3H">Report the level</h3><p data-i="e3">Papers and reports should state the level for every compound, so readers know how firm each identification is.</p></div></section>
+<section class="card simp"><h3 data-i="smH">What this model simplifies</h3><ul><li data-i="sm0">The three cases and their spectra are simulated for teaching; fragment ions are typical of these compounds but intensities are illustrative.</li><li data-i="sm1">Formula counts come from a simple enumeration with fixed element limits; real software adds more rules and scores.</li><li data-i="sm2">The level logic is a simplified reading of Schymanski et al. (2014); real cases need judgement.</li></ul></section>
+<footer><div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · YouTube @SeeingMolecules · <span data-i="ai">Made with AI assistance.</span></div><ol><li>Schymanski, E. L.; Jeon, J.; Gulde, R.; Fenner, K.; Ruff, M.; Singer, H. P.; Hollender, J. Identifying small molecules via high resolution mass spectrometry: communicating confidence. Environ. Sci. Technol. 2014, 48, 2097–2098. doi:10.1021/es5002105</li><li>Kind, T.; Fiehn, O. Seven golden rules for heuristic filtering of molecular formulas obtained by accurate mass spectrometry. BMC Bioinformatics 2007, 8, 105. doi:10.1186/1471-2105-8-105</li><li>Holčapek, M.; Jirásko, R.; Lísa, M. Basic rules for the interpretation of atmospheric pressure ionization mass spectra of small molecules. J. Chromatogr. A 2010, 1217, 3908–3921. doi:10.1016/j.chroma.2010.02.049</li></ol></footer>
+</div>
+<script>
+(()=>{
+const TX={en:{},zh:{"eyebrow": "看見分子 · 互動模擬 · 質譜圖解讀", "h1": "未知物挑戰：從 m/z 走到鑑定信心等級", "lede": "LC-HRMS 數據裡出現一根未知峰。逐一打開每項證據（同位素圖樣、加成離子確認、MS/MS、圖譜庫比對、標準品），看候選清單縮小，鑑定結果沿著 Schymanski 等人（2014）的五個信心等級往上爬。", "st0": "測得 m/z", "st1": "離子", "st2": "剩餘分子式（5 ppm）", "st3": "分子式", "st4": "候選結構", "st5": "信心等級", "c1H": "1 · 證據", "c1S": "左：MS1 峰與它的同位素群。右：MS/MS 圖，打開 MS/MS 後會標示。", "liso": "同位素圖樣", "ladd": "加成離子確認", "lms2": "MS/MS", "llib": "圖譜庫比對", "lstd": "標準品", "c2H": "2 · 漏斗與階梯", "c2S": "左：每道篩選後剩下幾個分子式。右：目前達到的鑑定信心等級。", "fH": "使用的規則", "fP": "分子式計數：C ≤ 60、H、N ≤ 10、O ≤ 15、S ≤ 2、P ≤ 1、Cl ≤ 4、Br ≤ 2，RDBE ≥ 0 且為整數，中性質量 5 ppm 內。同位素篩選：由 M+2／M+4 判斷鹵素數，M+1 誤差 ±1.5 個百分點以內（M+2 也用來檢查硫）。質量採 AME2020；豐度採 IUPAC。", "e0H": "分子式不等於結構", "e0": "等級 4 代表只有一個分子式符合。同一個分子式有很多結構，所以要有 MS/MS 證據才能提出候選結構。", "e1H": "圖譜庫有用，異構物麻煩", "e1": "圖譜庫比對給出等級 2a，除非位置異構物的圖譜幾乎相同。試試羥基代謝物的案例。", "e2H": "只有標準品能確認", "e2": "等級 1 需要用同一方法量測標準品：相同滯留時間、相同精確質量、相同 MS/MS。", "e3H": "寫出等級", "e3": "論文與報告應該為每個化合物寫出等級，讓讀者知道每個鑑定有多可靠。", "smH": "這個模型簡化了什麼", "sm0": "三個案例與其圖譜為教學模擬；碎片離子為這些化合物的典型碎片，強度僅為示意。", "sm1": "分子式數量來自固定元素上限的簡單列舉；實際軟體會加入更多規則與評分。", "sm2": "等級判斷是 Schymanski 等人（2014）的簡化版本；實際案例需要專業判斷。", "hub": "看見分子：全部互動模擬", "ai": "本頁由 AI 輔助製作。"}};
+// Isotope pattern engine. Masses: AME2020; abundances: IUPAC representative (NIST). Seeing Molecules.
+const ISO={H:[[1.00782503223,0.999885],[2.01410177812,0.000115]],C:[[12,0.9893],[13.00335483507,0.0107]],
+N:[[14.00307400443,0.99636],[15.00010889888,0.00364]],O:[[15.99491461957,0.99757],[16.9991317565,0.00038],[17.99915961286,0.00205]],
+S:[[31.9720711744,0.9499],[32.9714589098,0.0075],[33.967867004,0.0425],[35.96708071,0.0001]],
+Cl:[[34.968852682,0.7576],[36.965902602,0.2424]],Br:[[78.9183376,0.5069],[80.9162897,0.4931]],
+Si:[[27.97692653465,0.92223],[28.9764946649,0.04685],[29.973770136,0.03092]],P:[[30.97376199842,1]],F:[[18.99840316273,1]],I:[[126.9044719,1]],
+Na:[[22.989769282,1]],K:[[38.9637064864,0.932581],[39.963998166,0.000117],[40.9618252579,0.067302]]};
+const EMASS=0.000548579909;
+function parseFormula(f){const o={};const re=/([A-Z][a-z]?)(\d*)/g;let m;while((m=re.exec(f))){if(!ISO[m[1]])throw new Error('Unknown element '+m[1]);o[m[1]]=(o[m[1]]||0)+(m[2]===''?1:+m[2])}return o}
+function convolve(a,b,tol,prune){const map=new Map();for(const [m1,p1] of a)for(const [m2,p2] of b){const m=m1+m2,p=p1*p2;if(p<prune)continue;const k=Math.round(m/tol);const e=map.get(k);if(e){e[0]=(e[0]*e[1]+m*p)/(e[1]+p);e[1]+=p}else map.set(k,[m,p])}return [...map.values()]}
+function elemPattern(el,n,tol,prune){let res=[[0,1]],base=ISO[el].map(x=>[x[0],x[1]]);while(n>0){if(n&1)res=convolve(res,base,tol,prune);n>>=1;if(n)base=convolve(base,base,tol,prune)}return res}
+// returns sorted [[mass,prob]] fine-structure peaks (merged within tol Da)
+function isoPattern(formula,charge=0,o={}){const tol=o.tol||1e-5,prune=o.prune||1e-9;const f=typeof formula=='string'?parseFormula(formula):formula;let d=[[0,1]];
+ for(const el in f){if(f[el]>0)d=convolve(d,elemPattern(el,f[el],tol,prune*1e-3),tol,prune)}
+ d.sort((x,y)=>x[0]-y[0]);if(charge){d=d.map(([m,p])=>[(m-charge*EMASS)/Math.abs(charge),p])}return d}
+function nominalGroups(d,z=1){const mono=d[0][0];const g=new Map();for(const [m,p] of d){const k=Math.round((m-mono)*Math.abs(z));const e=g.get(k)||[0,0];e[0]+=m*p;e[1]+=p;g.set(k,e)}return [...g.entries()].sort((a,b)=>a[0]-b[0]).map(([k,[mp,p]])=>({k,m:mp/p,p}))}
+function profile(d,R,x){let s=0;for(const [m,p] of d){const fw=m/R,sg=fw/2.3548;const u=(x-m)/sg;if(Math.abs(u)<8)s+=p*Math.exp(-0.5*u*u)}return s}
+const PROT=1.00727646688;const sub=s=>s.replace(/\d+/g,d=>d.split('').map(c=>'₀₁₂₃₄₅₆₇₈₉'[+c]).join(''));
+const CASES={dic:{en:'River water: m/z 296.0240',zh:'河水：m/z 296.0240',ion:'C14H12Cl2NO2',f:'C14H11Cl2NO2',na:318.0059,n5:26,nh:4,ni:1,hal:'2 Cl',rd:9,
+  ms2:[[278.0134,0.35,'H₂O',18.0106],[250.0185,1,'HCOOH',46.0055],[214.0418,0.5,'HCl',35.9767,1]],cand:['diclofenac','雙氯芬酸 (diclofenac)'],amb:false},
+ caf:{en:'Wastewater: m/z 195.0877',zh:'廢水：m/z 195.0877',ion:'C8H11N4O2',f:'C8H10N4O2',na:217.0696,n5:4,nh:3,ni:1,hal:'no Cl/Br',rd:6,
+  ms2:[[138.0662,1,'CH₃NCO',57.0215],[110.0713,0.3,'CO',27.9949,0]],cand:['caffeine','咖啡因 (caffeine)'],amb:false},
+ ohd:{en:'Metabolite: m/z 312.0189',zh:'代謝物：m/z 312.0189',ion:'C14H12Cl2NO3',f:'C14H11Cl2NO3',na:334.0008,n5:31,nh:4,ni:1,hal:'2 Cl',rd:9,
+  ms2:[[294.0083,0.35,'H₂O',18.0106],[266.0134,1,'HCOOH',46.0055],[230.0367,0.45,'HCl',35.9767,1]],cand:['hydroxydiclofenac (4′-OH or 5-OH?)','羥基雙氯芬酸（4′-OH 還是 5-OH？）'],cand1:['4′-hydroxydiclofenac','4′-羥基雙氯芬酸'],amb:true}};
+const S={pre:'dic',cs:'dic',iso:false,add:false,ms2:false,lib:false,std:false};
+const PRE={};for(const k in CASES)PRE[k]={en:CASES[k].en,zh:CASES[k].zh,s:{cs:k,iso:false,add:false,ms2:false,lib:false,std:false}};
+const OF=[['false','Off','關'],['true','On','開']];
+const SEG=[['iso','iso',OF],['add','add',OF],['ms2','ms2',OF],['lib','lib',OF],['std','std',OF]];const SL=[];
+const C={};let ck=null;
+function onChange(){}
+function calc(){if(ck!==S.cs){const K=CASES[S.cs];const g=nominalGroups(isoPattern(K.ion,1),1);const t=g[0].p;C.cl=g.filter(x=>x.k<=4).map(x=>({m:x.m,r:x.p/t}));C.mz=C.cl[0].m;C.M=C.mz-PROT;ck=S.cs}
+ const K=CASES[S.cs];C.K=K;C.formula=S.iso&&S.add;C.N=S.iso?K.ni:K.n5;
+ let lv=5;if(C.formula)lv=4;if(lv==4&&S.ms2)lv=3;if(lv==3&&S.lib&&!K.amb)lv=2;if(C.formula&&S.ms2&&S.std)lv=1;C.L=lv;
+ C.cand=lv<=3?(lv==1&&K.amb?L(K.cand1[0],K.cand1[1]):L(K.cand[0],K.cand[1])):'–'}
+function stats(){const K=C.K;$('sMz').textContent=C.mz.toFixed(4);$('sIon').textContent=S.add?'[M+H]⁺':L('[M+H]⁺ ? (not checked)','[M+H]⁺？（未確認）');
+ $('sN').textContent=S.iso?(K.n5+' → '+K.nh+' → '+K.ni):String(K.n5);$('sF').textContent=C.formula?sub(K.f):'–';$('sC').textContent=C.cand;$('sL').textContent=L('Level ','等級 ')+C.L+(C.L==2?'a':'')}
+function notes(){const K=C.K,n=[];
+ n.push(L(`Exact mass ${C.mz.toFixed(4)}: ${K.n5} formulas fit the neutral mass within 5 ppm if this is [M+H]⁺. On its own this is level 5.`,`精確質量 ${C.mz.toFixed(4)}：若它是 [M+H]⁺，中性質量 5 ppm 內有 ${K.n5} 個分子式符合。只有這樣是等級 5。`));
+ if(S.iso)n.push(L(`Isotope pattern: ${K.hal} leaves ${K.nh}; M+1 = ${(C.cl[1].r*100).toFixed(1)}% leaves ${K.ni}.`,`同位素圖樣：${K.hal==='no Cl/Br'?'沒有 Cl／Br':'兩個 Cl'}，剩 ${K.nh} 個；M+1 = ${(C.cl[1].r*100).toFixed(1)}%，剩 ${K.ni} 個。`));
+ if(S.add)n.push(L(`Adduct check: a peak at ${K.na.toFixed(4)} is 21.9819 higher (Na − H), so ${C.mz.toFixed(4)} is [M+H]⁺ and M = ${C.M.toFixed(4)}.`,`加成離子確認：${K.na.toFixed(4)} 的峰高了 21.9819（Na − H），所以 ${C.mz.toFixed(4)} 是 [M+H]⁺，M = ${C.M.toFixed(4)}。`));
+ if(S.iso&&!S.add)n.push(L('Without the adduct check you cannot be sure the peak is [M+H]⁺, so the formula is not yet unequivocal.','沒有加成離子確認，就不能確定這根峰是 [M+H]⁺，分子式還不算確定。'));
+ if(C.formula)n.push(L(`Formula ${sub(K.f)}, RDBE ${K.rd}: level 4.`,`分子式 ${sub(K.f)}，RDBE ${K.rd}：等級 4。`));
+ if(S.ms2)n.push(L('MS/MS gaps: ','MS/MS 差值：')+K.ms2.map(x=>`−${x[2]} ${x[3].toFixed(4)}`).join(', ')+(C.formula?L(`. They fit ${K.cand[0]}: level 3 (tentative).`,`。符合 ${K.cand[1]}：等級 3（暫定）。`):L('. Without a unique formula, MS/MS alone cannot name a candidate.','。沒有確定的分子式，只靠 MS/MS 還不能提出候選結構。')));
+ if(S.lib)n.push(K.amb?L('Library: the 4′-OH and 5-OH isomers give nearly the same MS/MS spectrum, so the match cannot tell them apart. Still level 3.','圖譜庫：4′-OH 與 5-OH 異構物的 MS/MS 圖幾乎相同，比對分不出來。仍是等級 3。'):(C.L<=2?L('Library MS/MS spectrum matches: level 2a (probable structure).','圖譜庫 MS/MS 比對成功：等級 2a（可能的結構）。'):L('A library match needs a unique formula and MS/MS first.','圖譜庫比對要先有確定的分子式和 MS/MS。')));
+ if(S.std)n.push(C.L==1?L(`Reference standard${K.amb?' of 4′-hydroxydiclofenac':''}: same retention time, exact mass and MS/MS. Level 1 (confirmed).`,`標準品${K.amb?'（4′-羥基雙氯芬酸）':''}：滯留時間、精確質量、MS/MS 都相同。等級 1（確認）。`):L('A standard must be compared on MS/MS and retention time with a known formula: switch on the isotope pattern, adduct check and MS/MS.','標準品要在已知分子式下比對 MS/MS 和滯留時間：請打開同位素圖樣、加成離子確認和 MS/MS。'));
+ return n}
+const LVC=['#c0392b','#7b4fa0','#1f8a7a','#3a6ea5','#8a8f98'];
+function drawAll(){const x=cvs('cv1',420);x.clearRect(0,0,1200,420);x.fillStyle=css('--cv');x.fillRect(0,0,1200,420);const K=C.K;
+ // MS1 panel
+ const X0=60,W0=500,Y=60,H0=280;const lo=C.mz-1.5,hi=K.na+2;const brk=C.mz+5.5;const tx=m=>m<=brk?X0+(m-lo)/(brk-lo)*W0*0.72:X0+W0*0.78+(m-(K.na-1))/(hi-(K.na-1))*W0*0.22;
+ x.strokeStyle=css('--cv-ink');x.lineWidth=1.5;x.beginPath();x.moveTo(X0,Y+H0);x.lineTo(X0+W0*0.74,Y+H0);x.moveTo(X0+W0*0.76,Y+H0);x.lineTo(X0+W0,Y+H0);x.stroke();txt(x,'//',X0+W0*0.75,Y+H0+5,{a:'center',sz:14,c:css('--cv-muted')});
+ C.cl.forEach((p,i)=>{const h=H0*0.78*p.r;x.fillStyle=i==0?css('--accent'):(S.iso?css('--warn'):css('--cv-muted'));x.fillRect(tx(p.m)-3,Y+H0-h,6,h);if(S.iso){txt(x,(p.r*100).toFixed(1)+'%',tx(p.m),Y+H0-h-8,{a:'center',sz:11,w:700,c:css('--cv-ink'),mono:1});if(i)txt(x,'M+'+i,tx(p.m),Y+H0+34,{a:'center',sz:11,w:700,c:css('--warn')})}});
+ const hn=H0*0.78*0.3;x.fillStyle=S.add?css('--warn'):css('--cv-muted');x.fillRect(tx(K.na)-3,Y+H0-hn,6,hn);txt(x,K.na.toFixed(4),tx(K.na),Y+H0-hn-8,{a:'center',sz:11,c:css('--cv-ink'),mono:1});
+ txt(x,C.mz.toFixed(4),tx(C.mz),Y+H0+18,{a:'center',sz:12,w:800,c:css('--accent'),mono:1});
+ if(S.add){const a=tx(C.mz),b=tx(K.na),yy=Y+14;x.strokeStyle=css('--warn');x.lineWidth=2;x.beginPath();x.moveTo(a,yy+8);x.lineTo(a,yy);x.lineTo(b,yy);x.lineTo(b,yy+8);x.stroke();txt(x,'Δ 21.9819 = Na − H',(a+b)/2,yy-6,{a:'center',sz:12,w:800,c:css('--warn')})}
+ txt(x,'MS1',X0,24,{sz:14,w:800,c:css('--cv-muted')});
+ // MS2 panel
+ const X1=640,W1=500;txt(x,'MS/MS',X1,24,{sz:14,w:800,c:css('--cv-muted')});x.strokeStyle=css('--cv-ink');x.beginPath();x.moveTo(X1,Y+H0);x.lineTo(X1+W1,Y+H0);x.stroke();
+ if(!S.ms2){txt(x,L('MS/MS not acquired','尚未取得 MS/MS'),X1+W1/2,Y+H0/2,{a:'center',sz:16,c:css('--cv-muted')})}else{
+  const ms=[...K.ms2.map(q=>({m:q[0],v:q[1]})),{m:C.mz,v:0.25}];const l2=Math.min(...ms.map(q=>q.m))-12,h2=C.mz+8;const t2=m=>X1+(m-l2)/(h2-l2)*W1;
+  ms.forEach(q=>{const h=H0*0.8*q.v;x.fillStyle=q.m===C.mz?css('--accent'):css('--cv-ink');x.fillRect(t2(q.m)-3,Y+H0-h,6,h);txt(x,q.m.toFixed(4),t2(q.m),Y+H0+18,{a:'center',sz:11,c:css('--cv-muted'),mono:1})});
+  K.ms2.forEach((q,i)=>{const from=q[4]?K.ms2[i-1][0]:C.mz;const a=t2(q[0]),b=t2(from);const yy=Y+H0-H0*0.8*Math.max(q[1],0.3)-30-(i%2)*26;x.strokeStyle=css('--warn');x.lineWidth=2;x.beginPath();x.moveTo(a,yy+8);x.lineTo(a,yy);x.lineTo(b,yy);x.lineTo(b,yy+8);x.stroke();txt(x,'−'+q[2],(a+b)/2,yy-5,{a:'center',sz:12,w:800,c:css('--warn')})})}
+ drawB()}
+function drawB(){const x=cvs('cv2',360);x.clearRect(0,0,1200,360);x.fillStyle=css('--cv');x.fillRect(0,0,1200,360);const K=C.K;
+ const rows=[[L('within 5 ppm','5 ppm 內'),K.n5,true],[S.iso?L('halogen pattern','鹵素圖樣'):L('isotope pattern off','同位素圖樣未開'),K.nh,S.iso],[L('M+1 / M+2 fit','M+1／M+2 符合'),K.ni,S.iso]];
+ const mx=Math.max(K.n5,1);rows.forEach(([k,n,on],i)=>{const y=60+i*80;const w=on?Math.max(8,420*Math.sqrt(n/mx)):0;x.fillStyle=on?css('--accent'):css('--cv-muted');x.globalAlpha=on?1:0.25;x.fillRect(60,y,on?w:420,44);x.globalAlpha=1;txt(x,on?String(n):'',70+w,y+30,{sz:22,w:800,c:css('--cv-ink'),mono:1});txt(x,k,60,y-8,{sz:13,w:700,c:css('--cv-muted')})});
+ txt(x,L('formulas left','剩餘分子式'),60,30,{sz:14,w:800,c:css('--cv-ink')});
+ const LV=[['5',L('Exact mass','精確質量')],['4',L('Molecular formula','分子式')],['3',L('Tentative candidate','暫定候選')],['2',L('Probable structure','可能結構')],['1',L('Confirmed structure','確認結構')]];
+ LV.forEach(([n,k],i)=>{const y=290-i*58;const on=+n===C.L,reached=+n>=C.L;x.fillStyle=on?LVC[+n-1]:reached?'rgba(31,138,122,0.12)':'transparent';x.fillRect(640,y,500,48);x.strokeStyle=on?css('--cv-ink'):css('--cv-muted');x.lineWidth=on?2.5:1;x.strokeRect(640,y,500,48);
+  txt(x,L('Level ','等級 ')+n+(n=='2'&&on?'a':''),660,y+31,{sz:18,w:800,c:on?'#fff':css('--cv-ink')});txt(x,k,800,y+31,{sz:16,w:700,c:on?'#fff':css('--cv-muted')})});
+ txt(x,L('Schymanski et al. 2014','Schymanski 等人 2014'),1140,20,{a:'right',sz:12,c:css('--cv-muted')})}
+function step(){}function drawAnim(){}
+
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+document.querySelectorAll('[data-i]').forEach(el=>{TX.en[el.dataset.i]=el.innerHTML});
+let LANG=/zh/.test(location.hash)?'zh':'en';const t=k=>TX[LANG][k]??TX.en[k];const L=(en,zh)=>LANG==='en'?en:zh;
+const SUP={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};const sup=n=>String(n).split('').map(c=>SUP[c]||c).join('');
+function sci(v,d=2){if(!isFinite(v))return '–';if(v===0)return '0';const e=Math.floor(Math.log10(Math.abs(v)));if(e>=-2&&e<=3)return (+v.toPrecision(d)).toLocaleString('en');const m=v/Math.pow(10,e);return (+m.toFixed(d-1))+' × 10'+sup(e)}
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));const lerp=(a,b,f)=>a+(b-a)*f;
+function rnd(){let s=12345;return()=>{s=(s*16807)%2147483647;return s/2147483647}}let R=rnd();
+function gauss(){let u=0,v=0;while(!u)u=R();while(!v)v=R();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+function poisson(l){if(l>30)return Math.max(0,Math.round(l+Math.sqrt(l)*gauss()));let k=0,p=1,Lm=Math.exp(-l);do{k++;p*=R()}while(p>Lm);return k-1}
+function cvs(id,H){const cv=$(id);const w=cv.clientWidth||1200;const d=window.devicePixelRatio||1;cv.width=Math.round(w*d);cv.height=Math.round(w*H/1200*d);cv.style.aspectRatio='1200/'+H;const x=cv.getContext('2d');x.setTransform(w*d/1200,0,0,w*d/1200,0,0);x.lineJoin='round';x.lineCap='round';return x}
+function txt(x,s,px,py,o={}){x.save();x.font=`${o.w||500} ${o.sz||16}px ${o.mono?'"JetBrains Mono",monospace':'Inter,"Noto Sans TC",sans-serif'}`;x.fillStyle=o.c||css('--cv-ink');x.textAlign=o.a||'left';x.textBaseline=o.b||'alphabetic';x.fillText(s,px,py);x.restore()}
+function rr(x,px,py,w,h,r){x.beginPath();x.roundRect?x.roundRect(px,py,w,h,r):x.rect(px,py,w,h)}
+function axesLog(x,o){/*o:{x0,y0,w,h,xmin,xmax,ymin,ymax,xl,yl,xlog,ylog}*/const g=css('--cv-grid'),m=css('--cv-muted');x.save();x.strokeStyle=g;x.lineWidth=1;
+ const tx=v=>o.x0+(( (o.xlog?Math.log10(v):v)-o.xmin)/(o.xmax-o.xmin))*o.w,ty=v=>o.y0+o.h-(((o.ylog?Math.log10(v):v)-o.ymin)/(o.ymax-o.ymin))*o.h;
+ if(o.xlog)for(let e=Math.ceil(o.xmin);e<=o.xmax;e+=(o.xstep||1)){const px=o.x0+(e-o.xmin)/(o.xmax-o.xmin)*o.w;x.beginPath();x.moveTo(px,o.y0);x.lineTo(px,o.y0+o.h);x.stroke();txt(x,'10'+sup(e),px,o.y0+o.h+18,{a:'center',sz:13,c:m,mono:1})}
+ if(o.ylog)for(let e=Math.ceil(o.ymin);e<=o.ymax;e+=(o.ystep||1)){const py=o.y0+o.h-(e-o.ymin)/(o.ymax-o.ymin)*o.h;x.beginPath();x.moveTo(o.x0,py);x.lineTo(o.x0+o.w,py);x.stroke();txt(x,'10'+sup(e),o.x0-8,py+4,{a:'right',sz:13,c:m,mono:1})}
+ x.strokeStyle=css('--cv-ink');x.lineWidth=1.5;x.beginPath();x.moveTo(o.x0,o.y0);x.lineTo(o.x0,o.y0+o.h);x.lineTo(o.x0+o.w,o.y0+o.h);x.stroke();
+ if(o.xl)txt(x,o.xl,o.x0+o.w,o.y0+o.h+38,{a:'right',sz:14,c:m});if(o.yl)txt(x,o.yl,o.x0,o.y0-10,{sz:14,c:m});x.restore();return {tx,ty}}
+let PREK=null;
+function fillUI(){if(typeof PRE!=='undefined'&&$('presets')){$('presets').innerHTML=Object.keys(PRE).map(k=>`<button class="btn" type="button" data-p="${k}" aria-pressed="${k===S.pre}">${PRE[k][LANG]}</button>`).join('');$('presets').querySelectorAll('button').forEach(b=>b.onclick=()=>set(Object.assign({pre:b.dataset.p},PRE[b.dataset.p].s)))}
+ (typeof SEG!=='undefined'?SEG:[]).forEach(([gid,key,opts])=>{const g=$(gid);g.innerHTML=opts.map(o=>`<button type="button" data-v="${o[0]}" aria-pressed="${String(S[key])===String(o[0])}">${LANG==='en'?o[1]:o[2]}</button>`).join('');g.querySelectorAll('button').forEach(b=>b.onclick=()=>{const v=b.dataset.v;S[key]=isNaN(+v)?(v==='true'?true:v==='false'?false:v):+v;S.pre=null;onChange&&onChange(key);fillUI();refresh()})});
+ (typeof SL!=='undefined'?SL:[]).forEach(([id,key])=>{$(id).value=S[key]})}
+function set(o){Object.assign(S,o);if(!('pre' in o))S.pre=null;onChange&&onChange('*');fillUI();refresh()}
+(typeof SL!=='undefined'?SL:[]).forEach(([id,key])=>$(id).addEventListener('input',e=>{S[key]=+e.target.value;S.pre=null;onChange&&onChange(key);fillUI();refresh()}));
+function applyLang(){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{const v=t(el.dataset.i);if(typeof v==='string')el.innerHTML=v});$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh');fillUI();refresh()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+function refresh(){(typeof SL!=='undefined'?SL:[]).forEach(([id,key,fmt])=>{const v=$(id+'v');if(v)v.innerHTML=fmt(S[key])});calc();stats();const n=$('notes');if(n)n.innerHTML=`<h2>${L('What is happening','現在發生什麼事')}</h2><ul>${notes().map(s=>`<li>${s}</li>`).join('')}</ul>`;drawAll()}
+let lastT=performance.now();function loop(now){const dt=Math.min(0.05,(now-lastT)/1000);lastT=now;if(!window.__manual){step(dt);drawAnim()}requestAnimationFrame(loop)}
+window.__sim={get S(){return S},set,refresh,tick(dt){step(dt);drawAnim()},setLang(l){LANG=l;applyLang()},PRE:typeof PRE!=='undefined'?PRE:{}};
+onChange&&onChange('*');applyLang();requestAnimationFrame(loop);addEventListener('resize',refresh);
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);new MutationObserver(refresh).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+})();
+</script>
+
+</body></html>
