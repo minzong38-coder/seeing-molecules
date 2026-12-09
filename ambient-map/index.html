@@ -1,0 +1,348 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The Ambient Ionization Map | Seeing Molecules</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+#map{min-width:760px}#anim{min-width:760px}
+</style></head><body>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · Ambient ionization</span>
+      <h1 data-i="h1">The Ambient Ionization Map: Who Lifts the Molecule, Who Gives the Charge?</h1>
+      <p class="lede" data-i="lede">Ambient ionization analyzes a sample where it sits, in open air, with little or no preparation. Dozens of methods exist, but each one has to do the same two jobs: get molecules off the sample (desorption) and give them a charge (ionization). Choose a sample and an analyte, see which family fits, and watch how each method splits the two jobs.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card">
+    <div class="card-h"><h2 data-i="mH">1 · Describe your sample</h2><span class="sub" data-i="mS">The map scores every method for your choices. Green ring = good fit, amber = possible with care, faded = poor fit. Click a method to see how it works.</span></div>
+    <div class="controls first"><div class="ctl presets" id="presets"></div></div>
+    <div class="controls">
+      <div class="ctl"><label for="smp" data-i="lblS">Sample</label><select id="smp"></select></div>
+      <div class="ctl"><label for="ana" data-i="lblA">Analyte</label><select id="ana"></select></div>
+      <div class="ctl"><label><input type="checkbox" id="img"> <span data-i="lblI">I need a spatial map (imaging)</span></label></div>
+      <div class="ctl"><label for="met" data-i="lblM">Method</label><select id="met"></select></div>
+    </div>
+    <div class="cv-scroll"><canvas id="map" aria-label="Map of ambient ionization methods in three families, scored for the chosen sample"></canvas></div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><h2 data-i="aH">2 · Two jobs, one method</h2><span class="sub" data-i="aS">Grey = neutral analyte molecules, orange + = analyte ions. Sizes, speeds and numbers are exaggerated so you can follow them.</span></div>
+    <div class="cv-scroll"><canvas id="anim" aria-label="Animation of desorption and ionization for the selected method"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="stFam">Family</span><span class="v" id="sFam"></span></div>
+      <div class="stat"><span class="k" data-i="stDes">Desorption (lifting)</span><span class="v" id="sDes"></span></div>
+      <div class="stat"><span class="k" data-i="stIon">Ionization (charging)</span><span class="v" id="sIon"></span></div>
+      <div class="stat"><span class="k" data-i="stTyp">Typical ions</span><span class="v" id="sTyp"></span></div>
+      <div class="stat"><span class="k" data-i="stFit">Fit for your sample</span><span class="v" id="sFit"></span></div>
+    </div>
+  </section>
+
+  <section class="detail">
+    <div class="card notes" id="notes"></div>
+    <section class="card formula">
+      <h3 data-i="fH">Numbers behind the picture</h3>
+      <div class="row"><span class="eqb">DESI droplets ≈ 120 m/s, 2–4 µm</span><span class="eqb">He 2³S = 19.8 eV</span><span class="eqb">paper spray 3–5 kV, &lt;10 µL</span><span class="eqb">TD-ESI &lt;10 s per sample</span></div>
+      <p data-i="fP">Venter et al. (2006) measured DESI droplets arriving at about 120 m/s with average diameters of 2 to 4 µm, far too gentle to knock molecules off by momentum alone. In DART, metastable helium (2³S, 19.8 eV) reacts with water in the air to make protonated water clusters (Cody 2005). Paper spray uses a paper triangle about 10 mm long, less than 10 µL of solvent and 3 to 5 kV (Liu 2010). In TD-ESI, sampling, desorption, ionization and detection happen at separate times and places, and an analysis takes less than 10 s (Huang 2013).</p>
+    </section>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">Spray and liquid-extraction family</h3><p data-i="e1">A solvent touches the sample and dissolves the analyte, then the liquid is sprayed and the ions form the electrospray way. DESI, paper spray, probe electrospray and liquid microjunction probes belong here. Good for polar molecules, from small drugs to peptides.</p></div>
+    <div class="card"><h3 data-i="e2H">Plasma and gas-phase family</h3><p data-i="e2">A discharge makes excited atoms and reactive ions; warm gas helps lift molecules off the surface, and gas-phase reactions (proton transfer, charge exchange) give the charge, much like APCI. DART and low-temperature plasma probes belong here. Best for small, volatile to semi-volatile molecules.</p></div>
+    <div class="card"><h3 data-i="e3H">Two-step family</h3><p data-i="e3">One device lifts neutral molecules off the sample (a laser, heat, or a sample spray) and a separate electrospray plume captures and ionizes them. ELDI, LAESI, TD-ESI and EESI belong here. Because the two jobs are separate, each can be tuned on its own.</p></div>
+    <div class="card"><h3 data-i="e4H">What you trade for speed</h3><p data-i="e4">No chromatography means everything in the sample reaches the mass spectrometer at once. Molecules compete for charge (ion suppression) and isomers arrive together. That is why ambient methods are excellent for fast screening, and why quantitation needs internal standards (see Ambient Ionization 6).</p></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">The scores are a teaching guide built from the original papers and reviews, not a rule. Many methods have been stretched beyond their typical use.</li>
+      <li data-i="sm2">Only ten well-known methods are shown; the literature lists many more variants.</li>
+      <li data-i="sm3">The animation shows where each job happens, not real droplet sizes, gas flows or ion yields.</li>
+      <li data-i="sm4">"Typical ions" are the common case in positive mode; negative mode and adducts are left out.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol id="refs">
+      <li>Cooks, R. G.; Ouyang, Z.; Takáts, Z.; Wiseman, J. M. Ambient mass spectrometry. Science 2006, 311, 1566–1570. doi:10.1126/science.1119426</li>
+      <li>Takáts, Z.; Wiseman, J. M.; Gologan, B.; Cooks, R. G. Mass spectrometry sampling under ambient conditions with desorption electrospray ionization. Science 2004, 306, 471–473. doi:10.1126/science.1104404</li>
+      <li>Venter, A.; Sojka, P. E.; Cooks, R. G. Droplet dynamics and ionization mechanisms in desorption electrospray ionization mass spectrometry. Anal. Chem. 2006, 78, 8549–8555. doi:10.1021/ac0615807</li>
+      <li>Cody, R. B.; Laramée, J. A.; Durst, H. D. Versatile new ion source for the analysis of materials in open air under ambient conditions. Anal. Chem. 2005, 77, 2297–2302. doi:10.1021/ac050162j</li>
+      <li>Cody, R. B. Observation of molecular ions and analysis of nonpolar compounds with the direct analysis in real time ion source. Anal. Chem. 2009, 81, 1101–1107. doi:10.1021/ac8022108</li>
+      <li>Harper, J. D. et al. Low-temperature plasma probe for ambient desorption ionization. Anal. Chem. 2008, 80, 9097–9104. doi:10.1021/ac801641a</li>
+      <li>Liu, J.; Wang, H.; Manicke, N. E.; Lin, J.-M.; Cooks, R. G.; Ouyang, Z. Development, characterization, and application of paper spray ionization. Anal. Chem. 2010, 82, 2463–2471. doi:10.1021/ac902854g</li>
+      <li>Hiraoka, K.; Nishidate, K.; Mori, K. et al. Development of probe electrospray using a solid needle. Rapid Commun. Mass Spectrom. 2007, 21, 3139–3144. doi:10.1002/rcm.3201</li>
+      <li>Van Berkel, G. J.; Kertesz, V.; Koeplinger, K. A. et al. Liquid microjunction surface sampling probe electrospray mass spectrometry for detection of drugs and metabolites in thin tissue sections. J. Mass Spectrom. 2008, 43, 500–508. doi:10.1002/jms.1340</li>
+      <li>Shiea, J.; Huang, M.-Z.; Hsu, H.-J. et al. Electrospray-assisted laser desorption/ionization mass spectrometry for direct ambient analysis of solids. Rapid Commun. Mass Spectrom. 2005, 19, 3701–3704. doi:10.1002/rcm.2243</li>
+      <li>Nemes, P.; Vertes, A. Laser ablation electrospray ionization for atmospheric pressure, in vivo, and imaging mass spectrometry. Anal. Chem. 2007, 79, 8098–8106. doi:10.1021/ac071181r</li>
+      <li>Huang, M.-Z. et al. Rapid characterization of chemical compounds in liquid and solid states using thermal desorption electrospray ionization mass spectrometry. Anal. Chem. 2013, 85, 8956–8963. doi:10.1021/ac401364k</li>
+      <li>Chen, H.; Venter, A.; Cooks, R. G. Extractive electrospray ionization for direct analysis of undiluted urine, milk and other complex mixtures without sample preparation. Chem. Commun. 2006, 2042–2044. doi:10.1039/b602614a</li>
+    </ol>
+  </footer>
+</div>
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · 常壓游離',h1:'常壓游離地圖：誰把分子拿下來，誰讓它帶電？',
+lede:'常壓游離直接在空氣中分析樣品原本的樣子，幾乎不需要前處理。方法有幾十種，但每一種都要完成同樣兩件事：把分子從樣品上拿下來（脫附），再讓它帶電（游離）。選一個樣品和分析物，看看哪一類方法適合，再看每個方法怎麼分工。',
+mH:'1 · 描述你的樣品',mS:'地圖會依你的選擇替每個方法評分。綠圈＝適合，琥珀圈＝小心使用也可以，淡色＝不適合。點一個方法，看它怎麼運作。',
+lblS:'樣品',lblA:'分析物',lblI:'我需要空間分布圖（成像）',lblM:'方法',
+aH:'2 · 兩件工作，一個方法',aS:'灰色＝中性的分析物分子，橘色＋＝分析物離子。大小、速度與數量都刻意放大，方便觀察。',
+stFam:'家族',stDes:'脫附（拿下來）',stIon:'游離（帶電）',stTyp:'常見離子',stFit:'對你的樣品',
+fH:'圖背後的數字',fP:'Venter 等人（2006）量到 DESI 液滴撞上表面時速度約 120 m/s、平均直徑 2 到 4 µm，動量太小，不足以單靠撞擊把分子打下來。DART 裡，亞穩態氦（2³S，19.8 eV）與空氣中的水反應，形成質子化水團簇（Cody 2005）。紙噴霧用一片長約 10 mm 的三角形紙、不到 10 µL 的溶劑和 3 到 5 kV 電壓（Liu 2010）。TD-ESI 的取樣、脫附、游離與偵測在不同時間、不同位置發生，一次分析不到 10 秒（Huang 2013）。',
+e1H:'噴霧與液體萃取家族',e1:'溶劑接觸樣品、把分析物溶出來，再把液體噴成霧，離子以電灑的方式形成。DESI、紙噴霧、探針電灑和液體微接面探頭都屬於這一類。適合極性分子，從小分子藥物到胜肽。',
+e2H:'電漿與氣相家族',e2:'放電產生激發態原子和反應性離子；溫熱的氣流幫忙把分子從表面帶走，再由氣相反應（質子轉移、電荷交換）讓分子帶電，和 APCI 很像。DART 和低溫電漿探頭屬於這一類。最適合揮發到半揮發的小分子。',
+e3H:'兩步驟家族',e3:'一個裝置負責把中性分子從樣品上拿下來（雷射、加熱或樣品噴霧），另一道電灑羽流負責捕捉並游離它們。ELDI、LAESI、TD-ESI 和 EESI 屬於這一類。因為兩件工作分開，可以各自調到最好。',
+e4H:'快速的代價',e4:'沒有層析，樣品裡所有成分同時進入質譜。分子互相搶電荷（離子抑制），異構物也一起抵達。所以常壓游離很適合快速篩檢，要定量就得靠內標（見常壓游離第 6 集）。',
+smH:'這個模型簡化了什麼',sm1:'評分是根據原始論文與回顧文獻整理的教學參考，不是規定。很多方法都被延伸到典型用途以外。',sm2:'這裡只列十種常見方法，文獻中的變體還有很多。',sm3:'動畫只表示每件工作在哪裡發生，不代表真實的液滴大小、氣流或離子產率。',sm4:'「常見離子」指正離子模式的一般情況，負離子模式與加成離子沒有列出。',
+hub:'看見分子：全部互動模擬',ai:'本頁由 AI 輔助製作。'}};
+document.querySelectorAll('[data-i]').forEach(el=>{TX.en[el.dataset.i]=el.textContent});
+let LANG=/zh/.test(location.hash)?'zh':'en';const t=k=>TX[LANG][k]??TX.en[k];
+const SMP={surface:{en:'Dry residue on a surface (tablet, banknote, swab)',zh:'表面上的乾燥殘留（藥錠、鈔票、擦拭棉）'},
+ tissue:{en:'Tissue section or plant leaf (water-rich)',zh:'組織切片或植物葉片（含水多）'},
+ liquid:{en:'Liquid or body fluid in a vial',zh:'小瓶中的液體或體液'},
+ spot:{en:'Dried blood spot on paper',zh:'紙上的乾血點'},
+ vapor:{en:'Vapor or breath',zh:'蒸氣或呼氣'}};
+const ANA={small:{en:'Small polar molecule, heat-stable (drug, pesticide)',zh:'極性小分子、耐熱（藥物、農藥）'},
+ labile:{en:'Small polar molecule, heat-sensitive or ionic',zh:'極性小分子、怕熱或離子性'},
+ nonpolar:{en:'Small nonpolar molecule (alkane, steroid)',zh:'非極性小分子（烷類、固醇）'},
+ bio:{en:'Peptide or protein',zh:'胜肽或蛋白質'}};
+const FAM={spray:{en:'Spray / liquid extraction',zh:'噴霧／液體萃取',col:'#2a9d8f',
+  d:{en:'solvent dissolves it',zh:'溶劑把它溶出來'},i:{en:'electrospray-like',zh:'像電灑'}},
+ plasma:{en:'Plasma / gas phase',zh:'電漿／氣相',col:'#7a5cc4',d:{en:'warm gas, excited atoms',zh:'溫熱氣流、激發態原子'},i:{en:'gas-phase reactions, APCI-like',zh:'氣相反應，像 APCI'}},
+ two:{en:'Two-step',zh:'兩步驟',col:'#e76f51',d:{en:'laser, heat or sample spray',zh:'雷射、加熱或樣品噴霧'},i:{en:'a separate ESI plume',zh:'另一道電灑羽流'}}};
+/* fit scores: 2 good, 1 possible, 0 poor. Teaching guide built from original papers and reviews. */
+const M={
+ desi:{f:'spray',n:'DESI',full:{en:'Desorption electrospray ionization',zh:'脫附電灑游離'},S:{surface:2,tissue:2,liquid:0,spot:1,vapor:0},A:{small:2,labile:2,nonpolar:0,bio:1},img:2,
+  des:{en:'charged droplets wet the surface',zh:'帶電液滴潤濕表面'},ion:{en:'secondary droplets → ESI',zh:'二次液滴 → 電灑'},typ:'[M+H]⁺, [M+Na]⁺',ref:'Takáts 2004; Venter 2006'},
+ nano:{f:'spray',n:'LMJ / nano-DESI',full:{en:'Liquid microjunction probes',zh:'液體微接面探頭'},S:{surface:2,tissue:2,liquid:0,spot:1,vapor:0},A:{small:2,labile:2,nonpolar:0,bio:2},img:2,
+  des:{en:'a liquid bridge touches the surface',zh:'一道液體橋接觸表面'},ion:{en:'extract is electrosprayed',zh:'萃取液被電灑'},typ:'[M+H]⁺',ref:'Van Berkel 2008'},
+ paper:{f:'spray',n:{en:'Paper spray',zh:'紙噴霧'},full:{en:'Paper spray ionization',zh:'紙噴霧游離'},S:{surface:1,tissue:0,liquid:2,spot:2,vapor:0},A:{small:2,labile:2,nonpolar:0,bio:1},img:0,
+  des:{en:'solvent wicks through the paper',zh:'溶劑沿紙纖維流動'},ion:{en:'spray from the paper tip',zh:'紙尖噴霧'},typ:'[M+H]⁺',ref:'Liu 2010'},
+ pesi:{f:'spray',n:'PESI',full:{en:'Probe electrospray ionization',zh:'探針電灑游離'},S:{surface:0,tissue:2,liquid:2,spot:0,vapor:0},A:{small:2,labile:2,nonpolar:0,bio:2},img:0,
+  des:{en:'a solid needle dips into the sample',zh:'實心針沾取樣品'},ion:{en:'spray from the needle tip',zh:'針尖噴霧'},typ:'[M+H]⁺, [M+nH]ⁿ⁺',ref:'Hiraoka 2007'},
+ dart:{f:'plasma',n:'DART',full:{en:'Direct analysis in real time',zh:'即時直接分析'},S:{surface:2,tissue:1,liquid:2,spot:1,vapor:2},A:{small:2,labile:1,nonpolar:1,bio:0},img:0,
+  des:{en:'heated gas (and impacts)',zh:'加熱氣流（與撞擊）'},ion:{en:'He* → water clusters → H⁺ transfer',zh:'He* → 水團簇 → 質子轉移'},typ:'[M+H]⁺, M⁺•',ref:'Cody 2005, 2009'},
+ ltp:{f:'plasma',n:'LTP',full:{en:'Low-temperature plasma probe',zh:'低溫電漿探頭'},S:{surface:2,tissue:1,liquid:1,spot:0,vapor:2},A:{small:2,labile:1,nonpolar:1,bio:0},img:0,
+  des:{en:'cool plasma jet',zh:'低溫電漿噴流'},ion:{en:'gas-phase ions from the plasma',zh:'電漿中的氣相離子'},typ:'[M+H]⁺, M⁺•',ref:'Harper 2008'},
+ eldi:{f:'two',n:'ELDI',full:{en:'Electrospray-assisted laser desorption ionization',zh:'電灑輔助雷射脫附游離'},S:{surface:2,tissue:1,liquid:0,spot:1,vapor:0},A:{small:2,labile:2,nonpolar:0,bio:2},img:1,
+  des:{en:'UV laser pulse, no matrix',zh:'紫外雷射脈衝，不加基質'},ion:{en:'neutrals fuse with ESI droplets',zh:'中性分子與電灑液滴融合'},typ:'[M+H]⁺, [M+nH]ⁿ⁺',ref:'Shiea 2005'},
+ laesi:{f:'two',n:'LAESI',full:{en:'Laser ablation electrospray ionization',zh:'雷射剝蝕電灑游離'},S:{surface:0,tissue:2,liquid:2,spot:0,vapor:0},A:{small:2,labile:2,nonpolar:0,bio:2},img:2,
+  des:{en:'mid-IR laser ablates the water',zh:'中紅外雷射剝蝕水分'},ion:{en:'ablated plume meets ESI',zh:'剝蝕羽流遇上電灑'},typ:'[M+H]⁺, [M+nH]ⁿ⁺',ref:'Nemes 2007'},
+ tdesi:{f:'two',n:'TD-ESI',full:{en:'Thermal desorption electrospray ionization',zh:'熱脫附電灑游離'},S:{surface:2,tissue:1,liquid:2,spot:1,vapor:0},A:{small:2,labile:0,nonpolar:0,bio:0},img:0,
+  des:{en:'probe heated in an oven',zh:'取樣探針在加熱爐中受熱'},ion:{en:'N₂ carries neutrals into ESI',zh:'氮氣把中性分子帶進電灑'},typ:'[M+H]⁺',ref:'Huang 2013'},
+ eesi:{f:'two',n:'EESI',full:{en:'Extractive electrospray ionization',zh:'萃取電灑游離'},S:{surface:0,tissue:0,liquid:2,spot:0,vapor:2},A:{small:2,labile:2,nonpolar:0,bio:1},img:0,
+  des:{en:'sample is sprayed or breathed',zh:'樣品被噴成霧或直接呼出'},ion:{en:'droplets meet ESI droplets',zh:'液滴遇上電灑液滴'},typ:'[M+H]⁺',ref:'Chen 2006'}};
+const ORDER=['desi','nano','paper','pesi','dart','ltp','eldi','laesi','tdesi','eesi'];
+const nm=k=>typeof M[k].n==='string'?M[k].n:M[k].n[LANG];
+const PRE={
+ tab:{s:'surface',a:'small',img:false,m:'dart',en:'Drug on a tablet',zh:'藥錠上的藥物'},
+ fruit:{s:'surface',a:'small',img:false,m:'tdesi',en:'Pesticide on fruit peel',zh:'果皮上的農藥'},
+ blood:{s:'spot',a:'small',img:false,m:'paper',en:'Drug in a blood spot',zh:'乾血點裡的藥物'},
+ tissue:{s:'tissue',a:'labile',img:true,m:'desi',en:'Lipid map of tissue',zh:'組織的脂質分布圖'},
+ prot:{s:'surface',a:'bio',img:false,m:'eldi',en:'Protein on a surface',zh:'表面上的蛋白質'},
+ breath:{s:'vapor',a:'small',img:false,m:'eesi',en:'Breath',zh:'呼氣'},
+ oil:{s:'liquid',a:'nonpolar',img:false,m:'dart',en:'Nonpolar compound',zh:'非極性化合物'}};
+const S={s:'surface',a:'small',img:false,m:'dart',pre:'tab'};
+function fit(k){const m=M[k];let v=Math.min(m.S[S.s],m.A[S.a]);if(S.img)v=Math.min(v,m.img);return v}
+/* ---------- map ---------- */
+const MW=1200,MH=470;const COL={spray:[30,380],plasma:[420,350],two:[790,380]};let NODES=[];
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function fnt(x,sz,w,fam){x.font=`${w||600} ${sz}px ${fam||'Inter,"Noto Sans TC",sans-serif'}`}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+let mx_;let hoverT=0;
+function drawMap(){const x=mx_,ink=css('--cv-ink'),mut=css('--cv-muted'),pan=css('--panel');x.clearRect(0,0,MW,MH);x.fillStyle=css('--cv');x.fillRect(0,0,MW,MH);NODES=[];
+ const en=LANG==='en';
+ for(const f of ['spray','plasma','two']){const [X,w]=COL[f],F=FAM[f];x.fillStyle=pan;rr(x,X,20,w,MH-40,16);x.fill();x.lineWidth=3;x.strokeStyle=F.col;x.stroke();
+  x.fillStyle=F.col;rr(x,X,20,w,52,16);x.fill();x.fillRect(X,52,w,20);fnt(x,19,700);x.fillStyle='#fff';x.textAlign='center';x.fillText(F[LANG],X+w/2,53);
+  fnt(x,13,600);x.fillStyle=mut;x.fillText((en?'lift: ':'拿下來：')+F.d[LANG],X+w/2,96);x.fillText((en?'charge: ':'帶電：')+F.i[LANG],X+w/2,116);
+  const ks=ORDER.filter(k=>M[k].f===f);ks.forEach((k,i)=>{const cy=170+i*(f==='plasma'?110:72)+(f==='plasma'?20:0),cx=X+w/2,bw=w-60,bh=54,v=fit(k),sel=k===S.m;
+   x.globalAlpha=v===0?0.38:1;x.fillStyle=sel?F.col:css('--chip');rr(x,cx-bw/2,cy-bh/2,bw,bh,bh/2);x.fill();
+   x.lineWidth=v===2?5:v===1?4:1.5;x.strokeStyle=v===2?css('--ok'):v===1?css('--mid'):mut;x.setLineDash(v===1?[8,5]:[]);x.stroke();x.setLineDash([]);
+   fnt(x,19,800);x.fillStyle=sel?'#fff':ink;x.fillText(nm(k),cx,cy-2);fnt(x,12,500);x.fillStyle=sel?'#fff':mut;x.fillText(M[k].full[LANG],cx,cy+16);
+   const badge=v===2?(en?'good fit':'適合'):v===1?(en?'possible':'可以試'):(en?'poor fit':'不適合');fnt(x,12,700);x.textAlign='right';x.fillStyle=v===2?css('--ok'):v===1?css('--mid'):mut;x.fillText(badge,cx+bw/2-6,cy-bh/2-6);x.textAlign='center';
+   x.globalAlpha=1;NODES.push({k,x:cx-bw/2,y:cy-bh/2,w:bw,h:bh})});x.textAlign='left'}
+ fnt(x,13,600);x.fillStyle=mut;x.textAlign='center';x.fillText(en?'Scores are a teaching guide from the original papers, not a rule.':'評分是依原始論文整理的教學參考，不是規定。',MW/2,MH-6);x.textAlign='left'}
+/* ---------- animation ---------- */
+const AW=1200,AH=400;let ax_;let parts=[],T=0,spawnAcc=0,seed=7;
+function rnd(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
+const G={inX:1040,inY:160,surfY:320};
+function inlet(x){const ink=css('--cv-ink');x.fillStyle='#c9ccd1';x.beginPath();x.moveTo(G.inX,G.inY-50);x.lineTo(G.inX+120,G.inY-90);x.lineTo(G.inX+120,G.inY+90);x.lineTo(G.inX,G.inY+50);x.closePath();x.fill();x.strokeStyle=ink;x.lineWidth=2.5;x.stroke();
+ x.fillStyle=css('--cv');x.fillRect(G.inX-4,G.inY-7,40,14);fnt(x,13,700);x.fillStyle=ink;x.textAlign='center';x.fillText(LANG==='en'?'MS inlet':'質譜入口',G.inX+60,G.inY+115);x.textAlign='left'}
+function sprayer(x,X,Y,ang,lab){const ink=css('--cv-ink');x.save();x.translate(X,Y);x.rotate(ang);x.fillStyle='#dfe3e7';x.fillRect(-150,-14,150,28);x.strokeStyle=ink;x.lineWidth=2.5;x.strokeRect(-150,-14,150,28);
+ x.fillStyle='#b7bec6';x.fillRect(-150,-6,160,12);x.strokeRect(-150,-6,160,12);x.fillStyle='rgba(42,157,143,.85)';x.beginPath();x.moveTo(10,-6);x.lineTo(26,0);x.lineTo(10,6);x.closePath();x.fill();x.restore();if(lab){fnt(x,13,700);x.fillStyle=ink;x.fillText(lab,X-170,Y-30)}}
+function sampleArt(x){const ink=css('--cv-ink'),mut=css('--cv-muted');const s=S.s,m=S.m;
+ if(m==='paper'){x.fillStyle='#fffaf0';x.beginPath();x.moveTo(420,250);x.lineTo(420,60);x.lineTo(700,155);x.closePath();x.fill();x.strokeStyle=ink;x.lineWidth=2.5;x.stroke();
+  x.fillStyle='#b5473a';x.beginPath();x.arc(500,160,26,0,7);x.fill();fnt(x,13,700);x.fillStyle=ink;x.fillText(LANG==='en'?'paper triangle + dried blood · 3–5 kV':'三角紙＋乾血點 · 3–5 kV',420,280);return}
+ if(m==='eesi'&&s!=='vapor')return;
+ if(m==='pesi'||(s==='liquid'&&m!=='dart'&&m!=='ltp'&&m!=='tdesi')||s==='vapor'){
+  if(s==='vapor'||m==='eesi'&&s==='vapor'){fnt(x,13,700);x.fillStyle=ink;x.fillText(LANG==='en'?'breath / vapor':'呼氣／蒸氣',120,300);x.fillStyle='rgba(150,160,170,.25)';for(let i=0;i<6;i++){x.beginPath();x.arc(150+i*40,250-i*8,30,0,7);x.fill()}return}
+  x.fillStyle='rgba(255,255,255,.6)';rr(x,170,230,140,120,10);x.fill();x.fillStyle='#cfe6ef';x.fillRect(172,280,136,68);x.strokeStyle=ink;x.lineWidth=2.5;rr(x,170,230,140,120,10);x.stroke();fnt(x,13,700);x.fillStyle=ink;x.fillText(LANG==='en'?'liquid sample':'液體樣品',190,375);return}
+ // surface / tissue base
+ x.fillStyle=s==='tissue'?'#e8a0a0':s==='spot'?'#efe6d2':'#d8d2c4';rr(x,120,G.surfY,820,26,8);x.fill();x.strokeStyle=ink;x.lineWidth=2.5;x.stroke();
+ if(s==='spot'){x.fillStyle='#b5473a';x.beginPath();x.ellipse(520,G.surfY+6,60,9,0,0,7);x.fill()}
+ fnt(x,13,700);x.fillStyle=ink;x.fillText(SMP[s][LANG],120,G.surfY+52)}
+function pesiY(){const c=(T*0.5)%1;return c<0.25?lerp(150,300,c/0.25):c<0.4?300:c<0.6?lerp(300,150,(c-0.4)/0.2):150}
+const lerp=(a,b,u)=>a+(b-a)*u;
+function emitPt(){const m=S.m,f=M[m].f;const r=rnd;
+ if(m==='paper')return {x:700,y:155,vx:260+120*r(),vy:(r()-.5)*40,k:'ion'};
+ if(m==='pesi'){const ty=pesiY();return ty<175?{x:240,y:ty+10,vx:200+100*r(),vy:(r()-.5)*60,k:'ion'}:{x:-99,y:-99,vx:0,vy:0,k:'ion'}}
+ if(m==='eesi'||S.s==='vapor'||(S.s==='liquid'&&f!=='plasma'&&m!=='tdesi'&&m!=='laesi'))return {x:300,y:230,vx:150+80*r(),vy:-60-60*r(),k:'neu'};
+ if(m==='tdesi')return {x:540,y:188,vx:40*(r()-.5),vy:-90-40*r(),k:'neu'};
+ const x0=430+r()*200;return {x:x0,y:G.surfY-4,vx:(f==='spray'?120:60)+60*r(),vy:-80-90*r(),k:'neu'}}
+function zone(){const m=S.m,f=M[m].f;if(f==='spray')return m==='paper'||m==='pesi'?null:{x:560,y:G.surfY-40,r:110};if(f==='plasma')return {x:600,y:G.surfY-70,r:150};return {x:700,y:120,r:120}}
+function step(dt){T+=dt;spawnAcc+=dt*(S.paused?0:14);while(spawnAcc>1){spawnAcc--;parts.push(emitPt())}
+ const z=zone(),f=M[S.m].f;
+ for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;
+  if(p.k==='neu'){if(f==='two'){if(p.y<170&&S.m!=='eesi'||(S.m==='eesi'&&p.x>520)){p.k='ion'}}else if(z){const d=Math.hypot(p.x-z.x,p.y-z.y);if(d<z.r&&rnd()<dt*3.2)p.k='ion'}
+   if(f==='two'&&S.m!=='eesi'){p.vy-=10*dt}else p.vy*=0.995}
+  if(p.k==='ion'){const dx=G.inX-p.x,dy=G.inY-p.y,d=Math.hypot(dx,dy)+1;p.vx+=dx/d*900*dt;p.vy+=dy/d*900*dt;p.vx*=0.97;p.vy*=0.97}}
+ parts=parts.filter(p=>p.x<G.inX+10&&p.y>-20&&p.y<AH+20&&p.x>-20).slice(-160)}
+function drawAnim(){const x=ax_,ink=css('--cv-ink'),mut=css('--cv-muted'),acc2=css('--accent2');const m=S.m,f=M[m].f,F=FAM[f],en=LANG==='en';
+ x.clearRect(0,0,AW,AH);x.fillStyle=css('--cv');x.fillRect(0,0,AW,AH);
+ sampleArt(x);inlet(x);
+ // agents
+ if(f==='spray'&&m!=='paper'&&m!=='pesi'){if(m==='desi'){sprayer(x,420,150,Math.PI*0.25,en?'charged spray (ESI solvent)':'帶電噴霧（電灑溶劑）');for(let i=0;i<14;i++){const u=((T*1.4+i/14)%1);x.fillStyle='#2a9d8f';x.beginPath();x.arc(430+u*110,160+u*130,4,0,7);x.fill()}
+   x.fillStyle='rgba(42,157,143,.25)';x.beginPath();x.ellipse(560,G.surfY-2,70,7,0,0,7);x.fill();fnt(x,12,600);x.fillStyle=mut;x.fillText(en?'solvent film':'溶劑薄膜',520,G.surfY-12)}
+  else{x.fillStyle='#dfe3e7';rr(x,520,120,50,G.surfY-120,8);x.fill();x.strokeStyle=ink;x.lineWidth=2.5;x.stroke();x.fillStyle='#cfe6ef';x.beginPath();x.ellipse(545,G.surfY-2,40,8,0,0,7);x.fill();
+   fnt(x,13,700);x.fillStyle=ink;x.fillText(en?'liquid bridge probe':'液體橋探頭',440,110);sprayer(x,700,150,0,'')}}
+ if(m==='pesi'){const ty=pesiY();x.strokeStyle=ink;x.lineWidth=5;x.beginPath();x.moveTo(240,ty-170);x.lineTo(240,ty);x.stroke();if(ty<175){x.fillStyle='rgba(42,157,143,.85)';x.beginPath();x.moveTo(234,ty);x.lineTo(246,ty);x.lineTo(240,ty+12);x.closePath();x.fill()}fnt(x,13,700);x.fillStyle=ink;x.fillText(en?'solid needle: dip, lift, spray (~3 kV)':'實心針：沾取、提起、噴霧（約 3 kV）',270,60)}
+ if(f==='plasma'){x.fillStyle='#d9d3e8';rr(x,150,150,240,60,12);x.fill();x.strokeStyle=ink;x.lineWidth=2.5;x.stroke();fnt(x,13,700);x.fillStyle=ink;x.fillText(m==='dart'?(en?'DART: discharge → heated He':'DART：放電 → 加熱氦氣'):(en?'LTP probe: cool plasma':'LTP 探頭：低溫電漿'),150,135);
+  for(let i=0;i<30;i++){const u=((T*0.9+i/30)%1);const px=390+u*420,py=180+u*110+18*Math.sin(i*1.7+T*3);x.fillStyle=`rgba(122,92,196,${0.75*(1-u)})`;x.beginPath();x.arc(px,py,4.5,0,7);x.fill()}
+  fnt(x,12,600);x.fillStyle='#7a5cc4';x.fillText(m==='dart'?'He* (19.8 eV) + H₂O → H⁺(H₂O)ₙ':(en?'excited species + reactive ions':'激發態粒子＋反應性離子'),600,200)}
+ if(f==='two'){sprayer(x,560,110,0,en?'ESI plume (does the charging)':'電灑羽流（負責帶電）');for(let i=0;i<18;i++){const u=((T*1.1+i/18)%1);x.fillStyle='#2a9d8f';x.beginPath();x.arc(570+u*480,110+40*Math.sin(i*2.1)*u+u*40*(G.inY-110)/40,3.6,0,7);x.fill()}
+  if(m==='eldi'||m==='laesi'){const lc=m==='eldi'?'#7a5cc4':'#c0392b',pulse=(T*4)%1<0.25;x.strokeStyle=lc;x.lineWidth=pulse?7:3;x.beginPath();x.moveTo(250,40);x.lineTo(520,G.surfY);x.stroke();fnt(x,13,700);x.fillStyle=lc;x.fillText(m==='eldi'?(en?'UV laser (N₂, 337 nm)':'紫外雷射（N₂，337 nm）'):(en?'mid-IR laser (water O–H)':'中紅外雷射（水的 O–H）'),150,34)}
+  if(m==='tdesi'){x.fillStyle='#f2c3a6';rr(x,470,190,140,50,10);x.fill();x.strokeStyle=ink;x.lineWidth=2.5;x.stroke();x.strokeStyle=ink;x.lineWidth=4;x.beginPath();x.moveTo(380,215);x.lineTo(540,215);x.stroke();
+   fnt(x,13,700);x.fillStyle=ink;x.fillText(en?'heated tube + N₂ flow':'加熱石英管＋氮氣',470,262);x.fillText(en?'sampling probe':'取樣探針',300,205)}
+  if(m==='eesi'){sprayer(x,300,230,-0.5,'');fnt(x,13,700);x.fillStyle=ink;x.fillText(en?'sample spray (neutral)':'樣品噴霧（中性）',60,350)}
+  x.strokeStyle='rgba(231,111,81,.5)';x.setLineDash([6,6]);x.lineWidth=2;x.beginPath();x.ellipse(720,130,150,55,0,0,7);x.stroke();x.setLineDash([]);fnt(x,12,700);x.fillStyle='#e76f51';x.fillText(en?'capture zone':'捕捉區',650,60)}
+ if(f==='spray'&&(m==='desi'||m==='nano')){}
+ // particles
+ for(const p of parts){if(p.k==='ion'){x.fillStyle=acc2;x.beginPath();x.arc(p.x,p.y,7,0,7);x.fill();x.strokeStyle=ink;x.lineWidth=1.3;x.stroke();fnt(x,10,800);x.fillStyle='#fff';x.textAlign='center';x.fillText('+',p.x,p.y+3.5);x.textAlign='left'}
+  else{x.fillStyle='#9aa3ad';x.beginPath();x.arc(p.x,p.y,5,0,7);x.fill()}}
+ // two-job banner
+ fnt(x,14,700);x.fillStyle=F.col;x.fillText("① "+(en?"lift: ":"拿下來：")+M[m].des[LANG],600,AH-26);x.fillText("② "+(en?"charge: ":"帶電：")+M[m].ion[LANG],600,AH-6)}
+/* ---------- status & notes ---------- */
+function fitTxt(v){return v===2?`<span class="pill ok">${LANG==='en'?'good fit':'適合'}</span>`:v===1?`<span class="pill mid">${LANG==='en'?'possible':'可以試'}</span>`:`<span class="pill warn">${LANG==='en'?'poor fit':'不適合'}</span>`}
+function upd(){const m=M[S.m];$('sFam').textContent=FAM[m.f][LANG];$('sDes').textContent=m.des[LANG];$('sIon').textContent=m.ion[LANG];$('sTyp').textContent=m.typ;$('sFit').innerHTML=fitTxt(fit(S.m));notes()}
+function notes(){const en=LANG==='en',m=M[S.m],o=[];const best=ORDER.filter(k=>fit(k)===2).map(nm);
+ o.push(best.length?(en?`Good fits for this sample: ${best.join(', ')}.`:`適合這個樣品的方法：${best.join('、')}。`):(en?'No method is a clear fit here. Consider sample preparation plus LC-MS or GC-MS instead.':'這裡沒有明顯適合的方法。可以考慮先做前處理，再用 LC-MS 或 GC-MS。'));
+ if(S.a==='nonpolar')o.push(en?'Nonpolar molecules are the hardest case. Electrospray-based methods barely charge them. DART can give molecular ions M⁺• by charge exchange with O₂⁺•, favoured by dry gas and a short source-to-inlet distance (Cody 2009). Otherwise GC-MS or APPI is the safer choice.':'非極性分子最難。以電灑為基礎的方法幾乎無法讓它們帶電。DART 可以靠 O₂⁺• 的電荷交換產生分子離子 M⁺•，氣體乾燥、離子源離入口近時比較有利（Cody 2009）。否則 GC-MS 或 APPI 較穩當。');
+ if(S.a==='bio')o.push(en?'Peptides and proteins need a liquid route to multiple charging: spray methods, or two-step methods with an ESI plume (ELDI and LAESI have shown intact proteins). Heat-based and plasma methods do not lift them intact.':'胜肽與蛋白質需要走液體路線才會多電荷化：噴霧類，或帶電灑羽流的兩步驟法（ELDI 和 LAESI 都測過完整蛋白質）。靠加熱或電漿的方法無法把它們完整拿下來。');
+ if(S.a==='labile')o.push(en?'Heat-sensitive or ionic analytes favour solvent-based routes. TD-ESI is designed for thermally stable compounds.':'怕熱或離子性的分析物適合溶劑路線。TD-ESI 是為耐熱化合物設計的。');
+ if(S.img)o.push(en?'Imaging needs a small, scannable sampling spot: DESI, nano-DESI and LAESI are the usual ambient choices (MALDI imaging works under vacuum; see MALDI 7).':'成像需要小而可掃描的取樣點：常壓下常用 DESI、nano-DESI 與 LAESI（MALDI 成像在真空中進行，見 MALDI 第 7 集）。');
+ const v=fit(S.m);o.push(en?`${nm(S.m)}: ${v===2?'a good fit':v===1?'possible, with care':'a poor fit'} for this case. It lifts the analyte by "${m.des.en}" and charges it by "${m.ion.en}". Key paper: ${m.ref}.`:`${nm(S.m)}：對這個情況${v===2?'適合':v===1?'小心使用也可以':'不適合'}。它靠「${m.des.zh}」把分析物拿下來，靠「${m.ion.zh}」讓它帶電。關鍵文獻：${m.ref}。`);
+ $('notes').innerHTML=`<h2>${en?'What the map says':'地圖告訴你什麼'}</h2><ul>${o.map(s=>`<li>${s}</li>`).join('')}</ul>`}
+/* ---------- controls ---------- */
+function fillCtl(){$('presets').innerHTML=Object.keys(PRE).map(k=>`<button class="btn" type="button" data-p="${k}" aria-pressed="${k===S.pre}">${PRE[k][LANG]}</button>`).join('');
+ $('presets').querySelectorAll('button').forEach(b=>b.onclick=()=>{const p=PRE[b.dataset.p];set({s:p.s,a:p.a,img:p.img,m:p.m,pre:b.dataset.p})});
+ $('smp').innerHTML=Object.keys(SMP).map(k=>`<option value="${k}"${k===S.s?' selected':''}>${SMP[k][LANG]}</option>`).join('');
+ $('ana').innerHTML=Object.keys(ANA).map(k=>`<option value="${k}"${k===S.a?' selected':''}>${ANA[k][LANG]}</option>`).join('');
+ $('met').innerHTML=ORDER.map(k=>`<option value="${k}"${k===S.m?' selected':''}>${nm(k)}</option>`).join('');$('img').checked=S.img}
+function set(o){const mch='m' in o&&o.m!==S.m;Object.assign(S,o);if(mch||'s' in o){parts=[];spawnAcc=0}fillCtl();upd();refresh()}
+function refresh(){mx_=setup($('map'),MW,MH);ax_=setup($('anim'),AW,AH);drawMap();drawAnim()}
+function applyLang(){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{const v=t(el.dataset.i);if(typeof v==='string')el.textContent=v});
+ $('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh');fillCtl();upd();refresh()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+$('smp').onchange=e=>set({s:e.target.value,pre:null});$('ana').onchange=e=>set({a:e.target.value,pre:null});$('img').onchange=e=>set({img:e.target.checked,pre:null});$('met').onchange=e=>set({m:e.target.value});
+$('map').addEventListener('click',e=>{const r=$('map').getBoundingClientRect(),X=(e.clientX-r.left)/r.width*MW,Y=(e.clientY-r.top)/r.height*MH;const n=NODES.find(n=>X>=n.x&&X<=n.x+n.w&&Y>=n.y&&Y<=n.y+n.h);if(n)set({m:n.k})});
+$('map').addEventListener('mousemove',e=>{const r=$('map').getBoundingClientRect(),X=(e.clientX-r.left)/r.width*MW,Y=(e.clientY-r.top)/r.height*MH;$('map').style.cursor=NODES.some(n=>X>=n.x&&X<=n.x+n.w&&Y>=n.y&&Y<=n.y+n.h)?'pointer':'default'});
+function tick(dt){step(dt);drawAnim()}
+let lastT=performance.now();function loop(now){const dt=Math.min(0.05,(now-lastT)/1000);lastT=now;if(!window.__ambManual)tick(dt);requestAnimationFrame(loop)}
+window.__amb={S,set,tick,PRE,M,fit,refresh,setLang(l){LANG=l;applyLang()},clear(){parts=[];spawnAcc=0}};
+applyLang();requestAnimationFrame(loop);
+addEventListener('resize',refresh);
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);
+new MutationObserver(refresh).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+})();</script></body></html>

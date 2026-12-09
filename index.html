@@ -105,7 +105,8 @@ const CATS = [
       {id:"ma",  en:"Mass analyzers", zh:"質量分析器"},
       {id:"vac", en:"Vacuum systems", zh:"真空系統"},
       {id:"det", en:"Ion detectors", zh:"離子偵測器"},
-      {id:"read", en:"Reading mass spectra", zh:"質譜圖解讀"} ] },
+      {id:"read", en:"Reading mass spectra", zh:"質譜圖解讀"},
+      {id:"amb", en:"Ambient ionization", zh:"常壓游離"} ] },
   { id:"sep", color:"var(--sep)", chip:"var(--sepchip)",
     en:{name:"Separation", text:"Why molecules travel through a column at different speeds, in liquid and gas chromatography."},
     zh:{name:"分離", text:"分子為什麼在管柱裡跑得快慢不同：液相層析與氣相層析。"},
@@ -359,6 +360,9 @@ const SIMS = [
   { cat:"prep", group:"ext", url:A+"matrix-effect/", added:"2026-12", bi:true,
     en:{name:"Matrix Effect Lab", full:"Three Vials, Six Lots, Internal Standards", text:"Measure matrix effect, recovery and process efficiency with three vials, repeat in six matrix lots, and compare no internal standard, an analogue and a stable-isotope labelled standard.", tags:["ME = B/A","RE = C/B","six lots ±15 %","SIL internal standard"]},
     zh:{name:"基質效應實驗室", full:"Three Vials, Six Lots, Internal Standards", text:"用三支小瓶量基質效應、回收率與整體效率，在六批基質中重複，比較無內標、類似物內標與穩定同位素標記內標。", tags:["ME = B/A","RE = C/B","六批 ±15 %","標記內標"]} },
+  { cat:"ms", group:"amb", url:A+"ambient-map/", added:"2026-12", bi:true,
+    en:{name:"The Ambient Ionization Map", full:"Ambient Ionization: Spray, Plasma and Two-Step Methods", text:"Choose a sample and an analyte and see which ambient ionization methods fit. Ten methods in three families, each animated to show who lifts the molecule off the sample and who gives it the charge.", tags:["DESI / paper spray","DART / LTP","ELDI / LAESI / TD-ESI","desorption vs ionization"]},
+    zh:{name:"常壓游離地圖", full:"Ambient Ionization: Spray, Plasma and Two-Step Methods", text:"選一個樣品和分析物，看哪些常壓游離方法適合。三大家族共十種方法，每一種都用動畫呈現：誰把分子從樣品上拿下來、誰讓它帶電。", tags:["DESI／紙噴霧","DART／LTP","ELDI／LAESI／TD-ESI","脫附與游離"]} }
 ];
 
 const UI = {
