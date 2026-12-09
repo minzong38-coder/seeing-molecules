@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}</style></head><body>
+<meta charset="utf-8">
+<title>Inner Filter and Quenching Simulator</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+#tube{min-width:640px;aspect-ratio:1200/360}
+#ruler{min-width:720px;aspect-ratio:1200/300}
+.btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.val{min-width:9ch}
+.big{font:700 22px var(--mono)!important}
+
+.figs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:0;border-top:1px solid var(--line)}
+@media (max-width:860px){.figs{grid-template-columns:minmax(0,1fr)}}
+.figs>div{min-width:0;display:flex;flex-direction:column}
+.figs>div+div{border-left:1px solid var(--line)}
+@media (max-width:860px){.figs>div+div{border-left:0;border-top:1px solid var(--line)}}
+.plab{font:600 13px var(--body);color:var(--muted);padding:8px 16px 0}
+footer{color:var(--muted);font-size:13px}
+footer ol{padding-left:1.2em}
+footer a{color:var(--accent)}
+@media (max-width:860px){.figs{grid-template-columns:minmax(0,1fr)!important}.figs>div+div{border-left:0!important;border-top:1px solid var(--line)}}
+</style>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span data-i="eyebrow" class="eyebrow">Seeing Molecules · Interactive simulation · Spectroscopy</span>
+      <h1 data-i="h1">When Fluorescence Stops Being Linear: Inner Filter Effect and Quenching</h1>
+      <p data-i="lede" class="lede">Raise the concentration and watch the excitation beam die before it reaches the viewed zone. Then add a quencher and compare dynamic and static quenching on a Stern–Volmer plot, with intensity and lifetime side by side.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+  <section class="card" id="main">
+    <div class="card-h"><h2 data-i="h2a">1 · Concentration, geometry and quenchers</h2><span class="sub" data-i="s2a">1 cm cell viewed at 90° over its central 2 mm (or front-face). Simplified spectra; quencher constants are illustrative: dynamic k_q = 7 × 10⁹ M⁻¹ s⁻¹, static K_S = 100 M⁻¹, O₂ in air-saturated water 0.27 mM with k_q = 10¹⁰ M⁻¹ s⁻¹.</span></div>
+    <div class="controls first"><div class="ctl presets" id="presets"></div></div>
+    <div class="figs" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><div><div class="plab"><span data-i="f_cell">Top view of the cell: excitation beam and viewed zone</span></div><canvas id="cell" aria-label="Top view of the cell: excitation beam and viewed zone"></canvas><div class="plab"><span data-i="f_cal">Calibration curve (log–log): ideal line vs observed</span></div><canvas id="cal" aria-label="Calibration curve (log–log): ideal line vs observed"></canvas></div><div><div class="plab"><span data-i="f_sv">Stern–Volmer plot: F₀/F (solid) and τ₀/τ (dashed)</span></div><canvas id="sv" aria-label="Stern–Volmer plot: F₀/F (solid) and τ₀/τ (dashed)"></canvas><div class="plab"><span data-i="f_spc">Secondary inner filter: absorption (purple) and emission</span></div><canvas id="spc" aria-label="Secondary inner filter: absorption (purple) and emission"></canvas></div></div>
+    <div class="controls"><div class="ctl" id="w_cmp"><label for="cmp"><span data-i="l_cmp">Fluorophore</span></label><select id="cmp"><option value="qn" data-i="o_cmp_qn">Quinine (τ₀ 19 ns)</option><option value="fl" data-i="o_cmp_fl">Fluorescein (τ₀ 4 ns, small Stokes shift)</option><option value="lp" data-i="o_cmp_lp">Long-lived dye (τ₀ 200 ns, hypothetical)</option></select></div><div class="ctl" id="w_lc"><label for="lc"><span data-i="l_lc">Concentration</span></label><input type="range" id="lc" min="-2" max="3" step="0.05"><span class="val" id="lcv"></span></div><div class="ctl" id="w_geo"><label for="geo"><span data-i="l_geo">Viewing</span></label><select id="geo"><option value="c" data-i="o_geo_c">90°, centre of cell</option><option value="f" data-i="o_geo_f">Front-face</option></select></div><div class="ctl" id="w_corr"><input type="checkbox" id="corr"><label for="corr"><span data-i="l_corr">Apply 10^((A_ex+A_em)/2) correction</span></label></div><div class="ctl" id="w_mech"><label for="mech"><span data-i="l_mech">Quencher type</span></label><select id="mech"><option value="dyn" data-i="o_mech_dyn">Dynamic (collisional)</option><option value="stat" data-i="o_mech_stat">Static (complex)</option></select></div><div class="ctl" id="w_q"><label for="q"><span data-i="l_q">Quencher</span></label><input type="range" id="q" min="0" max="50" step="1"><span class="val" id="qv"></span></div><div class="ctl" id="w_T"><label for="T"><span data-i="l_T">Temperature</span></label><input type="range" id="T" min="10" max="50" step="1"><span class="val" id="Tv"></span></div><div class="ctl" id="w_air"><input type="checkbox" id="air"><label for="air"><span data-i="l_air">Air-saturated (dissolved O₂)</span></label></div></div>
+    <div class="status"><div class="stat"><span class="k"><span data-i="st_sA">Absorbance at λex (1 cm)</span></span><span class="v" id="sA"></span></div><div class="stat"><span class="k"><span data-i="st_sL">Signal vs ideal line</span></span><span class="v big" id="sL"></span></div><div class="stat"><span class="k"><span data-i="st_sF">F₀/F</span></span><span class="v" id="sF"></span></div><div class="stat"><span class="k"><span data-i="st_sT">Lifetime τ</span></span><span class="v" id="sT"></span></div><div class="stat"><span class="k"><span data-i="st_sW">Check</span></span><span class="v" id="sW"></span></div></div>
+  </section>
+  <section class="explain"><div class="card"><h3 data-i="e0h">Why the line bends</h3><p data-i="e0">F ∝ Φ P₀ (1 − 10⁻ᴬ), which is close to 2.303 Φ P₀ εbc only while A is small. At A = 0.05 the signal is already about 5 % below the straight line. Keep standards and samples below that.</p></div><div class="card"><h3 data-i="e1h">Primary and secondary inner filter</h3><p data-i="e1">Primary: the excitation light is absorbed before it reaches the viewed centre of the cell, so at high concentration the signal passes a maximum and falls. Secondary: emitted light is re-absorbed on the way out when absorption and emission overlap, which removes the short-wavelength side of the emission band (try fluorescein at 10 µM).</p></div><div class="card"><h3 data-i="e2h">Remedies</h3><p data-i="e2">Dilute; use a shorter path or front-face viewing; or, for moderate absorbance, apply F_corr ≈ F_obs × 10^((A_ex + A_em)/2). The correction grows exponentially, so at high absorbance it mostly amplifies noise. Measuring the absorbance alongside the fluorescence tells you when to worry.</p></div><div class="card"><h3 data-i="e3h">Dynamic vs static quenching</h3><p data-i="e3">Both give F₀/F = 1 + K[Q]. Dynamic: K_SV = k_q τ₀, the lifetime falls in step with the intensity, and heating increases quenching. Static: a dark ground-state complex forms, the lifetime of the free molecules is unchanged, and heating usually decreases quenching. Long-lived fluorophores are quenched more by the same collisions, which is why O₂ matters for them.</p></div><div class="card"><h3 data-i="e4h">Everyday quenchers</h3><p data-i="e4">Dissolved oxygen, halide ions (chloride quenches quinine, so quinine is measured in sulfuric acid), heavy atoms and many transition-metal ions. Purge with nitrogen for sensitive work and keep the matrix of standards and samples the same.</p></div></section>
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance. Spectra and quenching constants are simplified, illustrative values.</span></div>
+    <ol><li>Fonin, A. V.; Sulatskaya, A. I.; Kuznetsova, I. M.; Turoverov, K. K. Fluorescence of dyes in solutions with high absorbance. Inner filter effect correction. PLoS ONE 2014, 9, e103878. doi:10.1371/journal.pone.0103878</li><li>Kubista, M.; Sjöback, R.; Eriksson, S.; Albinsson, B. Experimental correction for the inner-filter effect in fluorescence spectra. Analyst 1994, 119, 417–419. doi:10.1039/AN9941900417</li><li>Lakowicz, J. R.; Weber, G. Quenching of fluorescence by oxygen. A probe for structural fluctuations in macromolecules. Biochemistry 1973, 12, 4161–4170. doi:10.1021/bi00745a020</li></ol>
+  </footer>
+</div><script>
+{
+
+const $=id=>document.getElementById(id);const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function setup(cv,h){const r=window.devicePixelRatio||1,w=cv.clientWidth||600;cv.width=w*r;cv.height=h*r;cv.style.height=h+'px';const c=cv.getContext('2d');c.setTransform(r,0,0,r,0,0);c.fillStyle=css('--cv');c.fillRect(0,0,w,h);return[c,w,h]}
+function fmt(v,u){const a=Math.abs(v);return (a>=100?v.toFixed(0):a>=10?v.toFixed(1):v.toFixed(2))+(u?' '+u:'')}
+function rrect(c,x,y,w,h,r){c.beginPath();c.roundRect(x,y,w,h,r)}
+function txt(c,s,x,y,o={}){c.font=(o.w||'600')+' '+(o.sz||13)+'px Inter,"Noto Sans TC",sans-serif';c.fillStyle=o.col||css('--cv-ink');c.textAlign=o.al||'left';c.textBaseline=o.bl||'alphabetic';c.fillText(s,x,y)}
+function plotAxes(c,L,R,Tp,B,o={}){c.strokeStyle=css('--cv-grid');c.lineWidth=1;(o.gy||[]).forEach(v=>{const y=B-(B-Tp)*v;c.beginPath();c.moveTo(L,y);c.lineTo(R,y);c.stroke()});c.strokeStyle=css('--cv-muted');c.beginPath();c.moveTo(L,Tp);c.lineTo(L,B);c.lineTo(R,B);c.stroke();
+ if(o.xl)txt(c,o.xl,(L+R)/2,B+30,{al:'center',col:css('--cv-muted'),w:'500',sz:12});if(o.yl){c.save();c.translate(12,(Tp+B)/2);c.rotate(-Math.PI/2);txt(c,o.yl,0,0,{al:'center',col:css('--cv-muted'),w:'500',sz:12});c.restore()}}
+function wl2rgb(nm,a=1){let r=0,g=0,b=0;if(nm<440){r=-(nm-440)/60;b=1}else if(nm<490){g=(nm-440)/50;b=1}else if(nm<510){g=1;b=-(nm-510)/20}else if(nm<580){r=(nm-510)/70;g=1}else if(nm<645){r=1;g=-(nm-645)/65}else{r=1}
+ let f=nm<420?0.35+0.65*(nm-380)/40:nm>700?0.35+0.65*(780-nm)/80:1;f=Math.max(0.3,Math.min(1,f));if(nm<380||nm>780){r=g=b=0.6;f=1}return `rgba(${Math.round(255*r*f)},${Math.round(255*g*f)},${Math.round(255*b*f)},${a})`}
+
+const ZH={"f_cell": "樣品槽俯視：激發光束與偵測區", "f_cal": "檢量線（對數-對數）：理想直線與實測", "f_sv": "Stern–Volmer 圖：F₀/F（實線）與 τ₀/τ（虛線）", "f_spc": "二次內濾：吸收（紫）與放光", "o_cmp_qn": "奎寧（τ₀ 19 ns）", "o_cmp_fl": "螢光素（τ₀ 4 ns，斯托克斯位移小）", "o_cmp_lp": "長生命期染料（τ₀ 200 ns，假想）", "l_cmp": "螢光分子", "l_lc": "濃度", "o_geo_c": "90°，樣品槽中央", "o_geo_f": "正面收光", "l_geo": "收光方式", "l_corr": "套用 10^((A_ex+A_em)/2) 校正", "o_mech_dyn": "動態（碰撞）", "o_mech_stat": "靜態（錯合）", "l_mech": "淬滅類型", "l_q": "淬滅劑", "l_T": "溫度", "l_air": "空氣飽和（含溶氧）", "st_sA": "λex 吸光度（1 cm）", "st_sL": "訊號 / 理想直線", "st_sF": "F₀/F", "st_sT": "生命期 τ", "st_sW": "檢查", "e0h": "直線為什麼會彎", "e0": "F ∝ Φ P₀ (1 − 10⁻ᴬ)，只有 A 很小時才接近 2.303 Φ P₀ εbc。A = 0.05 時訊號就已比直線低約 5%。標準品與樣品都應保持在此以下。", "e1h": "一次與二次內濾", "e1": "一次內濾：激發光在到達樣品槽中央偵測區之前就被吸收，所以高濃度時訊號經過最大值後下降。二次內濾：吸收與放光重疊時，放出的光在離開途中被再吸收，削掉放光帶短波長那一側（試試 10 µM 螢光素）。", "e2h": "對策", "e2": "稀釋；改用較短光徑或正面收光；吸光度不高時可用 F_corr ≈ F_obs × 10^((A_ex + A_em)/2) 校正。校正因子呈指數增加，吸光度高時主要是在放大雜訊。同時量吸光度，就知道什麼時候該擔心。", "e3h": "動態與靜態淬滅", "e3": "兩者都符合 F₀/F = 1 + K[Q]。動態：K_SV = k_q τ₀，生命期與強度同步下降，加熱使淬滅增加。靜態：在基態形成不發光的錯合物，未結合分子的生命期不變，加熱通常使淬滅減少。同樣的碰撞對長生命期分子影響更大，所以溶氧對它們特別重要。", "e4h": "常見淬滅劑", "e4": "溶氧、鹵素離子（氯離子會淬滅奎寧，所以奎寧要在硫酸中量測）、重原子與許多過渡金屬離子。靈敏的量測要以氮氣趕氧，並讓標準品與樣品的基質一致。", "hub": "全部「看見分子」互動模擬", "ai": "由 AI 輔助製作。光譜與淬滅常數為簡化的示意值。", "eyebrow": "看見分子 · 互動模擬 · 光譜", "h1": "螢光什麼時候不再線性：內濾效應與淬滅", "lede": "提高濃度，看激發光在到達偵測區之前就被吸光。再加入淬滅劑，在 Stern–Volmer 圖上同時比較強度與生命期，分辨動態與靜態淬滅。", "h2a": "1 · 濃度、幾何與淬滅劑", "s2a": "1 cm 樣品槽，於 90° 觀看中央 2 mm（或正面收光）。光譜經簡化；淬滅常數為示意值：動態 k_q = 7 × 10⁹ M⁻¹ s⁻¹，靜態 K_S = 100 M⁻¹，空氣飽和水中 O₂ 0.27 mM，k_q = 10¹⁰ M⁻¹ s⁻¹。"};
+const EN={};document.querySelectorAll('[data-i]').forEach(e=>EN[e.dataset.i]=e.textContent);
+const CT=[{"id": "cmp", "type": "select", "key": "cmp"}, {"id": "lc", "type": "range", "key": "lc"}, {"id": "geo", "type": "select", "key": "geo"}, {"id": "corr", "type": "check", "key": "corr"}, {"id": "mech", "type": "select", "key": "mech"}, {"id": "q", "type": "range", "key": "q"}, {"id": "T", "type": "range", "key": "T"}, {"id": "air", "type": "check", "key": "air"}];
+const g1=(x,c,w)=>Math.exp(-Math.pow((x-c)/w,2));
+const CP={qn:{ab:l=>g1(l,348,22)+0.4*g1(l,318,16),em:l=>g1(l,452,36),emax:5700,lex:350,tau:19,l0:380,l1:560},
+ fl:{ab:l=>g1(l,490,15)+0.32*g1(l,462,16),em:l=>g1(l,514,14)+0.38*g1(l,540,20),emax:76000,lex:490,tau:4,l0:470,l1:620},
+ lp:{ab:l=>g1(l,400,20),em:l=>g1(l,480,30),emax:10000,lex:400,tau:200,l0:420,l1:620}};
+for(const k in CP){const o=CP[k];o.an=o.ab(o.lex);let m=0,ml=0;for(let l=o.l0;l<=o.l1;l++){const v=o.em(l);if(v>m){m=v;ml=l}}o.emx=ml}
+const GEO={c:{z0:0.4,z1:0.6,e:0.5},s:{z0:0.08,z1:0.12,e:0.1},f:{z0:0,z1:0.1,e:0.05}};
+const M={S:{pre:'lin',cmp:'qn',lc:0,geo:'c',corr:false,mech:'dyn',q:0,air:false,T:25},
+PRE:{lin:{cmp:'qn',lc:0,geo:'c',corr:false,q:0,air:false,T:25},hi:{cmp:'qn',lc:2.3,geo:'c',corr:false,q:0,air:false,T:25},fix:{cmp:'qn',lc:2.3,geo:'c',corr:true,q:0,air:false,T:25},front:{cmp:'qn',lc:2.3,geo:'f',corr:false,q:0,air:false,T:25},fl2:{cmp:'fl',lc:1,geo:'c',corr:false,q:0,air:false,T:25},dyn:{cmp:'qn',lc:0,geo:'c',corr:false,mech:'dyn',q:20,air:false,T:25},stat:{cmp:'qn',lc:0,geo:'c',corr:false,mech:'stat',q:20,air:false,T:25},o2:{cmp:'lp',lc:0,geo:'c',corr:false,q:0,air:true,T:25}},
+T:{en:{pre:{lin:'Quinine, 1 µM',hi:'Quinine, 200 µM',fix:'200 µM, corrected',front:'200 µM, front-face',fl2:'Fluorescein, 10 µM',dyn:'Dynamic quencher, 20 mM',stat:'Static quencher, 20 mM',o2:'Long-lived dye in air'},
+  conc:'concentration (µM, log scale)',F:'fluorescence (relative)',ideal:'ideal straight line',obs:'observed',cor:'corrected',now:'now',zone:'viewed zone',sv:'[Q] (mM)',svy:'F₀/F and τ₀/τ',Fr:'F₀/F',tr:'τ₀/τ',wl:'wavelength (nm)',true_:'true emission',obsE:'observed (re-absorbed)',
+  ok:'linear range: A below 0.05',mid:'A above 0.05: response bending',bad:'strong inner filter: signal no longer tracks concentration',noise:'correction amplifies noise: signal is tiny',q:'quenched: F lower by ',fix:'corrected (approximate)'},
+ zh:{pre:{lin:'奎寧，1 µM',hi:'奎寧，200 µM',fix:'200 µM，經校正',front:'200 µM，正面收光',fl2:'螢光素，10 µM',dyn:'動態淬滅劑，20 mM',stat:'靜態淬滅劑，20 mM',o2:'長生命期染料，空氣中'},
+  conc:'濃度（µM，對數）',F:'螢光（相對）',ideal:'理想直線',obs:'實測',cor:'校正後',now:'目前',zone:'偵測區',sv:'[Q] (mM)',svy:'F₀/F 與 τ₀/τ',Fr:'F₀/F',tr:'τ₀/τ',wl:'波長 (nm)',true_:'真實放光',obsE:'實測（被再吸收）',
+  ok:'線性範圍：A 低於 0.05',mid:'A 超過 0.05：反應開始彎曲',bad:'內濾效應嚴重：訊號不再跟著濃度走',noise:'校正會放大雜訊：訊號太小',q:'被淬滅：F 降低 ',fix:'已校正（近似）'}},
+fmt:{lc:v=>M.cs(Math.pow(10,v)),q:v=>v+' mM',T:v=>v+' °C'},
+cs(c){return c<1?(+c.toPrecision(2))+' µM':c<1000?(+c.toPrecision(3))+' µM':(+(c/1000).toPrecision(2))+' mM'},
+o(){return CP[this.S.cmp]},
+Aex(c){const o=this.o();return o.emax*c*1e-6},Aem(c,l){const o=this.o();return o.emax*o.ab(l??o.emx)/o.an*c*1e-6},
+Fobs(c,geo){const g=GEO[geo||this.S.geo],A=this.Aex(c),B=this.Aem(c);const L=geo=='s'||this.S.geo=='s'&&!geo?0.2:1;return (Math.pow(10,-g.z0*A)-Math.pow(10,-g.z1*A))*Math.pow(10,-g.e*B)},
+Flin(c){const g=GEO[this.S.geo];return 2.303*this.Aex(c)*(g.z1-g.z0)},
+Fcor(c){const g=GEO[this.S.geo];return this.Fobs(c)*Math.pow(10,(this.Aex(c)*(g.z0+g.z1)+2*g.e*this.Aem(c))/2)},
+KSV(){const S=this.S,f=Math.exp(0.025*(S.T-25));return 7e9*this.o().tau*1e-9*f},
+KS(){return 100*Math.exp(-0.03*(this.S.T-25))},
+qf(){const S=this.S,q=S.q*1e-3;let F=1,tau=1;if(S.mech=='dyn'){const d=1+this.KSV()*q;F*=d;tau*=d}else{F*=1+this.KS()*q}if(S.air){const d=1+1e10*this.o().tau*1e-9*2.7e-4;F*=d;tau*=d}return{F,tau}},
+draw(){const S=this.S,t=this.T[S.lang],o=this.o(),ink=css('--cv-ink'),mut=css('--cv-muted'),acc=css('--accent'),a2=css('--accent2'),flc='#3b7dd8',uv='#7a5cc4';const c=Math.pow(10,S.lc),A=this.Aex(c),g=GEO[S.geo];
+ {const[x,w,h]=setup($('cell'),250);const cx=w*0.42,cy=118,Wc=170,x0=cx-Wc/2,y0=cy-Wc/2;x.fillStyle='rgba(90,150,255,'+Math.min(0.75,0.08+0.25*A)+')';x.fillRect(x0,y0,Wc,Wc);
+  const bc=o.lex<380?uv:wl2rgb(o.lex);for(let i=0;i<Wc;i+=2){const P=Math.pow(10,-A*i/Wc);x.globalAlpha=0.85*P;x.fillStyle=bc;x.fillRect(x0+i,cy-16,2,32)}x.globalAlpha=0.85;x.fillRect(16,cy-16,x0-16,32);x.globalAlpha=1;
+  x.strokeStyle=ink;x.lineWidth=2;x.strokeRect(x0,y0,Wc,Wc);x.setLineDash([5,4]);x.strokeStyle=a2;x.strokeRect(x0+Wc*g.z0,y0+4,Wc*(g.z1-g.z0),Wc-8);x.setLineDash([]);txt(x,t.zone,x0+Wc*(g.z0+g.z1)/2,y0-6,{sz:11,w:'700',col:a2,al:'center'});
+  const fo=this.Fobs(c)/Math.max(1e-9,this.Fobs(Math.pow(10,this.lcPeak())));const ex=x0+Wc*(g.z0+g.z1)/2;
+  if(S.geo=='f'){x.strokeStyle=flc;x.lineWidth=2+6*Math.min(1,fo);x.beginPath();x.moveTo(x0-4,cy+26);x.lineTo(x0-60,cy+80);x.stroke();txt(x,'→ PMT',x0-64,cy+96,{sz:11,col:mut,al:'right'})}else{x.strokeStyle=flc;x.lineWidth=2+6*Math.min(1,fo);x.beginPath();x.moveTo(ex,y0+Wc);x.lineTo(ex,h-12);x.stroke();txt(x,'PMT ↓',ex+8,h-14,{sz:11,col:mut})}
+  txt(x,'A(ex) = '+(A<0.01?A.toExponential(1):A.toFixed(A<1?3:2)),w-12,40,{sz:13,w:'700',al:'right'});txt(x,'A(em) = '+this.Aem(c).toFixed(3),w-12,62,{sz:13,w:'700',al:'right',col:mut});txt(x,'1 cm cell'+(S.geo=='f'?', front-face':''),w-12,84,{sz:11,al:'right',col:mut})}
+ {const[x,w,h]=setup($('cal'),300);const L=52,R=w-14,Tp=16,B=h-42;const lc0=-2,lc1=3;const X=v=>L+(R-L)*(v-lc0)/(lc1-lc0);const fq=this.qf().F;
+  const top=this.Flin(Math.pow(10,lc1))*1.05;const ly=v=>Math.log10(Math.max(v,top*1e-6));const Y=v=>B-(B-Tp)*(ly(v)-ly(top*1e-5))/(ly(top)-ly(top*1e-5));
+  plotAxes(x,L,R,Tp,B,{xl:t.conc,yl:t.F+' (log)'});x.fillStyle=mut;x.font='11px Inter,sans-serif';x.textAlign='center';for(let v=lc0;v<=lc1;v++)x.fillText(Math.pow(10,v)>=1000?Math.pow(10,v-3)+' mM':Math.pow(10,v)+'',X(v),B+13);
+  const pl=(f,col,lw,d)=>{x.strokeStyle=col;x.lineWidth=lw;if(d)x.setLineDash([5,4]);x.beginPath();for(let i=0;i<=200;i++){const v=lc0+(lc1-lc0)*i/200,cc=Math.pow(10,v);const y=Y(f(cc));i?x.lineTo(X(v),y):x.moveTo(X(v),y)}x.stroke();x.setLineDash([])};
+  pl(cc=>this.Flin(cc)/fq,mut,1.5,true);pl(cc=>this.Fobs(cc)/fq,flc,2.5);if(S.corr)pl(cc=>this.Fcor(cc)/fq,a2,2);
+  const xa=X(Math.log10(0.05/(o.emax*1e-6)));x.strokeStyle=acc;x.setLineDash([3,3]);x.beginPath();x.moveTo(xa,Tp);x.lineTo(xa,B);x.stroke();x.setLineDash([]);txt(x,'A = 0.05',xa+4,Tp+10,{sz:11,w:'700',col:acc});
+  x.fillStyle=flc;x.beginPath();x.arc(X(S.lc),Y(this.Fobs(c)/fq),6,0,7);x.fill();txt(x,t.ideal,R-4,Y(this.Flin(Math.pow(10,lc1-0.3)))+16,{sz:11,col:mut,al:'right'});txt(x,t.obs,X(lc0+0.3),Y(this.Fobs(Math.pow(10,lc0+0.3))/fq)-8,{sz:11,w:'700',col:flc});if(S.corr)txt(x,t.cor,X(2.2),Y(this.Fcor(Math.pow(10,2.2))/fq)-8,{sz:11,w:'700',col:a2,al:'center'})}
+ {const[x,w,h]=setup($('sv'),300);const L=46,R=w-14,Tp=16,B=h-42;const qm=50;const S2=Object.assign({},S);const X=q=>L+(R-L)*q/qm;const ff=q=>{const s0=S.q;S.q=q;const r=this.qf();S.q=s0;return r};const ymax=Math.max(2,Math.ceil(ff(qm).F*1.05));const Y=v=>B-(B-Tp)*(v-1)/(ymax-1);
+  plotAxes(x,L,R,Tp,B,{xl:t.sv,yl:t.svy});x.fillStyle=mut;x.font='11px Inter,sans-serif';x.textAlign='center';for(let q=0;q<=qm;q+=10)x.fillText(q,X(q),B+13);x.textAlign='right';for(let i=0;i<=4;i++){const v=1+(ymax-1)*i/4;x.fillText(v.toFixed(1),L-4,Y(v)+4)}
+  const pl=(k,col,d)=>{x.strokeStyle=col;x.lineWidth=2.5;if(d)x.setLineDash([6,4]);x.beginPath();for(let q=0;q<=qm;q+=0.5){const v=ff(q)[k];q?x.lineTo(X(q),Y(v)):x.moveTo(X(q),Y(v))}x.stroke();x.setLineDash([])};
+  pl('F',flc);pl('tau',a2,true);const r=this.qf();x.fillStyle=flc;x.beginPath();x.arc(X(S.q),Y(r.F),6,0,7);x.fill();x.fillStyle=a2;x.beginPath();x.arc(X(S.q),Y(r.tau),5,0,7);x.fill();
+  txt(x,t.Fr,R-4,Y(ff(qm).F)+14,{sz:12,w:'700',col:flc,al:'right'});txt(x,t.tr,R-4,Y(ff(qm).tau)-6,{sz:12,w:'700',col:a2,al:'right'})}
+ {const[x,w,h]=setup($('spc'),250);const L=40,R=w-14,Tp=16,B=h-40;const l0=o.l0-20,l1=o.l1;const X=l=>L+(R-L)*(l-l0)/(l1-l0);let m=0;for(let l=l0;l<=l1;l++)m=Math.max(m,o.em(l));const Y=v=>B-(B-Tp)*0.9*v/m;
+  for(let l=l0;l<l1;l+=2){x.fillStyle=l<380?'rgba(150,120,200,.10)':wl2rgb(l,0.14);x.fillRect(X(l),Tp,X(l+2)-X(l)+0.5,B-Tp)}plotAxes(x,L,R,Tp,B,{xl:t.wl});x.fillStyle=mut;x.font='11px Inter,sans-serif';x.textAlign='center';for(let l=Math.ceil(l0/20)*20;l<=l1;l+=40)x.fillText(l,X(l),B+13);
+  x.strokeStyle=uv;x.lineWidth=1.5;x.beginPath();for(let l=l0;l<=l1;l++){const y=Y(o.ab(l)/o.an*m*0.9);l==l0?x.moveTo(X(l),y):x.lineTo(X(l),y)}x.stroke();
+  x.strokeStyle=mut;x.setLineDash([5,4]);x.lineWidth=2;x.beginPath();for(let l=l0;l<=l1;l++){const y=Y(o.em(l));l==l0?x.moveTo(X(l),y):x.lineTo(X(l),y)}x.stroke();x.setLineDash([]);
+  const re=l=>o.em(l)*Math.pow(10,-g.e*this.Aem(c,l));let mm=0;for(let l=l0;l<=l1;l++)mm=Math.max(mm,re(l));x.strokeStyle=flc;x.lineWidth=2.5;x.beginPath();for(let l=l0;l<=l1;l++){const y=Y(re(l)/mm*m);l==l0?x.moveTo(X(l),y):x.lineTo(X(l),y)}x.stroke();
+  txt(x,t.true_,R-4,Tp+12,{sz:11,col:mut,al:'right'});txt(x,t.obsE+' (normalized)',R-4,Tp+28,{sz:11,w:'700',col:flc,al:'right'})}},
+lcPeak(){let b=0,bv=-1;for(let v=-2;v<=3;v+=0.05){const f=this.Fobs(Math.pow(10,v));if(f>bv){bv=f;b=v}}return b},
+stats(){const S=this.S,t=this.T[S.lang],c=Math.pow(10,S.lc),A=this.Aex(c),r=this.qf(),fl=this.Fobs(c)/this.Flin(c);
+ const w=S.q>0||S.air?['mid',t.q+Math.round(100*(1-1/r.F))+' %']:A<0.05?['ok',t.ok]:S.corr&&A<2.5?['ok',t.fix]:S.corr?['warn',t.noise]:A<0.3?['mid',t.mid]:['warn',t.bad];
+ return{sA:A<0.01?A.toExponential(1):A.toFixed(A<1?3:2),sL:Math.round(100*fl)+' %',sF:r.F.toFixed(2),sT:(this.o().tau/r.tau).toPrecision(3)+' ns',sW:`<span class="pill ${w[0]}">${w[1]}</span>`}}};
+
+const S=M.S;S.lang='en';
+function sync(){CT.forEach(c=>{const e=$(c.id);if(!e||c.type=='button'||c.type=='play')return;if(c.type=='check')e.checked=!!S[c.key];else if(document.activeElement!==e||c.type=='select')e.value=S[c.key];const v=$(c.id+'v');if(v&&M.fmt&&M.fmt[c.key])v.textContent=M.fmt[c.key](S[c.key])});
+ document.querySelectorAll('#presets .btn').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k==S.pre));if($('play'))$('play').textContent=S.play?M.T[S.lang].pause:M.T[S.lang].play;
+ if(M.vis){const v=M.vis();for(const k in v){const e=$('w_'+k)||$(k);if(e)e.hidden=!v[k]}}}
+function refresh(){sync();M.draw();const st=M.stats();for(const k in st){const e=$(k);if(e)e.innerHTML=st[k]}}
+function set(o){if(o.pre&&M.PRE[o.pre])Object.assign(S,M.PRE[o.pre]);Object.assign(S,o);if(M.onset)M.onset(o);refresh()}
+function tick(dt){if(M.tick&&M.tick(dt))refresh()}
+$('presets').innerHTML=Object.keys(M.PRE).map(k=>`<button type="button" class="btn" data-k="${k}"></button>`).join('');
+function lang(l){S.lang=l;const D=l=='zh'?ZH:EN;document.querySelectorAll('[data-i]').forEach(e=>{if(D[e.dataset.i])e.textContent=D[e.dataset.i]});$('lgEn').setAttribute('aria-pressed',l=='en');$('lgZh').setAttribute('aria-pressed',l=='zh');document.querySelectorAll('#presets .btn').forEach(b=>b.textContent=M.T[l].pre[b.dataset.k]);document.documentElement.lang=l=='zh'?'zh-Hant':'en';refresh()}
+$('presets').onclick=e=>{const k=e.target.dataset.k;if(k)set({pre:k})};
+CT.forEach(c=>{const e=$(c.id);if(!e)return;if(c.type=='range')e.oninput=()=>set({[c.key]:+e.value});else if(c.type=='select')e.onchange=()=>set({[c.key]:isNaN(+e.value)?e.value:+e.value});else if(c.type=='check')e.onchange=()=>set({[c.key]:e.checked});else if(c.type=='play')e.onclick=()=>set({play:!S.play});else if(c.type=='button')e.onclick=()=>{M.btn&&M.btn(c.id);refresh()}});
+$('lgEn').onclick=()=>lang('en');$('lgZh').onclick=()=>lang('zh');
+if(M.init)M.init();if(S.pre&&M.PRE[S.pre])Object.assign(S,M.PRE[S.pre]);lang(location.hash=='#zh'?'zh':'en');
+const ro=new ResizeObserver(()=>refresh());ro.observe($('main'));
+let last=null;function loop(ts){if(!window.__manual){if(last!=null)tick(Math.min(.05,(ts-last)/1000))}last=ts;requestAnimationFrame(loop)}requestAnimationFrame(loop);
+window.__sim={S,M,set,tick,refresh};
+}
+</script>
+</body></html>
