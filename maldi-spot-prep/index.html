@@ -1,0 +1,277 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MALDI Spot Prep Bench | Seeing Molecules</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+#abs,#spec{min-width:720px}.wrapbtn{display:flex!important;flex-wrap:wrap;max-width:100%}.controls .ctl{flex-wrap:wrap}.wrapbtn button{margin:2px}.lab{font-weight:600;margin-right:8px;color:var(--muted)}.bar{display:inline-block;width:100%;max-width:160px;height:12px;border-radius:6px;background:var(--line);overflow:hidden;vertical-align:middle}.bar i{display:block;height:100%;border-radius:6px}.twocol{display:grid;grid-template-columns:minmax(0,560px) 1fr;gap:18px;align-items:start}@media(max-width:760px){.twocol{grid-template-columns:1fr}}.status.col{display:grid;grid-template-columns:1fr 1fr;gap:10px}#map{cursor:crosshair;max-width:560px}#bars,#spec{min-width:720px}
+</style></head><body>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · MALDI</span>
+      <h1 data-i="h1">Spot Prep Bench: Why Every MALDI Shot Is Different</h1>
+      <p class="lede" data-i="lede">Make a sample spot, then fire the laser at different places on it. See how the preparation method, drying speed, salt and the matrix solution change the signal from shot to shot.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card">
+    <div class="card-h"><h2 data-i="pH">1 · Prepare the spot</h2><span class="sub" data-i="pS">Change a setting and a fresh spot is made.</span></div>
+    <div class="controls first"><div class="ctl presets" id="presets"></div></div>
+    <div class="controls">
+      <div class="ctl"><span class="lab" data-i="lblMeth">Method</span><div class="seg" id="methB"></div></div>
+      <div class="ctl"><span class="lab" data-i="lblDry">Drying</span><div class="seg" id="dryB"></div></div>
+      <div class="ctl"><label for="salt" data-i="lblSalt">NaCl in sample</label><input type="range" id="salt" min="0" max="100" step="1" value="0"><span class="val" id="saltV"></span></div>
+    </div>
+    <div class="controls">
+      <div class="ctl"><span class="lab" data-i="lblSam">Sample</span><div class="seg" id="samB"></div></div>
+      <div class="ctl" id="solCtl"><span class="lab" data-i="lblSol">Matrix solution</span><div class="seg" id="solB"></div></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><h2 data-i="mH">2 · Fire at the spot</h2><span class="sub" data-i="mS">Top view of the dried spot (2 mm across). Orange shows where the analyte ended up. Click anywhere on the spot to fire, or scan automatically.</span></div>
+    <div class="twocol">
+      <div class="cv-scroll"><canvas id="map" aria-label="Top view of the MALDI sample spot"></canvas></div>
+      <div>
+        <div class="controls first" style="flex-direction:column;align-items:flex-start;gap:8px">
+          <button class="btn primary" type="button" id="scan" data-i="scan">Scan 50 random shots</button>
+          <button class="btn" type="button" id="rim" data-i="rimB">10 shots on the rim</button>
+          <button class="btn" type="button" id="ctr" data-i="ctrB">10 shots in the centre</button>
+          <button class="btn" type="button" id="clr" data-i="clr">Clear shots</button>
+        </div>
+        <div class="status col">
+          <div class="stat"><span class="k" data-i="stN">Shots</span><span class="v" id="sN"></span></div>
+          <div class="stat"><span class="k" data-i="stMean">Mean [M+H]⁺ signal</span><span class="v" id="sMean"></span></div>
+          <div class="stat"><span class="k" data-i="stCV">Shot-to-shot CV</span><span class="v" id="sCV"></span></div>
+          <div class="stat"><span class="k" data-i="stAd">Adducts / [M+H]⁺</span><span class="v" id="sAd"></span></div>
+        </div>
+      </div>
+    </div>
+    <div class="cv-scroll"><canvas id="bars" aria-label="Signal of each shot"></canvas></div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><h2 data-i="sH">3 · Spectrum of the last shot</h2><span class="sub" data-i="sS">Peak positions are calculated; heights come from a teaching model.</span></div>
+    <div class="cv-scroll"><canvas id="spec" aria-label="Spectrum of the last laser shot"></canvas></div>
+    <figcaption data-i="sC">A teaching model built on the trends reported by Cohen &amp; Chait (1996), Vorm et al. (1994) and Deegan et al. (1997). Numbers are illustrative, not measurements.</figcaption>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">The coffee ring</h3><p data-i="e1">A drying drop evaporates fastest at its edge. With the edge pinned, liquid flows outward to replace it and carries dissolved material to the rim (Deegan 1997). In a dried-droplet MALDI spot, analyte and large crystals often pile up there, and "sweet spots" appear.</p></div>
+    <div class="card"><h3 data-i="e2H">Thin layer</h3><p data-i="e2">Vorm, Roepstorff and Mann (1994) first made a thin bed of tiny matrix crystals by fast evaporation of a volatile matrix solution, then put the sample on top. The surface is far more even, so shots agree better, and resolution and sensitivity improved.</p></div>
+    <div class="card"><h3 data-i="e3H">Mass discrimination</h3><p data-i="e3">With CHCA, Cohen and Chait (1996) found that peptides and proteins above about 3 kDa did best in a formic acid matrix solution below pH 1.8 and with slow crystallization; smaller peptides did best without acid and with fast crystallization. They described a "reverse-phase chromatographic-like dimension" in spot preparation.</p></div>
+    <div class="card"><h3 data-i="e4H">Salt and adducts</h3><p data-i="e4">MALDI tolerates salt better than ESI, but not without limit. Sodium and potassium split the signal into [M+Na]⁺ and [M+K]⁺, and high salt suppresses it. Desalting (for example with a C18 tip) helps. For synthetic polymers, a sodium or silver salt is added on purpose.</p></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">The spot map is generated from simple rules (ring, sweet spots, crystal size). Real spots vary with solvent, surface and humidity.</li>
+      <li data-i="sm2">Signal per shot = local analyte amount × crystal factor × salt suppression × random scatter. CV values show the trend only.</li>
+      <li data-i="sm3">The mixture weights follow the direction of the effects reported by Cohen &amp; Chait (1996), not their exact numbers.</li>
+      <li data-i="sm4">Quantification by MALDI needs many shots, many spots and an internal standard; that is outside this page.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol id="refs">
+      <li>Cohen, S. L.; Chait, B. T. Influence of matrix solution conditions on the MALDI-MS analysis of peptides and proteins. Anal. Chem. 1996, 68, 31–37. doi:10.1021/ac9507956</li>
+      <li>Vorm, O.; Roepstorff, P.; Mann, M. Improved resolution and very high sensitivity in MALDI TOF of matrix surfaces made by fast evaporation. Anal. Chem. 1994, 66, 3281–3287. doi:10.1021/ac00091a044</li>
+      <li>Deegan, R. D.; Bakajin, O.; Dupont, T. F.; Huber, G.; Nagel, S. R.; Witten, T. A. Capillary flow as the cause of ring stains from dried liquid drops. Nature 1997, 389, 827–829. doi:10.1038/39827</li>
+      <li>Laugesen, S.; Roepstorff, P. Combination of two matrices results in improved performance of MALDI MS for peptide mass mapping and protein analysis. J. Am. Soc. Mass Spectrom. 2003, 14, 992–1002. doi:10.1016/S1044-0305(03)00262-9</li>
+      <li>Payne, M. E.; Grayson, S. M. Characterization of synthetic polymers via MALDI-TOF mass spectrometry. J. Vis. Exp. 2018, e57174. doi:10.3791/57174</li>
+    </ol>
+  </footer>
+</div>
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const HP=1.00728,NA=22.98922,KK=38.96316,NB=1200;
+const TX={zh:{eyebrow:'看見分子 · 互動模擬 · MALDI',h1:'點樣實驗台：為什麼 MALDI 每一發都不一樣',
+lede:'先做一個樣品點，再對點上不同位置發射雷射。看看點樣方法、乾燥速度、鹽和基質溶液，怎麼讓每一發的訊號差這麼多。',
+pH:'1 · 製作樣品點',pS:'改任何設定都會重新做一個新的點。',lblMeth:'方法',lblDry:'乾燥',lblSalt:'樣品中的 NaCl',lblSam:'樣品',lblSol:'基質溶液',
+mH:'2 · 對樣品點發射雷射',mS:'乾燥後樣品點的俯視圖（直徑 2 mm）。橘色代表分析物最後落腳的位置。點一下樣品點任一處就發射，或用自動掃描。',
+scan:'隨機掃 50 發',rimB:'在邊緣打 10 發',ctrB:'在中心打 10 發',clr:'清除',stN:'發數',stMean:'[M+H]⁺ 平均訊號',stCV:'發與發之間的 CV',stAd:'加成峰／[M+H]⁺',
+sH:'3 · 最後一發的質譜',sS:'峰的位置是計算值，峰高來自教學模型。',sC:'依 Cohen & Chait（1996）、Vorm 等（1994）與 Deegan 等（1997）報告的趨勢建立的教學模型，數字僅供示意，不是量測值。',
+e1H:'咖啡環',e1:'液滴乾燥時邊緣蒸發最快。邊緣被固定住，液體就往外流去補充，把溶質帶到邊緣（Deegan 1997）。乾滴法的 MALDI 點，分析物和大晶體常堆在邊緣，於是出現「甜蜜點」。',
+e2H:'薄層法',e2:'Vorm、Roepstorff 與 Mann（1994）先用揮發性的基質溶液快速蒸發，鋪一層很細的基質晶體，再把樣品點在上面。表面均勻得多，發與發之間比較一致，解析度與靈敏度也提升。',
+e3H:'質量歧視',e3:'Cohen 與 Chait（1996）發現用 CHCA 時，大約 3 kDa 以上的胜肽和蛋白質，在 pH 低於 1.8 的甲酸基質溶液、慢慢結晶時表現最好；較小的胜肽則在不加酸、快速結晶時最好。他們形容點樣過程有一個「類似逆相層析的維度」。',
+e4H:'鹽與加成峰',e4:'MALDI 比 ESI 耐鹽，但不是不怕鹽。鈉和鉀會把訊號分散成 [M+Na]⁺ 和 [M+K]⁺，鹽太多還會壓低訊號。可以先去鹽（例如用 C18 吸頭）。合成聚合物則是故意加鈉鹽或銀鹽。',
+smH:'這個模型簡化了什麼',sm1:'樣品點地圖由簡單規則產生（環、甜蜜點、晶體大小）。真實的點會隨溶劑、表面與濕度改變。',sm2:'每發訊號＝局部分析物量 × 晶體因子 × 鹽抑制 × 隨機變異。CV 數值只表示趨勢。',sm3:'混合物的權重只依 Cohen & Chait（1996）報告的效應方向設定，不是他們的確切數字。',sm4:'MALDI 定量需要很多發、很多點，再加內標；不在本頁範圍。',
+hub:'看見分子全部互動模擬',ai:'本頁由 AI 輔助製作。'}};
+let LANG='en';const t=k=>LANG==='en'?null:TX.zh[k];const L=(e,z)=>LANG==='en'?e:z;
+const METH={dd:{en:'Dried droplet',zh:'乾滴法'},tl:{en:'Thin layer',zh:'薄層法'}};
+const DRY={slow:{en:'Slow (air)',zh:'慢（自然風乾）'},fast:{en:'Fast',zh:'快'}};
+const SAM={pep:{en:'Peptide',zh:'胜肽'},mix:{en:'Mixture 1–12 kDa',zh:'混合物 1–12 kDa'}};
+const SOL={none:{en:'No acid',zh:'不加酸'},tfa:{en:'0.1% TFA',zh:'0.1% TFA'},fa:{en:'Formic acid, pH < 1.8',zh:'甲酸，pH < 1.8'}};
+const AN=[{n:'angiotensin I',M:1295.68,big:false,mono:true},{n:'insulin',M:5732.6,big:true},{n:'cytochrome c',M:12359.2,big:true}];
+const PRE={good:{en:'Thin layer, no salt',zh:'薄層法、無鹽',o:{meth:'tl',dry:'fast',salt:0,sam:'pep',sol:'tfa'}},dd:{en:'Dried droplet, slow',zh:'乾滴法、慢乾',o:{meth:'dd',dry:'slow',salt:0,sam:'pep',sol:'tfa'}},salty:{en:'Salty sample',zh:'含鹽樣品',o:{meth:'dd',dry:'slow',salt:60,sam:'pep',sol:'tfa'}},
+ mixN:{en:'Mixture, no acid, fast',zh:'混合物、不加酸、快乾',o:{meth:'dd',dry:'fast',salt:0,sam:'mix',sol:'none'}},mixF:{en:'Mixture, formic acid, slow',zh:'混合物、甲酸、慢乾',o:{meth:'dd',dry:'slow',salt:0,sam:'mix',sol:'fa'}}};
+let S={meth:'dd',dry:'slow',salt:0,sam:'pep',sol:'tfa',pre:'dd'};
+let seed=1;function rnd(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
+function gauss(){let u=0,v=0;while(!u)u=rnd();v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+// spot field: grid of local analyte density and crystal factor
+const G=60;let field=null,crys=[],shots=[],last=null,spotSeed=1;
+function makeSpot(){seed=1000+spotSeed*7919;spotSeed++;field=new Float32Array(G*G);const dd=S.meth==='dd',slow=S.dry==='slow';
+ const ring=dd?(slow?1.8:1.0):0;const sweets=[];if(dd)for(let i=0;i<(slow?7:4);i++){const a=rnd()*6.283,r=0.55+rnd()*0.4;sweets.push([0.5+0.5*r*Math.cos(a),0.5+0.5*r*Math.sin(a),0.04+rnd()*0.05,1+rnd()*1.5])}
+ for(let j=0;j<G;j++)for(let i=0;i<G;i++){const x=(i+.5)/G,y=(j+.5)/G,r=Math.hypot(x-.5,y-.5)/0.5;if(r>0.97){field[j*G+i]=-1;continue}
+  let a=dd?0.25+ring*Math.exp(-(((0.93-r)/0.06)**2)):0.95;for(const [sx,sy,sr,sh] of sweets)a+=sh*Math.exp(-((x-sx)**2+(y-sy)**2)/(sr*sr));
+  a*=dd?Math.exp(0.35*gauss()):Math.exp(0.08*gauss());field[j*G+i]=a}
+ crys=[];const nC=dd?(slow?140:260):900;for(let k=0;k<nC;k++){const a=rnd()*6.283;let r=Math.sqrt(rnd())*0.95;if(dd&&rnd()<0.45)r=0.82+rnd()*0.13;crys.push([0.5+0.5*r*Math.cos(a),0.5+0.5*r*Math.sin(a),dd?(slow?0.02+rnd()*0.025:0.012+rnd()*0.012):0.006+rnd()*0.004,rnd()*3.14])}
+ shots=[];last=null}
+function local(x,y){const i=Math.floor(x*G),j=Math.floor(y*G);if(i<0||j<0||i>=G||j>=G)return -1;let s=0,n=0;for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const ii=i+di,jj=j+dj;if(ii<0||jj<0||ii>=G||jj>=G)continue;const v=field[jj*G+ii];if(v>=0){s+=v;n++}}return n?s/n:-1}
+function saltFx(){const c=S.salt;const tot=1/(1+c/60);const na=c/(c+12),k=0.3*c/(c+25);const h=1/(1+na*2.2+k*2.2);return {tot,h,na:na*h*2.2*0.55,k:k*h*2.2*0.45}}
+function mixW(){const sol={none:[1.35,0.55],tfa:[1,1],fa:[0.6,1.45]}[S.sol],dr=S.dry==='fast'?[1.3,0.7]:[0.75,1.35];return AN.map(a=>a.big?sol[1]*dr[1]:sol[0]*dr[0])}
+function fireAt(x,y){const a=local(x,y);if(a<0)return null;const sf=saltFx();const scatter=Math.exp((S.meth==='dd'?0.25:0.12)*gauss());const sig=a*scatter*sf.tot;const sh={x,y,sig,h:sig*sf.h,na:sig*sf.na,k:sig*sf.k};shots.push(sh);last=sh;return sh}
+function scanN(n,mode){for(let k=0;k<n;k++){let x,y,tries=0;do{const a=rnd()*6.283;let r=mode==='rim'?0.86+rnd()*0.09:mode==='ctr'?Math.sqrt(rnd())*0.3:Math.sqrt(rnd())*0.95;x=0.5+0.5*r*Math.cos(a);y=0.5+0.5*r*Math.sin(a);tries++}while(local(x,y)<0&&tries<20);fireAt(x,y)}refresh(false)}
+// ---------- drawing ----------
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function fnt(x,sz,w,fam){x.font=`${w||600} ${sz}px ${fam||'Inter,"Noto Sans TC",sans-serif'}`}
+const MS=560;
+function drawMap(){const x=setup($('map'),MS,MS);x.fillStyle=css('--cv');x.fillRect(0,0,MS,MS);const R=MS*0.46,cx=MS/2,cy=MS/2;
+ x.fillStyle='#b9c0c6';x.fillRect(0,0,MS,MS);x.fillStyle='#c9cfd4';for(let i=0;i<MS;i+=14){x.fillRect(i,0,1,MS)}
+ x.beginPath();x.arc(cx,cy,R,0,7);x.fillStyle='#f3e6b4';x.fill();
+ // analyte density as orange overlay
+ const cell=2*R/G;const vs=[...field].filter(v=>v>=0).sort((a,b)=>a-b);const p95=vs[Math.floor(vs.length*0.95)]||1;for(let j=0;j<G;j++)for(let i=0;i<G;i++){const v=field[j*G+i];if(v<0)continue;const a=Math.min(1,v/Math.max(1.1,p95));x.fillStyle=`rgba(242,140,40,${0.08+0.85*a})`;x.fillRect(cx-R+i*cell,cy-R+j*cell,cell+0.5,cell+0.5)}
+ x.save();x.beginPath();x.arc(cx,cy,R,0,7);x.clip();x.globalCompositeOperation='destination-in';x.fill();x.restore();
+ x.save();x.beginPath();x.arc(cx,cy,R,0,7);x.clip();for(const [px,py,s,rot] of crys){x.save();x.translate(cx-R+px*2*R,cy-R+py*2*R);x.rotate(rot);const L2=s*2*R;x.fillStyle='rgba(255,250,225,.35)';x.strokeStyle='rgba(150,130,70,.55)';x.lineWidth=1;x.beginPath();x.moveTo(-L2,-L2*0.25);x.lineTo(L2,-L2*0.1);x.lineTo(L2*0.8,L2*0.3);x.lineTo(-L2*0.9,L2*0.2);x.closePath();x.fill();x.stroke();x.restore()}x.restore();
+ x.beginPath();x.arc(cx,cy,R,0,7);x.lineWidth=2;x.strokeStyle='#8a7a4a';x.stroke();
+ // shots
+ const mxs=Math.max(1e-6,...shots.map(s=>s.h));shots.forEach((s,i)=>{const px=cx-R+s.x*2*R,py=cy-R+s.y*2*R,isL=s===last;x.beginPath();x.arc(px,py,isL?9:6,0,7);x.fillStyle=`rgba(31,122,140,${0.35+0.6*s.h/mxs})`;x.fill();x.lineWidth=isL?3:1.2;x.strokeStyle=isL?'#7a5cc7':'#1f3a44';x.stroke()});
+ fnt(x,13,700);x.fillStyle=css('--cv-ink');x.fillText('2 mm',cx+R-40,cy+R+22<MS?cy+R+18:MS-6);}
+function drawBars(){const W=1200,H=170,x=setup($('bars'),W,H);x.fillStyle=css('--cv');x.fillRect(0,0,W,H);const X0=50,Y0=H-30,w=W-70,h=H-55;
+ x.strokeStyle=css('--cv-ink');x.lineWidth=1.2;x.beginPath();x.moveTo(X0,Y0-h);x.lineTo(X0,Y0);x.lineTo(X0+w,Y0);x.stroke();
+ fnt(x,12,600);x.fillStyle=css('--cv-muted');x.fillText(L('[M+H]⁺ signal of each shot, in firing order','每一發的 [M+H]⁺ 訊號（依發射順序）'),X0+8,Y0-h-6);
+ if(!shots.length)return;const n=shots.length,bw=Math.min(22,w/Math.max(n,20)),mx=Math.max(...shots.map(s=>s.h))*1.1;
+ shots.forEach((s,i)=>{const bh=s.h/mx*h;x.fillStyle=s===last?'#7a5cc7':css('--accent');x.fillRect(X0+4+i*bw,Y0-bh,bw*0.8,bh)});
+ const m=mean(shots.map(s=>s.h));x.setLineDash([5,4]);x.strokeStyle=css('--accent2');x.beginPath();x.moveTo(X0,Y0-m/mx*h);x.lineTo(X0+w,Y0-m/mx*h);x.stroke();x.setLineDash([]);fnt(x,12,700);x.fillStyle=css('--accent2');x.fillText(L('mean','平均'),X0+w-40,Y0-m/mx*h-5)}
+function mean(a){return a.reduce((p,c)=>p+c,0)/Math.max(1,a.length)}
+function sd(a){const m=mean(a);return Math.sqrt(a.reduce((p,c)=>p+(c-m)**2,0)/Math.max(1,a.length-1))}
+function drawSpec(){const W=1200,H=320,x=setup($('spec'),W,H);x.fillStyle=css('--cv');x.fillRect(0,0,W,H);const X0=60,Y0=H-50,w=W-90,h=H-100;
+ const mix=S.sam==='mix';const lo=mix?1000:1250,hi=mix?13000:1370;const arr=new Float32Array(NB);
+ const peak=(mz,hh,R)=>{const sg=Math.max(mz/(R*2.355),(hi-lo)/NB*0.8),bw=(hi-lo)/NB;for(let i=0;i<NB;i++){const m=lo+(i+.5)*bw,d=(m-mz)/sg;if(Math.abs(d)<6)arr[i]+=hh*Math.exp(-0.5*d*d)}};
+ seed=4242+shots.length;
+ if(last){const sc=last;if(!mix){const lam=0.72;for(const [base,hh] of [[1295.68+HP,sc.h],[1295.68+NA,sc.na],[1295.68+KK,sc.k]]){let p=Math.exp(-lam);for(let k=0;k<4;k++){peak(base+k*1.00336,hh*p/0.487,S.meth==='tl'?9000:5000);p*=lam/(k+1)}}}
+  else{const wts=mixW();AN.forEach((a,i)=>{const R=a.big?400:3000;peak(a.M+HP,sc.h*wts[i]*(a.big?0.6:1),R);peak(a.M+NA,sc.na*wts[i]*(a.big?0.6:1),R);if(a.big)peak((a.M+2*HP)/2,sc.h*wts[i]*0.15,R)})}}
+ for(let i=0;i<NB;i++)arr[i]+=Math.abs(gauss())*0.012;
+ x.strokeStyle=css('--cv-ink');x.lineWidth=1.5;x.beginPath();x.moveTo(X0,Y0-h);x.lineTo(X0,Y0);x.lineTo(X0+w,Y0);x.stroke();
+ fnt(x,12,500,'"JetBrains Mono",monospace');x.fillStyle=css('--cv-muted');x.textAlign='center';const st=mix?2000:20;for(let v=Math.ceil(lo/st)*st;v<=hi;v+=st)x.fillText(v.toLocaleString('en'),X0+(v-lo)/(hi-lo)*w,Y0+18);x.textAlign='right';fnt(x,12,600);x.fillText('m/z',X0+w,Y0+36);x.textAlign='left';
+ const best=Math.max(0.05,...shots.map(s=>s.h));const allMax=Math.max(last?last.h:0,0.2*best)*(mix?1.7:1.15);
+ x.strokeStyle=css('--accent');x.lineWidth=1.7;x.beginPath();for(let i=0;i<NB;i++){const px=X0+i/NB*w,py=Y0-Math.min(1.03,arr[i]/allMax)*h;i?x.lineTo(px,py):x.moveTo(px,py)}x.stroke();
+ fnt(x,13,700);x.fillStyle=css('--cv-ink');x.fillText(last?L('Last shot: ','最後一發：')+(last?Math.round(last.h/best*100):0)+L(' % of the best shot so far',' %（相對於目前最強的一發）'):L('Fire a shot to see its spectrum','發射一發就能看到質譜'),X0+10,Y0-h-20);
+ const lab=(mz,txt)=>{if(mz<lo||mz>hi)return;const i=Math.round((mz-lo)/(hi-lo)*NB);let v=0;for(let k=Math.max(0,i-10);k<Math.min(NB,i+10);k++)v=Math.max(v,arr[k]);if(v/allMax<0.06)return;fnt(x,12,700);x.fillStyle=css('--accent2');x.textAlign='center';x.fillText(txt,X0+(mz-lo)/(hi-lo)*w,Math.max(Y0-h+6,Y0-Math.min(1.03,v/allMax)*h-8));x.textAlign='left'};
+ if(last){if(!mix){lab(1295.68+HP,'[M+H]⁺');lab(1295.68+NA,'[M+Na]⁺');lab(1295.68+KK,'[M+K]⁺')}else{lab(1296.7,L('angiotensin I','血管收縮素 I'));lab(5733.6,L('insulin','胰島素'));lab(12360.2,L('cytochrome c','細胞色素 c'))}}}
+function updStats(){const n=shots.length;$('sN').textContent=n;if(!n){$('sMean').textContent='–';$('sCV').textContent='–';$('sAd').textContent='–';return}
+ const hs=shots.map(s=>s.h),m=mean(hs),cv=n>1?sd(hs)/m*100:0;$('sMean').textContent=m.toFixed(2);
+ $('sCV').innerHTML=n>1?`${cv.toFixed(0)} % <span class="pill ${cv<25?'ok':cv<50?'mid':'warn'}">${cv<25?L('even','均勻'):cv<50?L('variable','不太穩'):L('very uneven','非常不均')}</span>`:'–';
+ const ad=mean(shots.map(s=>(s.na+s.k)/Math.max(1e-6,s.h)));$('sAd').textContent=ad<0.02?'≈ 0':ad.toFixed(2)}
+function btnRow(id,obj,key){$(id).innerHTML=Object.keys(obj).map(k=>`<button type="button" data-k="${k}" aria-pressed="${S[key]===k}">${obj[k][LANG]}</button>`).join('')}
+function fillBtns(){btnRow('methB',METH,'meth');btnRow('dryB',DRY,'dry');btnRow('samB',SAM,'sam');btnRow('solB',SOL,'sol');
+ $('presets').innerHTML=Object.keys(PRE).map(k=>`<button class="btn" type="button" data-p="${k}" aria-pressed="${k===S.pre}">${PRE[k][LANG]}</button>`).join('');
+ $('solCtl').style.opacity=S.sam==='mix'?1:0.45;$('salt').value=S.salt;$('saltV').textContent=S.salt+' mM'}
+function set(o,keep){Object.assign(S,o);if(!keep)makeSpot();refresh(true)}
+function refresh(btn){if(btn!==false)fillBtns();drawMap();drawBars();drawSpec();updStats()}
+function applyLang(){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!el.dataset.en)el.dataset.en=el.textContent;const v=t(el.dataset.i);el.textContent=v||el.dataset.en});$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG!=='en');refresh(true)}
+function setLang(l){LANG=l;applyLang()}
+const pick=(id,key)=>$(id).onclick=e=>{const b=e.target.closest('button');if(b)set({[key]:b.dataset.k,pre:''})};
+pick('methB','meth');pick('dryB','dry');pick('samB','sam');pick('solB','sol');
+$('presets').onclick=e=>{const b=e.target.closest('button');if(b)set({...PRE[b.dataset.p].o,pre:b.dataset.p})};
+$('salt').oninput=e=>{S.salt=+e.target.value;S.pre='';shots=[];last=null;$('saltV').textContent=S.salt+' mM';refresh(false);fillBtns()};
+$('map').onclick=e=>{const r=$('map').getBoundingClientRect();const px=(e.clientX-r.left)/r.width*MS,py=(e.clientY-r.top)/r.height*MS;const R=MS*0.46;const x=(px-(MS/2-R))/(2*R),y=(py-(MS/2-R))/(2*R);if(fireAt(x,y))refresh(false)};
+$('scan').onclick=()=>scanN(50,'all');$('rim').onclick=()=>scanN(10,'rim');$('ctr').onclick=()=>scanN(10,'ctr');$('clr').onclick=()=>{shots=[];last=null;refresh(false)};
+$('lgEn').onclick=()=>setLang('en');$('lgZh').onclick=()=>setLang('zh');
+window.addEventListener('resize',()=>{clearTimeout(window.__rt);window.__rt=setTimeout(()=>refresh(false),150)});
+if(location.hash==='#zh')LANG='zh';
+makeSpot();
+window.__spot={S,set,setLang,scanN,fireAt,PRE,get shots(){return shots},clear(){shots=[];last=null;refresh(false)},refresh};
+applyLang();
+})();</script></body></html>
