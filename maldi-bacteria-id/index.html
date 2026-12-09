@@ -1,0 +1,248 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bacteria Fingerprint Matcher | Seeing Molecules</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+#spec{min-width:720px}.wrapbtn{display:flex!important;flex-wrap:wrap;max-width:100%}.controls .ctl{flex-wrap:wrap}.lab{font-weight:600;margin-right:8px;color:var(--muted)}.cap{margin:0;padding:10px 16px;font-size:13px;color:var(--muted)}
+.lib{display:flex;flex-direction:column;gap:6px;padding:12px 16px}.lib .row{display:grid;grid-template-columns:minmax(180px,300px) 1fr 60px;gap:12px;align-items:center;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer;font:inherit;color:inherit}.lib .row.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset}.lib .g{font-size:12px;color:var(--muted)}.lib .sc{font:600 15px var(--mono);text-align:right}
+.bar2{position:relative;height:14px;border-radius:7px;background:var(--line);overflow:hidden}.bar2 i{position:absolute;left:0;top:0;bottom:0;border-radius:7px}.bar2 i.ok{background:#3a9a5b}.bar2 i.mid{background:#c98a1b}.bar2 i.warn{background:#c4553f}.bar2 b{position:absolute;top:0;bottom:0;width:2px;background:rgba(0,0,0,.35)}
+@media(max-width:640px){.lib .row{grid-template-columns:1fr 50px}.lib .row .bar2{grid-column:1/3;grid-row:2}}
+</style></head><body>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · MALDI</span>
+      <h1 data-i="h1">Bacteria Fingerprint Matcher: Who Is This Microbe?</h1>
+      <p class="lede" data-i="lede">Pick an unknown colony, choose how it was prepared, and compare its MALDI-TOF fingerprint with a small reference library. See how scores rise and fall, and why close relatives are hard to tell apart.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card">
+    <div class="card-h"><h2 data-i="pH">1 · Prepare the unknown</h2><span class="sub" data-i="pS">Spectra are invented for teaching. They are not real bacterial spectra.</span></div>
+    <div class="controls first"><div class="ctl"><span class="lab" data-i="lblS">Unknown colony</span><div class="seg wrapbtn" id="samB"></div></div>
+      <div class="ctl"><button class="btn" type="button" id="rev" data-i="rev">Reveal the answer</button><span class="val" id="ans"></span></div></div>
+    <div class="controls">
+      <div class="ctl"><span class="lab" data-i="lblP">Preparation</span><div class="seg" id="prepB"></div></div>
+      <div class="ctl"><span class="lab" data-i="lblA">Culture</span><div class="seg" id="ageB"></div></div>
+      <div class="ctl"><label for="noise" data-i="lblN">Noise</label><input type="range" id="noise" min="0" max="100" step="5" value="20"><span class="val" id="noiseV"></span></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><h2 data-i="sH">2 · Unknown vs reference</h2><span class="sub" data-i="sS">Top: the unknown. Bottom (mirrored): the reference you select in the list. Matched peaks are highlighted.</span></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="stU">Peaks in the unknown</span><span class="v" id="sU"></span></div>
+      <div class="stat"><span class="k" data-i="stM">Reference peaks matched</span><span class="v" id="sM"></span></div>
+      <div class="stat"><span class="k" data-i="stS">Score (0–3)</span><span class="v" id="sS"></span></div>
+      <div class="stat"><span class="k" data-i="stV">Verdict for the top hit</span><span class="v" id="sV"></span></div>
+    </div>
+    <div class="cv-scroll"><canvas id="spec" aria-label="Unknown and reference spectra, head to tail"></canvas></div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><h2 data-i="dH">3 · Library search</h2><span class="sub" data-i="dS">Every reference is scored against the unknown. Click a row to compare it above.</span></div>
+    <div id="lib" class="lib"></div>
+    <p class="cap" data-i="cap">Score bands follow one widely used scheme summarized by Clark et al. (2013): 2.3–3 highly probable species; 2.0–2.299 secure genus, probable species; 1.7–1.999 probable genus; below 1.7 not reliable. The score itself is a simplified teaching formula.</p>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">A fingerprint, not a molecule list</h3><p data-i="e1">MALDI-TOF identification does not name each peak. It compares the whole pattern of peaks with reference spectra and reports the closest match with a score.</p></div>
+    <div class="card"><h3 data-i="e2H">Why 2–20 kDa?</h3><p data-i="e2">A typical species-level spectrum covers m/z of about 2 to 20 kDa, mainly abundant ribosomal proteins plus some housekeeping proteins (Singhal et al. 2015). Ribosomal proteins are expressed in all growth phases, which helps make the pattern stable (Clark et al. 2013).</p></div>
+    <div class="card"><h3 data-i="e3H">Preparation matters</h3><p data-i="e3">A formic acid step on the spot breaks open tough cell walls. Several studies found this extraction necessary for Gram-positive bacteria but not for Gram-negative ones (reviewed by Singhal et al. 2015).</p></div>
+    <div class="card"><h3 data-i="e4H">Limits</h3><p data-i="e4">E. coli and Shigella, and S. pneumoniae and the S. mitis group, are hard to separate. A species missing from the library cannot be named; Seng et al. (2009) traced most failures to improper database entries.</p></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">Each species is a made-up list of about 20 peaks between 2.5 and 18 kDa. Close relatives share most peaks; others share almost none.</li>
+      <li data-i="sm2">Direct smearing of Gram-positive cells weakens many peaks; an old culture loses some peaks; noise adds random peaks and raises the detection threshold.</li>
+      <li data-i="sm3">Peaks match within 600 ppm. The score combines the fraction of reference peaks found, the fraction of unknown peaks explained and an intensity correlation, scaled to 0–3. Real software uses its own algorithms.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol id="refs">
+      <li>Seng, P.; Drancourt, M.; Gouriet, F.; La Scola, B.; Fournier, P.-E.; Rolain, J. M.; Raoult, D. Ongoing revolution in bacteriology: routine identification of bacteria by matrix-assisted laser desorption ionization time-of-flight mass spectrometry. Clin. Infect. Dis. 2009, 49, 543–551. doi:10.1086/600885</li>
+      <li>Clark, A. E.; Kaleta, E. J.; Arora, A.; Wolk, D. M. Matrix-assisted laser desorption ionization–time of flight mass spectrometry: a fundamental shift in the routine practice of clinical microbiology. Clin. Microbiol. Rev. 2013, 26, 547–603. doi:10.1128/CMR.00072-12</li>
+      <li>Singhal, N.; Kumar, M.; Kanaujia, P. K.; Virdi, J. S. MALDI-TOF mass spectrometry: an emerging technology for microbial identification and diagnosis. Front. Microbiol. 2015, 6, 791. doi:10.3389/fmicb.2015.00791</li>
+      <li>Hrabák, J.; Chudáčková, E.; Walková, R. Matrix-assisted laser desorption ionization–time of flight (MALDI-TOF) mass spectrometry for detection of antibiotic resistance mechanisms: from research to routine diagnosis. Clin. Microbiol. Rev. 2013, 26, 103–114. doi:10.1128/CMR.00058-12</li>
+    </ol>
+  </footer>
+</div>
+<script>(()=>{
+// illustrative bacterial "fingerprints" (NOT real spectra); shared by page and video
+const BUGS=(()=>{let s=1;const r=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296};
+ const mk=(seed,n)=>{s=seed;const P=[];for(let i=0;i<n;i++){const m=Math.exp(Math.log(2500)+r()*Math.log(18000/2500));P.push([Math.round(m*10)/10,0.15+0.85*r()*r()+0.05])}return P.sort((a,b)=>a[0]-b[0])};
+ const rel=(base,seed,keep,sh=0.25)=>{s=seed;const P=base.filter(()=>r()<keep).map(([m,h])=>[r()<sh?m+(r()<.5?-14.0:28.0):m,Math.min(1,h*(0.7+0.6*r()))]);const add=mk(seed+7,Math.round(base.length*(1-keep)));return [...P,...add].sort((a,b)=>a[0]-b[0])};
+ const eco=mk(11,22),sau=mk(23,20),spn=mk(37,19),pae=mk(41,21),kpn=rel(eco,53,0.35),sep=rel(sau,61,0.4);
+ const L=[
+  {id:'eco',en:'Escherichia coli',gram:'-',P:eco},
+  {id:'shi',en:'Shigella sonnei',gram:'-',P:rel(eco,71,0.93,0.06)},
+  {id:'kpn',en:'Klebsiella pneumoniae',gram:'-',P:kpn},
+  {id:'pae',en:'Pseudomonas aeruginosa',gram:'-',P:pae},
+  {id:'sau',en:'Staphylococcus aureus',gram:'+',P:sau},
+  {id:'sep',en:'Staphylococcus epidermidis',gram:'+',P:sep},
+  {id:'spn',en:'Streptococcus pneumoniae',gram:'+',P:spn},
+  {id:'smi',en:'Streptococcus mitis',gram:'+',P:rel(spn,83,0.9,0.08)}];
+ const zh={eco:'大腸桿菌',shi:'宋內氏志賀氏菌',kpn:'克雷伯氏肺炎桿菌',pae:'綠膿桿菌',sau:'金黃色葡萄球菌',sep:'表皮葡萄球菌',spn:'肺炎鏈球菌',smi:'緩症鏈球菌'};L.forEach(b=>b.zh=zh[b.id]);
+ // make an "unknown" measured spectrum from a species
+ function measure(b,o){s=o.seed||5;const q=o.prep==='direct'&&b.gram==='+'?0.5:1;const age=o.age==='old'?0.85:1;const out=[];
+  for(const [m,h] of b.P){let hh=h*q*age*Math.exp(0.45*(r()+r()-1));if(r()<0.12)hh*=0.1;if(o.age==='old'&&r()<0.15)hh*=0.15;if(b.gram==='+'&&o.prep==='direct'&&r()<0.35)hh*=0.2;const ppm=(r()-0.5)*2*150e-6;out.push([m*(1+ppm),hh])}
+  for(let i=0;i<3+Math.round(o.noise*30);i++)out.push([2500+r()*15500,0.05+0.25*r()*o.noise]);
+  const thr=0.06+0.25*o.noise;return out.filter(p=>p[1]>thr).sort((a,b)=>a[0]-b[0])}
+ function score(U,R){const tol=600e-6;let mR=0,num=0,du=0,dr=0;const used=new Set();
+  for(const [m,h] of R){let best=-1,bd=1;U.forEach(([mu,hu],j)=>{const d=Math.abs(mu-m)/m;if(d<tol&&d<bd&&!used.has(j)){bd=d;best=j}});if(best>=0){used.add(best);mR++;num+=h*U[best][1]}}
+  for(const [,h] of R)dr+=h*h;for(const [,h] of U)du+=h*h;
+  const a=mR/R.length,b=used.size/Math.max(1,U.length),c=num/Math.sqrt(dr*du||1);return {s:3*Math.pow(Math.max(0,a*b*c),0.5),mR,nR:R.length,nU:U.length}}
+ return {L,measure,score}})();
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const TX={zh:{eyebrow:'看見分子 · 互動模擬 · MALDI',h1:'細菌指紋比對器：這隻微生物是誰？',
+lede:'挑一個未知菌落、選擇前處理方式，把它的 MALDI-TOF 指紋和一個小型參考資料庫比對。看分數怎麼升降，以及為什麼近緣種很難分開。',
+pH:'1 · 準備未知菌',pS:'質譜是為教學編造的，不是真實的細菌質譜。',lblS:'未知菌落',rev:'公布答案',lblP:'前處理',lblA:'培養',lblN:'雜訊',
+sH:'2 · 未知菌 vs 參考譜',sS:'上：未知菌。下（倒置）：你在列表中選的參考譜。對上的峰會標示出來。',stU:'未知菌的峰數',stM:'參考峰對上幾根',stS:'分數（0–3）',stV:'第一名的判定',
+dH:'3 · 資料庫搜尋',dS:'每一筆參考譜都和未知菌比對打分。點一列就能在上面比較。',
+cap:'分數區間依 Clark 等（2013）整理的一套常用標準：2.3–3 高度可能為該種；2.0–2.299 屬確定、種可能；1.7–1.999 屬可能；低於 1.7 不可靠。分數本身是簡化的教學公式。',
+e1H:'是指紋，不是分子清單',e1:'MALDI-TOF 鑑定不會一根一根說出峰是什麼，而是把整個峰的圖樣和參考譜比對，回報最接近的對象與分數。',
+e2H:'為什麼是 2–20 kDa？',e2:'種層級鑑定的質譜通常涵蓋 m/z 約 2 到 20 kDa，主要是大量的核糖體蛋白，加上一些管家蛋白（Singhal 等 2015）。核糖體蛋白在各個生長階段都會表現，讓圖樣比較穩定（Clark 等 2013）。',
+e3H:'前處理很重要',e3:'在樣品點上加甲酸，可以破開較硬的細胞壁。多篇研究發現這個萃取步驟對革蘭氏陽性菌是必要的，對革蘭氏陰性菌則不必（Singhal 等 2015 整理）。',
+e4H:'限制',e4:'大腸桿菌與志賀氏菌、肺炎鏈球菌與緩症鏈球菌群很難分開。資料庫裡沒有的菌種無法被叫出名字；Seng 等（2009）發現多數失敗來自資料庫條目不當。',
+smH:'這個模型簡化了什麼',sm1:'每個菌種是一組編造的、約 20 根介於 2.5 到 18 kDa 的峰。近緣種共用大部分的峰，其他菌種幾乎不共用。',sm2:'革蘭氏陽性菌直接塗抹會讓許多峰變弱；老培養物會少掉一些峰；雜訊會加入隨機峰並提高偵測門檻。',sm3:'峰在 600 ppm 內算對上。分數結合「參考峰被找到的比例」「未知峰被解釋的比例」與強度相關性，換算成 0–3。真實軟體各有自己的演算法。',
+hub:'看見分子全部互動模擬',ai:'本頁由 AI 輔助製作。'}};
+let LANG='en';const t=k=>LANG==='en'?null:TX.zh[k];const L=(e,z)=>LANG==='en'?e:z;
+const SAMPLES=[['A','eco'],['B','sau'],['C','spn'],['D','shi'],['E','pae'],['F','smi'],['G','new']];
+const NEWB={id:'new',en:'(a species not in the library)',zh:'（資料庫裡沒有的菌種）',gram:'-',P:(()=>{let s=4242;const r=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296};const P=[];for(let i=0;i<20;i++)P.push([Math.round(Math.exp(Math.log(2500)+r()*Math.log(18000/2500))*10)/10,0.2+0.8*r()*r()]);const k=BUGS.L.find(b=>b.id==='kpn').P;for(let i=0;i<5;i++)P.push(k[i*3]);return P.sort((a,b)=>a[0]-b[0])})()};
+const PREP={fa:{en:'Formic acid on the spot',zh:'樣品點上加甲酸'},direct:{en:'Direct smear',zh:'直接塗抹'}};
+const AGE={fresh:{en:'Fresh (overnight)',zh:'新鮮（隔夜）'},old:{en:'Old (several days)',zh:'老（放了好幾天）'}};
+let S={s:'A',prep:'fa',age:'fresh',noise:20,ref:null,reveal:false};
+let U=[],RES=[];
+function bugOf(id){return id==='new'?NEWB:BUGS.L.find(b=>b.id===id)}
+function compute(){const id=SAMPLES.find(x=>x[0]===S.s)[1];U=BUGS.measure(bugOf(id),{prep:S.prep,age:S.age,noise:S.noise/100,seed:9+S.s.charCodeAt(0)});
+ RES=BUGS.L.map(b=>({b,...BUGS.score(U,b.P)})).sort((a,b)=>b.s-a.s);if(!S.ref||!RES.find(r=>r.b.id===S.ref))S.ref=RES[0].b.id}
+function band(s){return s>=2.3?['ok',L('species (highly probable)','種（高度可能）')]:s>=2.0?['ok',L('genus secure, species probable','屬確定、種可能')]:s>=1.7?['mid',L('genus only (probable)','只到屬（可能）')]:['warn',L('no reliable ID','無可靠鑑定')]}
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function fnt(x,sz,w,fam){x.font=`${w||600} ${sz}px ${fam||'Inter,"Noto Sans TC",sans-serif'}`}
+function drawSpec(){const W=1200,H=420,x=setup($('spec'),W,H);x.fillStyle=css('--cv');x.fillRect(0,0,W,H);const X0=60,w=W-90,Y0=H/2,h=H/2-55,lo=2000,hi=19000;
+ const X=m=>X0+(m-lo)/(hi-lo)*w;const R=bugOf(S.ref);const tol=600e-6;
+ x.strokeStyle=css('--cv-ink');x.lineWidth=1.2;x.beginPath();x.moveTo(X0,Y0-h);x.lineTo(X0,Y0+h);x.moveTo(X0,Y0);x.lineTo(X0+w,Y0);x.stroke();
+ fnt(x,12,500,'"JetBrains Mono",monospace');x.fillStyle=css('--cv-muted');x.textAlign='center';for(let v=4000;v<=18000;v+=2000)x.fillText((v/1000)+'k',X(v),H-8);x.textAlign='right';x.fillText('m/z',X0+w,H-24);x.textAlign='left';
+ // noise floor
+ let sd=7;const r=()=>{sd=(sd*1664525+1013904223)>>>0;return sd/4294967296};x.strokeStyle='rgba(31,122,140,.35)';x.lineWidth=1;x.beginPath();for(let i=0;i<=600;i++){const px=X0+i/600*w,py=Y0-(0.01+0.03*S.noise/100*2)*h*r();i?x.lineTo(px,py):x.moveTo(px,py)}x.stroke();
+ const mx=Math.max(0.3,...U.map(p=>p[1]));
+ for(const [m,hh] of U){const hit=R.P.some(([mr])=>Math.abs(mr-m)/mr<tol);x.strokeStyle=hit?css('--accent'):'#9aa3ad';x.lineWidth=hit?3:2;x.beginPath();x.moveTo(X(m),Y0);x.lineTo(X(m),Y0-hh/mx*h);x.stroke()}
+ const mr=Math.max(...R.P.map(p=>p[1]));for(const [m,hh] of R.P){const hit=U.some(([mu])=>Math.abs(mu-m)/m<tol);x.strokeStyle=hit?'#7a5cc7':'rgba(122,92,199,.35)';x.lineWidth=hit?3:2;x.beginPath();x.moveTo(X(m),Y0);x.lineTo(X(m),Y0+hh/mr*h);x.stroke()}
+ fnt(x,13,700);x.fillStyle=css('--accent');x.fillText(L('Unknown colony ','未知菌落 ')+S.s,X0+10,22);x.fillStyle='#7a5cc7';x.fillText(L('Reference: ','參考譜：')+R[LANG],X0+10,H-36)}
+function drawLib(){const top=RES[0];$('lib').innerHTML=RES.map(rw=>{const [cls]=band(rw.s);const pct=Math.max(0,Math.min(100,rw.s/3*100));return `<button type="button" class="row${rw.b.id===S.ref?' on':''}" data-r="${rw.b.id}"><span class="nm"><i>${rw.b[LANG]}</i> <span class="g">Gram ${rw.b.gram}</span></span><span class="bar2"><i class="${cls}" style="width:${pct}%"></i><b style="left:${1.7/3*100}%"></b><b style="left:${2/3*100}%"></b><b style="left:${2.3/3*100}%"></b></span><span class="sc">${rw.s.toFixed(2)}</span></button>`}).join('')}
+function updStats(){const rr=RES.find(r=>r.b.id===S.ref);$('sU').textContent=U.length;$('sM').textContent=`${rr.mR} / ${rr.nR}`;$('sS').textContent=rr.s.toFixed(2);
+ const top=RES[0],sec=RES[1];const [cls,txt]=band(top.s);let warn='';
+ if(top.s>=1.7&&sec.s>=1.7&&top.s-sec.s<0.5)warn=` <span class="pill mid">${L('close relative scores high: confirm with another test','近緣種分數也高：需用其他方法確認')}</span>`;
+ $('sV').innerHTML=`<span class="pill ${cls}">${txt}</span> <i>${top.b[LANG]}</i>${warn}`;
+ const id=SAMPLES.find(x=>x[0]===S.s)[1];$('ans').innerHTML=S.reveal?` ${L('Answer: ','答案：')}<i>${bugOf(id)[LANG]}</i>`:''}
+function btnRow(id,obj,key){$(id).innerHTML=Object.keys(obj).map(k=>`<button type="button" data-k="${k}" aria-pressed="${S[key]===k}">${obj[k][LANG]}</button>`).join('')}
+function fillBtns(){$('samB').innerHTML=SAMPLES.map(([k])=>`<button type="button" data-k="${k}" aria-pressed="${S.s===k}">${k}</button>`).join('');btnRow('prepB',PREP,'prep');btnRow('ageB',AGE,'age');$('noise').value=S.noise;$('noiseV').textContent=S.noise+' %';$('rev').textContent=S.reveal?L('Hide the answer','隱藏答案'):L('Reveal the answer','公布答案')}
+function refresh(){compute();fillBtns();drawSpec();drawLib();updStats()}
+function set(o){if('s' in o||'prep' in o||'age' in o||'noise' in o)if(!('ref' in o))S.ref=null;Object.assign(S,o);refresh()}
+function applyLang(){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!el.dataset.en)el.dataset.en=el.textContent;const v=t(el.dataset.i);el.textContent=v||el.dataset.en});$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh');refresh()}
+function setLang(l){LANG=l;applyLang()}
+$('samB').onclick=e=>{const b=e.target.closest('button');if(b)set({s:b.dataset.k,reveal:false})};
+$('prepB').onclick=e=>{const b=e.target.closest('button');if(b)set({prep:b.dataset.k})};
+$('ageB').onclick=e=>{const b=e.target.closest('button');if(b)set({age:b.dataset.k})};
+$('noise').oninput=e=>set({noise:+e.target.value});
+$('rev').onclick=()=>set({reveal:!S.reveal,ref:S.ref});
+$('lib').onclick=e=>{const b=e.target.closest('button');if(b)set({ref:b.dataset.r})};
+$('lgEn').onclick=()=>setLang('en');$('lgZh').onclick=()=>setLang('zh');
+window.addEventListener('resize',()=>{clearTimeout(window.__rt);window.__rt=setTimeout(refresh,150)});
+if(location.hash==='#zh')LANG='zh';
+applyLang();
+window.__bug={S,set,setLang,RES:()=>RES,refresh};
+})();</script></body></html>
