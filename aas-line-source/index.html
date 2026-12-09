@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}</style></head><body>
+<meta charset="utf-8">
+<title>AAS Line Source Simulator</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+#tube{min-width:640px;aspect-ratio:1200/360}
+#ruler{min-width:720px;aspect-ratio:1200/300}
+.btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.val{min-width:9ch}
+.big{font:700 22px var(--mono)!important}
+
+.figs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:0;border-top:1px solid var(--line)}
+@media (max-width:860px){.figs{grid-template-columns:minmax(0,1fr)}}
+.figs>div{min-width:0;display:flex;flex-direction:column}
+.figs>div+div{border-left:1px solid var(--line)}
+@media (max-width:860px){.figs>div+div{border-left:0;border-top:1px solid var(--line)}}
+.plab{font:600 13px var(--body);color:var(--muted);padding:8px 16px 0}
+footer{color:var(--muted);font-size:13px}
+footer ol{padding-left:1.2em}
+footer a{color:var(--accent)}
+@media (max-width:860px){.figs{grid-template-columns:minmax(0,1fr)!important}.figs>div+div{border-left:0!important;border-top:1px solid var(--line)}}
+</style>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span data-i="eyebrow" class="eyebrow">Seeing Molecules · Interactive simulation · Spectroscopy</span>
+      <h1 data-i="h1">Why Atomic Absorption Needs a Hollow Cathode Lamp</h1>
+      <p data-i="lede" class="lede">An atomic absorption line is only a few picometres wide. Compare a hollow cathode lamp with a continuum source behind an ordinary monochromator, change the flame temperature and the lamp current, and see why Walsh chose a sharp-line source in 1955.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+  <section class="card" id="main">
+    <div class="card-h"><h2 data-i="h2a">1 · Element, flame, bandpass and lamp</h2><span class="sub" data-i="s2a">Absorption profile = Doppler width at the flame temperature combined with a fixed pressure (Lorentz) width of the same order. Lamp line = Doppler width at the lamp gas temperature, with self-absorption at high current. Sensitivities are set to typical characteristic concentrations; all values are illustrative.</span></div>
+    <div class="controls first"><div class="ctl presets" id="presets"></div></div>
+    <div class="figs" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><div><div class="plab"><span data-i="f_line">Zoom on one line: absorption (purple) vs lamp emission (orange)</span></div><canvas id="line" aria-label="Zoom on one line: absorption (purple) vs lamp emission (orange)"></canvas><div class="plab"><span data-i="f_wide">What the monochromator lets through</span></div><canvas id="wide" aria-label="What the monochromator lets through"></canvas></div><div><div class="plab"><span data-i="f_cal">Calibration: HCL vs continuum source</span></div><canvas id="cal" aria-label="Calibration: HCL vs continuum source"></canvas><div class="plab"><span data-i="f_boltz">Boltzmann: fraction of atoms in the excited state</span></div><canvas id="boltz" aria-label="Boltzmann: fraction of atoms in the excited state"></canvas></div></div>
+    <div class="controls"><div class="ctl" id="w_el"><label for="el"><span data-i="l_el">Element</span></label><select id="el"><option value="cu" data-i="o_el_cu">Cu 324.75 nm</option><option value="na" data-i="o_el_na">Na 589.0 nm</option><option value="ca" data-i="o_el_ca">Ca 422.67 nm</option><option value="zn" data-i="o_el_zn">Zn 213.86 nm</option></select></div><div class="ctl" id="w_lc"><label for="lc"><span data-i="l_lc">Concentration</span></label><input type="range" id="lc" min="-2" max="2" step="0.05"><span class="val" id="lcv"></span></div><div class="ctl" id="w_T"><label for="T"><span data-i="l_T">Flame temperature</span></label><input type="range" id="T" min="2000" max="3300" step="50"><span class="val" id="Tv"></span></div><div class="ctl" id="w_bp"><label for="bp"><span data-i="l_bp">Monochromator bandpass</span></label><input type="range" id="bp" min="-3" max="0.3" step="0.05"><span class="val" id="bpv"></span></div><div class="ctl" id="w_cur"><label for="cur"><span data-i="l_cur">Lamp current</span></label><input type="range" id="cur" min="4" max="30" step="1"><span class="val" id="curv"></span></div></div>
+    <div class="status"><div class="stat"><span class="k"><span data-i="st_sW1">Line width: absorption / lamp</span></span><span class="v" id="sW1"></span></div><div class="stat"><span class="k"><span data-i="st_sB">Bandpass</span></span><span class="v" id="sB"></span></div><div class="stat"><span class="k"><span data-i="st_sH">A with HCL</span></span><span class="v big" id="sH"></span></div><div class="stat"><span class="k"><span data-i="st_sC">A with continuum</span></span><span class="v big" id="sC"></span></div><div class="stat"><span class="k"><span data-i="st_sN">Nj/N0</span></span><span class="v" id="sN"></span></div><div class="stat"><span class="k"><span data-i="st_sK">Check</span></span><span class="v" id="sK"></span></div></div>
+  </section>
+  <section class="explain"><div class="card"><h3 data-i="e0h">The line is narrower than any ordinary monochromator</h3><p data-i="e0">Doppler and pressure broadening give an atomic line of only about 2 to 5 pm in a flame. A good monochromator passes 0.2 nm, which is 200 pm. With a continuum source almost all of that light misses the line, so the measured absorbance is tiny and the calibration curve is flat. Walsh estimated that resolving the line itself would need a resolving power of about 500 000.</p></div><div class="card"><h3 data-i="e1h">Walsh&#x27;s answer: a source line narrower than the absorption line</h3><p data-i="e1">A hollow cathode lamp made of the same element emits that element&#x27;s lines. The gas in the lamp is at low pressure and only a few hundred kelvin, so its lines are narrower than the absorption line in the flame. Then the monochromator only has to isolate the line from its neighbours, and the measured peak absorbance follows Beer&#x27;s law.</p></div><div class="card"><h3 data-i="e2h">Why temperature barely matters for absorption</h3><p data-i="e2">Even at 3000 K only a tiny fraction of atoms is excited (about 10⁻⁵ for Na at 2000 K, far less for Zn), so nearly all atoms stay in the ground state and can absorb. Emission depends on that tiny excited fraction and changes a lot with temperature; absorption does not. A hotter flame only widens the line a little.</p></div><div class="card"><h3 data-i="e3h">Do not overdrive the lamp</h3><p data-i="e3">A higher lamp current gives more light, but the hotter, denser atom cloud broadens the emission line and re-absorbs its own centre (self-absorption). The source line becomes wider than ideal and the calibration curve bends at high absorbance.</p></div></section>
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance. Line widths, lamp model and sensitivities are simplified, illustrative values.</span></div>
+    <ol><li>Walsh, A. The application of atomic absorption spectra to chemical analysis. Spectrochim. Acta 1955, 7, 108–117. doi:10.1016/0371-1951(55)80013-6</li><li>Welz, B.; Vale, M. G. R.; Borges, D. L. G.; Heitmann, U. Progress in direct solid sampling analysis using line source and high-resolution continuum source electrothermal atomic absorption spectrometry. Anal. Bioanal. Chem. 2007, 389, 2085–2095. doi:10.1007/s00216-007-1555-x</li><li>Skoog, D. A.; Holler, F. J.; Crouch, S. R. Principles of Instrumental Analysis, Ch. 8–9 (Boltzmann populations, line widths).</li></ol>
+  </footer>
+</div><script>
+{
+
+const $=id=>document.getElementById(id);const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function setup(cv,h){const r=window.devicePixelRatio||1,w=cv.clientWidth||600;cv.width=w*r;cv.height=h*r;cv.style.height=h+'px';const c=cv.getContext('2d');c.setTransform(r,0,0,r,0,0);c.fillStyle=css('--cv');c.fillRect(0,0,w,h);return[c,w,h]}
+function fmt(v,u){const a=Math.abs(v);return (a>=100?v.toFixed(0):a>=10?v.toFixed(1):v.toFixed(2))+(u?' '+u:'')}
+function rrect(c,x,y,w,h,r){c.beginPath();c.roundRect(x,y,w,h,r)}
+function txt(c,s,x,y,o={}){c.font=(o.w||'600')+' '+(o.sz||13)+'px Inter,"Noto Sans TC",sans-serif';c.fillStyle=o.col||css('--cv-ink');c.textAlign=o.al||'left';c.textBaseline=o.bl||'alphabetic';c.fillText(s,x,y)}
+function plotAxes(c,L,R,Tp,B,o={}){c.strokeStyle=css('--cv-grid');c.lineWidth=1;(o.gy||[]).forEach(v=>{const y=B-(B-Tp)*v;c.beginPath();c.moveTo(L,y);c.lineTo(R,y);c.stroke()});c.strokeStyle=css('--cv-muted');c.beginPath();c.moveTo(L,Tp);c.lineTo(L,B);c.lineTo(R,B);c.stroke();
+ if(o.xl)txt(c,o.xl,(L+R)/2,B+30,{al:'center',col:css('--cv-muted'),w:'500',sz:12});if(o.yl){c.save();c.translate(12,(Tp+B)/2);c.rotate(-Math.PI/2);txt(c,o.yl,0,0,{al:'center',col:css('--cv-muted'),w:'500',sz:12});c.restore()}}
+function wl2rgb(nm,a=1){let r=0,g=0,b=0;if(nm<440){r=-(nm-440)/60;b=1}else if(nm<490){g=(nm-440)/50;b=1}else if(nm<510){g=1;b=-(nm-510)/20}else if(nm<580){r=(nm-510)/70;g=1}else if(nm<645){r=1;g=-(nm-645)/65}else{r=1}
+ let f=nm<420?0.35+0.65*(nm-380)/40:nm>700?0.35+0.65*(780-nm)/80:1;f=Math.max(0.3,Math.min(1,f));if(nm<380||nm>780){r=g=b=0.6;f=1}return `rgba(${Math.round(255*r*f)},${Math.round(255*g*f)},${Math.round(255*b*f)},${a})`}
+
+const ZH={"f_line": "放大單一譜線：吸收（紫）與燈放射（橘）", "f_wide": "單光器實際放行的光", "f_cal": "檢量線：HCL 與連續光源", "f_boltz": "波茲曼分布：處於激發態的原子比例", "o_el_cu": "Cu 324.75 nm", "o_el_na": "Na 589.0 nm", "o_el_ca": "Ca 422.67 nm", "o_el_zn": "Zn 213.86 nm", "l_el": "元素", "l_lc": "濃度", "l_T": "火焰溫度", "l_bp": "單光器頻寬", "l_cur": "燈電流", "st_sW1": "線寬：吸收 / 燈", "st_sB": "頻寬", "st_sH": "HCL 測得 A", "st_sC": "連續光源測得 A", "st_sN": "Nj/N0", "st_sK": "檢查", "e0h": "譜線比一般單光器的頻寬窄得多", "e0": "火焰中的原子譜線因都卜勒與壓力變寬，只有約 2 到 5 pm。好的單光器頻寬 0.2 nm，也就是 200 pm。用連續光源時，大部分光根本不在譜線上，測得的吸光度很小，檢量線幾乎是平的。Walsh 估計，要直接解析譜線輪廓需要約 500 000 的解析力。", "e1h": "Walsh 的解法：光源譜線比吸收線更窄", "e1": "用同一元素做陰極的中空陰極燈，會放出該元素的譜線。燈內氣體壓力低、溫度只有幾百 K，譜線比火焰中的吸收線還窄。這時單光器只需把這條線和鄰近譜線分開，測到的峰值吸光度就符合比爾定律。", "e2h": "為什麼溫度對吸收影響不大", "e2": "即使到 3000 K，處於激發態的原子也極少（Na 在 2000 K 約 10⁻⁵，Zn 更少），幾乎所有原子都在基態，都能吸收。放射強度取決於那一點點激發態比例，受溫度影響很大；吸收則不然。較熱的火焰只會讓譜線稍微變寬。", "e3h": "燈電流不要開太大", "e3": "提高燈電流可以增加光量，但較熱較密的原子雲會讓放射線變寬，並把自己的線中心吸收掉（自吸收）。光源譜線變寬，檢量線在高吸光度處就會彎曲。", "hub": "全部「看見分子」互動模擬", "ai": "由 AI 輔助製作。線寬、燈模型與靈敏度為簡化的示意值。", "eyebrow": "看見分子 · 互動模擬 · 光譜", "h1": "原子吸收為什麼需要中空陰極燈", "lede": "原子吸收線只有幾個 pm 寬。比較中空陰極燈與「連續光源加一般單光器」，改變火焰溫度與燈電流，看懂 Walsh 在 1955 年為什麼選用銳線光源。", "h2a": "1 · 元素、火焰、頻寬與燈", "s2a": "吸收線輪廓＝火焰溫度下的都卜勒寬度，加上同數量級的壓力（勞侖茲）寬度。燈譜線＝燈內氣體溫度下的都卜勒寬度，高電流時出現自吸收。靈敏度依典型特性濃度設定；數值皆為示意。"};
+const EN={};document.querySelectorAll('[data-i]').forEach(e=>EN[e.dataset.i]=e.textContent);
+const CT=[{"id": "el", "type": "select", "key": "el"}, {"id": "lc", "type": "range", "key": "lc"}, {"id": "T", "type": "range", "key": "T"}, {"id": "bp", "type": "range", "key": "bp"}, {"id": "cur", "type": "range", "key": "cur"}];
+const EL={cu:{nm:'Cu',l:324.75,M:63.55,E:3.817,g:2,cc:0.04},na:{nm:'Na',l:589.0,M:22.99,E:2.104,g:2,cc:0.012},ca:{nm:'Ca',l:422.67,M:40.08,E:2.932,g:3,cc:0.08},zn:{nm:'Zn',l:213.86,M:65.38,E:5.796,g:3,cc:0.018}};
+const kB=8.617e-5;
+const dop=(e,T)=>e.l*7.16e-7*Math.sqrt(T/e.M)*1000; // FWHM in pm
+const pv=(x,fG,fL)=>{const f=0.5346*fL+Math.sqrt(0.2166*fL*fL+fG*fG),r=fL/f,eta=1.36603*r-0.47719*r*r+0.11116*r*r*r;const L=1/(1+4*x*x/(f*f)),G=Math.exp(-4*Math.LN2*x*x/(f*f));return eta*L+(1-eta)*G};
+const fV=(fG,fL)=>0.5346*fL+Math.sqrt(0.2166*fL*fL+fG*fG);
+const M={S:{pre:'hcl',el:'cu',lc:0,T:2500,bp:-0.7,cur:10},
+PRE:{hcl:{el:'cu',lc:0,T:2500,bp:-0.7,cur:10},hi:{el:'cu',lc:1,T:2500,bp:-0.7,cur:10},res:{el:'cu',lc:0,T:2500,bp:-2.7,cur:10},hot:{el:'cu',lc:0,T:3200,bp:-0.7,cur:10},lamp:{el:'cu',lc:1,T:2500,bp:-0.7,cur:30},na:{el:'na',lc:-0.5,T:2000,bp:-0.7,cur:10},zn:{el:'zn',lc:-0.5,T:2500,bp:-0.7,cur:10}},
+T:{en:{pre:{hcl:'Cu, hollow cathode lamp',hi:'Cu, 10 mg/L',res:'Continuum at 2 pm bandpass',hot:'Hotter flame (3200 K)',lamp:'Lamp current 30 mA',na:'Na at 2000 K',zn:'Zn, 213.9 nm'},
+  off:'wavelength offset from line centre (pm)',wide:'wavelength offset (nm)',abs:'atomic absorption line',hcl:'HCL emission',cont:'continuum passed by the slit',slit:'slit function (bandpass)',conc:'concentration (mg/L)',A:'measured absorbance',Ahcl:'HCL',Acon:'continuum',ideal:'linear',T_:'flame temperature (K)',nj:'excited fraction Nj/N0',now:'now',
+  ok:'source line narrower than absorption line: linear',bend:'curving: lamp line is broad or absorbance is high',lost:'continuum: bandpass ≫ line width, almost no absorption',good:'continuum works only at a pm-wide bandpass',self:'high lamp current: self-absorption widens the source line'},
+ zh:{pre:{hcl:'Cu，中空陰極燈',hi:'Cu，10 mg/L',res:'連續光源，頻寬 2 pm',hot:'較熱火焰（3200 K）',lamp:'燈電流 30 mA',na:'Na，2000 K',zn:'Zn，213.9 nm'},
+  off:'離線中心的波長差 (pm)',wide:'波長差 (nm)',abs:'原子吸收線',hcl:'HCL 放射線',cont:'狹縫放行的連續光',slit:'狹縫函數（頻寬）',conc:'濃度 (mg/L)',A:'測得吸光度',Ahcl:'HCL',Acon:'連續光源',ideal:'線性',T_:'火焰溫度 (K)',nj:'激發態比例 Nj/N0',now:'目前',
+  ok:'光源譜線比吸收線窄：呈線性',bend:'開始彎曲：燈譜線變寬或吸光度太高',lost:'連續光源：頻寬遠大於線寬，幾乎沒有吸收',good:'連續光源只有在頻寬縮到幾 pm 時才可行',self:'燈電流太高：自吸收讓光源譜線變寬'}},
+fmt:{lc:v=>{const c=Math.pow(10,v);return (c<1?c.toPrecision(2):c<10?c.toFixed(1):c.toFixed(0))+' mg/L'},T:v=>v+' K',bp:v=>{const b=Math.pow(10,v);return b<0.01?(b*1000).toFixed(1)+' pm':b.toFixed(b<0.1?3:2)+' nm'},cur:v=>v+' mA'},
+e(){return EL[this.S.el]},
+wA(T){const e=this.e();return fV(dop(e,T),dop(e,2500))},
+lamp(){const e=this.e(),i=this.S.cur,Tl=350+20*i,w=dop(e,Tl),k=Math.max(0,(i-12)/5);return{w,k}},
+lampI(x){const{w,k}=this.lamp(),g=Math.exp(-4*Math.LN2*x*x/(w*w));return g*Math.exp(-k*g)},
+kfac(){const e=this.e();if(!this._kf)this._kf={};if(this._kf[this.S.el])return this._kf[this.S.el];const S=this.S,s0={T:S.T,cur:S.cur};S.T=2500;S.cur=10;const a=this.Ahcl(e.cc,1);S.T=s0.T;S.cur=s0.cur;return this._kf[this.S.el]=0.0044/a},
+A0(c,k){const e=this.e(),fG=dop(e,this.S.T),fL=dop(e,2500);return (k||this.kfac())*c/fV(fG,fL)},
+Aprof(x,c,k){const e=this.e();return this.A0(c,k)*pv(x,dop(e,this.S.T),dop(e,2500))},
+Ahcl(c,k){let a=0,b=0;const W=12;for(let i=-600;i<=600;i++){const x=W*i/600,I=this.lampI(x);a+=I;b+=I*Math.pow(10,-this.Aprof(x,c,k))}return -Math.log10(b/a)},
+Acon(c){const s=Math.pow(10,this.S.bp)*1000,W=Math.max(3*s,40);let a=0,b=0;const N=3000;for(let i=-N;i<=N;i++){const x=W*i/N,S=Math.max(0,1-Math.abs(x)/s);if(!S)continue;a+=S;b+=S*Math.pow(10,-this.Aprof(x,c))}return a?-Math.log10(b/a):0},
+nj(T){const e=this.e();return e.g*Math.exp(-e.E/(kB*T))},
+draw(){const S=this.S,t=this.T[S.lang],e=this.e(),c=Math.pow(10,S.lc),ink=css('--cv-ink'),mut=css('--cv-muted'),acc=css('--accent'),a2=css('--accent2'),pur='#7a5cc4',org='#e07a2e',blu='#3b7dd8';
+ {const[x,w,h]=setup($('line'),300);const L=44,R=w-14,Tp=18,B=h-42,W=10;const X=v=>L+(R-L)*(v+W)/(2*W);const Y=v=>B-(B-Tp)*v;
+  plotAxes(x,L,R,Tp,B,{xl:t.off});x.fillStyle=mut;x.font='11px Inter,sans-serif';x.textAlign='center';for(let v=-W;v<=W;v+=5)x.fillText(v,X(v),B+13);
+  const A0=this.A0(c),am=Math.max(A0,1e-9);
+  x.fillStyle='rgba(122,92,196,.18)';x.strokeStyle=pur;x.lineWidth=2.5;x.beginPath();x.moveTo(X(-W),B);for(let i=0;i<=400;i++){const v=-W+2*W*i/400;x.lineTo(X(v),Y(0.85*this.Aprof(v,c)/am))}x.lineTo(X(W),B);x.closePath();x.fill();x.stroke();
+  let lm=0;for(let v=-W;v<=W;v+=0.02)lm=Math.max(lm,this.lampI(v));
+  x.strokeStyle=org;x.lineWidth=2.5;x.beginPath();for(let i=0;i<=600;i++){const v=-W+2*W*i/600;const y=Y(0.95*this.lampI(v)/lm);i?x.lineTo(X(v),y):x.moveTo(X(v),y)}x.stroke();
+  x.strokeStyle=org;x.setLineDash([4,3]);x.lineWidth=1.5;x.beginPath();for(let i=0;i<=600;i++){const v=-W+2*W*i/600;const y=Y(0.95*this.lampI(v)/lm*Math.pow(10,-this.Aprof(v,c)));i?x.lineTo(X(v),y):x.moveTo(X(v),y)}x.stroke();x.setLineDash([]);
+  const wA=this.wA(S.T),wl=this.lamp().w;
+  txt(x,t.abs+'  '+wA.toFixed(1)+' pm',R-4,Tp+12,{sz:12,w:'700',col:pur,al:'right'});txt(x,t.hcl+'  '+wl.toFixed(1)+' pm',R-4,Tp+30,{sz:12,w:'700',col:org,al:'right'});txt(x,'A₀ = '+A0.toFixed(3),L+6,Tp+12,{sz:12,w:'700',col:ink});txt(x,e.nm+' '+e.l+' nm',L+6,Tp+30,{sz:12,col:mut})}
+ {const[x,w,h]=setup($('wide'),300);const s=Math.pow(10,S.bp),W=Math.max(1.6*s,0.03);const L=44,R=w-14,Tp=18,B=h-42;const X=v=>L+(R-L)*(v+W)/(2*W);const Y=v=>B-(B-Tp)*v;
+  plotAxes(x,L,R,Tp,B,{xl:t.wide});x.fillStyle=mut;x.font='11px Inter,sans-serif';x.textAlign='center';[-W,-W/2,0,W/2,W].forEach(v=>x.fillText((Math.abs(v)<1e-9?0:v).toPrecision(2).replace(/\.?0+$/,''),X(v),B+13));
+  const pw=Math.max(1.5,(R-L)*this.lamp().w/1000/(2*W));x.fillStyle='rgba(224,122,46,.55)';x.fillRect(X(0)-pw/2,Y(0.97),pw,B-Y(0.97));
+  x.fillStyle='rgba(59,125,216,.16)';x.strokeStyle=blu;x.lineWidth=2;x.beginPath();x.moveTo(X(-s),B);const N=1600;for(let i=0;i<=N;i++){const v=-W+2*W*i/N,Sv=Math.max(0,1-Math.abs(v)/s);if(!Sv&&Math.abs(v)>s)continue;x.lineTo(X(v),Y(0.8*Sv*Math.pow(10,-this.Aprof(v*1000,c))))}x.lineTo(X(s),B);x.closePath();x.fill();x.stroke();
+  txt(x,t.cont,L+6,Tp+12,{sz:12,w:'700',col:blu});txt(x,t.hcl+' / '+t.abs,X(0)+8,Tp+30,{sz:11,col:org});txt(x,'bandpass '+this.fmt.bp(S.bp),R-4,Tp+12,{sz:12,w:'700',col:ink,al:'right'})}
+ {const[x,w,h]=setup($('cal'),300);const L=50,R=w-14,Tp=18,B=h-42;const cm=(v=>{const p=Math.pow(10,Math.floor(Math.log10(v)));return [1,2,5,10].map(m=>m*p).find(m=>m>=v*0.95)})(e.cc*500);const X=v=>L+(R-L)*v/cm;const s1=this.Ahcl(cm/1000)/(cm/1000);const ym=Math.max(0.5,Math.ceil(s1*cm*1.05*2)/2);const Y=v=>B-(B-Tp)*Math.min(v,ym)/ym;
+  plotAxes(x,L,R,Tp,B,{xl:t.conc,yl:t.A});x.fillStyle=mut;x.font='11px Inter,sans-serif';x.textAlign='center';for(let i=0;i<=4;i++)x.fillText(+(cm*i/4).toPrecision(2),X(cm*i/4),B+13);x.textAlign='right';for(let v=0;v<=ym+1e-9;v+=ym>1.5?0.5:0.1)x.fillText(v.toFixed(1),L-4,Y(v)+4);
+  const pl=(f,col,lw,d)=>{x.strokeStyle=col;x.lineWidth=lw;if(d)x.setLineDash([5,4]);x.beginPath();for(let i=0;i<=60;i++){const cc=cm*i/60;const y=Y(f(cc));i?x.lineTo(X(cc),y):x.moveTo(X(cc),y)}x.stroke();x.setLineDash([])};
+  pl(cc=>s1*cc,mut,1.5,true);pl(cc=>this.Ahcl(cc),org,2.5);pl(cc=>this.Acon(cc),blu,2.5);
+  if(c<=cm){x.fillStyle=org;x.beginPath();x.arc(X(c),Y(this.Ahcl(c)),6,0,7);x.fill();x.fillStyle=blu;x.beginPath();x.arc(X(c),Y(this.Acon(c)),6,0,7);x.fill()}
+  txt(x,t.Ahcl,L+8,Tp+12,{sz:12,w:'700',col:org});txt(x,t.Acon,L+8,Tp+30,{sz:12,w:'700',col:blu});txt(x,t.ideal,L+8,Tp+48,{sz:11,col:mut})}
+ {const[x,w,h]=setup($('boltz'),300);const L=56,R=w-14,Tp=18,B=h-42,T0=1500,T1=3500;const X=T=>L+(R-L)*(T-T0)/(T1-T0);const lo=-12,hi=-2;const Y=v=>B-(B-Tp)*(Math.log10(v)-lo)/(hi-lo);
+  plotAxes(x,L,R,Tp,B,{xl:t.T_,yl:t.nj});x.fillStyle=mut;x.font='11px Inter,sans-serif';x.textAlign='center';for(let T=T0;T<=T1;T+=500)x.fillText(T,X(T),B+13);x.textAlign='right';for(let v=lo;v<=hi;v+=2)x.fillText('10'+String(v).replace('-','⁻').replace(/\d/g,d=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[d]),L-4,Y(Math.pow(10,v))+4);x.save();x.beginPath();x.rect(L,Tp-4,R-L,B-Tp+4);x.clip();
+  const s0=S.el;Object.keys(EL).forEach(k=>{S.el=k;const on=k==s0;x.strokeStyle=on?acc:mut;x.lineWidth=on?3:1.2;x.beginPath();for(let T=T0;T<=T1;T+=20){const y=Y(this.nj(T));T==T0?x.moveTo(X(T),y):x.lineTo(X(T),y)}x.stroke();txt(x,EL[k].nm,X(T1)-4,Y(this.nj(T1))-6,{sz:11,w:on?'700':'500',col:on?acc:mut,al:'right'})});S.el=s0;
+  x.fillStyle=acc;x.beginPath();x.arc(X(S.T),Y(this.nj(S.T)),6,0,7);x.fill();x.restore()}},
+stats(){const S=this.S,t=this.T[S.lang],c=Math.pow(10,S.lc),ah=this.Ahcl(c),ac=this.Acon(c),s1=this.Ahcl(0.01)/0.01,nj=this.nj(S.T),bp=Math.pow(10,S.bp)*1000;
+ const w=S.cur>20?['mid',t.self]:ac>0.6*ah&&bp<20?['ok',t.good]:ah/(s1*c)<0.93?['mid',t.bend]:ac<0.25*ah?['warn',t.lost]:['ok',t.ok];
+ return{sW1:this.wA(S.T).toFixed(1)+' / '+this.lamp().w.toFixed(1)+' pm',sB:this.fmt.bp(S.bp),sH:ah.toFixed(3),sC:ac.toFixed(3),sN:nj.toExponential(1),sK:`<span class="pill ${w[0]}">${w[1]}</span>`}}};
+
+const S=M.S;S.lang='en';
+function sync(){CT.forEach(c=>{const e=$(c.id);if(!e||c.type=='button'||c.type=='play')return;if(c.type=='check')e.checked=!!S[c.key];else if(document.activeElement!==e||c.type=='select')e.value=S[c.key];const v=$(c.id+'v');if(v&&M.fmt&&M.fmt[c.key])v.textContent=M.fmt[c.key](S[c.key])});
+ document.querySelectorAll('#presets .btn').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k==S.pre));if($('play'))$('play').textContent=S.play?M.T[S.lang].pause:M.T[S.lang].play;
+ if(M.vis){const v=M.vis();for(const k in v){const e=$('w_'+k)||$(k);if(e)e.hidden=!v[k]}}}
+function refresh(){sync();M.draw();const st=M.stats();for(const k in st){const e=$(k);if(e)e.innerHTML=st[k]}}
+function set(o){if(o.pre&&M.PRE[o.pre])Object.assign(S,M.PRE[o.pre]);Object.assign(S,o);if(M.onset)M.onset(o);refresh()}
+function tick(dt){if(M.tick&&M.tick(dt))refresh()}
+$('presets').innerHTML=Object.keys(M.PRE).map(k=>`<button type="button" class="btn" data-k="${k}"></button>`).join('');
+function lang(l){S.lang=l;const D=l=='zh'?ZH:EN;document.querySelectorAll('[data-i]').forEach(e=>{if(D[e.dataset.i])e.textContent=D[e.dataset.i]});$('lgEn').setAttribute('aria-pressed',l=='en');$('lgZh').setAttribute('aria-pressed',l=='zh');document.querySelectorAll('#presets .btn').forEach(b=>b.textContent=M.T[l].pre[b.dataset.k]);document.documentElement.lang=l=='zh'?'zh-Hant':'en';refresh()}
+$('presets').onclick=e=>{const k=e.target.dataset.k;if(k)set({pre:k})};
+CT.forEach(c=>{const e=$(c.id);if(!e)return;if(c.type=='range')e.oninput=()=>set({[c.key]:+e.value});else if(c.type=='select')e.onchange=()=>set({[c.key]:isNaN(+e.value)?e.value:+e.value});else if(c.type=='check')e.onchange=()=>set({[c.key]:e.checked});else if(c.type=='play')e.onclick=()=>set({play:!S.play});else if(c.type=='button')e.onclick=()=>{M.btn&&M.btn(c.id);refresh()}});
+$('lgEn').onclick=()=>lang('en');$('lgZh').onclick=()=>lang('zh');
+if(M.init)M.init();if(S.pre&&M.PRE[S.pre])Object.assign(S,M.PRE[S.pre]);lang(location.hash=='#zh'?'zh':'en');
+const ro=new ResizeObserver(()=>refresh());ro.observe($('main'));
+let last=null;function loop(ts){if(!window.__manual){if(last!=null)tick(Math.min(.05,(ts-last)/1000))}last=ts;requestAnimationFrame(loop)}requestAnimationFrame(loop);
+window.__sim={S,M,set,tick,refresh};
+}
+</script>
+</body></html>
