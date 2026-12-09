@@ -143,7 +143,7 @@ footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(
     <h3 data-i="smH">What this model simplifies</h3>
     <ul>
       <li data-i="sm1">The source is a two-stage source with a fixed 2 kV pulse; ions start with a Gaussian velocity spread (300 ± 100 m/s) and a 5 µm spread in starting height. Detector jitter is 1 ns.</li>
-      <li data-i="sm2">The reflectron is modelled as a fixed reduction of the time spread and a 1.7× longer flight time, not as a full ion-mirror calculation.</li>
+      <li data-i="sm2">The reflectron is modelled as a fixed reduction of the time spread and a 1.7× longer flight time, not as a full ion-mirror calculation. Decay in flight also lowers the reflectron resolution.</li>
       <li data-i="sm3">In continuous extraction, collisions in the dense plume are added as an extra time spread that grows with laser power. The fraction of ions that decay in flight is a smooth function of mass chosen for teaching.</li>
       <li data-i="sm4">Real instruments also adjust the pulse voltage, use two-stage reflectrons and calibrate with standards. Isotope envelopes use a simple Poisson approximation.</li>
     </ul>
@@ -174,7 +174,7 @@ e1H:'為什麼要等一下再引出？',e1:'MALDI 離子離開樣品點時，初
 e2H:'一個質量一個最佳設定',e2:'追平只對某一段質量完美。Brown 與 Lennon 發現，在固定的離子源電位下，最佳脈衝電壓隨質量線性增加。本頁固定脈衝電壓，所以改成最佳延遲隨質量變長。要依你關心的質量範圍來調。',
 e3H:'線性還是反射？',e3:'反射器（離子鏡）會修正剩下的能量分散，並拉長飛行距離，所以胜肽可以解析到同位素峰。但大蛋白在飛行中常丟掉小的中性碎片。線性模式下，碎片離子保有母離子的速度，一起抵達；在反射器裡它比較早折返，峰就糊掉。所以蛋白質通常用線性模式。',
 e4H:'把缺點變成工具',e4:'Kaufmann、Spengler 等人逐段調整反射器電壓，把這種源後分解（PSD）變成序列資訊。MALDI-TOF/TOF 儀器（Medzihradszky 等 2000）先選一個母離子，在碰撞室打碎，再一次記錄全部碎片。',
-smH:'這個模型簡化了什麼',sm1:'離子源為兩段式、脈衝固定 2 kV；離子初速為常態分布（300 ± 100 m/s），起始高度分散 5 µm，偵測器時間抖動 1 ns。',sm2:'反射器以「時間分散固定縮小、飛行時間變 1.7 倍」近似，不做完整的離子鏡計算。',sm3:'連續引出時，把稠密羽流中的碰撞加成一項額外的時間分散，隨雷射功率增加。飛行中分解的比例是為教學選的、隨質量平滑增加的函數。',sm4:'真實儀器也會調脈衝電壓、用兩段式反射器並以標準品校正。同位素分布用簡單的 Poisson 近似。',
+smH:'這個模型簡化了什麼',sm1:'離子源為兩段式、脈衝固定 2 kV；離子初速為常態分布（300 ± 100 m/s），起始高度分散 5 µm，偵測器時間抖動 1 ns。',sm2:'反射器以「時間分散固定縮小、飛行時間變 1.7 倍」近似，不做完整的離子鏡計算；飛行中的分解也會降低反射模式的解析度。',sm3:'連續引出時，把稠密羽流中的碰撞加成一項額外的時間分散，隨雷射功率增加。飛行中分解的比例是為教學選的、隨質量平滑增加的函數。',sm4:'真實儀器也會調脈衝電壓、用兩段式反射器並以標準品校正。同位素分布用簡單的 Poisson 近似。',
 hub:'看見分子全部互動模擬',ai:'本頁由 AI 輔助製作。'}};
 let LANG='en';const t=k=>LANG==='en'?null:TX.zh[k];const L=(e,z)=>LANG==='en'?e:z;
 const AN={ang:{en:'Angiotensin I',zh:'血管收縮素 I',mz:1296.685,avg:false},acth:{en:'ACTH 18–39',zh:'ACTH 18–39',mz:2465.199,avg:false},ins:{en:'Insulin',zh:'胰島素',mz:5734.6,avg:true},cyt:{en:'Cytochrome c',zh:'細胞色素 c',mz:12361.1,avg:true},myo:{en:'Myoglobin',zh:'肌紅素',mz:16952.5,avg:true}};
@@ -193,8 +193,9 @@ function tStats(m,tau){const M=m*u;let s=0,ss=0;for(let i=0;i<NI;i++){const x0=M
 function model(m,mode,ext,las,tauNs){const tau=ext==='de'?tauNs*1e-9:0;let [mu,sg]=tStats(m,tau);const lf=LF[las];
  let coll=ext==='cont'?6e-9*Math.sqrt(m/2465)*lf:0;if(ext==='de'&&las==='high')sg*=1.05;
  if(mode==='ref'){sg*=0.2;coll*=0.6;mu*=1.7}
- const tot=Math.sqrt(sg*sg+coll*coll+1e-18);const R=mu/(2*2.355*tot);
+ const tot=Math.sqrt(sg*sg+coll*coll+1e-18);
  const fDec=Math.min(0.95,(1-0.92*Math.exp(-m/9000))*(las==='low'?0.6:las==='high'?1.35:1));
+ const R=mu/(2*2.355*tot)*(mode==='ref'?1-0.8*fDec:1);
  return {R,mu,fDec}}
 const TAUS=[];for(let k=0;k<=1000;k+=20)TAUS.push(k);
 const curveCache={};function curve(a){const key=[a,S.mode,S.las].join();if(!curveCache[key])curveCache[key]=TAUS.map(tt=>model(AN[a].mz,S.mode,'de',S.las,tt).R);return curveCache[key]}
