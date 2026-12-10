@@ -1,0 +1,441 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Markovnikov Predictor | Seeing Molecules</title>
+<meta name="description" content="Interactive: pick an alkene and HBr, HBr with peroxide, or aqueous acid. Compare the two possible intermediates, the energy diagram, rearrangements and the major product.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+#paths,#mech,#en{background:#fbf6ea;min-width:720px}
+#alks .btn[aria-pressed="true"],#rgs .btn[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:10px 16px}
+.lbl{font-size:13px;font-weight:600;color:var(--muted);margin-right:6px;align-self:center}
+
+</style></head><body>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · Organic mechanisms</span>
+      <h1 data-i="h1">Markovnikov Predictor</h1>
+      <p class="lede" data-i="lede">When an unsymmetrical alkene adds HBr or water, the first step can put the new atom on either carbon of the double bond. Each choice leaves a different intermediate, and the more stable intermediate wins. Pick an alkene and a reagent, compare the two paths, and see which product you get.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card" id="sec1">
+    <div class="card-h"><h2 data-i="cH">1 · Two possible paths</h2><span class="sub" data-i="cS">The first step decides the product. The highlighted path goes through the more stable intermediate, so it is faster.</span></div>
+    <div class="controls first"><div class="ctl presets" id="alks"><span class="lbl" data-i="lA">Alkene</span></div></div>
+    <div class="controls"><div class="ctl presets" id="rgs"><span class="lbl" data-i="lR">Reagent</span></div></div>
+    <div class="cv-scroll"><canvas id="paths" aria-label="The two possible intermediates and products"></canvas></div>
+    <div class="cv-scroll"><canvas id="en" aria-label="Energy diagram of the two paths"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="kInt">Favoured intermediate</span><span class="v" id="sInt"></span></div>
+      <div class="stat"><span class="k" data-i="kRule">Orientation</span><span class="v" id="sRule"></span></div>
+      <div class="stat"><span class="k" data-i="kProd">Major product</span><span class="v" id="sProd"></span></div>
+      <div class="stat"><span class="k" data-i="kRe">Rearrangement</span><span class="v" id="sRe"></span></div>
+    </div>
+  </section>
+
+  <section class="card" id="sec2">
+    <div class="card-h"><h2 data-i="mH">2 · Watch the electrons</h2><span class="sub" data-i="mS">The favoured path, step by step. Curved arrows grow first, then the atoms follow.</span></div>
+    <div class="cv-scroll"><canvas id="mech" aria-label="Mechanism animation of the favoured path"></canvas></div>
+    <div class="bar"><button class="btn primary" type="button" id="bPlay" data-i="bPlay">Play again</button><button class="btn" type="button" id="bPause" data-i="bPause">Pause</button></div>
+  </section>
+
+  <section class="detail">
+    <div class="card notes" id="notes" data-off="120"></div>
+    <section class="card formula">
+      <h3 data-i="fH">Stability order</h3>
+      <div class="row"><span class="eqb" data-i="f1">carbocations: 3° ≈ benzylic &gt; 2° &gt; 1° &gt; methyl</span><span class="eqb" data-i="f2">radicals: 3° &gt; 2° &gt; 1° (smaller gaps)</span></div>
+      <p data-i="fP">Alkyl groups stabilise a positive carbon by hyperconjugation: C–H and C–C bonds next door feed electron density into the empty p orbital. By the Hammond postulate, the transition state of this uphill step resembles the intermediate, so the more stable intermediate also has the lower barrier (Hammond 1955).</p>
+    </section>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">Markovnikov's rule</h3><p data-i="e1">In 1870 Markovnikov noted that in HX addition the hydrogen goes to the carbon that already has more hydrogens. The modern version: the reaction goes through the more stable carbocation.</p></div>
+    <div class="card"><h3 data-i="e2H">Rearrangements</h3><p data-i="e2">A carbocation can improve itself before the nucleophile arrives: a hydrogen (or methyl) on the next carbon shifts over with its bonding electrons, turning a 2° cation into a 3° one (Whitmore 1932). 3-Methyl-1-butene shows this.</p></div>
+    <div class="card"><h3 data-i="e3H">The peroxide effect</h3><p data-i="e3">With peroxides, HBr adds by a radical chain. Br• adds first, to the end carbon, giving the more stable radical, so Br ends up on the end: anti-Markovnikov (Kharasch and Mayo 1933). This works for HBr but not for HCl or HI.</p></div>
+    <div class="card"><h3 data-i="e4H">Acid-catalysed hydration</h3><p data-i="e4">In dilute aqueous acid, H⁺ adds first, water attacks the carbocation, and the oxonium ion loses H⁺. The acid is returned, so it is a catalyst. Orientation and rearrangements follow the same carbocation rules.</p></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this simulator simplifies</h3>
+    <ul>
+      <li data-i="sm1">Energy levels are drawn to show the order of stability, not measured values. No percentages are given because real ratios depend on solvent, temperature and conditions.</li>
+      <li data-i="sm2">“Major product” means the product of the faster path. Minor products, polymerisation, and elimination back to the alkene are not shown.</li>
+      <li data-i="sm3">For 3-methyl-1-butene both the unrearranged and the rearranged product form; their ratio depends on conditions.</li>
+      <li data-i="sm4">Molecules are drawn as flat ball-and-stick sketches; counter-ions and solvent are mostly omitted.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol id="refs">
+      <li>Markownikoff, W. I. Ueber die Abhängigkeit der verschiedenen Vertretbarkeit des Radicalwasserstoffs in den isomeren Buttersäuren. Justus Liebigs Ann. Chem. 1870, 153, 228. doi:10.1002/jlac.18701530204</li>
+      <li>Whitmore, F. C. The Common Basis of Intramolecular Rearrangements. J. Am. Chem. Soc. 1932, 54, 3274–3283. doi:10.1021/ja01347a037</li>
+      <li>Kharasch, M. S.; Mayo, F. R. The Peroxide Effect in the Addition of Reagents to Unsaturated Compounds. I. The Addition of Hydrogen Bromide to Allyl Bromide. J. Am. Chem. Soc. 1933, 55, 2468–2496. doi:10.1021/ja01333a041</li>
+      <li>Hammond, G. S. A Correlation of Reaction Rates. J. Am. Chem. Soc. 1955, 77, 334–338. doi:10.1021/ja01607a027</li>
+    </ol>
+  </footer>
+</div>
+
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+// Mechanism drawing engine (ORG series): atoms, bonds, lone pairs, charges, curved arrows, state morphs.
+// Works on any 2D context g. Shared by video scenes and web pages.
+var MF=(typeof MF!=='undefined')?MF:'Inter, "Noto Sans TC", "WenQuanYi Zen Hei", sans-serif';
+const MEL={C:{r:27,f:'#4b4f63',t:'#ffffff'},H:{r:18,f:'#fffaf0',t:'#2b2d42'},O:{r:27,f:'#e76f51',t:'#ffffff'},N:{r:27,f:'#4a7fb5',t:'#ffffff'},
+ Br:{r:31,f:'#9c4a3c',t:'#ffffff'},Cl:{r:29,f:'#5a9e4b',t:'#ffffff'},I:{r:33,f:'#7a5cc4',t:'#ffffff'},S:{r:30,f:'#d9a514',t:'#2b2d42'},B:{r:26,f:'#e8a87c',t:'#2b2d42'},
+ P:{r:30,f:'#f28c28',t:'#ffffff'},Na:{r:28,f:'#9aa3ad',t:'#2b2d42'},Mg:{r:28,f:'#9aa3ad',t:'#2b2d42'},Li:{r:26,f:'#9aa3ad',t:'#2b2d42'}};
+const MCOL={ink:'#2b2d42',arrow:'#d1495b',half:'#2a9d8f',pos:'#e76f51',neg:'#2a9d8f',sub:'#8a7a66',group:'#e9c46a',tag:'#e9c46a'};
+function mR(a){if(a.el==='G'){return a.r||Math.max(26,(a.lab||'').length*11+8)}return (MEL[a.el]||MEL.C).r*(a.s||1)}
+function mDot(g,x,y,r,fill,al){g.save();g.globalAlpha*=al;g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=fill;g.fill();g.lineWidth=2.5;g.strokeStyle=MCOL.ink;g.stroke();
+ g.beginPath();g.arc(x-r*.32,y-r*.32,r*.28,0,7);g.fillStyle='rgba(255,255,255,.42)';g.fill();g.restore()}
+function mAtom(g,a,al){if(al<=0.01)return;const r=mR(a);g.save();g.globalAlpha*=al;
+ if(a.hl){g.beginPath();g.arc(a.x,a.y,r+12,0,7);g.fillStyle=a.hl;g.globalAlpha*=0.45;g.fill();g.globalAlpha/=0.45}
+ if(a.el==='G'){const lab=a.lab||'R';g.font=`700 26px ${MF}`;const w=Math.max(54,g.measureText(lab).width+26),h=48;g.beginPath();const X=a.x-w/2,Y=a.y-h/2,rr=h/2;
+  g.moveTo(X+rr,Y);g.arcTo(X+w,Y,X+w,Y+h,rr);g.arcTo(X+w,Y+h,X,Y+h,rr);g.arcTo(X,Y+h,X,Y,rr);g.arcTo(X,Y,X+w,Y,rr);g.closePath();g.fillStyle=a.f||MCOL.group;g.fill();g.lineWidth=2.5;g.strokeStyle=MCOL.ink;g.stroke();
+  g.fillStyle=MCOL.ink;g.textAlign='center';g.textBaseline='middle';g.fillText(lab,a.x,a.y+1)}
+ else{const E=MEL[a.el]||MEL.C;mDot(g,a.x,a.y,r,a.f||E.f,1);g.fillStyle=E.t;g.font=`800 ${Math.round(r*(a.el.length>1?0.8:0.95))}px ${MF}`;g.textAlign='center';g.textBaseline='middle';g.fillText(a.lab||a.el,a.x,a.y+1)}
+ if(a.iso){g.font=`800 18px ${MF}`;g.fillStyle=MCOL.ink;g.textAlign='right';g.textBaseline='middle';g.fillText(a.iso,a.x-r+2,a.y-r+2)}
+ g.restore()}
+function mLP(g,a,ang,al){if(al<=0.01)return;const r=mR(a)+11,x=a.x+r*Math.cos(ang),y=a.y+r*Math.sin(ang),px=-Math.sin(ang)*7,py=Math.cos(ang)*7;g.save();g.globalAlpha*=al;g.fillStyle=MCOL.ink;
+ [[1],[-1]].forEach(([s])=>{g.beginPath();g.arc(x+px*s,y+py*s,4.6,0,7);g.fill()});g.restore()}
+function mCharge(g,a,q,ang,al){if(al<=0.01||!q)return;const r=mR(a)+(a.el==='G'?4:10),R=q.length>1?19:15;const A=ang??-Math.PI/4;const x=a.x+(a.el==='G'?(mR(a)+6)*Math.cos(A)+10:r*Math.cos(A)),y=a.y+r*Math.sin(A)-(a.el==='G'?10:0);
+ g.save();g.globalAlpha*=al;const pos=/\+/.test(q),col=pos?MCOL.pos:MCOL.neg;
+ if(q[0]==='δ'){g.font=`italic 800 26px ${MF}`;g.fillStyle=col;g.textAlign='center';g.textBaseline='middle';g.fillText(q,x,y);g.restore();return}
+ g.beginPath();g.arc(x,y,R,0,7);g.fillStyle='#fffaf0';g.fill();g.lineWidth=2.5;g.strokeStyle=col;g.stroke();g.fillStyle=col;g.font=`800 ${q.length>1?20:26}px ${MF}`;g.textAlign='center';g.textBaseline='middle';g.fillText(q==='-'?'−':q,x,y+(q==='+'?1:0));g.restore()}
+function mBondLine(g,a,b,off,al,style){const dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,nx=-uy,ny=ux;const ra=mR(a)+3,rb=mR(b)+3;
+ const x1=a.x+ux*ra+nx*off,y1=a.y+uy*ra+ny*off,x2=b.x-ux*rb+nx*off,y2=b.y-uy*rb+ny*off;g.save();g.globalAlpha*=al;g.strokeStyle=MCOL.ink;g.lineCap='round';
+ if(style==='wedge'){g.fillStyle=MCOL.ink;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2+nx*9,y2+ny*9);g.lineTo(x2-nx*9,y2-ny*9);g.closePath();g.fill()}
+ else if(style==='dash'){g.lineWidth=3.5;const n=7;for(let i=0;i<=n;i++){const k=i/n,w=2+7*k,cx=x1+(x2-x1)*k,cy=y1+(y2-y1)*k;g.beginPath();g.moveTo(cx+nx*w,cy+ny*w);g.lineTo(cx-nx*w,cy-ny*w);g.stroke()}}
+ else if(style==='partial'){g.lineWidth=5;g.setLineDash([9,9]);g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke()}
+ else{g.lineWidth=5.5;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke()}g.restore()}
+function mBond(g,A,b,al){const a=A[b[0]],c=A[b[1]];if(!a||!c)return;const o=b[2],st=b[3]||{};const al0=al*(st.al??1);if(al0<=0.01)return;
+ if(st.style&&st.style!=='plain'){mBondLine(g,a,c,0,al0*Math.min(1,o),st.style);return}
+ // order o can be fractional while morphing: first line = min(1,o), second = clamp(o-1), third = clamp(o-2)
+ const o1=Math.min(1,o),o2=Math.max(0,Math.min(1,o-1)),o3=Math.max(0,Math.min(1,o-2));const side=st.side||0;
+ if(o3>0){mBondLine(g,a,c,0,al0*o1);mBondLine(g,a,c,9,al0*o2);mBondLine(g,a,c,-9,al0*o3);return}
+ if(o2>0){if(side){mBondLine(g,a,c,0,al0*o1);mBondLine(g,a,c,10*side,al0*o2)}else{const s=4.5+1.5*o2;mBondLine(g,a,c,-s*o2,al0*o1);mBondLine(g,a,c,s,al0*o2)}return}
+ mBondLine(g,a,c,0,al0*o1)}
+function mKey(b){return b[0]<b[1]?b[0]+'|'+b[1]:b[1]+'|'+b[0]}
+// state: {A:{id:{x,y,el,lab,q,qa,lp:[angles],hl,iso,al}}, B:[[a,b,order,{style,side,al}]], L:[{x,y,t,...}] labels}
+function mDraw(g,S,al=1){if(al<=0)return;const A=S.A;
+ (S.B||[]).forEach(b=>mBond(g,A,b,al*(b[4]??1)));
+ for(const id in A){const a=A[id];const aa=al*(a.al??1);mAtom(g,a,aa);(a.lp||[]).forEach((an,i)=>mLP(g,a,an,aa*((a.lpa&&a.lpa[i]!=null)?a.lpa[i]:1)));
+  (a.rad||[]).forEach(an=>{const r=mR(a)+11;g.save();g.globalAlpha*=aa;g.fillStyle=MCOL.ink;g.beginPath();g.arc(a.x+r*Math.cos(an),a.y+r*Math.sin(an),5.5,0,7);g.fill();g.restore()});
+  if(a.q)mCharge(g,a,a.q,a.qa,aa*(a.qal??1));if(a.q2)mCharge(g,a,a.q2,a.qa2??a.qa,aa*(a.q2al??1))}
+ (S.L||[]).forEach(l=>mText(g,l.x,l.y,l.t,al*(l.al??1),l))}
+function mText(g,x,y,t,al,o={}){if(al<=0.01)return;g.save();g.globalAlpha*=al;g.font=`${o.w||'700'} ${o.sz||26}px ${MF}`;g.fillStyle=o.col||MCOL.sub;g.textAlign=o.align||'center';g.textBaseline='middle';g.fillText(t,x,y);g.restore()}
+const mlerp=(a,b,k)=>a+(b-a)*k;
+function angLerp(a,b,k){let d=b-a;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return a+d*k}
+function mMorph(S0,S1,k){const e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;const A={};const ids=new Set([...Object.keys(S0.A),...Object.keys(S1.A)]);
+ for(const id of ids){const a=S0.A[id],b=S1.A[id];
+  if(a&&b){const n={...b,x:mlerp(a.x,b.x,e),y:mlerp(a.y,b.y,e),al:mlerp(a.al??1,b.al??1,e)};const la=a.lp||[],lb=b.lp||[],n2=Math.max(la.length,lb.length);n.lp=[];n.lpa=[];
+    for(let i=0;i<n2;i++){if(i<la.length&&i<lb.length){n.lp.push(angLerp(la[i],lb[i],e));n.lpa.push(1)}else if(i<la.length){n.lp.push(la[i]);n.lpa.push(1-e)}else{n.lp.push(lb[i]);n.lpa.push(e)}}
+    if(a.q===b.q){n.q=b.q;n.qa=angLerp(a.qa??-Math.PI/4,b.qa??-Math.PI/4,e)}else{n.q=a.q;n.qal=1-e;n.qa=a.qa;n.q2=b.q;n.q2al=e;n.qa2=b.qa}
+    n.hl=e<0.5?a.hl:b.hl;A[id]=n}
+  else if(a){A[id]={...a,al:(a.al??1)*(1-e)}}else{A[id]={...b,al:(b.al??1)*e}}}
+ const m0={},m1={};(S0.B||[]).forEach(b=>m0[mKey(b)]=b);(S1.B||[]).forEach(b=>m1[mKey(b)]=b);const B=[];
+ for(const k of new Set([...Object.keys(m0),...Object.keys(m1)])){const a=m0[k],b=m1[k];
+  if(a&&b){const sa=a[3]||{},sb=b[3]||{};if((sa.style||'')!==(sb.style||'')){B.push([a[0],a[1],a[2],sa,1-e]);B.push([b[0],b[1],b[2],sb,e])}else B.push([b[0],b[1],mlerp(a[2],b[2],e),{...sb,side:sb.side??sa.side},1])}
+  else if(a){B.push([a[0],a[1],a[2],a[3]||{},1-e])}else{B.push([b[0],b[1],b[2],b[3]||{},e])}}
+ const L=[...(S0.L||[]).map(l=>({...l,al:(l.al??1)*(1-e)})),...(S1.L||[]).map(l=>({...l,al:(l.al??1)*e}))];
+ return {A,B,L}}
+// curved arrow endpoints. spec: ['b',a,b,off] bond (off shifts across bond), ['l',a,ang] lone pair, ['a',a] atom, ['m',a,b] new-bond midpoint, ['p',x,y] point
+function mPt(S,sp,end){const A=S.A;
+ if(sp[0]==='b'){const a=A[sp[1]],b=A[sp[2]];const dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy)||1;const f=sp[4]??0.5;return {x:a.x+dx*f+(-dy/L)*(sp[3]||0),y:a.y+dy*f+(dx/L)*(sp[3]||0)}}
+ if(sp[0]==='l'){const a=A[sp[1]];const r=mR(a)+12;return {x:a.x+r*Math.cos(sp[2]),y:a.y+r*Math.sin(sp[2])}}
+ if(sp[0]==='a'){const a=A[sp[1]];return {x:a.x,y:a.y,r:mR(a)+10}}
+ if(sp[0]==='m'){const a=A[sp[1]],b=A[sp[2]];const f=sp[3]??0.5;return {x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f}}
+ return {x:sp[1],y:sp[2]}}
+function qb(p0,c,p1,u){const v=1-u;return {x:v*v*p0.x+2*v*u*c.x+u*u*p1.x,y:v*v*p0.y+2*v*u*c.y+u*u*p1.y}}
+// arrow {f:spec,t:spec,b:bend px (+ = left of travel), half:true for fishhook}
+function mArrow(g,S,ar,k,al=1){if(k<=0||al<=0)return;const p0=mPt(S,ar.f),p1r=mPt(S,ar.t);const dx=p1r.x-p0.x,dy=p1r.y-p0.y,L=Math.hypot(dx,dy)||1;const bend=ar.b??-60;
+ const c={x:(p0.x+p1r.x)/2+(-dy/L)*bend,y:(p0.y+p1r.y)/2+(dx/L)*bend};let p1=p1r;
+ if(p1r.r){const vx=c.x-p1r.x,vy=c.y-p1r.y,vl=Math.hypot(vx,vy)||1;p1={x:p1r.x+vx/vl*p1r.r,y:p1r.y+vy/vl*p1r.r}}
+ const kk=Math.min(1,k),n=Math.max(3,Math.round(40*kk));const pts=[];for(let i=0;i<=n;i++)pts.push(qb(p0,c,p1,i/n*kk));
+ const col=ar.col||(ar.half?MCOL.half:MCOL.arrow);g.save();g.globalAlpha*=al;g.lineCap='round';g.lineJoin='round';
+ g.strokeStyle='rgba(255,250,240,.85)';g.lineWidth=11;g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y));g.stroke();
+ g.strokeStyle=col;g.lineWidth=5.5;g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y));g.stroke();
+ const tip=pts[pts.length-1],pr=pts[Math.max(0,pts.length-3)];const ang=Math.atan2(tip.y-pr.y,tip.x-pr.x);const h=22;
+ g.fillStyle=col;g.beginPath();g.moveTo(tip.x+4*Math.cos(ang),tip.y+4*Math.sin(ang));
+ if(ar.half){g.lineTo(tip.x-h*Math.cos(ang-0.5),tip.y-h*Math.sin(ang-0.5));g.lineTo(tip.x-h*0.55*Math.cos(ang),tip.y-h*0.55*Math.sin(ang))}
+ else{g.lineTo(tip.x-h*Math.cos(ang-0.45),tip.y-h*Math.sin(ang-0.45));g.lineTo(tip.x-h*0.6*Math.cos(ang),tip.y-h*0.6*Math.sin(ang));g.lineTo(tip.x-h*Math.cos(ang+0.45),tip.y-h*Math.sin(ang+0.45))}
+ g.closePath();g.fill();g.restore()}
+// play a mechanism M={st:[S0..Sn], ar:[[arrows for step 0], ...]} at continuous position p (0..n).
+// within step i: frac f: 0-0.5 arrows grow (staggered), 0.5-0.62 hold, 0.62-1 morph to next state while arrows fade
+function mAt(g,M,p,al=1){const n=M.st.length-1;p=Math.max(0,Math.min(n,p));const i=Math.min(n,Math.floor(p)),f=p-i;
+ if(i>=n||f<=0){mDraw(g,M.st[i],al);return}
+ const ars=M.ar[i]||[];const grow=ars.length?0.5:0.0;
+ if(f<0.62&&ars.length){mDraw(g,M.st[i],al);const m=ars.length;ars.forEach((a,j)=>{const s=j*grow/(m+0.6),k=Math.min(1,Math.max(0,(f-s)/(grow*1.6/(m+0.6))));mArrow(g,M.st[i],a,k,al)});return}
+ const k=ars.length?(f-0.62)/0.38:Math.min(1,f/0.9);const S=mMorph(M.st[i],M.st[i+1],k);mDraw(g,S,al);ars.forEach(a=>mArrow(g,M.st[i],a,1,al*(1-Math.min(1,k*2.2))))}
+// map scene time to mechanism position: starts[i] = time step i begins, dur = step duration
+function mSeq(t,starts,dur){let p=0;for(let i=0;i<starts.length;i++){if(t>=starts[i])p=i+Math.min(1,(t-starts[i])/dur)}return p}
+// helpers to build states
+function mS(A,B,L){return {A,B:B||[],L:L||[]}}
+function mClone(S,ch={},B,L){const A={};for(const id in S.A)A[id]={...S.A[id]};for(const id in ch){if(ch[id]===null)delete A[id];else A[id]={...(A[id]||{}),...ch[id]}}return {A,B:B||S.B.map(b=>[...b]),L:L||[]}}
+const D2R=Math.PI/180;
+// ORG-05 mechanisms
+const d=D2R;const MS={};
+const ALK={C1:{x:300,y:300,el:'C'},C2:{x:430,y:300,el:'C'},H1a:{x:240,y:250,el:'H'},H1b:{x:240,y:350,el:'H'},H2:{x:480,y:245,el:'H'},G3:{x:505,y:370,el:'G',lab:'CH₃'}};
+const ALKB=[['C1','C2',2],['C1','H1a',1],['C1','H1b',1],['C2','H2',1],['C2','G3',1]];
+function cp(o){const r={};for(const k in o)r[k]={...o[k]};return r}
+// propene + HBr
+MS.hbr={st:[
+ mS({...cp(ALK),H:{x:330,y:170,el:'H'},Br:{x:330,y:55,el:'Br',lp:[-150*d,-90*d,-30*d]}},[...ALKB,['H','Br',1]]),
+ mS({C1:{x:300,y:300,el:'C'},C2:{x:430,y:300,el:'C',q:'+',qa:-90*d},H1a:{x:225,y:270,el:'H'},H1b:{x:265,y:385,el:'H'},H:{x:300,y:195,el:'H'},H2:{x:490,y:240,el:'H'},G3:{x:505,y:370,el:'G',lab:'CH₃'},Br:{x:640,y:150,el:'Br',q:'-',qa:-45*d,lp:[-90*d,0,90*d,180*d]}},[['C1','C2',1],['C1','H1a',1],['C1','H1b',1],['C1','H',1],['C2','H2',1],['C2','G3',1]]),
+ mS({C1:{x:300,y:300,el:'C'},C2:{x:430,y:300,el:'C'},H1a:{x:225,y:270,el:'H'},H1b:{x:265,y:385,el:'H'},H:{x:300,y:195,el:'H'},H2:{x:520,y:300,el:'H'},G3:{x:470,y:405,el:'G',lab:'CH₃'},Br:{x:470,y:180,el:'Br',lp:[-140*d,-50*d,30*d]}},[['C1','C2',1],['C1','H1a',1],['C1','H1b',1],['C1','H',1],['C2','H2',1],['C2','G3',1],['C2','Br',1]])],
+ ar:[[{f:['b','C1','C2'],t:['a','H'],b:55},{f:['b','H','Br'],t:['a','Br'],b:-50}],[{f:['l','Br',180*d],t:['a','C2'],b:45}]]};
+// propene + H3O+ -> 2-propanol
+MS.hyd={st:[
+ mS({...cp(ALK),Ha:{x:330,y:180,el:'H'},Ow:{x:330,y:75,el:'O',q:'+',qa:180*d,lp:[-90*d]},Hb:{x:250,y:40,el:'H'},Hc:{x:410,y:40,el:'H'}},[...ALKB,['Ha','Ow',1],['Ow','Hb',1],['Ow','Hc',1]]),
+ mS({C1:{x:300,y:300,el:'C'},C2:{x:430,y:300,el:'C',q:'+',qa:-90*d},H1a:{x:225,y:270,el:'H'},H1b:{x:265,y:385,el:'H'},Ha:{x:300,y:195,el:'H'},H2:{x:490,y:240,el:'H'},G3:{x:505,y:370,el:'G',lab:'CH₃'},Ow:{x:640,y:140,el:'O',lp:[150*d,-120*d]},Hb:{x:610,y:50,el:'H'},Hc:{x:730,y:110,el:'H'}},[['C1','C2',1],['C1','H1a',1],['C1','H1b',1],['C1','Ha',1],['C2','H2',1],['C2','G3',1],['Ow','Hb',1],['Ow','Hc',1]]),
+ mS({C1:{x:300,y:300,el:'C'},C2:{x:430,y:300,el:'C'},H1a:{x:225,y:270,el:'H'},H1b:{x:265,y:385,el:'H'},Ha:{x:300,y:195,el:'H'},H2:{x:520,y:300,el:'H'},G3:{x:470,y:405,el:'G',lab:'CH₃'},Ow:{x:480,y:180,el:'O',q:'+',qa:-150*d,lp:[-70*d]},Hb:{x:440,y:90,el:'H'},Hc:{x:575,y:150,el:'H'},W:{x:620,y:40,el:'O',lp:[150*d,-150*d]},Wa:{x:690,y:0,el:'H'},Wb:{x:700,y:80,el:'H'}},[['C1','C2',1],['C1','H1a',1],['C1','H1b',1],['C1','Ha',1],['C2','H2',1],['C2','G3',1],['C2','Ow',1],['Ow','Hb',1],['Ow','Hc',1],['W','Wa',1],['W','Wb',1]]),
+ mS({C1:{x:300,y:300,el:'C'},C2:{x:430,y:300,el:'C'},H1a:{x:225,y:270,el:'H'},H1b:{x:265,y:385,el:'H'},Ha:{x:300,y:195,el:'H'},H2:{x:520,y:300,el:'H'},G3:{x:470,y:405,el:'G',lab:'CH₃'},Ow:{x:480,y:180,el:'O',lp:[-70*d,-150*d]},Hb:{x:440,y:90,el:'H',al:1},Hc:{x:550,y:110,el:'H'},W:{x:700,y:60,el:'O',q:'+',qa:-90*d,lp:[180*d]},Wa:{x:770,y:20,el:'H'},Wb:{x:780,y:100,el:'H'}},[['C1','C2',1],['C1','H1a',1],['C1','H1b',1],['C1','Ha',1],['C2','H2',1],['C2','G3',1],['C2','Ow',1],['Ow','Hb',1],['W','Hc',1],['W','Wa',1],['W','Wb',1]])],
+ ar:[[{f:['b','C1','C2'],t:['a','Ha'],b:55},{f:['b','Ha','Ow'],t:['a','Ow'],b:-50}],[{f:['l','Ow',150*d],t:['a','C2'],b:45}],[{f:['l','W',-150*d],t:['a','Hc'],b:45},{f:['b','Ow','Hc'],t:['a','Ow'],b:50}]]};
+// fix: in last state Hc moves to water W
+MS.hyd.st[3].A.Hc={x:620,y:80,el:'H'};
+// rearrangement: 3-methyl-2-butyl cation -> 2-methyl-2-butyl cation -> + Br-
+MS.rr={st:[
+ mS({C2:{x:240,y:250,el:'C',q:'+',qa:120*d},Ga:{x:130,y:320,el:'G',lab:'CH₃'},H2:{x:175,y:165,el:'H'},C3:{x:390,y:250,el:'C'},H3:{x:400,y:140,el:'H'},Gb:{x:500,y:200,el:'G',lab:'CH₃'},Gc:{x:470,y:345,el:'G',lab:'CH₃'},Br:{x:640,y:330,el:'Br',q:'-',qa:-45*d,lp:[-90*d,0,90*d,180*d]}},[['C2','Ga',1],['C2','H2',1],['C2','C3',1],['C3','H3',1],['C3','Gb',1],['C3','Gc',1]]),
+ mS({C2:{x:240,y:250,el:'C'},Ga:{x:140,y:330,el:'G',lab:'CH₃'},H2:{x:165,y:180,el:'H'},C3:{x:390,y:250,el:'C',q:'+',qa:-60*d},H3:{x:265,y:140,el:'H'},Gb:{x:490,y:180,el:'G',lab:'CH₃'},Gc:{x:480,y:330,el:'G',lab:'CH₃'},Br:{x:640,y:330,el:'Br',q:'-',qa:-45*d,lp:[-90*d,0,90*d,180*d]}},[['C2','Ga',1],['C2','H2',1],['C2','C3',1],['C2','H3',1],['C3','Gb',1],['C3','Gc',1]]),
+ mS({C2:{x:240,y:250,el:'C'},Ga:{x:140,y:330,el:'G',lab:'CH₃'},H2:{x:165,y:180,el:'H'},C3:{x:390,y:250,el:'C'},H3:{x:265,y:140,el:'H'},Gb:{x:470,y:150,el:'G',lab:'CH₃'},Gc:{x:400,y:375,el:'G',lab:'CH₃'},Br:{x:520,y:300,el:'Br',lp:[-60*d,20*d,100*d]}},[['C2','Ga',1],['C2','H2',1],['C2','C3',1],['C2','H3',1],['C3','Gb',1],['C3','Gc',1],['C3','Br',1]])],
+ ar:[[{f:['b','C3','H3'],t:['m','C2','H3',0.45],b:60}],[{f:['l','Br',180*d],t:['a','C3'],b:-45}]]};
+// radical addition: Br. + propene -> secondary radical
+MS.rad={st:[
+ mS({...cp(ALK),Br:{x:150,y:150,el:'Br',lp:[180*d,-90*d,90*d],rad:[30*d]}},[...ALKB]),
+ mS({C1:{x:300,y:300,el:'C'},C2:{x:430,y:300,el:'C',rad:[-90*d]},H1a:{x:250,y:385,el:'H'},H1b:{x:350,y:385,el:'H'},H2:{x:490,y:240,el:'H'},G3:{x:505,y:370,el:'G',lab:'CH₃'},Br:{x:240,y:195,el:'Br',lp:[180*d,-110*d,-30*d]}},[['C1','C2',1],['C1','H1a',1],['C1','H1b',1],['C2','H2',1],['C2','G3',1],['C1','Br',1]])],
+ ar:[[{f:['l','Br',30*d],t:['m','Br','C1',0.55],b:-35,half:true},{f:['b','C1','C2',-6],t:['m','Br','C1',0.6],b:40,half:true},{f:['b','C1','C2',6],t:['a','C2'],b:-55,half:true}]]};
+// product drawings
+const PR={
+ p2:mS({G1:{x:0,y:60,el:'G',lab:'CH₃'},C:{x:120,y:0,el:'C'},G2:{x:240,y:60,el:'G',lab:'CH₃'},H:{x:120,y:-100,el:'H'},Br:{x:170,y:110,el:'Br',lp:[0,90*d,160*d]}},[['G1','C',1],['C','G2',1],['C','H',1],['C','Br',1]]),
+ p1:mS({G1:{x:0,y:60,el:'G',lab:'CH₃'},G2:{x:120,y:0,el:'G',lab:'CH₂'},G3:{x:240,y:60,el:'G',lab:'CH₂'},Br:{x:360,y:0,el:'Br',lp:[-90*d,0,90*d]}},[['G1','G2',1],['G2','G3',1],['G3','Br',1]]),
+ c2:mS({G1:{x:0,y:60,el:'G',lab:'CH₃'},C:{x:120,y:0,el:'C',q:'+',qa:-30*d},G2:{x:240,y:60,el:'G',lab:'CH₃'},H:{x:120,y:-100,el:'H'}},[['G1','C',1],['C','G2',1],['C','H',1]]),
+ c1:mS({G1:{x:0,y:60,el:'G',lab:'CH₃'},G2:{x:120,y:0,el:'G',lab:'CH₂'},C:{x:240,y:60,el:'C',q:'+',qa:-30*d},Ha:{x:320,y:0,el:'H'},Hb:{x:320,y:120,el:'H'}},[['G1','G2',1],['G2','C',1],['C','Ha',1],['C','Hb',1]]),
+ me:mS({C:{x:0,y:0,el:'C',q:'+',qa:-90*d},H1:{x:-85,y:45,el:'H'},H2:{x:85,y:45,el:'H'},H3:{x:0,y:-95,el:'H',al:0}},[['C','H1',1],['C','H2',1]]),
+ pr:mS({C:{x:0,y:0,el:'C',q:'+',qa:-90*d},G1:{x:-95,y:50,el:'G',lab:'CH₃'},H2:{x:85,y:45,el:'H'}},[['C','G1',1],['C','H2',1]]),
+ se:mS({C:{x:0,y:0,el:'C',q:'+',qa:-90*d},G1:{x:-95,y:50,el:'G',lab:'CH₃'},G2:{x:95,y:50,el:'G',lab:'CH₃'}},[['C','G1',1],['C','G2',1]]),
+ te:mS({C:{x:0,y:0,el:'C',q:'+',qa:-45*d},G1:{x:-95,y:50,el:'G',lab:'CH₃'},G2:{x:95,y:50,el:'G',lab:'CH₃'},G3:{x:0,y:-100,el:'G',lab:'CH₃'}},[['C','G1',1],['C','G2',1],['C','G3',1]]),
+ alc:mS({G1:{x:0,y:60,el:'G',lab:'CH₃'},C:{x:120,y:0,el:'C'},G2:{x:240,y:60,el:'G',lab:'CH₃'},H:{x:120,y:-100,el:'H'},O:{x:170,y:110,el:'O',lp:[30*d,160*d]},Ho:{x:260,y:150,el:'H'}},[['G1','C',1],['C','G2',1],['C','H',1],['C','O',1],['O','Ho',1]]),
+ rb2:mS({G1:{x:0,y:60,el:'G',lab:'CH₃'},C:{x:120,y:0,el:'C'},G2:{x:240,y:60,el:'G',lab:'CH₃'},Br:{x:120,y:-110,el:'Br',lp:[-90*d,0,180*d]},G3:{x:150,y:120,el:'G',lab:'CH₂CH₃'}},[['G1','C',1],['C','G2',1],['C','Br',1],['C','G3',1]])};
+// methyl cation: 3 H
+PR.me.A.H3.al=1;PR.me.B.push(['C','H3',1]);PR.me.A.C.qa=-30*d;
+PR.pr.A.H3={x:0,y:-95,el:'H'};PR.pr.B.push(['C','H3',1]);PR.pr.A.C.qa=-30*d;
+PR.se.A.H3={x:0,y:-95,el:'H'};PR.se.B.push(['C','H3',1]);PR.se.A.C.qa=-30*d;
+MF=css('--body')||MF;
+const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · 有機反應機構',h1:'馬可尼可夫預測器',
+lede:'不對稱的烯類加上 HBr 或水時，第一步可以把新原子接到雙鍵的任一個碳上。兩種選擇會留下不同的中間體，比較穩定的中間體勝出。選一個烯類和一種試劑，比較兩條路徑，看看會得到哪個產物。',
+cH:'1 · 兩條可能的路徑',cS:'第一步決定產物。被標亮的路徑經過比較穩定的中間體，所以比較快。',lA:'烯類',lR:'試劑',
+kInt:'有利的中間體',kRule:'加成方向',kProd:'主要產物',kRe:'重排',
+mH:'2 · 跟著電子走',mS:'有利路徑的每一步：彎箭頭先長出來，原子再跟著動。',bPlay:'重新播放',bPause:'暫停',
+fH:'穩定度順序',f1:'碳陽離子：3° ≈ 苄基 &gt; 2° &gt; 1° &gt; 甲基',f2:'自由基：3° &gt; 2° &gt; 1°（差距較小）',
+fP:'烷基透過超共軛穩定帶正電的碳：隔壁的 C–H 與 C–C 鍵把電子密度送進空的 p 軌域。根據 Hammond 假說，這個上坡步驟的過渡態長得像中間體，所以越穩定的中間體，能障也越低（Hammond 1955）。',
+e1H:'馬可尼可夫規則',e1:'1870 年馬可尼可夫觀察到，HX 加成時氫會接到原本氫比較多的碳上。現代的說法是：反應會經過比較穩定的碳陽離子。',
+e2H:'重排',e2:'碳陽離子可以在親核基到達前先「升級」：隔壁碳上的氫（或甲基）帶著鍵結電子移過來，把二級陽離子變成三級（Whitmore 1932）。3-甲基-1-丁烯就是例子。',
+e3H:'過氧化物效應',e3:'有過氧化物時，HBr 改走自由基連鎖反應。Br• 先加到末端碳，形成比較穩定的自由基，所以 Br 接在末端，稱為反馬可尼可夫（Kharasch 與 Mayo 1933）。這只對 HBr 有效，HCl 與 HI 不行。',
+e4H:'酸催化水合',e4:'在稀的酸性水溶液中，H⁺ 先加上去，水攻擊碳陽離子，鎓離子再失去 H⁺。酸最後被還回來，所以是催化劑。加成方向與重排都遵守同樣的碳陽離子規則。',
+smH:'這個模擬簡化了什麼',sm1:'能量高低只表示穩定度的順序，不是實測值。不給百分比，因為真實比例會隨溶劑、溫度與條件改變。',sm2:'「主要產物」指比較快那條路徑的產物。沒有畫出少量產物、聚合，以及脫去回到烯類的反應。',sm3:'3-甲基-1-丁烯會同時生成未重排與重排的產物，比例取決於條件。',sm4:'分子畫成平面球棍圖；大多省略相對離子與溶劑。',
+hub:'看見分子全部互動模擬',ai:'本頁由 AI 輔助製作。'}};
+const AL=[
+ {k:'eth',en:'ethene',zh:'乙烯',H2:{el:'H'},G3:{el:'H'},cA:1,cB:1,sym:1,lB:'CH₃',lBr:'CH₂Br'},
+ {k:'pro',en:'propene',zh:'丙烯',H2:{el:'H'},G3:{el:'G',lab:'CH₃'},cA:2,cB:1,lB:'CH₂CH₃',lBr:'CHBrCH₃'},
+ {k:'ib',en:'2-methylpropene',zh:'2-甲基丙烯',H2:{el:'G',lab:'CH₃'},G3:{el:'G',lab:'CH₃'},cA:3,cB:1,lB:'CH(CH₃)₂',lBr:'CBr(CH₃)₂'},
+ {k:'mb',en:'3-methyl-1-butene',zh:'3-甲基-1-丁烯',H2:{el:'H'},G3:{el:'G',lab:'CH(CH₃)₂'},cA:2,cB:1,re:1,lB:'CH₂CH(CH₃)₂',lBr:'CHBrCH(CH₃)₂'},
+ {k:'sty',en:'styrene',zh:'苯乙烯',H2:{el:'H'},G3:{el:'G',lab:'C₆H₅'},cA:4,cB:1,lB:'CH₂C₆H₅',lBr:'CHBrC₆H₅'}];
+const RG=[{k:'hbr',en:'HBr',zh:'HBr'},{k:'roor',en:'HBr + peroxide (ROOR)',zh:'HBr＋過氧化物 (ROOR)'},{k:'h2o',en:'H₂O, H⁺ (dilute H₂SO₄)',zh:'H₂O、H⁺（稀硫酸）'}];
+// products [A path, B path]; re = rearranged product of A
+const PROD={hbr:{eth:['CH₃CH₂Br','CH₃CH₂Br'],pro:['CH₃CHBrCH₃','BrCH₂CH₂CH₃'],ib:['(CH₃)₃CBr','(CH₃)₂CHCH₂Br'],mb:['(CH₃)₂CHCHBrCH₃','(CH₃)₂CHCH₂CH₂Br','(CH₃)₂CBrCH₂CH₃'],sty:['C₆H₅CHBrCH₃','C₆H₅CH₂CH₂Br']},
+ roor:{eth:['CH₃CH₂Br','CH₃CH₂Br'],pro:['BrCH₂CH₂CH₃','CH₃CHBrCH₃'],ib:['(CH₃)₂CHCH₂Br','(CH₃)₃CBr'],mb:['(CH₃)₂CHCH₂CH₂Br','(CH₃)₂CHCHBrCH₃'],sty:['C₆H₅CH₂CH₂Br','C₆H₅CHBrCH₃']},
+ h2o:{eth:['CH₃CH₂OH','CH₃CH₂OH'],pro:['CH₃CH(OH)CH₃','HOCH₂CH₂CH₃'],ib:['(CH₃)₃COH','(CH₃)₂CHCH₂OH'],mb:['(CH₃)₂CHCH(OH)CH₃','(CH₃)₂CHCH₂CH₂OH','(CH₃)₂C(OH)CH₂CH₃'],sty:['C₆H₅CH(OH)CH₃','C₆H₅CH₂CH₂OH']}};
+const NAME={'CH₃CH₂Br':['bromoethane','溴乙烷'],'CH₃CHBrCH₃':['2-bromopropane','2-溴丙烷'],'BrCH₂CH₂CH₃':['1-bromopropane','1-溴丙烷'],'(CH₃)₃CBr':['2-bromo-2-methylpropane','2-溴-2-甲基丙烷'],'(CH₃)₂CHCH₂Br':['1-bromo-2-methylpropane','1-溴-2-甲基丙烷'],
+ '(CH₃)₂CHCHBrCH₃':['2-bromo-3-methylbutane','2-溴-3-甲基丁烷'],'(CH₃)₂CHCH₂CH₂Br':['1-bromo-3-methylbutane','1-溴-3-甲基丁烷'],'(CH₃)₂CBrCH₂CH₃':['2-bromo-2-methylbutane','2-溴-2-甲基丁烷'],'C₆H₅CHBrCH₃':['(1-bromoethyl)benzene','(1-溴乙基)苯'],'C₆H₅CH₂CH₂Br':['(2-bromoethyl)benzene','(2-溴乙基)苯'],
+ 'CH₃CH₂OH':['ethanol','乙醇'],'CH₃CH(OH)CH₃':['2-propanol','2-丙醇'],'HOCH₂CH₂CH₃':['1-propanol','1-丙醇'],'(CH₃)₃COH':['2-methyl-2-propanol','2-甲基-2-丙醇'],'(CH₃)₂CHCH₂OH':['2-methyl-1-propanol','2-甲基-1-丙醇'],'(CH₃)₂CHCH(OH)CH₃':['3-methyl-2-butanol','3-甲基-2-丁醇'],'(CH₃)₂CHCH₂CH₂OH':['3-methyl-1-butanol','3-甲基-1-丁醇'],'(CH₃)₂C(OH)CH₂CH₃':['2-methyl-2-butanol','2-甲基-2-丁醇'],'C₆H₅CH(OH)CH₃':['1-phenylethanol','1-苯乙醇'],'C₆H₅CH₂CH₂OH':['2-phenylethanol','2-苯乙醇']};
+const CLS={1:['1°','一級'],2:['2°','二級'],3:['3°','三級'],4:['2° benzylic','二級苄基']};
+const S={a:1,r:0,t:0,run:true};
+const al=()=>AL[S.a],rg=()=>RG[S.r].k,rad=()=>rg()==='roor';
+const nm=f=>{const n=NAME[f];return n?(LANG==='en'?n[0]:n[1]):f};
+function info(){const A=al(),R=rg(),P=PROD[R][A.k];const en=LANG==='en';
+ // radical: path A = Br on C1 (end) -> radical on C2 (class cA); ionic: path A = H on C1 -> cation on C2
+ const kind=rad()?(en?'radical':'自由基'):(en?'carbocation':'碳陽離子');
+ const cls=c=>(en?CLS[c][0]:CLS[c][1])+(en?' ':'')+kind;
+ const re=A.re&&!rad();
+ let rule=A.sym?(en?'symmetric alkene: one product':'對稱烯類：只有一種產物'):rad()?(en?'anti-Markovnikov (Br on the end carbon)':'反馬可尼可夫（Br 接末端碳）'):(en?'Markovnikov':'馬可尼可夫');
+ return {A,R,P,kind,cls,re,rule,intA:cls(A.cA),intB:cls(A.cB),prod:re?nm(P[0])+(en?' + ':'＋')+nm(P[2]):nm(P[0])}}
+/* ---------- drawing helpers ---------- */
+function sub(St,A){const s=mClone(St);if(s.A.H2)Object.assign(s.A.H2,A.H2,A.H2.el==='H'?{lab:undefined}:{});if(s.A.G3)Object.assign(s.A.G3,A.G3,A.G3.el==='H'?{lab:undefined}:{});return s}
+function mechFor(){const A=al(),R=rg();const base=R==='hbr'?MS.hbr:R==='h2o'?MS.hyd:MS.rad;return {st:base.st.map(s=>sub(s,A)),ar:base.ar}}
+function center(q,rd,subs){// draw intermediate with centre carbon at 0,0
+ const A={C:{x:0,y:0,el:'C'}};const B=[];const angs=[-90,150,30];subs.forEach((s,i)=>{const id='S'+i,an=angs[i]*D2R,L=s.el==='G'?150+Math.max(0,(s.lab.length-4))*10:95;A[id]={x:L*Math.cos(an),y:L*Math.sin(an),...s};B.push(['C',id,1])});
+ if(rd)A.C.rad=[-30*D2R];else{A.C.q='+';A.C.qa=-30*D2R}return mS(A,B)}
+function interm(path){const A=al(),r=rad();
+ if(path==='A'){// new atom on C1, centre = C2
+  const c1={el:'G',lab:r?'CH₂Br':'CH₃'};return center(0,r,[A.H2.el==='G'?{...A.H2}:{el:'H'},{...c1},A.G3.el==='G'?{...A.G3}:{el:'H'}])}
+ // path B: centre = C1 (two H), other = C2 group
+ return center(0,r,[{el:'H'},{el:'G',lab:r?A.lBr:A.lB},{el:'H'}])}
+const CW=1000,CH=430;let gp,ge,gm;
+function stab(c,r){return r?{1:.55,2:.44,3:.36,4:.3}[c]:{1:1,2:.6,3:.38,4:.36}[c]}
+function drawPaths(){const x=gp,I=info(),en=LANG==='en',r=rad();x.clearRect(0,0,CW,CH);x.fillStyle='#fbf6ea';x.fillRect(0,0,CW,CH);
+ const fav='A';['A','B'].forEach((p,i)=>{const X0=i*500,isF=p===fav||I.A.sym;
+  x.save();x.globalAlpha=isF?1:.55;rr(x,X0+12,12,476,CH-24,16);x.fillStyle=isF?'rgba(42,157,143,.07)':'rgba(0,0,0,.02)';x.fill();x.lineWidth=isF?3:1.2;x.strokeStyle=isF?'#2a9d8f':'#cbbfa8';x.stroke();
+  fnt(x,15,700);x.fillStyle='#2b2d42';x.textAlign='left';
+  const who=r?'Br•':(I.R==='h2o'?'H⁺':'H');
+  const t=p==='A'?(en?`Path A: ${who} adds to the CH₂ end`:`路徑 A：${who} 接到 CH₂ 末端`):(en?`Path B: ${who} adds to the inner carbon`:`路徑 B：${who} 接到內側碳`);x.fillText(t,X0+30,42);
+  const st=interm(p);x.save();x.translate(X0+250,175);x.scale(.62,.62);mDraw(x,st);x.restore();
+  const c=p==='A'?I.A.cA:I.A.cB;const lab=p==='A'?I.intA:I.intB;fnt(x,16,700);x.textAlign='center';x.fillStyle=isF?'#1f7a70':'#b5533c';x.fillText(lab,X0+250,300);
+  const sbar=1-stab(c,r);rr(x,X0+150,312,200,10,5);x.fillStyle='#e7dcc6';x.fill();rr(x,X0+150,312,200*Math.max(.08,sbar*1.4),10,5);x.fillStyle=isF?'#2a9d8f':'#e76f51';x.fill();
+  fnt(x,12,600);x.fillStyle='#8a7a66';x.fillText(en?'stability':'穩定度',X0+250,340);
+  const f=p==='A'?I.P[0]:I.P[1];fnt(x,13,600);x.fillStyle='#8a7a66';x.fillText(en?'→ product':'→ 產物',X0+250,366);fnt(x,17,700);x.fillStyle='#2b2d42';x.fillText(f+'  ('+nm(f)+')',X0+250,392);
+  if(p==='A'&&I.re){fnt(x,13,700);x.fillStyle='#7a5cc4';x.fillText(en?'+ hydride shift → 3° cation → '+nm(I.P[2]):'＋氫化物位移 → 三級陽離子 → '+nm(I.P[2]),X0+250,414)}
+  if(isF&&!I.A.sym){fnt(x,13,700);rr(x,X0+370,26,100,26,13);x.fillStyle='#2a9d8f';x.fill();x.fillStyle='#fff';x.textAlign='center';x.fillText(en?'faster':'比較快',X0+420,44)}
+  if(I.A.sym&&p==='B'){fnt(x,13,700);x.fillStyle='#8a7a66';x.textAlign='center';x.fillText(en?'(same as path A)':'（與路徑 A 相同）',X0+250,64)}
+  x.restore()})}
+function drawEnergy(){const x=ge,W=CW,H=280,I=info(),en=LANG==='en',r=rad();x.clearRect(0,0,W,H);x.fillStyle='#fbf6ea';x.fillRect(0,0,W,H);
+ const L=90,Rr=W-40,T=30,Bt=H-40;x.strokeStyle='#8a7a66';x.lineWidth=1.5;x.beginPath();x.moveTo(L,T);x.lineTo(L,Bt);x.lineTo(Rr,Bt);x.stroke();
+ fnt(x,13,600);x.fillStyle='#8a7a66';x.save();x.translate(L-22,(T+Bt)/2);x.rotate(-Math.PI/2);x.textAlign='center';x.fillText(en?'energy':'能量',0,0);x.restore();x.textAlign='center';x.fillText(en?'reaction progress':'反應進程',(L+Rr)/2,H-14);
+ const Y=v=>Bt-v*(Bt-T);const r0=.42,pr=.08;
+ const lvl=c=>Math.min(.88,.5+(stab(c,r)-.3)*.6);const curve=(c,col,dash,lab,dy)=>{const ii=lvl(c);const pts=[[L+10,r0],[L+70,r0],[L+200,ii+.14],[L+320,ii],[L+400,ii+.04],[L+500,pr]];x.save();x.setLineDash(dash);x.strokeStyle=col;x.lineWidth=3;x.beginPath();x.moveTo(pts[0][0],Y(pts[0][1]));x.lineTo(pts[1][0],Y(pts[1][1]));
+  x.bezierCurveTo(L+140,Y(r0),L+160,Y(ii+.14),L+200,Y(ii+.14));x.bezierCurveTo(L+240,Y(ii+.14),L+280,Y(ii),L+320,Y(ii));x.bezierCurveTo(L+355,Y(ii),L+370,Y(ii+.07),L+400,Y(ii+.07));x.bezierCurveTo(L+440,Y(ii+.07),L+460,Y(pr),L+520,Y(pr));x.lineTo(L+600,Y(pr));x.stroke();x.restore();
+  fnt(x,13,700);x.fillStyle=col;x.textAlign='left';x.fillText(lab,L+270,Y(ii)+dy);return ii};
+ const iA=curve(I.A.cA,'#2a9d8f',[],'A: '+I.intA,24);if(!I.A.sym)curve(I.A.cB,'#e76f51',[7,6],'B: '+I.intB,-26);
+ if(I.re){const e3=lvl(3);x.save();x.strokeStyle='#7a5cc4';x.lineWidth=2.5;x.setLineDash([3,5]);x.beginPath();x.moveTo(L+320,Y(iA));x.bezierCurveTo(L+380,Y(iA),L+400,Y(iA+.04),L+430,Y(iA+.04));x.bezierCurveTo(L+470,Y(iA+.04),L+480,Y(e3),L+540,Y(e3));x.stroke();x.restore();fnt(x,12,700);x.fillStyle='#7a5cc4';x.textAlign='left';x.fillText(en?'shift → 3°':'位移 → 三級',L+545,Y(e3)+4)}
+ fnt(x,12,600);x.fillStyle='#8a7a66';x.textAlign='left';x.fillText(en?'alkene + reagent':'烯類＋試劑',L+12,Y(r0)+20);x.fillText(en?'products':'產物',L+540,Y(pr)-10);
+ fnt(x,12,600);x.textAlign='right';x.fillText(en?'levels show order only, not measured values':'高低只表示順序，不是實測值',Rr,T+4)}
+let mp=0;
+function drawMech(){const x=gm;x.clearRect(0,0,CW,420);x.fillStyle='#fbf6ea';x.fillRect(0,0,CW,420);const I=info(),en=LANG==='en';
+ const M=mechFor();const n=M.ar.length;const useRR=I.re&&I.R==='hbr';const tot=useRR?1+MS.rr.ar.length:n;const ph=Math.min(tot,mp);
+ x.save();x.translate(60,0);x.scale(1,1);
+ if(useRR&&ph>=1){mAt(x,MS.rr,Math.min(1,(ph-1)/MS.rr.ar.length))}
+ else{const lim=useRR?1:n;const p=Math.min(lim,ph)/n;mAt(x,M,p)}
+ x.restore();
+ const stepN=Math.min(tot,Math.floor(ph)+1);fnt(x,15,700);x.fillStyle='#8a7a66';x.textAlign='left';x.fillText((en?'step ':'第 ')+stepN+(en?' of ':' 步，共 ')+tot+(en?'':' 步'),18,28);
+ const cap=stepCap(I,Math.min(tot-1,Math.floor(ph)),useRR);fnt(x,16,600);x.fillStyle='#2b2d42';x.fillText(cap,18,404)}
+function stepCap(I,i,useRR){const en=LANG==='en';
+ if(I.R==='roor')return en?'Br• adds to the CH₂ end with fish-hook arrows: the more stable radical forms. It then takes H from HBr (not shown).':'Br• 用魚鉤箭頭加到 CH₂ 末端，形成較穩定的自由基；之後再從 HBr 拿走 H（未畫出）。';
+ if(useRR)return [en?'π electrons take the proton; Br–H electrons go to Br.':'π 電子拿走質子，H–Br 鍵電子回到 Br。',en?'1,2-hydride shift: the 2° cation becomes 3°.':'1,2-氫化物位移：二級陽離子變成三級。',en?'Bromide attacks the 3° cation: rearranged product.':'溴離子攻擊三級陽離子，得到重排產物。'][i];
+ if(I.R==='hbr')return [en?'π electrons take the proton; the H–Br electrons go to Br (slow step).':'π 電子拿走質子，H–Br 鍵電子回到 Br（慢步驟）。',en?'Bromide attacks the carbocation (fast).':'溴離子攻擊碳陽離子（快）。'][i];
+ return [en?'π electrons take a proton from H₃O⁺ (slow step).':'π 電子從 H₃O⁺ 拿走質子（慢步驟）。',en?'Water attacks the carbocation.':'水攻擊碳陽離子。',en?'Water removes H⁺: the alcohol forms and the acid is returned.':'水拿走 H⁺：生成醇，酸被還回來。'][i]}
+function notes(){const I=info(),en=LANG==='en';const A=I.A;const nmA=en?A.en:A.zh;
+ let li=[];
+ if(A.sym)li.push(en?`${nmA} is symmetric: both carbons of the double bond are the same, so both paths give the same product.`:`${nmA}是對稱的：雙鍵兩個碳一樣，兩條路徑得到同一個產物。`);
+ else if(I.R==='roor')li.push(en?`With peroxide, Br• adds first. On the CH₂ end it leaves a ${I.intA}; on the inner carbon it would leave a ${I.intB}. The more stable radical wins, so Br ends up on the end carbon.`:`有過氧化物時，Br• 先加上去。加在 CH₂ 末端會留下${I.intA}；加在內側碳會留下${I.intB}。比較穩定的自由基勝出，所以 Br 接在末端碳。`);
+ else li.push(en?`H⁺ on the CH₂ end leaves a ${I.intA}; on the inner carbon it would leave a ${I.intB}. The more stable cation has the lower barrier, so path A wins (Markovnikov).`:`H⁺ 接在 CH₂ 末端會留下${I.intA}；接在內側碳會留下${I.intB}。比較穩定的陽離子能障較低，所以路徑 A 勝出（馬可尼可夫）。`);
+ li.push((en?'Major product: ':'主要產物：')+'<b>'+I.prod+'</b>.');
+ if(I.re)li.push(en?'The 2° cation sits next to a C–H on a carbon with two methyls. A 1,2-hydride shift gives a 3° cation, so both the unrearranged and the rearranged product form.':'這個二級陽離子旁邊的碳上有兩個甲基與一個 C–H。1,2-氫化物位移後變成三級陽離子，所以未重排與重排的產物都會生成。');
+ if(A.k==='mb'&&I.R==='roor')li.push(en?'Radicals do not undergo this 1,2-hydride shift, so no rearranged product forms.':'自由基不會發生這種 1,2-氫化物位移，所以沒有重排產物。');
+ if(A.k==='sty'&&I.R!=='roor')li.push(en?'The benzylic cation is stabilised by resonance with the ring, about as much as a tertiary cation.':'苄基陽離子可以和苯環共振而穩定，穩定程度大約和三級陽離子相當。');
+ if(A.k==='eth'&&I.R==='h2o')li.push(en?'Ethene hydration is slow because it must pass through a 1° cation; industry uses a phosphoric-acid catalyst at high temperature and pressure.':'乙烯水合很慢，因為必須經過一級陽離子；工業上用磷酸觸媒在高溫高壓下進行。');
+ $('notes').innerHTML=`<h2>${en?'What is happening':'發生了什麼'}</h2><ul>${li.map(s=>'<li>'+s+'</li>').join('')}</ul>`}
+function upd(){const I=info(),en=LANG==='en';$('sInt').textContent=I.intA;$('sRule').textContent=I.rule;$('sProd').textContent=I.prod;$('sRe').textContent=I.re?(en?'yes: 1,2-hydride shift (2° → 3°)':'有：1,2-氫化物位移（二級 → 三級）'):(en?'none':'無');
+ $('alks').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',i===S.a));$('rgs').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',i===S.r));notes();drawPaths();drawEnergy();mp=0;drawMech()}
+function fill(){const lab=(id,k)=>`<span class="lbl" data-i="${k}">${tr(TX,k)}</span>`;
+ $('alks').innerHTML=lab('alks','lA')+AL.map((a,i)=>`<button class="btn" type="button">${LANG==='en'?a.en:a.zh}</button>`).join('');$('alks').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{S.a=i;upd()});
+ $('rgs').innerHTML=lab('rgs','lR')+RG.map((a,i)=>`<button class="btn" type="button">${LANG==='en'?a.en:a.zh}</button>`).join('');$('rgs').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{S.r=i;upd()})}
+function refresh(){gp=setup($('paths'),CW,CH);ge=setup($('en'),CW,280);gm=setup($('mech'),CW,420);upd()}
+function applyLang(){applyI18n(TX);fill();refresh()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+$('bPlay').onclick=()=>{mp=0;S.run=true;drawMech()};$('bPause').onclick=()=>{S.run=!S.run};
+function tick(dt){if(!S.run)return;const I=info();const tot=(I.re&&I.R==='hbr')?1+MS.rr.ar.length:mechFor().ar.length;mp+=dt/2.4;if(mp>tot+1.2)mp=0;drawMech()}
+let lastT=performance.now();function loop(now){const dt=Math.min(0.05,(now-lastT)/1000);lastT=now;if(!window.__simManual)tick(dt);requestAnimationFrame(loop)}
+window.__sim={S,ro(){return {int:$('sInt').textContent,rule:$('sRule').textContent,prod:$('sProd').textContent,re:$('sRe').textContent}},set(o){if('a' in o)S.a=o.a;if('r' in o)S.r=o.r;if(o.lang){LANG=o.lang;applyLang();return}if('mp' in o){mp=o.mp;drawMech();return}upd()},tick,refresh};
+applyLang();requestAnimationFrame(loop);addEventListener('resize',refresh);
+
+})();</script></body></html>

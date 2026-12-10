@@ -9,15 +9,15 @@
    To add a category: append to CATS. To add a simulation: append to SIMS with cat + group. */
 :root{
   --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
-  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --sep:#6a8f3a; --sepchip:#edf3e4; --prep:#8a4f7d; --prepchip:#f3e8f0;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --sep:#6a8f3a; --sepchip:#edf3e4; --prep:#8a4f7d; --prepchip:#f3e8f0; --org:#b5651d; --orgchip:#f6ebe0;
   --display:"Fraunces",Georgia,"Noto Sans TC",serif; --body:"Inter","Noto Sans TC",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
-  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --sep:#a6cf72; --sepchip:#26331d; --prep:#d99ac8; --prepchip:#3a2535; color-scheme:dark}}
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --sep:#a6cf72; --sepchip:#26331d; --prep:#d99ac8; --prepchip:#3a2535; --org:#f0b07a; --orgchip:#3a2a1d; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
-  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --sep:#a6cf72; --sepchip:#26331d; --prep:#d99ac8; --prepchip:#3a2535; color-scheme:dark}
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --sep:#a6cf72; --sepchip:#26331d; --prep:#d99ac8; --prepchip:#3a2535; --org:#f0b07a; --orgchip:#3a2a1d; color-scheme:dark}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font:16px/1.6 var(--body);overflow-x:clip}
 html[lang="zh-Hant"] body{line-height:1.7}
@@ -128,6 +128,11 @@ const CATS = [
     zh:{name:"樣品前處理", text:"分析物如何從複雜樣品中被取出、淨化並濃縮，再送進儀器。"},
     groups:[
       {id:"ext", en:"Extraction and cleanup", zh:"萃取與淨化"} ] },
+  { id:"org", color:"var(--org)", chip:"var(--orgchip)",
+    en:{name:"Organic Chemistry", text:"How electrons move in organic reactions: curved arrows, substitution, addition, condensation and more."},
+    zh:{name:"有機化學", text:"有機反應中電子怎麼移動：彎箭頭、取代、加成、縮合等反應機構。"},
+    groups:[
+      {id:"mech", en:"Reaction mechanisms", zh:"反應機構"} ] }
 ];
 
 // ---- Simulations: add one object per new page. bi:true = page has its own English/Chinese switch. ----
@@ -381,7 +386,13 @@ const SIMS = [
     zh:{name:"活化方法選擇器", full:"CID, HCD, IRMPD, ETD, UVPD or SID?", text:"選擇分析物、問題、儀器與電荷，為 MS/MS 活化方法排名，再逐步比較碰撞與光子能量。", tags:["IRMPD／UVPD","SID","質心能量","方法選擇"]} },
   { cat:"ms", group:"msms", url:A+"dda-vs-dia/", added:"2026-12", bi:true,
     en:{name:"DDA vs DIA Simulator", full:"Top N, dynamic exclusion and SWATH windows", text:"Run a simulated proteomics sample twice in DDA or DIA mode and see how many peptides get fragmented, how reproducible the runs are and how many points fall across a peak.", tags:["Top N","dynamic exclusion","SWATH","points per peak"]},
-    zh:{name:"DDA 與 DIA 模擬器", full:"Top N, dynamic exclusion and SWATH windows", text:"把模擬的蛋白質體樣品用 DDA 或 DIA 跑兩次，看多少胜肽被碎裂、兩次多一致、每個峰上有幾點。", tags:["Top N","動態排除","SWATH","每峰點數"]} }
+    zh:{name:"DDA 與 DIA 模擬器", full:"Top N, dynamic exclusion and SWATH windows", text:"把模擬的蛋白質體樣品用 DDA 或 DIA 跑兩次，看多少胜肽被碎裂、兩次多一致、每個峰上有幾點。", tags:["Top N","動態排除","SWATH","每峰點數"]} },
+  { cat:"org", group:"mech", url:A+"curved-arrows/", added:"2026-12", bi:true,
+    en:{name:"Curved Arrow Trainer", full:"How to Read Curved Arrows", text:"Draw the curved arrows for seven elementary steps: proton transfer, leaving-group loss, nucleophilic attack, a hydride shift, SN2 and resonance. Check your answer and watch the atoms follow the electrons.", tags:["curved arrows","nucleophile","electrophile","resonance"]},
+    zh:{name:"彎箭頭練習台", full:"How to Read Curved Arrows", text:"為七個基本步驟畫出彎箭頭：質子轉移、離去基離開、親核攻擊、氫化物位移、SN2 與共振。檢查答案，看原子怎麼跟著電子移動。", tags:["彎箭頭","親核基","親電基","共振"]} },
+  { cat:"org", group:"mech", url:A+"markovnikov/", added:"2026-12", bi:true,
+    en:{name:"Markovnikov Predictor", full:"Electrophilic Addition and Markovnikov's Rule", text:"Pick an alkene and HBr, HBr with peroxide, or aqueous acid. Compare the two possible intermediates, the energy diagram and rearrangements, and predict the major product.", tags:["Markovnikov","carbocation","alkene addition","peroxide effect"]},
+    zh:{name:"馬可尼可夫預測器", full:"Electrophilic Addition and Markovnikov's Rule", text:"選一個烯類，再選 HBr、HBr 加過氧化物或酸性水溶液。比較兩種可能的中間體、能量圖與重排，預測主要產物。", tags:["馬可尼可夫","碳陽離子","烯類加成","過氧化物效應"]} }
 ];
 
 const UI = {
