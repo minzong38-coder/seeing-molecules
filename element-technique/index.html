@@ -1,0 +1,273 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ICP-OES matrix effects and choosing AAS, ICP-OES or ICP-MS | Seeing Molecules</title>
+<meta name="description" content="Interactive simulation: add sodium or carbon to the sample, change plasma robustness and viewing, check the Mg II/Mg I ratio, apply an internal standard, then pick elements, concentration, salt content and sample load to see whether flame AAS, graphite furnace AAS, ICP-OES or ICP-MS fits the job.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+#mat,#tech{min-width:760px}
+.stat .v.warn{color:#e76f51}.stat .v.ok{color:#2a9d8f}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{min-width:44px}
+
+</style></head><body>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · ICP-OES</span>
+      <h1 data-i="h1">ICP-OES: Matrix Effects and Choosing a Technique</h1>
+      <p class="lede" data-i="lede">A sample is never just analyte. Salt and carbon change the plasma and shift the signals, and different lines respond differently. Part 1 shows how a robust plasma, the viewing direction and an internal standard deal with this. Part 2 asks the practical question: for your elements, levels and samples, is flame AAS, graphite furnace AAS, ICP-OES or ICP-MS the right tool?</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card" id="sec1">
+    <div class="card-h"><h2 data-i="cH">1 · Matrix effects in the plasma</h2><span class="sub" data-i="cS">Bars show the signal of each line relative to the same line in a clean standard (100%). Lines are ordered by their energy sum (ionization energy for ion lines plus the upper-level energy). The darker marker shows the result after dividing by the internal standard.</span></div>
+    <div class="controls first"><div class="ctl presets" id="presets"></div></div>
+    <div class="controls">
+      <div class="ctl"><label data-i="lN">Sodium in sample (mg/L)</label><div class="seg" id="ns"></div></div>
+      <div class="ctl"><label data-i="lP">Plasma conditions</label><div class="seg" id="ps"></div></div>
+      <div class="ctl"><label data-i="lV">Viewing</label><div class="seg" id="vs"></div></div>
+      <div class="ctl"><label data-i="lC">Carbon</label><div class="seg" id="cs"></div></div>
+      <div class="ctl"><label data-i="lI">Internal standard</label><div class="seg" id="is"></div></div>
+    </div>
+    <div class="cv-scroll"><canvas id="mat" aria-label="Line recoveries"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="kR">Mg II 279.6 / Mg I 285.2</span><span class="v" id="sR"></span></div>
+      <div class="stat"><span class="k" data-i="kW">Worst line (raw)</span><span class="v" id="sW"></span></div>
+      <div class="stat"><span class="k" data-i="kX">Worst line (after internal standard)</span><span class="v" id="sX"></span></div>
+    </div>
+  </section>
+
+  <section class="card" id="sec2">
+    <div class="card-h"><h2 data-i="c2H">2 · AAS, ICP-OES or ICP-MS?</h2><span class="sub" data-i="c2S">Pick the elements, the lowest concentration you must quantify, the dissolved solids in the measured solution and the number of samples per day. Each technique is checked for sensitivity (quantification limit taken as 10 × a typical detection limit, after any dilution needed for salt), salt tolerance and time.</span></div>
+    <div class="controls first"><div class="ctl presets" id="presets2"></div></div>
+    <div class="controls">
+      <div class="ctl"><label data-i="lE">Elements</label><div class="seg chips" id="es"></div></div>
+    </div>
+    <div class="controls">
+      <div class="ctl"><label data-i="lQ">Lowest level to quantify (µg/L)</label><div class="seg" id="qs"></div></div>
+      <div class="ctl"><label data-i="lT">Dissolved solids (%)</label><div class="seg" id="ts"></div></div>
+      <div class="ctl"><label data-i="lS">Samples per day</label><div class="seg" id="ss"></div></div>
+    </div>
+    <div class="cv-scroll"><canvas id="tech" aria-label="Technique comparison"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="kB">Suggested technique</span><span class="v" id="sB"></span></div>
+      <div class="stat"><span class="k" data-i="kL">Limiting element</span><span class="v" id="sL"></span></div>
+    </div>
+  </section>
+
+  <section class="detail">
+    <div class="card notes" id="notes"></div>
+    <section class="card formula">
+      <h3 data-i="fH">Numbers behind the picture</h3>
+      <div class="row"><span class="eqb">signal % = 100 × (1 − a·f(Na)·k·(E<sub>sum</sub> − 4.5)/7.5)</span><span class="eqb">corrected = line / internal standard</span><span class="eqb">LOQ ≈ 10 × DL × dilution</span></div>
+      <p data-i="fP">Line wavelengths and level energies are from the NIST Atomic Spectra Database. The size of the sodium and carbon effects is illustrative: it follows the trends reported in the literature (larger for lines with a high energy sum, smaller in a robust plasma and in radial viewing, carbon enhancing As and Zn), not measured values. Detection limits are rounded typical values for well-run instruments in clean solutions and only show orders of magnitude; your instrument, line choice and matrix will differ.</p>
+    </section>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">Why sodium matters</h3><p data-i="e1">Large amounts of an easily ionized element such as Na change the central channel of the plasma. Lines that need more energy, especially ion lines, lose more signal. High power and a low nebulizer gas flow give a "robust" plasma in which the effect becomes small (Mermet, 1991; Dubuisson et al., 1997).</p></div>
+    <div class="card"><h3 data-i="e2H">The Mg II/Mg I test</h3><p data-i="e2">The ratio of the Mg II 279.6 nm ion line to the Mg I 285.2 nm atom line rises as energy transfer to the central channel improves. A ratio around 8 to 10 or more (after correcting for the detector response) is the usual sign of robust conditions.</p></div>
+    <div class="card"><h3 data-i="e3H">Carbon is different</h3><p data-i="e3">Carbon from organic matter or methanol enhances some lines, notably As, Se, P and I, through charge transfer from C⁺ ions (Grindlay et al., 2016). A sodium-matched internal standard cannot correct this, so match the carbon in standards or remove it in digestion.</p></div>
+    <div class="card"><h3 data-i="e4H">Choosing a technique</h3><p data-i="e4">Flame AAS is cheap and fast for one or a few elements at mg/L levels. Graphite furnace AAS reaches µg/L to ng/L for single elements but is slow. ICP-OES measures many elements per sample at µg/L to % levels and tolerates salt. ICP-MS has the lowest detection limits but needs dilute solutions, typically below about 0.2% dissolved solids.</p></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">One smooth formula for the matrix effect; real lines also depend on nebulizer, torch and viewing height.</li>
+      <li data-i="sm2">Spectral interferences (OES-02) and polyatomic interferences in ICP-MS are ignored here.</li>
+      <li data-i="sm3">Hydride generation, cold vapour and matrix-removal columns, which change the picture for As, Se, Hg and seawater, are not included.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol id="refs">
+      <li>Mermet, J. M. Use of magnesium as a test element for inductively coupled plasma atomic emission spectrometry diagnostics. Anal. Chim. Acta 1991, 250, 85–94. doi:10.1016/0003-2670(91)85064-Y</li>
+      <li>Dubuisson, C.; Poussel, E.; Mermet, J. M. Comparison of axially and radially viewed inductively coupled plasma atomic emission spectrometry in terms of signal-to-background ratio and matrix effects. J. Anal. At. Spectrom. 1997, 12, 281–286. doi:10.1039/A606445K</li>
+      <li>Grindlay, G.; Gras, L.; Mora, J.; de Loos-Vollebregt, M. T. C. Carbon-, sulfur-, and phosphorus-based charge transfer reactions in inductively coupled plasma–atomic emission spectrometry. Spectrochim. Acta B 2016, 115, 8–15. doi:10.1016/j.sab.2015.10.010</li>
+      <li>Kramida, A.; Ralchenko, Yu.; Reader, J.; NIST ASD Team. NIST Atomic Spectra Database (ver. 5.12), 2024. doi:10.18434/T4W30F</li>
+    </ol>
+  </footer>
+</div>
+
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · ICP-OES',h1:'ICP-OES：基質效應與技術選擇',
+lede:'樣品從來不只有分析物。鹽和碳會改變電漿、讓訊號偏移，而且每條譜線的反應不同。第 1 部分看穩健電漿、觀測方向與內標如何處理這個問題。第 2 部分回答實際問題：依你的元素、濃度與樣品量，該用火焰 AAS、石墨爐 AAS、ICP-OES 還是 ICP-MS？',
+cH:'1 · 電漿中的基質效應',cS:'長條表示每條譜線的訊號，相對於乾淨標準品中同一條線（100%）。譜線依能量總和排序（離子線為游離能加上上能階能量）。深色標記是除以內標之後的結果。',
+lN:'樣品中的鈉（mg/L）',lP:'電漿條件',lV:'觀測方向',lC:'碳',lI:'內標',kR:'Mg II 279.6 / Mg I 285.2',kW:'偏差最大的線（未校正）',kX:'偏差最大的線（內標校正後）',
+c2H:'2 · AAS、ICP-OES 還是 ICP-MS？',c2S:'選擇元素、必須定量的最低濃度、上機溶液的溶解固體量，以及每天的樣品數。每種技術檢查三件事：靈敏度（定量極限取典型偵測極限的 10 倍，並計入為了降低鹽分所需的稀釋）、耐鹽度與時間。',
+lE:'元素',lQ:'需定量的最低濃度（µg/L）',lT:'溶解固體（%）',lS:'每天樣品數',kB:'建議技術',kL:'限制元素',
+fH:'圖背後的數字',fP:'譜線波長與能階能量取自 NIST 原子光譜資料庫。鈉與碳效應的大小為示意值：依文獻報告的趨勢設定（能量總和高的線影響較大、穩健電漿與徑向觀測影響較小、碳會增強 As 與 Zn），不是實測值。偵測極限是運作良好的儀器在乾淨溶液中的典型值，取整數量級，只表示數量級；實際數值依儀器、選線與基質而不同。',
+e1H:'為什麼鈉很重要',e1:'大量易游離元素（例如 Na）會改變電漿的中心通道。需要較高能量的譜線，尤其是離子線，損失較多訊號。高功率加上低霧化氣流可得到「穩健電漿」，此時效應變小（Mermet，1991；Dubuisson 等，1997）。',
+e2H:'Mg II/Mg I 測試',e2:'Mg II 279.6 nm 離子線與 Mg I 285.2 nm 原子線的比值，會隨能量傳到中心通道的效率提高而上升。比值約 8 到 10 以上（經偵測器響應校正後）通常代表穩健條件。',
+e3H:'碳不一樣',e3:'有機物或甲醇帶來的碳，會透過 C⁺ 離子的電荷轉移增強某些譜線，尤其是 As、Se、P、I（Grindlay 等，2016）。為鈉效應挑選的內標無法校正這個效應，所以標準品要匹配碳含量，或在消化時把碳去除。',
+e4H:'怎麼選技術',e4:'火焰 AAS 便宜又快，適合 mg/L 濃度的一到數個元素。石墨爐 AAS 單一元素可到 µg/L 甚至 ng/L，但很慢。ICP-OES 每個樣品可量很多元素，濃度範圍從 µg/L 到 %，且耐鹽。ICP-MS 偵測極限最低，但溶液要很稀，溶解固體通常要低於約 0.2%。',
+smH:'這個模型簡化了什麼',sm1:'基質效應用一條平滑公式表示；實際譜線還受霧化器、火炬與觀測高度影響。',sm2:'這裡不考慮光譜干擾（OES-02）與 ICP-MS 的多原子干擾。',sm3:'沒有納入氫化物產生、冷蒸氣與去基質管柱，它們會改變 As、Se、Hg 與海水的結論。',
+hub:'看見分子全部互動模擬',ai:'本頁以 AI 輔助製作。'}};
+const S={na:2000,pl:'soft',view:'axial',C:0,is:'none',pre:'soft',els:['Pb','Cd','As','Cu','Zn'],q:0.1,tds:0.05,n:50,pre2:'water'};const nm=o=>LANG==='en'?o.en:o.zh;
+// [label, E_sum eV (IP for ion lines + upper level, NIST), carbon enhancement at 2% C (illustrative), colour]
+const LN=[['Mg I 285.213',4.35,0,PAL.teal],['Zn I 213.857',5.80,0.08,PAL.teal],['As I 189.042',6.56,0.45,PAL.teal],['Ba II 455.403',7.93,0,PAL.coral],['Ca II 393.366',9.26,0,PAL.coral],['Y II 371.029',9.74,0,PAL.sand],['Mg II 279.553',12.08,0,PAL.coral],['Zn II 202.548',15.51,0.20,PAL.coral]];
+const PL={robust:{en:'Robust (1.5 kW, 0.6 L/min)',zh:'穩健（1.5 kW、0.6 L/min）',k:0.25,r0:11},normal:{en:'Typical (1.3 kW, 0.75 L/min)',zh:'一般（1.3 kW、0.75 L/min）',k:0.6,r0:7.5},soft:{en:'Non-robust (1.0 kW, 1.0 L/min)',zh:'非穩健（1.0 kW、1.0 L/min）',k:1,r0:4.5}};
+const PRE={clean:{en:'Clean standard',zh:'乾淨標準品'},soft:{en:'2000 mg/L Na, non-robust',zh:'2000 mg/L Na，非穩健'},robust:{en:'Same, robust plasma',zh:'同上，穩健電漿'},radial:{en:'Non-robust, radial',zh:'非穩健、徑向'},isY:{en:'Non-robust + Y internal std',zh:'非穩健＋Y 內標'},carbon:{en:'2% carbon + Y',zh:'2% 碳＋Y'}};
+const PV={clean:{na:0,pl:'normal',view:'axial',C:0,is:'none'},soft:{na:2000,pl:'soft',view:'axial',C:0,is:'none'},robust:{na:2000,pl:'robust',view:'axial',C:0,is:'none'},radial:{na:2000,pl:'soft',view:'radial',C:0,is:'none'},isY:{na:2000,pl:'soft',view:'axial',C:0,is:'y'},carbon:{na:0,pl:'robust',view:'axial',C:2,is:'y'}};
+// typical detection limits, µg/L: [flame AAS, graphite furnace AAS, ICP-OES (axial), ICP-MS]; null = not practical. Rounded, order of magnitude only.
+const DL={Pb:[15,0.05,1,0.001],Cd:[0.8,0.002,0.1,0.0005],As:[150,0.05,1,0.005],Hg:[300,0.6,1,0.003],Se:[100,0.05,2,0.03],Cu:[1.5,0.01,0.4,0.002],Zn:[1.5,0.02,0.2,0.005],Fe:[5,0.06,0.1,0.02],Ca:[1.5,0.01,0.05,0.05],Mg:[0.15,0.004,0.04,0.005],Na:[0.3,0.005,0.5,0.05],K:[3,0.005,1,0.2],P:[null,30,4,0.1],S:[null,null,10,5]};
+const TQ=[{en:'Flame AAS',zh:'火焰 AAS',tds:5,per:'el',t:15,cost:1},{en:'Graphite furnace AAS',zh:'石墨爐 AAS',tds:5,per:'el',t:150,cost:2},{en:'ICP-OES',zh:'ICP-OES',tds:2,per:'smp',t:90,cost:3},{en:'ICP-MS',zh:'ICP-MS',tds:0.2,per:'smp',t:150,cost:4}];
+const PRE2={water:{en:'Drinking water, trace metals',zh:'飲用水微量金屬'},soil:{en:'Soil digest, 9 elements',zh:'土壤消化液，9 個元素'},sea:{en:'Cd in seawater',zh:'海水中的 Cd'},serum:{en:'Na K Ca Mg, 200 samples',zh:'Na K Ca Mg，200 個樣品'},cu:{en:'Cu only, mg/L',zh:'只測 Cu，mg/L'}};
+const PV2={water:{els:['Pb','Cd','As','Cu','Zn'],q:0.1,tds:0.05,n:50},soil:{els:['Ca','Mg','Fe','Zn','Cu','Pb','P','K','Na'],q:100,tds:1,n:50},sea:{els:['Cd'],q:0.05,tds:3.5,n:20},serum:{els:['Na','K','Ca','Mg'],q:1000,tds:0.2,n:200},cu:{els:['Cu'],q:50,tds:0.5,n:100}};
+let M={},T={};
+function compute(){const f=S.na/(S.na+1500),k=PL[S.pl].k*(S.view==='radial'?0.5:1);
+ const rec=LN.map(([l,E,cE])=>100*(1-0.30*f*k*(E-4.5)/7.5)*(1+cE*S.C/2));const ry=rec[5];
+ const cor=rec.map(r=>S.is==='y'?100*r/ry:r);const ratio=PL[S.pl].r0*rec[6]/rec[0];
+ const worst=a=>{let j=0;a.forEach((v,i)=>{if(i!==5&&Math.abs(v-100)>Math.abs(a[j]-100))j=i});return j};M={rec,cor,ratio,wr:worst(rec),wc:worst(cor)}}
+function computeT(){const rows=TQ.map(q=>{const df=Math.max(1,S.tds/q.tds);let lim=null,worstR=0,na=null;S.els.forEach(e=>{const d=DL[e][TQ.indexOf(q)];if(d==null){na=e;return}const loq=10*d*df;const r=loq/S.q;if(r>worstR){worstR=r;lim={e,loq}}});
+  const sec=S.n*(q.per==='el'?q.t*S.els.length:q.t);const h=sec/3600;const okS=!na&&worstR<=1,okT=h<=8;return {q,df,lim,na,worstR,h,okS,okT,ok:okS&&okT}});
+ const best=rows.filter(r=>r.ok).sort((a,b)=>a.q.cost-b.q.cost)[0]||null;T={rows,best}}
+const W1=1100,H1=360,W2=1100,H2=300;let c1,c2;
+function drawMat(){const x=c1,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';x.clearRect(0,0,W1,H1);x.fillStyle=css('--cv');x.fillRect(0,0,W1,H1);
+ const G={x:70,y:24,w:1000,h:250};const ymin=50,ymax=150;const gy=v=>G.y+G.h-(Math.max(ymin,Math.min(ymax,v))-ymin)/(ymax-ymin)*G.h;
+ fnt(x,11,600);x.textAlign='right';for(let v=50;v<=150;v+=25){x.strokeStyle=v===100?ink:'rgba(138,122,102,.25)';x.lineWidth=v===100?1.6:1;x.beginPath();x.moveTo(G.x,gy(v));x.lineTo(G.x+G.w,gy(v));x.stroke();x.fillStyle=mut;x.fillText(v+'%',G.x-6,gy(v)+4)}
+ const bw=G.w/LN.length;LN.forEach(([l,E],i)=>{const X=G.x+bw*i+bw/2,r=M.rec[i];x.fillStyle=LN[i][3]+(i===5?'88':'cc');const y0=gy(100),y1=gy(r);x.fillRect(X-bw*0.28,Math.min(y0,y1),bw*0.56,Math.max(2,Math.abs(y1-y0)));
+  fnt(x,13,800);x.fillStyle=ink;x.textAlign='center';x.fillText(r.toFixed(0)+'%',X,r>=100?y1-8:y1+16);
+  if(S.is==='y'&&i!==5){const c=M.cor[i];x.fillStyle=ink;x.beginPath();x.moveTo(X-bw*0.36,gy(c));x.lineTo(X+bw*0.36,gy(c));x.lineWidth=4;x.strokeStyle=PAL.ink||ink;x.stroke();fnt(x,11,700);x.fillStyle=mut;x.textAlign='left';x.fillText('→ '+c.toFixed(0)+'%',X+bw*0.3,gy(c)-6)}
+  fnt(x,12,800);x.fillStyle=ink;x.textAlign='center';x.fillText(l.replace(/ \d.*$/,'')+' '+(+l.match(/\d+\.\d+/)[0]).toFixed(1),X,G.y+G.h+20);fnt(x,11,600);x.fillStyle=mut;x.fillText((i===5?(en?'int. std · ':'內標 · '):'')+E.toFixed(1)+' eV',X,G.y+G.h+36)});
+ fnt(x,11,600);x.fillStyle=mut;x.textAlign='left';x.fillText(en?'← atom lines, low energy sum            ion lines, high energy sum →':'← 原子線，能量總和低            離子線，能量總和高 →',G.x,G.y+G.h+56);
+ fnt(x,12,800);x.textAlign='right';x.fillStyle=ink;x.fillText(`Na ${S.na} mg/L · ${nm(PL[S.pl])} · ${S.view==='axial'?(en?'axial':'軸向'):(en?'radial':'徑向')}${S.C?(en?' · 2% C':' · 2% 碳'):''}`,G.x+G.w,G.y-8)}
+function drawTech(){const x=c2,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';x.clearRect(0,0,W2,H2);x.fillStyle=css('--cv');x.fillRect(0,0,W2,H2);
+ const cols=[30,300,560,760,920];fnt(x,12,800);x.fillStyle=mut;x.textAlign='left';[en?'Technique':'技術',en?'Sensitivity (LOQ vs need)':'靈敏度（定量極限 vs 需求）',en?'Salt (dilution)':'鹽分（稀釋）',en?'Time per day':'每天時間',en?'Verdict':'結論'].forEach((t,i)=>x.fillText(t,cols[i],26));
+ T.rows.forEach((r,i)=>{const Y=70+i*56;const best=T.best&&T.best.q===r.q;if(best){x.fillStyle='rgba(42,157,143,.14)';x.fillRect(16,Y-28,W2-32,50)}
+  fnt(x,16,800);x.fillStyle=ink;x.fillText(nm(r.q),cols[0],Y);fnt(x,11,600);x.fillStyle=mut;x.fillText('$'.repeat(r.q.cost),cols[0],Y+16);
+  fnt(x,13,700);x.fillStyle=r.okS?PAL.teal:PAL.coral;x.fillText(r.na?(en?`${r.na}: not practical`:`${r.na}：不實際`):`${r.lim.e} ${fmt(r.lim.loq)} µg/L ${r.okS?'≤':'>'} ${fmt(S.q)}`,cols[1],Y);
+  x.fillStyle=r.df>1?PAL.coral:PAL.teal;x.fillText(r.df>1?(en?`dilute ×${r.df.toFixed(1)}`:`稀釋 ×${r.df.toFixed(1)}`):(en?'OK as is':'可直接上機'),cols[2],Y);
+  x.fillStyle=r.okT?PAL.teal:PAL.coral;x.fillText(r.h<1?(Math.round(r.h*60)+' min'):(r.h.toFixed(1)+' h'),cols[3],Y);
+  fnt(x,14,800);x.fillStyle=best?PAL.teal:(r.ok?ink:PAL.coral);x.fillText(best?(en?'✓ suggested':'✓ 建議'):r.ok?(en?'works':'可行'):(!r.okS?(en?'not sensitive enough':'不夠靈敏'):(en?'too slow':'太慢')),cols[4],Y)});
+ fnt(x,11,600);x.fillStyle=mut;x.fillText(en?'Time: flame AAS 15 s and furnace 150 s per element per sample; ICP-OES 90 s and ICP-MS 150 s per sample for all elements. Working day = 8 h.':'時間：火焰 AAS 每元素每樣品 15 s、石墨爐 150 s；ICP-OES 每樣品 90 s、ICP-MS 150 s（全部元素一起）。一個工作天 = 8 h。',30,H2-16)}
+function fmt(v){return v>=100?v.toFixed(0):v>=1?(+v.toPrecision(2)).toString():(+v.toPrecision(2)).toString()}
+function fill(){const P=(id,pre,pv,key)=>{$(id).innerHTML=Object.keys(pre).map(k=>`<button class="btn" type="button" data-p="${k}" aria-pressed="${k===S[key]}">${nm(pre[k])}</button>`).join('');$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>set(Object.assign({[key]:b.dataset.p},JSON.parse(JSON.stringify(pv[b.dataset.p])))))};
+ P('presets',PRE,PV,'pre');P('presets2',PRE2,PV2,'pre2');
+ const seg=(id,opts,key,pk)=>{$(id).innerHTML=opts.map(([v,t])=>`<button type="button" data-v="${v}" aria-pressed="${String(S[key])===String(v)}">${t}</button>`).join('');$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>set({[key]:typeof S[key]==='number'?+b.dataset.v:b.dataset.v,[pk]:null}))};
+ const en=LANG==='en';seg('ns',[[0,'0'],[500,'500'],[2000,'2000'],[5000,'5000']],'na','pre');seg('ps',Object.keys(PL).map(k=>[k,nm(PL[k])]),'pl','pre');seg('vs',[['axial',en?'Axial':'軸向'],['radial',en?'Radial':'徑向']],'view','pre');seg('cs',[[0,en?'None':'無'],[2,'2%']],'C','pre');seg('is',[['none',en?'None':'無'],['y','Y II 371.0']],'is','pre');
+ $('es').innerHTML=Object.keys(DL).map(e=>`<button type="button" data-e="${e}" aria-pressed="${S.els.includes(e)}">${e}</button>`).join('');$('es').querySelectorAll('button').forEach(b=>b.onclick=()=>{const e=b.dataset.e;let a=S.els.includes(e)?S.els.filter(z=>z!==e):[...S.els,e];if(!a.length)a=[e];set({els:a,pre2:null})});
+ seg('qs',[[0.01,'0.01'],[0.05,'0.05'],[0.1,'0.1'],[1,'1'],[10,'10'],[50,'50'],[100,'100'],[1000,'1000']],'q','pre2');seg('ts',[[0.05,'0.05'],[0.2,'0.2'],[0.5,'0.5'],[1,'1'],[3.5,'3.5']],'tds','pre2');seg('ss',[[10,'10'],[20,'20'],[50,'50'],[100,'100'],[200,'200']],'n','pre2')}
+function stats(){const en=LANG==='en';$('sR').textContent=M.ratio.toFixed(1)+(M.ratio>=8?(en?' (robust)':'（穩健）'):(en?' (not robust)':'（不穩健）'));$('sR').className='v '+(M.ratio>=8?'ok':'warn');
+ const d=(a,j)=>`${LN[j][0].split(' ').slice(0,2).join(' ')} ${(a[j]-100>=0?'+':'')+(a[j]-100).toFixed(0)}%`;$('sW').textContent=d(M.rec,M.wr);$('sW').className='v '+(Math.abs(M.rec[M.wr]-100)<5?'ok':'warn');
+ $('sX').textContent=S.is==='y'?d(M.cor,M.wc):(en?'no internal standard':'未用內標');$('sX').className='v '+(S.is==='y'&&Math.abs(M.cor[M.wc]-100)<5?'ok':'warn');
+ $('sB').textContent=T.best?nm(T.best.q):(en?'none fits; change the method':'沒有一種適合；需改方法');$('sB').className='v '+(T.best?'ok':'warn');
+ const lim=T.best?T.best.lim:null;$('sL').textContent=lim?`${lim.e} (LOQ ${fmt(lim.loq)} µg/L)`:'–';
+ const o=[];const r=M.rec;o.push(en?`Ion lines with a high energy sum react most: Zn II 202.5 reads ${r[7].toFixed(0)}% and Mg II ${r[6].toFixed(0)}%, while Mg I reads ${r[0].toFixed(0)}%.`:`能量總和高的離子線反應最大：Zn II 202.5 讀到 ${r[7].toFixed(0)}%、Mg II ${r[6].toFixed(0)}%，而 Mg I 是 ${r[0].toFixed(0)}%。`);
+ o.push(en?`Mg II/Mg I = ${M.ratio.toFixed(1)}: ${M.ratio>=8?'robust conditions, matrix effects are small.':'below about 8, so expect matrix effects; raise the power or lower the nebulizer flow.'}`:`Mg II/Mg I = ${M.ratio.toFixed(1)}：${M.ratio>=8?'穩健條件，基質效應小。':'低於約 8，預期會有基質效應；提高功率或降低霧化氣流。'}`);
+ if(S.is==='y')o.push(en?`Dividing by Y II 371.0 (${r[5].toFixed(0)}%) corrects lines with a similar energy sum well, but over-corrects atom lines such as Mg I (${M.cor[0].toFixed(0)}%)${S.C?' and cannot remove the carbon boost on As':''}.`:`除以 Y II 371.0（${r[5].toFixed(0)}%）可把能量總和相近的線校正得很好，但會過度校正 Mg I 這類原子線（${M.cor[0].toFixed(0)}%）${S.C?'，而且去不掉碳對 As 的增強':''}。`);
+ const b=T.best;o.push(b?(en?`${nm(b.q)} is the cheapest option that meets the level, the salt and an 8-hour day (${b.h<1?Math.round(b.h*60)+' min':b.h.toFixed(1)+' h'}).`:`${nm(b.q)} 是同時符合濃度、鹽分與 8 小時工作天（${b.h<1?Math.round(b.h*60)+' 分鐘':b.h.toFixed(1)+' 小時'}）的最便宜選項。`):(en?'No technique fits as set up. Preconcentration, matrix removal or a special sample introduction would be needed.':'照目前設定沒有技術適合，需要預濃縮、去基質或特殊進樣。'));
+ const ms=T.rows[3];if(ms.df>1)o.push(en?`ICP-MS needs a ${ms.df.toFixed(1)}-fold dilution here to stay below 0.2% dissolved solids, which raises its quantification limit by the same factor.`:`這裡 ICP-MS 需稀釋 ${ms.df.toFixed(1)} 倍才能低於 0.2% 溶解固體，定量極限也跟著變差同樣倍數。`);
+ $('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${o.map(s=>`<li>${s}</li>`).join('')}</ul>`}
+function set(o){Object.assign(S,o);fill();compute();computeT();drawMat();drawTech();stats()}
+function refresh(){c1=setup($('mat'),W1,H1);c2=setup($('tech'),W2,H2);drawMat();drawTech()}
+function applyLang(){applyI18n(TX);fill();refresh();stats()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+function tick(dt){}
+window.__sim={S,set,tick,PRE,PV,PRE2,PV2,refresh,setLang(l){LANG=l;applyLang()},ro(){return {R:$('sR').textContent,W:$('sW').textContent,X:$('sX').textContent,B:$('sB').textContent,L:$('sL').textContent,rec:M.rec.map(v=>+v.toFixed(1)),cor:M.cor.map(v=>+v.toFixed(1)),rows:T.rows.map(r=>[r.q.en,r.okS,r.okT,r.df.toFixed(1),r.lim&&r.lim.loq,r.na,r.h.toFixed(2)])}}};
+compute();computeT();applyLang();addEventListener('resize',refresh);matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);
+
+})();</script></body></html>
