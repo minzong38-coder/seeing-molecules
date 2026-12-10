@@ -1,0 +1,272 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Isotope Dilution Calculator: spike, blend ratio, recovery and error magnification | Seeing Molecules</title>
+<meta name="description" content="Interactive simulation of isotope dilution mass spectrometry (IDMS): add an isotopically enriched spike, measure the blend ratio, see why losses after equilibration cancel, and find the blend ratio with the smallest error magnification.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+#iso{min-width:760px}#emf{min-width:760px}
+.stat .v.warn{color:#e76f51}.stat .v.ok{color:#2a9d8f}
+.toggles{display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+
+</style></head><body>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · MS quantitation</span>
+      <h1 data-i="h1">Isotope Dilution Calculator</h1>
+      <p class="lede" data-i="lede">Add a known amount of an isotopically enriched spike to the sample, let it mix completely, and measure only one isotope ratio. The amount in the sample follows from that ratio, so losses after mixing do not matter. Change the spike amount, the losses and the measurement precision, and watch the result.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card" id="sec1">
+    <div class="card-h"><h2 data-i="cH">1 · Spike, blend, measure</h2><span class="sub" data-i="cS">Bars show the atom fractions of the two measured isotopes in the sample, the spike and the blend. The unknown sample amount is shown only so you can check the answer.</span></div>
+    <div class="controls first"><div class="ctl presets" id="presets"></div></div>
+    <div class="controls">
+      <div class="ctl"><label data-i="lEl">System</label><div class="seg" id="els"></div></div>
+      <div class="ctl"><label data-i="lEq">Spike added</label><div class="seg" id="eqs"></div></div>
+      <div class="ctl"><label data-i="lK">Mass bias</label><div class="seg" id="ks"></div></div>
+    </div>
+    <div class="controls">
+      <div class="ctl"><label for="ny"><span data-i="lNy">Spike amount</span> <span class="val" id="vNy"></span></label><input type="range" id="ny" min="-3" max="3" step="0.01"></div>
+      <div class="ctl"><label for="loss"><span data-i="lLoss">Loss during clean-up</span> <span class="val" id="vLoss"></span></label><input type="range" id="loss" min="0" max="80" step="1"></div>
+      <div class="ctl"><label for="prec"><span data-i="lPrec">Ratio precision (RSD)</span> <span class="val" id="vPrec"></span></label><input type="range" id="prec" min="0.05" max="2" step="0.05"></div>
+      <div class="ctl"><button class="btn" type="button" id="opt" data-i="bOpt">Use optimum spike</button></div>
+    </div>
+    <div class="cv-scroll"><canvas id="iso" aria-label="Isotope abundances of sample, spike and blend"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="kRb">Blend ratio R_B</span><span class="v" id="sRb"></span></div>
+      <div class="stat"><span class="k" data-i="kRes">IDMS result (true value)</span><span class="v" id="sRes"></span></div>
+      <div class="stat"><span class="k" data-i="kExt">Signal-based result</span><span class="v" id="sExt"></span></div>
+      <div class="stat"><span class="k" data-i="kF">Error magnification f</span><span class="v" id="sF"></span></div>
+    </div>
+  </section>
+
+  <section class="card" id="sec2">
+    <div class="card-h"><h2 data-i="c2H">2 · Which blend ratio?</h2><span class="sub" data-i="c2S">A ratio error of 1% becomes an error of f % in the result. f is smallest at the geometric mean of the sample and spike ratios, and grows without limit as the blend approaches either one.</span></div>
+    <div class="cv-scroll"><canvas id="emf" aria-label="Error magnification factor versus blend ratio"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="kRx">Sample ratio R_x</span><span class="v" id="sRx"></span></div>
+      <div class="stat"><span class="k" data-i="kRy">Spike ratio R_y</span><span class="v" id="sRy"></span></div>
+      <div class="stat"><span class="k" data-i="kOpt">Optimum R_B = √(R_x·R_y)</span><span class="v" id="sOpt"></span></div>
+      <div class="stat"><span class="k" data-i="kRsd">Result RSD (50 blends)</span><span class="v" id="sRsd"></span></div>
+    </div>
+  </section>
+
+  <section class="detail">
+    <div class="card notes" id="notes"></div>
+    <section class="card formula">
+      <h3 data-i="fH">Numbers behind the picture</h3>
+      <div class="row"><span class="eqb">R_B = (n_x·b_x + n_y·b_y) / (n_x·a_x + n_y·a_y)</span><span class="eqb">n_x = n_y · (b_y − R_B·a_y) / (R_B·a_x − b_x)</span><span class="eqb">f = R_B(R_y − R_x) / [(R_y − R_B)(R_B − R_x)]</span></div>
+      <p data-i="fP">a and b are the atom fractions of the reference isotope and the spike isotope; x is the sample, y the spike, R = b/a. Only the ratio R_B is measured, so any loss that removes sample and spike atoms in the same proportion leaves R_B, and the result, unchanged. The measured ratio must be corrected for instrumental mass bias with a reference material of known isotope ratio. The spike amount itself is usually calibrated by reverse isotope dilution against a primary standard of natural composition.</p>
+    </section>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">Equilibrate first</h3><p data-i="e1">The spike must be in the same chemical form as the analyte and fully mixed with it. Losses before that point are not corrected.</p></div>
+    <div class="card"><h3 data-i="e2H">Ratio, not signal</h3><p data-i="e2">No calibration curve is needed: one ratio plus the known spike amount gives the answer, and recovery drops out.</p></div>
+    <div class="card"><h3 data-i="e3H">Choose the blend</h3><p data-i="e3">Blends close to the natural ratio or to the spike ratio magnify the measurement error. Aim between them.</p></div>
+    <div class="card"><h3 data-i="e4H">Correct the bias</h3><p data-i="e4">Mass spectrometers measure isotope ratios with a small bias. Uncorrected, it goes straight into the result.</p></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">Only two isotopes are measured; spectral interferences, detector dead time and procedural blanks are ignored.</li>
+      <li data-i="sm2">Spike compositions and the mass bias factors are illustrative; natural Cu and Cd abundances are IUPAC representative values.</li>
+      <li data-i="sm3">For the organic example the “isotopes” are the unlabelled and ¹³C₆-labelled molecules; their channel fractions are illustrative.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol id="refs">
+      <li>Heumann, K. G. Isotope-dilution ICP–MS for trace element determination and speciation: from a reference method to a routine method? Anal. Bioanal. Chem. 2004, 378, 318–329. doi:10.1007/s00216-003-2325-z</li>
+      <li>Vogl, J.; Pritzkow, W. Isotope dilution mass spectrometry — a primary method of measurement and its role for RM certification. MAPAN 2010, 25, 135–164. doi:10.1007/s12647-010-0017-7</li>
+      <li>Rychlik, M.; Asam, S. Stable isotope dilution assays in mycotoxin analysis. Anal. Bioanal. Chem. 2008, 390, 617–628. doi:10.1007/s00216-007-1717-x</li>
+    </ol>
+  </footer>
+</div>
+
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · 質譜定量',h1:'同位素稀釋計算器',
+lede:'在樣品中加入已知量的同位素濃縮 spike，讓它完全混勻，然後只量一個同位素比。樣品中的量由這個比值算出，所以混勻之後的損失不影響結果。改變 spike 量、損失和量測精密度，看結果怎麼變。',
+cH:'1 · 加 spike、混合、量測',cS:'長條是樣品、spike 和混合物中兩個被量測同位素的原子分率。樣品的未知量只是讓你核對答案用。',
+lEl:'系統',lEq:'spike 加入時機',lK:'質量偏差',lNy:'spike 量',lLoss:'淨化過程損失',lPrec:'比值精密度（RSD）',bOpt:'用最佳 spike 量',
+kRb:'混合比 R_B',kRes:'IDMS 結果（真值）',kExt:'只看訊號的結果',kF:'誤差放大係數 f',
+c2H:'2 · 混合比要選多少？',c2S:'比值有 1% 誤差，結果就有 f% 誤差。f 在樣品比與 spike 比的幾何平均處最小，混合比越接近其中任一個就越大。',
+kRx:'樣品比 R_x',kRy:'spike 比 R_y',kOpt:'最佳 R_B = √(R_x·R_y)',kRsd:'結果 RSD（50 次混合）',
+fH:'圖背後的數字',fP:'a 和 b 是參考同位素與 spike 同位素的原子分率；x 是樣品，y 是 spike，R = b/a。只量比值 R_B，所以任何以相同比例帶走樣品和 spike 原子的損失，都不會改變 R_B 和結果。量到的比值要用已知同位素比的參考物質校正儀器質量偏差。spike 本身的量通常用反向同位素稀釋，對天然組成的一級標準品標定。',
+e1H:'先平衡',e1:'spike 要和分析物同一化學形態並完全混勻。在那之前的損失不會被校正。',
+e2H:'看比值，不看訊號',e2:'不需要檢量線：一個比值加上已知的 spike 量就得到答案，回收率自然抵消。',
+e3H:'選混合比',e3:'混合比太接近天然比或 spike 比都會放大量測誤差。要落在兩者之間。',
+e4H:'校正偏差',e4:'質譜儀量同位素比會有小偏差，不校正就直接進到結果。',
+smH:'這個模型簡化了什麼',sm1:'只量兩個同位素；忽略光譜干擾、偵測器死時間與程序空白。',sm2:'spike 組成與質量偏差係數是示意值；天然 Cu、Cd 豐度用 IUPAC 代表值。',sm3:'有機例子的「同位素」是未標記與 ¹³C₆ 標記分子，各通道分率是示意值。',
+hub:'看見分子全部互動模擬',ai:'本頁以 AI 輔助製作。'}};
+const S={el:'cu',ny:0,loss:0,eq:'before',k:'on',prec:0.2,pre:'basic'};
+const nm=o=>LANG==='en'?o.en:o.zh;
+const EL={cu:{en:'Copper ⁶³Cu/⁶⁵Cu',zh:'銅 ⁶³Cu/⁶⁵Cu',a:'⁶³Cu',b:'⁶⁵Cu',ax:0.6915,bx:0.3085,ay:0.003,by:0.997,nx:2.00,K:1.025,u:'nmol'},
+ cd:{en:'Cadmium ¹¹⁴Cd/¹¹¹Cd',zh:'鎘 ¹¹⁴Cd/¹¹¹Cd',a:'¹¹⁴Cd',b:'¹¹¹Cd',ax:0.2873,bx:0.1280,ay:0.006,by:0.965,nx:0.50,K:0.985,u:'nmol'},
+ org:{en:'Drug + ¹³C₆ label',zh:'藥物 + ¹³C₆ 標記',a:'M',b:'M+6',ax:0.80,bx:0.0001,ay:0.004,by:0.79,nx:10.0,K:1.02,u:'pmol'}};
+const EQ={before:{en:'before clean-up (mixed)',zh:'淨化前（已混勻）'},after:{en:'after clean-up',zh:'淨化後'}};
+const KK={on:{en:'corrected',zh:'已校正'},off:{en:'not corrected',zh:'未校正'}};
+const PRE={basic:{en:'Basic blend',zh:'基本混合'},loss:{en:'40% lost after mixing',zh:'混勻後損失 40%'},noeq:{en:'Spike added too late',zh:'spike 加太晚'},bias:{en:'Mass bias ignored',zh:'忽略質量偏差'},tiny:{en:'Far too little spike',zh:'spike 太少'},huge:{en:'Far too much spike',zh:'spike 太多'},org:{en:'Organic SIL',zh:'有機 SIL'}};
+const PV={basic:{el:'cu',ny:0,loss:0,eq:'before',k:'on',prec:0.2},loss:{el:'cu',ny:0,loss:40,eq:'before',k:'on',prec:0.2},noeq:{el:'cu',ny:0,loss:40,eq:'after',k:'on',prec:0.2},bias:{el:'cu',ny:0,loss:0,eq:'before',k:'off',prec:0.2},tiny:{el:'cu',ny:-2,loss:0,eq:'before',k:'on',prec:0.2},huge:{el:'cu',ny:3,loss:0,eq:'before',k:'on',prec:0.2},org:{el:'org',ny:1,loss:30,eq:'before',k:'on',prec:0.5}};
+function mul(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function gn(r){return Math.sqrt(-2*Math.log(r()+1e-12))*Math.cos(6.283185*r())}
+const R0=mul(74),ZN=Array.from({length:50},()=>gn(R0));
+let C={};
+function nyAmt(){return Math.pow(10,S.ny)*EL[S.el].nx}
+function compute(){const e=EL[S.el],ny=nyAmt(),L=S.loss/100;const nxEff=S.eq==='before'?e.nx:e.nx*(1-L);// spike after clean-up: sample lost before spike mixes
+ const Rt=(nxEff*e.bx+ny*e.by)/(nxEff*e.ax+ny*e.ay);const Rm=Rt*(S.k==='on'?1:e.K);
+ const calc=R=>ny*(e.by-R*e.ay)/(R*e.ax-e.bx);const Rx=e.bx/e.ax,Ry=e.by/e.ay;const f=R=>Math.abs(R*(Ry-Rx)/((Ry-R)*(R-Rx)));
+ const reps=ZN.map(z=>calc(Rm*(1+S.prec/100*z)));const m=reps.reduce((p,q)=>p+q,0)/reps.length,sd=Math.sqrt(reps.reduce((p,q)=>p+(q-m)**2,0)/(reps.length-1));
+ const Ro=Math.sqrt(Rx*Ry),nyOpt=e.nx*(Ro*e.ax-e.bx)/(e.by-Ro*e.ay);
+ C={e,ny,Rt,Rm,res:calc(Rm),ext:e.nx*(1-L),f:f(Rt),Rx,Ry,Ro,fO:f(Ro),fn:f,rsd:100*sd/Math.abs(m),nyOpt,nxEff}}
+const IW=1100,IH=330,EW=1100,EH=300;let ix_,ex_;
+function fmtR(r){return r>=100?r.toFixed(0):r>=10?r.toFixed(1):r>=1?r.toFixed(3):r>=0.01?r.toFixed(4):r.toExponential(1)}
+function drawIso(){const x=ix_,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';x.clearRect(0,0,IW,IH);x.fillStyle=css('--cv');x.fillRect(0,0,IW,IH);const e=C.e;
+ const ny=C.ny,nx=C.nxEff,ta=nx*e.ax+ny*e.ay,tb=nx*e.bx+ny*e.by;const groups=[[en?'sample (unknown)':'樣品（未知）',e.ax,e.bx,null],[en?'spike (known)':'spike（已知）',e.ay,e.by,null],[en?'blend (measured)':'混合物（量測）',ta/(ta+tb),tb/(ta+tb),C.Rm]];
+ const H=200,Y0=40,base=Y0+H;x.strokeStyle=ink;x.lineWidth=1.5;x.beginPath();x.moveTo(60,base);x.lineTo(IW-40,base);x.stroke();
+ groups.forEach(([lab,a,b,R],g)=>{const cx=200+g*350;[[a,PAL.teal,e.a],[b,PAL.coral,e.b]].forEach(([v,col,il],j)=>{const bx=cx-70+j*80;x.fillStyle=col;x.fillRect(bx,base-H*v,60,H*v);fnt(x,13,700);x.fillStyle=ink;x.textAlign='center';x.fillText((100*v).toFixed(v<0.01?2:1)+'%',bx+30,base-H*v-6);fnt(x,13,700);x.fillStyle=col;x.fillText(il,bx+30,base+18)});
+  fnt(x,15,800);x.fillStyle=ink;x.textAlign='center';x.fillText(lab,cx,base+44);fnt(x,13,600);x.fillStyle=mut;
+  const rr_=g===0?C.Rx:g===1?C.Ry:C.Rm;x.fillText('R = '+e.b+'/'+e.a+' = '+fmtR(rr_)+(g===2&&S.k==='off'?(en?' (biased)':'（含偏差）'):''),cx,base+66)});
+ fnt(x,22,800);x.fillStyle=mut;x.textAlign='center';x.fillText('+',375,Y0+H/2);x.fillText('→',725,Y0+H/2);
+ fnt(x,12,600);x.textAlign='left';x.fillText((en?'spike: ':'spike：')+fmtA(C.ny)+(S.loss>0?(en?` · clean-up loss ${S.loss}% `:` · 淨化損失 ${S.loss}% `)+(S.eq==='before'?(en?'(after mixing)':'（混勻後）'):(en?'(before spike)':'（加 spike 前）')):''),60,20)}
+function fmtA(v){const u=C.e.u;return (v>=100?v.toFixed(0):v>=1?v.toFixed(2):v>=0.01?v.toFixed(3):v.toExponential(1))+' '+u}
+function drawEmf(){const x=ex_,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';x.clearRect(0,0,EW,EH);x.fillStyle=css('--cv');x.fillRect(0,0,EW,EH);
+ const X0=70,Y0=20,W=990,H=220,l0=Math.log10(C.Rx),l1=Math.log10(C.Ry),pad=0.02*(l1-l0),px=R=>X0+W*(Math.log10(R)-l0)/(l1-l0),fm=10,py=f=>Y0+H-H*Math.min(Math.log10(f),Math.log10(fm))/Math.log10(fm);
+ x.strokeStyle=ink;x.lineWidth=1.5;x.beginPath();x.moveTo(X0,Y0);x.lineTo(X0,Y0+H);x.lineTo(X0+W,Y0+H);x.stroke();
+ fnt(x,11,600);x.fillStyle=mut;x.textAlign='right';[1,2,5,10].forEach(v=>{x.fillText(v,X0-6,py(v)+4);x.strokeStyle='rgba(140,132,115,.18)';x.beginPath();x.moveTo(X0,py(v));x.lineTo(X0+W,py(v));x.stroke()});
+ x.textAlign='center';for(let k=Math.ceil(l0);k<=Math.floor(l1);k++)x.fillText('10'+(k<0?'⁻':'')+'⁰¹²³⁴⁵'[Math.abs(k)],X0+W*(k-l0)/(l1-l0),Y0+H+16);
+ x.strokeStyle=PAL.purple;x.lineWidth=3;x.beginPath();let st=false;for(let i=1;i<400;i++){const lr=l0+pad+(l1-l0-2*pad)*i/400,R=10**lr,f=C.fn(R);const yy=py(f);st?x.lineTo(px(R),yy):x.moveTo(px(R),yy);st=true}x.stroke();
+ x.setLineDash([5,4]);x.strokeStyle=PAL.teal;x.beginPath();x.moveTo(px(C.Ro),Y0);x.lineTo(px(C.Ro),Y0+H);x.stroke();x.setLineDash([]);fnt(x,12,800);x.fillStyle=PAL.teal;x.fillText((en?'optimum ':'最佳 ')+fmtR(C.Ro),px(C.Ro),Y0+12);
+ if(C.Rt>C.Rx&&C.Rt<C.Ry){const fx=px(C.Rt),fy=py(Math.max(1,C.f));x.fillStyle=PAL.coral;x.beginPath();x.arc(fx,fy,8,0,7);x.fill();fnt(x,12,800);x.fillStyle=PAL.coral;x.textAlign=fx>X0+W-160?'right':'left';x.fillText((en?'your blend: f = ':'你的混合：f = ')+C.f.toFixed(2),fx+(fx>X0+W-160?-12:12),fy-10)}
+ fnt(x,12,700);x.fillStyle=ink;x.textAlign='left';x.fillText(en?'error magnification f (log) vs blend ratio R_B (log); left end = sample ratio, right end = spike ratio':'誤差放大係數 f（對數）對混合比 R_B（對數）；左端是樣品比，右端是 spike 比',X0,Y0+H+40)}
+function fill(){$('presets').innerHTML=Object.keys(PRE).map(k=>`<button class="btn" type="button" data-p="${k}" aria-pressed="${k===S.pre}">${nm(PRE[k])}</button>`).join('');$('presets').querySelectorAll('button').forEach(b=>b.onclick=()=>set(Object.assign({pre:b.dataset.p},PV[b.dataset.p])));
+ const seg=(id,obj,k)=>{$(id).innerHTML=Object.keys(obj).map(v=>`<button type="button" data-v="${v}" aria-pressed="${String(S[k])===v}">${nm(obj[v])}</button>`).join('');$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>set({[k]:b.dataset.v,pre:null}))};
+ seg('els',EL,'el');seg('eqs',EQ,'eq');seg('ks',KK,'k')}
+function stats(){const en=LANG==='en',e=C.e;$('vNy').textContent=fmtA(C.ny);$('vLoss').textContent=S.loss+'%';$('vPrec').textContent=S.prec.toFixed(2)+'%';['ny','loss','prec'].forEach(k=>$(k).value=S[k]);
+ const err=100*(C.res/e.nx-1),ee=100*(C.ext/e.nx-1);
+ $('sRb').textContent=fmtR(C.Rm);$('sRes').textContent=fmtA(C.res)+' ('+fmtA(e.nx)+')';$('sRes').className='v '+(Math.abs(err)>1?'warn':'ok');
+ $('sExt').textContent=fmtA(C.ext)+' ('+(ee>=0?'+':'')+ee.toFixed(0)+'%)';$('sExt').className='v '+(Math.abs(ee)>1?'warn':'ok');$('sF').textContent=C.f.toFixed(2);$('sF').className='v '+(C.f>3?'warn':'ok');
+ $('sRx').textContent=fmtR(C.Rx);$('sRy').textContent=fmtR(C.Ry);$('sOpt').textContent=fmtR(C.Ro)+' (f '+C.fO.toFixed(2)+')';$('sRsd').textContent=C.rsd.toFixed(2)+'%';$('sRsd').className='v '+(C.rsd>2?'warn':'ok');
+ const o=[];
+ o.push(en?`The blend ratio ${e.b}/${e.a} is ${fmtR(C.Rm)}. From it and ${fmtA(C.ny)} of spike, the sample contains ${fmtA(C.res)} (true ${fmtA(e.nx)}, error ${err>=0?'+':''}${err.toFixed(1)}%).`:`混合比 ${e.b}/${e.a} 是 ${fmtR(C.Rm)}。由它和 ${fmtA(C.ny)} 的 spike 算出樣品含 ${fmtA(C.res)}（真值 ${fmtA(e.nx)}，誤差 ${err>=0?'+':''}${err.toFixed(1)}%）。`);
+ if(S.loss>0&&S.eq==='before')o.push(en?`${S.loss}% was lost after mixing, yet the IDMS result is unchanged: sample and spike atoms were lost together. A signal-based result would be ${ee.toFixed(0)}% low.`:`混勻後損失了 ${S.loss}%，IDMS 結果卻不變：樣品和 spike 的原子是一起損失的。只看訊號的結果會低 ${(-ee).toFixed(0)}%。`);
+ if(S.loss>0&&S.eq==='after')o.push(en?`The spike was added after ${S.loss}% of the sample was already lost, so the loss is not corrected and the result is ${(-err).toFixed(0)}% low.`:`spike 是在樣品已損失 ${S.loss}% 之後才加，損失沒有被校正，結果低了 ${(-err).toFixed(0)}%。`);
+ if(S.k==='off')o.push(en?`The measured ratio carries a ${((e.K-1)*100).toFixed(1)}% mass bias. Uncorrected, it shifts the result by ${err.toFixed(1)}%: more than the bias itself, because f = ${C.f.toFixed(2)}.`:`量到的比值含 ${((e.K-1)*100).toFixed(1)}% 的質量偏差。不校正，結果偏移 ${err.toFixed(1)}%，比偏差本身還大，因為 f = ${C.f.toFixed(2)}。`);
+ o.push(en?`Error magnification f = ${C.f.toFixed(2)}: a ${S.prec.toFixed(2)}% ratio precision gives a result RSD of about ${C.rsd.toFixed(2)}%. The smallest f, ${C.fO.toFixed(2)}, is reached at R_B = ${fmtR(C.Ro)}, with ${fmtA(C.nyOpt)} of spike.`:`誤差放大係數 f = ${C.f.toFixed(2)}：比值精密度 ${S.prec.toFixed(2)}% 會讓結果 RSD 約 ${C.rsd.toFixed(2)}%。f 最小是 ${C.fO.toFixed(2)}，出現在 R_B = ${fmtR(C.Ro)}，需要 ${fmtA(C.nyOpt)} 的 spike。`);
+ $('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${o.map(s=>`<li>${s}</li>`).join('')}</ul>`}
+function set(o){Object.assign(S,o);fill();compute();drawIso();drawEmf();stats()}
+function refresh(){ix_=setup($('iso'),IW,IH);ex_=setup($('emf'),EW,EH);drawIso();drawEmf()}
+function applyLang(){applyI18n(TX);fill();refresh();stats()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+['ny','loss','prec'].forEach(k=>$(k).oninput=e=>set({[k]:+e.target.value,pre:null}));
+$('opt').onclick=()=>set({ny:Math.log10(C.nyOpt/C.e.nx),pre:null});
+function tick(dt){}
+window.__sim={S,set,tick,PRE,PV,refresh,setLang(l){LANG=l;applyLang()},ro(){return {idms:fmtA(C.res),sig:fmtA(C.ext),rb:$('sRb').textContent,res:$('sRes').textContent,ext:$('sExt').textContent,f:$('sF').textContent,opt:$('sOpt').textContent,rsd:$('sRsd').textContent}}};
+compute();applyLang();addEventListener('resize',refresh);matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);
+
+})();</script></body></html>
