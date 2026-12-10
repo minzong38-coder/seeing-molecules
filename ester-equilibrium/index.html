@@ -137,7 +137,7 @@ footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(
     <section class="card formula">
       <h3 data-i="fH">The equilibrium</h3>
       <div class="row"><span class="eqb">K = [CH₃COOEt][H₂O] / [CH₃COOH][EtOH] ≈ 4</span><span class="eqb" data-i="f2">1 : 1 start → x² / (1 − x)² = 4 → x = 2/3</span></div>
-      <p data-i="fP">Fischer and Speier made esters by heating acids with alcohols and a little mineral acid (1895). Because K is small, practical procedures use a large excess of alcohol or remove water, exactly as Le Chatelier's principle predicts. Roberts and Urey (1939) showed with ¹⁸O that the alcohol oxygen stays in the ester, so the bond that breaks is acyl–O of the acid.</p>
+      <p data-i="fP">Fischer and Speier made esters by heating acids with alcohols and a little mineral acid (1895). Because K is small, practical procedures use a large excess of alcohol or remove water, exactly as Le Chatelier's principle predicts. Roberts and Urey (1938) esterified benzoic acid with ¹⁸O-labelled methanol and found the label in the ester, so the bond that breaks is acyl–O of the acid.</p>
     </section>
   </section>
 
@@ -161,6 +161,7 @@ footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(
     <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
     <ol id="refs">
       <li>Fischer, E.; Speier, A. Darstellung der Ester. Ber. Dtsch. Chem. Ges. 1895, 28, 3252. doi:10.1002/cber.189502803176</li>
+      <li>Roberts, I.; Urey, H. C. A Study of the Esterification of Benzoic Acid with Methyl Alcohol Using Isotopic Oxygen. J. Am. Chem. Soc. 1938, 60, 2391–2393. doi:10.1021/ja01277a028</li>
       <li>Roberts, I.; Urey, H. C. The Mechanisms of Acid Catalyzed Ester Hydrolysis, Esterification and Oxygen Exchange of Carboxylic Acids. J. Am. Chem. Soc. 1939, 61, 2584. doi:10.1021/ja01265a003</li>
       <li>Bender, M. L. Oxygen Exchange as Evidence for the Existence of an Intermediate in Ester Hydrolysis. J. Am. Chem. Soc. 1951, 73, 1626. doi:10.1021/ja01148a063</li>
       <li>Montalbetti, C. A. G. N.; Falque, V. Amide Bond Formation and Peptide Coupling. Tetrahedron 2005, 61, 10827. doi:10.1016/j.tet.2005.08.031</li>
@@ -321,7 +322,7 @@ lR:'乙醇：酸',lW:'移除的水',kY:'酯產率（以酸計）',kA:'剩下的�
 mH:'2 · 追蹤 ¹⁸O 標記',mS:'標記乙醇的氧（紫色）。一步一步看酸催化機構，再比較兩種斷鍵假設在質譜上的預測。',
 bPrev:'◀ 上一步',bPlay:'▶ 播放這一步',bNext:'下一步 ▶',
 fH:'平衡',f2:'1 : 1 起始 → x² / (1 − x)² = 4 → x = 2/3',
-fP:'Fischer 與 Speier（1895）把羧酸和醇加少量無機酸加熱來製備酯。因為 K 小，實務上會用大量過量的醇或移除水，正如勒沙特列原理所預測。Roberts 與 Urey（1939）用 ¹⁸O 證明醇的氧留在酯裡，所以斷的是羧酸的醯基–氧鍵。',
+fP:'Fischer 與 Speier（1895）把羧酸和醇加少量無機酸加熱來製備酯。因為 K 小，實務上會用大量過量的醇或移除水，正如勒沙特列原理所預測。Roberts 與 Urey（1938）用 ¹⁸O 標記的甲醇與苯甲酸酯化，發現標記留在酯裡，所以斷的是羧酸的醯基–氧鍵。',
 e1H:'為什麼要酸催化？',e1:'把 C=O 質子化後，羰基碳變成更好的親電子中心，乙醇這種弱親核基也能進攻；之後酸又把 OH 變成水，水是好的離去基。',
 e2H:'為什麼 ¹⁸O 留在酯裡？',e2:'乙醇的氧成為接到醯基碳上的新 C–O 鍵。以水離開的氧來自羧酸的 OH，所以標記不會跑到水裡。',
 e3H:'怎麼讀質譜',e3:'乙酸乙酯 M＝88。多一個 ¹⁸O 就多 2 個質量單位，所以標記的酯分子離子出現在 m/z 90。如果斷的是烷基–氧鍵，標記會隨水離開，酯仍是 88。',
@@ -391,7 +392,7 @@ function notes(){const en=LANG==='en',y=solve(S.r,S.w),li=[];
  else li.push(en?`Yield is now ${(y*100).toFixed(1)} %. K has not changed; you raised it by adding reactant or taking away product (Le Chatelier).`:`產率現在是 ${(y*100).toFixed(1)} %。K 沒有變；是因為你加了反應物或拿走產物（勒沙特列原理）。`);
  if(S.r>=9.5&&S.w<0.01)li.push(en?'A 10-fold excess of ethanol gives about 97 %. In the lab, the alcohol is often simply used as the solvent.':'乙醇過量 10 倍約可得 97 %。實驗室常乾脆用醇當溶劑。');
  if(S.w>=0.95)li.push(en?'Removing nearly all the water (Dean–Stark trap, molecular sieves or a drying agent) pulls the reaction close to completion.':'幾乎把水全部移除（Dean–Stark 分水器、分子篩或乾燥劑），反應就能接近完全。');else if(S.w>=0.3)li.push(en?'Removing part of the water helps, but the last few percent need almost complete removal or extra alcohol.':'移除部分的水有幫助，但最後幾個百分比需要幾乎把水除盡，或再加醇。');
- li.push(S.lab?(S.hyp===0?(en?'Acyl–O cleavage puts ¹⁸O in the ester: its molecular ion moves from m/z 88 to 90. This is what Roberts and Urey found.':'醯基–氧斷裂讓 ¹⁸O 進到酯裡：分子離子從 m/z 88 移到 90。這就是 Roberts 與 Urey 的發現。'):(en?'Alkyl–O cleavage would send ¹⁸O into the water and leave the ester at m/z 88. The experiment rules this out.':'如果斷的是烷基–氧鍵，¹⁸O 會跑到水裡，酯仍在 m/z 88。實驗排除了這個可能。')):(en?'Without a label both hypotheses give the same ester at m/z 88, so the label is what lets you tell them apart.':'沒有標記時兩種假設都得到 m/z 88 的同一個酯，所以要靠標記才能分辨。'));
+ li.push(S.lab?(S.hyp===0?(en?'Acyl–O cleavage puts ¹⁸O in the ester: its molecular ion moves from m/z 88 to 90. Roberts and Urey (1938) found the label in the ester (methyl benzoate).':'醯基–氧斷裂讓 ¹⁸O 進到酯裡：分子離子從 m/z 88 移到 90。Roberts 與 Urey（1938）發現標記留在酯（苯甲酸甲酯）裡。'):(en?'Alkyl–O cleavage would send ¹⁸O into the water and leave the ester at m/z 88. The experiment rules this out.':'如果斷的是烷基–氧鍵，¹⁸O 會跑到水裡，酯仍在 m/z 88。實驗排除了這個可能。')):(en?'Without a label both hypotheses give the same ester at m/z 88, so the label is what lets you tell them apart.':'沒有標記時兩種假設都得到 m/z 88 的同一個酯，所以要靠標記才能分辨。'));
  $('notes').innerHTML=`<h2>${en?'What is happening':'發生了什麼'}</h2><ul>${li.map(s=>'<li>'+s+'</li>').join('')}</ul>`}
 function fill(){const en=LANG==='en';$('lab').innerHTML=`<span class="lbl">${en?'Label':'標記'}</span><button class="btn" type="button">${en?'¹⁸O ethanol':'¹⁸O 乙醇'}</button><button class="btn" type="button">${en?'no label':'不標記'}</button>`;
  $('hyp').innerHTML=`<span class="lbl">${en?'Hypothesis':'假設'}</span><button class="btn" type="button">${en?'acyl–O cleavage':'醯基–氧斷裂'}</button><button class="btn" type="button">${en?'alkyl–O cleavage':'烷基–氧斷裂'}</button>`;
