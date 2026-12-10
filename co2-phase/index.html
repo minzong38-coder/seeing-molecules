@@ -1,0 +1,283 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>What is a supercritical fluid? CO2 phase diagram, density, viscosity and diffusion for SFC | Seeing Molecules</title>
+<meta name="description" content="Interactive simulation: drag temperature and pressure across the CO2 phase diagram and see phase, density, viscosity, diffusion coefficient and solvating power change, then compare van Deemter curves for supercritical CO2 and a liquid mobile phase.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+#ph{min-width:760px;cursor:crosshair}#vd{min-width:760px}
+.stat .v.warn{color:#e76f51}.stat .v.ok{color:#2a9d8f}
+
+</style></head><body>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · Advanced separations</span>
+      <h1 data-i="h1">What Is a Supercritical Fluid?</h1>
+      <p class="lede" data-i="lede">Above 31 °C and 73.8 bar, carbon dioxide is neither a gas nor a liquid. Its density, and with it its ability to dissolve things, can be tuned with pressure, while its viscosity stays gas-like and solutes diffuse through it about ten times faster than through a liquid. That is why supercritical CO2 makes a fast, low-solvent mobile phase.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card" id="sec1">
+    <div class="card-h"><h2 data-i="cH">1 · Where is your CO2 on the phase diagram?</h2><span class="sub" data-i="cS">Left: CO2 phase diagram, shaded by density; click or drag to move the point. Right: density along the current isotherm. Near the critical point a small change in pressure changes the density a lot.</span></div>
+    <div class="controls first"><div class="ctl presets" id="presets"></div></div>
+    <div class="controls">
+      <div class="ctl"><label for="T"><span data-i="lT">Temperature</span> <span class="val" id="vT"></span></label><input type="range" id="T" min="-20" max="100" step="1"></div>
+      <div class="ctl"><label for="P"><span data-i="lP">Pressure</span> <span class="val" id="vP"></span></label><input type="range" id="P" min="10" max="400" step="1"></div>
+    </div>
+    <div class="cv-scroll"><canvas id="ph" aria-label="CO2 phase diagram and density isotherm"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="kF">Phase</span><span class="v" id="sF"></span></div>
+      <div class="stat"><span class="k" data-i="kR">Density</span><span class="v" id="sR"></span></div>
+      <div class="stat"><span class="k" data-i="kE">Viscosity</span><span class="v" id="sE"></span></div>
+      <div class="stat"><span class="k" data-i="kD">Solute diffusion coefficient</span><span class="v" id="sD"></span></div>
+      <div class="stat"><span class="k" data-i="kS">Solvating power δ</span><span class="v" id="sS"></span></div>
+    </div>
+  </section>
+
+  <section class="card" id="sec2">
+    <div class="card-h"><h2 data-i="c2H">2 · Why faster diffusion means faster separations</h2><span class="sub" data-i="c2S">van Deemter curves for a 3 µm packed column: your CO2 (teal) and a water–methanol liquid mobile phase (gray). The optimum velocity scales with the diffusion coefficient.</span></div>
+    <div class="cv-scroll"><canvas id="vd" aria-label="van Deemter curves"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="kU">Optimum velocity: CO2 / liquid</span><span class="v" id="sU"></span></div>
+      <div class="stat"><span class="k" data-i="kH">Plate height at 10 mm/s: CO2 / liquid</span><span class="v" id="sH"></span></div>
+      <div class="stat"><span class="k" data-i="kV">Viscosity vs liquid</span><span class="v" id="sV"></span></div>
+    </div>
+  </section>
+
+  <section class="detail">
+    <div class="card notes" id="notes"></div>
+    <section class="card formula">
+      <h3 data-i="fH">Numbers behind the picture</h3>
+      <div class="row"><span class="eqb">Peng–Robinson: P = RT/(v−b) − a(T)/(v²+2bv−b²)</span><span class="eqb">δ = 1.25·Pc^½·(ρr/ρr,liq)</span><span class="eqb">D ∝ T/η</span><span class="eqb">h = 1 + 2/ν + 0.08·ν, ν = u·dp/D</span></div>
+      <p data-i="fP">Density from the Peng–Robinson equation of state (Tc 304.13 K, Pc 73.77 bar, ω 0.224); it can be off by up to about 10% near the critical point. Vapor pressure from a Wagner-type fit. Viscosity from the Jossi–Stiel–Thodos dense-fluid correlation. Diffusion coefficient scaled from 1.0×10⁻⁵ cm²/s in a 0.9 mPa·s liquid by T/η (Stokes–Einstein), blending to a gas-kinetic 1/ρ trend at low density. Solvating power from the Giddings estimate, ρr,liq = 2.66. Reduced van Deemter coefficients are typical illustrative values.</p>
+    </section>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">The critical point</h3><p data-i="e1">Along the boiling curve, liquid and gas CO2 become more alike as temperature rises. At 31.0 °C and 73.8 bar the two densities meet and the boundary ends. Above that point there is one fluid phase whose density changes continuously with pressure.</p></div>
+    <div class="card"><h3 data-i="e2H">Density is solvating power</h3><p data-i="e2">Giddings and co-workers (1968) linked the solvent strength of a compressed gas to its density. Dense supercritical CO2 dissolves about as well as hexane; at low density it hardly dissolves anything. In SFC, pressure is a knob for elution strength.</p></div>
+    <div class="card"><h3 data-i="e3H">Gas-like transport</h3><p data-i="e3">Supercritical CO2 is about ten times less viscous than a water–methanol mixture, and solutes diffuse roughly ten times faster. Columns can run at higher velocity with little loss of efficiency and a lower pressure drop.</p></div>
+    <div class="card"><h3 data-i="e4H">Why "green"</h3><p data-i="e4">The bulk of the mobile phase is CO2, often recovered from industrial processes, and it leaves as a gas after the column. Most of the organic solvent used in HPLC is replaced, which matters most in preparative work.</p></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">Pure CO2 only. Real SFC almost always adds a modifier such as methanol, which raises the critical point (the subject of the next episode).</li>
+      <li data-i="sm2">The cubic equation of state, viscosity correlation and diffusion scaling are approximations, good for trends, not for method parameters.</li>
+      <li data-i="sm3">The pressure drop along the column, which makes density and retention change from inlet to outlet, is ignored.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol id="refs">
+      <li>Klesper, E.; Corwin, A. H.; Turner, D. A. High pressure gas chromatography above critical temperatures. J. Org. Chem. 1962, 27, 700–701. doi:10.1021/jo01049a069</li>
+      <li>Giddings, J. C.; Myers, M. N.; McLaren, L.; Keller, R. A. High pressure gas chromatography of nonvolatile species. Science 1968, 162, 67–73. doi:10.1126/science.162.3849.67</li>
+      <li>Lesellier, E.; West, C. The many faces of packed column supercritical fluid chromatography – a critical review. J. Chromatogr. A 2015, 1382, 2–46. doi:10.1016/j.chroma.2014.12.083</li>
+    </ol>
+  </footer>
+</div>
+
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · 進階分離',h1:'什麼是超臨界流體',
+lede:'超過 31 °C、73.8 bar，二氧化碳既不是氣體也不是液體。它的密度，也就是溶解東西的能力，可以用壓力調整；黏度卻仍像氣體，溶質在裡面的擴散也比在液體中快約十倍。所以超臨界 CO2 是又快又省溶劑的流動相。',
+cH:'1 · 你的 CO2 在相圖哪裡？',cS:'左：CO2 相圖，顏色深淺代表密度；點擊或拖曳移動位置。右：目前溫度下密度隨壓力的變化。靠近臨界點時，壓力稍微改變，密度就大幅改變。',
+lT:'溫度',lP:'壓力',kF:'相',kR:'密度',kE:'黏度',kD:'溶質擴散係數',kS:'溶解力 δ',
+c2H:'2 · 擴散快，分離就快',c2S:'3 µm 填充管柱的 van Deemter 曲線：你的 CO2（青綠）與水–甲醇液體流動相（灰）。最佳流速與擴散係數成正比。',
+kU:'最佳流速：CO2 / 液體',kH:'10 mm/s 時的板高：CO2 / 液體',kV:'黏度與液體相比',
+fH:'圖背後的數字',fP:'密度由 Peng–Robinson 狀態方程式計算（Tc 304.13 K、Pc 73.77 bar、ω 0.224），在臨界點附近誤差可達約 10%。蒸氣壓用 Wagner 型擬合式。黏度用 Jossi–Stiel–Thodos 高密度流體關聯式。擴散係數以 0.9 mPa·s 液體中 1.0×10⁻⁵ cm²/s 為基準，依 T/η 換算（Stokes–Einstein），低密度時逐漸改為氣體動力學的 1/ρ 趨勢。溶解力用 Giddings 估算式，ρr,liq = 2.66。van Deemter 約化係數為典型示意值。',
+e1H:'臨界點',e1:'沿著沸點曲線，溫度越高，液態與氣態 CO2 越相像。到 31.0 °C、73.8 bar 兩者密度相等，邊界在此結束。超過這一點只剩一個流體相，密度隨壓力連續改變。',
+e2H:'密度就是溶解力',e2:'Giddings 等人（1968）把壓縮氣體的溶劑強度和密度連結起來。高密度的超臨界 CO2 溶解力約和正己烷相當；密度低時幾乎溶不了東西。在 SFC 中，壓力就是調整沖提強度的旋鈕。',
+e3H:'像氣體的傳輸性質',e3:'超臨界 CO2 的黏度約為水–甲醇混合液的十分之一，溶質擴散快約十倍。管柱可以用更高流速，效率損失小，壓降也低。',
+e4H:'為什麼算「綠色」',e4:'流動相主要是 CO2，常回收自工業製程，出了管柱就變回氣體。HPLC 用的大部分有機溶劑被取代，在製備級分離尤其明顯。',
+smH:'這個模型簡化了什麼',sm1:'只考慮純 CO2。實際 SFC 幾乎都會加甲醇等改質劑，臨界點也會升高（下一集的主題）。',sm2:'三次狀態方程式、黏度關聯式與擴散換算都是近似，適合看趨勢，不適合訂方法參數。',sm3:'忽略管柱上的壓降；實際上入口到出口的密度與保留都會改變。',
+hub:'看見分子全部互動模擬',ai:'本頁以 AI 輔助製作。'}};
+const S={T:40,P:150,pre:'std'};
+const nm=o=>LANG==='en'?o.en:o.zh;
+const PRE={gas:{en:'Gas, 25 °C 50 bar',zh:'氣體，25 °C 50 bar'},liq:{en:'Liquid, 25 °C 100 bar',zh:'液體，25 °C 100 bar'},crit:{en:'Near critical, 32 °C 75 bar',zh:'臨界點附近，32 °C 75 bar'},low:{en:'40 °C, 80 bar',zh:'40 °C，80 bar'},std:{en:'40 °C, 150 bar',zh:'40 °C，150 bar'},high:{en:'40 °C, 300 bar',zh:'40 °C，300 bar'},hot:{en:'80 °C, 150 bar',zh:'80 °C，150 bar'}};
+const PV={gas:{T:25,P:50},liq:{T:25,P:100},crit:{T:32,P:75},low:{T:40,P:80},std:{T:40,P:150},high:{T:40,P:300},hot:{T:80,P:150}};
+// ---- CO2 thermophysics ----
+const Rg=8.314462,Tc=304.1282,Pc=7.3773e6,om=0.22394,Mw=0.0440098,RHOC=467.6;
+function psat(T){if(T>=Tc)return NaN;const t=1-T/Tc;return Pc/1e5*Math.exp(Tc/T*(-7.0602087*t+1.9391218*Math.pow(t,1.5)-1.6463597*t*t-3.2995634*Math.pow(t,4)))}
+function cubic(a2,a1,a0){// z^3+a2 z^2+a1 z+a0
+ const q=(3*a1-a2*a2)/9,r=(9*a2*a1-27*a0-2*a2*a2*a2)/54,D=q*q*q+r*r;const out=[];
+ if(D>=0){const s=Math.cbrt(r+Math.sqrt(D)),u=Math.cbrt(r-Math.sqrt(D));out.push(-a2/3+s+u)}else{const th=Math.acos(r/Math.sqrt(-q*q*q));for(let k=0;k<3;k++)out.push(2*Math.sqrt(-q)*Math.cos((th+2*Math.PI*k)/3)-a2/3)}return out}
+function rho(Tk,Pbar){const P=Pbar*1e5;const kap=0.37464+1.54226*om-0.26992*om*om;const a=0.45724*Rg*Rg*Tc*Tc/Pc*Math.pow(1+kap*(1-Math.sqrt(Tk/Tc)),2),b=0.0778*Rg*Tc/Pc;
+ const A=a*P/(Rg*Tk)**2,B=b*P/(Rg*Tk);const zs=cubic(-(1-B),A-3*B*B-2*B,-(A*B-B*B-B*B*B)).filter(z=>z>B);
+ const lnphi=z=>z-1-Math.log(z-B)-A/(2*Math.SQRT2*B)*Math.log((z+(1+Math.SQRT2)*B)/(z+(1-Math.SQRT2)*B));
+ let Z=zs[0],best=lnphi(Z);zs.forEach(z=>{const l=lnphi(z);if(l<best){best=l;Z=z}});return Mw*P/(Z*Rg*Tk)}
+function visc(Tk,r){// mPa s
+ const e0=0.0150*Math.pow(Tk/300,0.8);const rr=r/RHOC;const xi=Math.pow(304.13,1/6)/(Math.sqrt(44.01)*Math.pow(72.8,2/3));
+ const p=0.1023+0.023364*rr+0.058533*rr*rr-0.040758*rr**3+0.0093324*rr**4;return e0+(Math.pow(p,4)-1e-4)/xi}
+function diff(Tk,r,eta){const se=1.0e-5*(Tk/298.15)*(0.9/eta),kin=0.08*(1.8/r)*Math.pow(Tk/298.15,1.75);const w=Math.min(1,Math.max(0,(r-100)/150));return Math.exp(w*Math.log(se)+(1-w)*Math.log(Math.max(se,kin)))}// cm2/s
+const delta=r=>1.25*Math.sqrt(72.8)*(r/RHOC)/2.66;
+function phase(T,P){const Tk=T+273.15;if(Tk>=Tc)return P>=Pc/1e5?'sc':'gas';return P>psat(Tk)?'liq':'gas'}
+const PH={sc:{en:'supercritical',zh:'超臨界'},liq:{en:'liquid',zh:'液體'},gas:{en:'gas',zh:'氣體'}};
+const DLIQ=1.0e-5,ELIQ=0.9,DP=3e-4;// cm
+const hred=nu=>1+2/nu+0.08*nu;const Hum=(u,D)=>{const nu=u*0.1*DP/D;return hred(nu)*DP*1e4};// u mm/s -> H µm
+const uopt=D=>5*D/DP*10;// mm/s
+let M={};function compute(){const Tk=S.T+273.15,r=rho(Tk,S.P),e=visc(Tk,r),D=diff(Tk,r,e);M={Tk,r,e,D,d:delta(r),ph:phase(S.T,S.P),uo:uopt(D),uoL:uopt(DLIQ)}}
+// ---- drawing ----
+const W1=1100,H1=420,W2=1100,H2=330;let c1,c2;
+const TX0=-20,TX1=100,PY0=0,PY1=400;const PX={x:70,y:30,w:470,h:330};
+const tx=T=>PX.x+(T-TX0)/(TX1-TX0)*PX.w,py=P=>PX.y+PX.h-(P-PY0)/(PY1-PY0)*PX.h;
+let bgImg=null,bgKey='';
+function densCol(r){const u=Math.min(1,r/1000);const a=[244,236,220],b=[42,120,140];return `rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*Math.pow(u,0.8))).join(',')})`}
+function drawPh(){const x=c1,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';x.clearRect(0,0,W1,H1);x.fillStyle=css('--cv');x.fillRect(0,0,W1,H1);
+ const n=120,m=100;for(let i=0;i<n;i++)for(let j=0;j<m;j++){const T=TX0+(i+0.5)/n*(TX1-TX0),P=PY0+(j+0.5)/m*(PY1-PY0);x.fillStyle=densCol(rho(T+273.15,Math.max(1,P)));x.fillRect(tx(TX0+i/n*(TX1-TX0)),py(PY0+(j+1)/m*(PY1-PY0)),PX.w/n+0.6,PX.h/m+0.6)}
+ x.strokeStyle=ink;x.lineWidth=1.5;x.strokeRect(PX.x,PX.y,PX.w,PX.h);
+ // boiling curve
+ x.beginPath();for(let T=TX0;T<=30.98;T+=0.25){const P=psat(T+273.15);const X=tx(T),Y=py(P);T===TX0?x.moveTo(X,Y):x.lineTo(X,Y)}x.lineTo(tx(30.98),py(73.77));x.strokeStyle=ink;x.lineWidth=3;x.stroke();
+ x.setLineDash([6,5]);x.lineWidth=1.5;x.beginPath();x.moveTo(tx(30.98),py(73.77));x.lineTo(tx(30.98),PX.y);x.moveTo(tx(30.98),py(73.77));x.lineTo(PX.x+PX.w,py(73.77));x.stroke();x.setLineDash([]);
+ x.fillStyle=PAL.coral;x.beginPath();x.arc(tx(30.98),py(73.77),6,0,7);x.fill();x.strokeStyle=ink;x.stroke();
+ fnt(x,12,800);x.fillStyle=ink;x.textAlign='left';x.fillText(en?'critical point 31.0 °C, 73.8 bar':'臨界點 31.0 °C、73.8 bar',tx(33),py(73.77)+18);
+ fnt(x,15,800);x.textAlign='center';x.fillStyle='#fff';x.fillText(en?'LIQUID':'液體',tx(5),py(250));x.fillText(en?'SUPERCRITICAL':'超臨界',tx(68),py(300));x.fillStyle=ink;x.fillText(en?'GAS':'氣體',tx(70),py(30));
+ fnt(x,11,600);x.fillStyle=mut;x.textAlign='center';for(let T=-20;T<=100;T+=20){x.fillText(T,tx(T),PX.y+PX.h+16)}x.fillText(en?'temperature (°C)':'溫度（°C）',PX.x+PX.w/2,PX.y+PX.h+34);x.textAlign='right';for(let P=0;P<=400;P+=100)x.fillText(P,PX.x-6,py(P)+4);
+ x.save();x.translate(PX.x-38,PX.y+PX.h/2);x.rotate(-Math.PI/2);x.textAlign='center';x.fillText(en?'pressure (bar)':'壓力（bar）',0,0);x.restore();
+ // point
+ x.fillStyle=PAL.gold;x.beginPath();x.arc(tx(S.T),py(S.P),9,0,7);x.fill();x.lineWidth=2.5;x.strokeStyle=ink;x.stroke();
+ // isotherm
+ const Q={x:640,y:30,w:420,h:330};x.strokeStyle=ink;x.lineWidth=1.5;x.beginPath();x.moveTo(Q.x,Q.y);x.lineTo(Q.x,Q.y+Q.h);x.lineTo(Q.x+Q.w,Q.y+Q.h);x.stroke();
+ const qx=P=>Q.x+P/400*Q.w,qy=r=>Q.y+Q.h-r/1100*Q.h;x.beginPath();for(let P=2;P<=400;P+=1){const r=rho(M.Tk,P);P===2?x.moveTo(qx(P),qy(r)):x.lineTo(qx(P),qy(r))}x.strokeStyle=PAL.teal;x.lineWidth=3;x.stroke();
+ x.fillStyle=PAL.gold;x.beginPath();x.arc(qx(S.P),qy(M.r),8,0,7);x.fill();x.lineWidth=2;x.strokeStyle=ink;x.stroke();
+ fnt(x,11,600);x.fillStyle=mut;x.textAlign='center';for(let P=0;P<=400;P+=100)x.fillText(P,qx(P),Q.y+Q.h+16);x.fillText(en?'pressure (bar)':'壓力（bar）',Q.x+Q.w/2,Q.y+Q.h+34);x.textAlign='right';for(let r=0;r<=1000;r+=250)x.fillText(r,Q.x-6,qy(r)+4);
+ x.save();x.translate(Q.x-42,Q.y+Q.h/2);x.rotate(-Math.PI/2);x.textAlign='center';x.fillText(en?'density (kg/m³)':'密度（kg/m³）',0,0);x.restore();
+ fnt(x,13,800);x.fillStyle=ink;x.textAlign='left';x.fillText(en?`isotherm ${S.T} °C`:`${S.T} °C 等溫線`,Q.x+12,Q.y+14)}
+function drawVd(){const x=c2,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';x.clearRect(0,0,W2,H2);x.fillStyle=css('--cv');x.fillRect(0,0,W2,H2);
+ const G={x:90,y:24,w:960,h:240},UM=30,HM=40;const gx=u=>G.x+u/UM*G.w,gy=h=>G.y+G.h-Math.min(h,HM)/HM*G.h;
+ x.strokeStyle=ink;x.lineWidth=1.5;x.beginPath();x.moveTo(G.x,G.y);x.lineTo(G.x,G.y+G.h);x.lineTo(G.x+G.w,G.y+G.h);x.stroke();
+ const cur=(D,col)=>{x.beginPath();let f=true;for(let u=0.2;u<=UM;u+=0.1){const h=Hum(u,D);if(h>HM*1.05){f=true;continue}f?x.moveTo(gx(u),gy(h)):x.lineTo(gx(u),gy(h));f=false}x.strokeStyle=col;x.lineWidth=3;x.stroke()};
+ cur(DLIQ,PAL.gray);cur(M.D,PAL.teal);
+ [[M.uoL,DLIQ,PAL.gray],[M.uo,M.D,PAL.teal]].forEach(([u,D,c])=>{if(u<=UM){x.fillStyle=c;x.beginPath();x.arc(gx(u),gy(Hum(u,D)),6,0,7);x.fill();x.strokeStyle=ink;x.lineWidth=1.5;x.stroke()}});
+ fnt(x,11,600);x.fillStyle=mut;x.textAlign='center';for(let u=0;u<=UM;u+=5)x.fillText(u,gx(u),G.y+G.h+16);x.fillText(en?'linear velocity u (mm/s)':'線速度 u（mm/s）',G.x+G.w/2,G.y+G.h+34);x.textAlign='right';for(let h=0;h<=HM;h+=10)x.fillText(h,G.x-6,gy(h)+4);
+ x.save();x.translate(G.x-40,G.y+G.h/2);x.rotate(-Math.PI/2);x.textAlign='center';x.fillText(en?'plate height H (µm)':'板高 H（µm）',0,0);x.restore();
+ fnt(x,13,800);x.textAlign='left';x.fillStyle=PAL.teal;x.fillText(en?`CO2, ${S.T} °C ${S.P} bar`:`CO2，${S.T} °C ${S.P} bar`,G.x+G.w-260,G.y+16);x.fillStyle=PAL.gray;x.fillText(en?'water–methanol liquid':'水–甲醇液體',G.x+G.w-260,G.y+36);
+ if(M.uo>UM){fnt(x,12,700);x.fillStyle=PAL.teal;x.textAlign='right';x.fillText(en?`CO2 optimum off scale (${M.uo.toFixed(0)} mm/s)`:`CO2 最佳點超出範圍（${M.uo.toFixed(0)} mm/s）`,G.x+G.w,G.y+G.h-10)}}
+const f3=(v)=>v>=100?v.toFixed(0):v>=10?v.toFixed(1):v.toFixed(2);
+const sci=v=>{const e=Math.floor(Math.log10(v)),m=v/10**e;return m.toFixed(1)+'×10'+String(e).replace('-','⁻').replace(/\d/g,d=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[d])};
+function fill(){$('presets').innerHTML=Object.keys(PRE).map(k=>`<button class="btn" type="button" data-p="${k}" aria-pressed="${k===S.pre}">${nm(PRE[k])}</button>`).join('');$('presets').querySelectorAll('button').forEach(b=>b.onclick=()=>set(Object.assign({pre:b.dataset.p},PV[b.dataset.p])));
+ $('T').value=S.T;$('P').value=S.P;$('vT').textContent=S.T+' °C';$('vP').textContent=S.P+' bar'}
+function stats(){const en=LANG==='en';$('sF').textContent=nm(PH[M.ph]);$('sF').className='v '+(M.ph==='sc'?'ok':'');$('sR').textContent=M.r.toFixed(0)+' kg/m³';$('sE').textContent=M.e.toFixed(3)+' mPa·s';$('sD').textContent=sci(M.D)+' cm²/s';$('sS').textContent=M.d.toFixed(1)+' (cal/cm³)½';
+ $('sU').textContent=`${f3(M.uo)} / ${f3(M.uoL)} mm/s`;$('sH').textContent=`${Hum(10,M.D).toFixed(1)} / ${Hum(10,DLIQ).toFixed(1)} µm`;$('sV').textContent=(M.e/ELIQ*100).toFixed(M.e/ELIQ<0.1?1:0)+'%';
+ const like=M.d<2?(en?'almost no solvent strength':'幾乎沒有溶劑強度'):M.d<5?(en?'a weak solvent, weaker than pentane':'弱溶劑，比正戊烷還弱'):M.d<6.8?(en?'somewhat weaker than pentane':'比正戊烷稍弱'):M.d<7.6?(en?'about pentane to hexane':'約與正戊烷、正己烷相當'):(en?'a little stronger than hexane':'比正己烷稍強');
+ const o=[];o.push(en?`At ${S.T} °C and ${S.P} bar CO2 is ${nm(PH[M.ph])} with a density of ${M.r.toFixed(0)} kg/m³; solvating power δ ≈ ${M.d.toFixed(1)}, ${like} (hexane ≈ 7.3, methanol ≈ 14.5).`:`${S.T} °C、${S.P} bar 時 CO2 是${nm(PH[M.ph])}，密度 ${M.r.toFixed(0)} kg/m³；溶解力 δ ≈ ${M.d.toFixed(1)}，${like}（正己烷約 7.3，甲醇約 14.5）。`);
+ const r2=rho(M.Tk,S.P+10);o.push(en?`Adding 10 bar here changes the density by ${((r2/M.r-1)*100).toFixed(1)}%.`:`在這裡多加 10 bar，密度改變 ${((r2/M.r-1)*100).toFixed(1)}%。`);
+ o.push(en?`Viscosity is ${(M.e/ELIQ*100).toFixed(M.e/ELIQ<0.1?1:0)}% of a water–methanol liquid, and the optimum velocity is ${(M.uo/M.uoL).toFixed(1)} times higher (illustrative model).`:`黏度是水–甲醇液體的 ${(M.e/ELIQ*100).toFixed(M.e/ELIQ<0.1?1:0)}%，最佳流速高 ${(M.uo/M.uoL).toFixed(1)} 倍（示意模型）。`);
+ if(M.ph==='gas')o.push(en?'As a gas, CO2 would be a gas chromatography carrier: it cannot dissolve large or polar molecules.':'在氣態時，CO2 只能當氣相層析的載氣，溶不了大分子或極性分子。');
+ if(M.ph==='liq')o.push(en?'Liquid CO2 is dense, but below 31 °C you cross the boiling line if the pressure drops, and a gas phase can appear in the column.':'液態 CO2 密度高，但在 31 °C 以下，只要壓力一掉就會越過沸點線，管柱裡可能出現氣相。');
+ $('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${o.map(s=>`<li>${s}</li>`).join('')}</ul>`}
+function set(o){Object.assign(S,o);S.T=Math.round(Math.min(100,Math.max(-20,S.T)));S.P=Math.round(Math.min(400,Math.max(10,S.P)));fill();compute();drawPh();drawVd();stats()}
+function refresh(){c1=setup($('ph'),W1,H1);c2=setup($('vd'),W2,H2);drawPh();drawVd()}
+function applyLang(){applyI18n(TX);fill();refresh();stats()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+$('T').oninput=e=>set({T:+e.target.value,pre:null});$('P').oninput=e=>set({P:+e.target.value,pre:null});
+let drag=false;const pick=e=>{const b=$('ph').getBoundingClientRect(),X=(e.clientX-b.left)*W1/b.width,Y=(e.clientY-b.top)*H1/b.height;if(X<PX.x||X>PX.x+PX.w||Y<PX.y||Y>PX.y+PX.h)return;set({T:TX0+(X-PX.x)/PX.w*(TX1-TX0),P:PY0+(PX.y+PX.h-Y)/PX.h*(PY1-PY0),pre:null})};
+$('ph').addEventListener('pointerdown',e=>{drag=true;pick(e)});addEventListener('pointermove',e=>{if(drag)pick(e)});addEventListener('pointerup',()=>drag=false);
+function tick(dt){}
+window.__sim={S,set,tick,PRE,PV,refresh,setLang(l){LANG=l;applyLang()},ro(){return {F:$('sF').textContent,R:$('sR').textContent,E:$('sE').textContent,D:$('sD').textContent,S:$('sS').textContent,U:$('sU').textContent,H:$('sH').textContent,V:$('sV').textContent}}};
+compute();applyLang();addEventListener('resize',refresh);matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);
+
+})();</script></body></html>

@@ -117,7 +117,8 @@ const CATS = [
     groups:[
       {id:"lc", en:"Liquid chromatography (LC)", zh:"液相層析 LC"},
       {id:"gc", en:"Gas chromatography (GC)", zh:"氣相層析 GC"},
-      {id:"ce", en:"Capillary electrophoresis (CE)", zh:"毛細管電泳 CE"} ] },
+      {id:"ce", en:"Capillary electrophoresis (CE)", zh:"毛細管電泳 CE"},
+      {id:"adv", en:"Advanced separations", zh:"進階分離"} ] },
   { id:"spec", color:"var(--accent2)", chip:"var(--chip)",
     en:{name:"Spectroscopy", text:"How light and molecules interact, and how an instrument turns that into a spectrum."},
     zh:{name:"光譜", text:"光與分子如何作用，以及儀器如何把它變成一張光譜。"},
@@ -483,7 +484,10 @@ const SIMS = [
     zh:{name:"加成立體化學", full:"Bromonium Ions and Hydroboration", text:"選烯類與 Br₂、Br₂/H₂O 或硼氫化–氧化，3D 旋轉產物、和鏡像比較，看什麼時候得到內消旋、外消旋或沒有立體中心。", tags:["溴鎓離子","反式加成","硼氫化","立體化學"]} },
   { cat:"org", group:"mech", url:A+"radical-halogenation/", added:"2026-12", bi:true,
     en:{name:"Radical Halogenation", full:"Radical Chain Reactions", text:"Pick an alkane and Cl₂ or Br₂. Count the hydrogens, apply per-H reactivity, and predict the product mix; change the temperature, watch the chain run and see Hammond's postulate on an energy diagram.", tags:["radical","chain reaction","selectivity","Hammond postulate"]},
-    zh:{name:"自由基鹵化", full:"Radical Chain Reactions", text:"選烷類與 Cl₂ 或 Br₂。數氫、乘上每個氫的反應性，預測產物比例；改變溫度、看連鎖反應進行，並在能量圖上看 Hammond 假說。", tags:["自由基","連鎖反應","選擇性","Hammond 假說"]} }
+    zh:{name:"自由基鹵化", full:"Radical Chain Reactions", text:"選烷類與 Cl₂ 或 Br₂。數氫、乘上每個氫的反應性，預測產物比例；改變溫度、看連鎖反應進行，並在能量圖上看 Hammond 假說。", tags:["自由基","連鎖反應","選擇性","Hammond 假說"]} },
+  { cat:"sep", group:"adv", url:A+"co2-phase/", added:"2026-12", bi:true,
+    en:{name:"CO2 Phase Explorer", full:"What Is a Supercritical Fluid?", text:"Drag temperature and pressure across the CO2 phase diagram: watch density, viscosity, diffusion and solvating power change, and compare SFC with LC on a van Deemter plot.", tags:["SFC","supercritical CO2","phase diagram","van Deemter"]},
+    zh:{name:"CO2 相圖探索器", full:"什麼是超臨界流體", text:"在 CO2 相圖上拖動溫度與壓力，看密度、黏度、擴散係數與溶解力怎麼變，並在 van Deemter 圖上比較 SFC 與 LC。", tags:["SFC","超臨界 CO2","相圖","van Deemter"]} }
 ];
 
 const UI = {
