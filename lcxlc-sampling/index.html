@@ -1,0 +1,258 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>LC×LC: how fast to sample the first dimension | Seeing Molecules</title>
+<meta name="description" content="Interactive simulation: choose the second-dimension cycle time, first-dimension peak width and the pair of separation modes in comprehensive two-dimensional LC, and see the trade-off between undersampling and second-dimension peak capacity, and how orthogonality changes the 2D map.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+#cur,#map{min-width:760px}
+.stat .v.warn{color:#e76f51}.stat .v.ok{color:#2a9d8f}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;padding:6px 18px 0;font:600 13px var(--body);color:var(--muted)}.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+
+</style></head><body>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · Advanced separations</span>
+      <h1 data-i="h1">LC×LC: How Fast to Sample the First Dimension</h1>
+      <p class="lede" data-i="lede">In comprehensive two-dimensional LC, a valve collects the first-column effluent in loops and injects each fraction into a fast second column. The second separation must finish before the next fraction arrives. Sample too slowly and you lose first-dimension resolution; sample too fast and the second dimension has no time to separate.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card" id="sec1">
+    <div class="card-h"><h2 data-i="cH">1 · The sampling trade-off</h2><span class="sub" data-i="cS">Effective 2D peak capacity against the second-dimension cycle time. Rising line: second-dimension peak capacity. Falling line: the fraction of first-dimension resolution kept (1/β). Their product, times the first-dimension capacity and the orthogonality, has a maximum.</span></div>
+    <div class="controls first"><div class="ctl presets" id="presets"></div></div>
+    <div class="controls">
+      <div class="ctl"><label data-i="lT">2D cycle time</label><div class="seg" id="ts"></div></div>
+      <div class="ctl"><label data-i="lW">1D peak width (σ)</label><div class="seg" id="ws"></div></div>
+      <div class="ctl"><label data-i="lM">Mode pair (1D × 2D)</label><div class="seg" id="mp"></div></div>
+    </div>
+    <div class="cv-scroll"><canvas id="cur" aria-label="Effective peak capacity versus cycle time"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="kF">Samples per 1D peak (8σ / ts)</span><span class="v" id="sF"></span></div>
+      <div class="stat"><span class="k" data-i="kN2">2D peak capacity per cycle</span><span class="v" id="sN2"></span></div>
+      <div class="stat"><span class="k" data-i="kB">1D resolution kept (1/β)</span><span class="v" id="sB"></span></div>
+      <div class="stat"><span class="k" data-i="kE">Effective 2D peak capacity</span><span class="v" id="sE"></span></div>
+    </div>
+  </section>
+
+  <section class="card" id="sec2">
+    <div class="card-h"><h2 data-i="c2H">2 · The 2D map</h2><span class="sub" data-i="c2S">100 random components (for example, tryptic peptides) placed according to the chosen mode pair. Each vertical stripe is one second-dimension run. Green: single spots; orange: overlapped, judged with the effective resolution in each dimension.</span></div>
+    <div class="cv-scroll"><canvas id="map" aria-label="LC×LC map"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="kS">Single spots (average)</span><span class="v" id="sS"></span></div>
+      <div class="stat"><span class="k" data-i="kO">Orthogonality (map used)</span><span class="v" id="sO"></span></div>
+      <div class="stat"><span class="k" data-i="kTt">Total run</span><span class="v" id="sT"></span></div>
+    </div>
+  </section>
+
+  <section class="detail">
+    <div class="card notes" id="notes"></div>
+    <section class="card formula">
+      <h3 data-i="fH">Numbers behind the picture</h3>
+      <div class="row"><span class="eqb">n1 = 1 + tG1 / (4σ1)</span><span class="eqb">n2 = 1 + tG2 / (4σ2)</span><span class="eqb">β = √(1 + 0.21·(ts/σ1)²)</span><span class="eqb">n2D,eff = n1 · n2 · f / β</span></div>
+      <p data-i="fP">First-dimension gradient 60 min. Of each cycle, 25% plus 3 s is lost to dwell and re-equilibration, so tG2 = 0.75·ts − 3 s. Second-dimension peaks broaden with longer gradients, σ2 = 0.3·(1 + tG2/40) s, so n2 grows ever more slowly. β is the undersampling factor of Davis, Stoll and Carr (2008). The orthogonality f is the share of the map the components use. Mode-pair correlations and coverages are illustrative.</p>
+    </section>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">Valve and loops</h3><p data-i="e1">Most LC×LC systems use a switching valve with two sample loops: while one loop fills with first-column effluent, the other is injected into the second column. Unlike GC×GC, there is no focusing step, so each fraction is diluted.</p></div>
+    <div class="card"><h3 data-i="e2H">Sample often</h3><p data-i="e2">Murphy, Schure and Foley (1998) recommended sampling each first-dimension peak (8σ base width) about three to four times, that is ts ≈ 2σ, or much of its resolution is lost. That forces second-dimension runs of tens of seconds, which is why the second dimension uses short columns, small particles, high flow and often elevated temperature.</p></div>
+    <div class="card"><h3 data-i="e3H">Choose different mechanisms</h3><p data-i="e3">Reversed phase in both dimensions is easy to combine but strongly correlated. Changing pH, or combining HILIC, ion exchange or size exclusion with reversed phase, spreads the components over more of the map.</p></div>
+    <div class="card"><h3 data-i="e4H">Solvent mismatch</h3><p data-i="e4">The first-column effluent becomes the injection solvent of the second column. A strong solvent (for example, high acetonitrile from HILIC into reversed phase) can distort peaks; dilution or active solvent modulation is used to fix it.</p></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">Component positions are random; correlations and coverage values of the mode pairs are illustrative.</li>
+      <li data-i="sm2">All components have equal peak widths and heights.</li>
+      <li data-i="sm3">Solvent mismatch, dilution and detector limits are ignored.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol id="refs">
+      <li>Murphy, R. E.; Schure, M. R.; Foley, J. P. Effect of sampling rate on resolution in comprehensive two-dimensional liquid chromatography. Anal. Chem. 1998, 70, 1585–1594. doi:10.1021/ac971184b</li>
+      <li>Davis, J. M.; Stoll, D. R.; Carr, P. W. Effect of first-dimension undersampling on effective peak capacity in comprehensive two-dimensional separations. Anal. Chem. 2008, 80, 461–473. doi:10.1021/ac071504j</li>
+      <li>Stoll, D. R.; Carr, P. W. Two-dimensional liquid chromatography: a state of the art tutorial. Anal. Chem. 2017, 89, 519–531. doi:10.1021/acs.analchem.6b03506</li>
+    </ol>
+  </footer>
+</div>
+
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · 進階分離',h1:'全二維液相層析：第一維要多快取樣',
+lede:'在全二維液相層析（LC×LC）中，切換閥把第一根管柱的流出物收進樣品迴路，再把每一段注入一根快速的第二根管柱。第二維分離必須在下一段到來前跑完。取樣太慢，第一維解析度流失；取樣太快，第二維沒有時間分離。',
+cH:'1 · 取樣的取捨',cS:'有效二維峰容量對第二維循環時間作圖。上升的線：第二維峰容量。下降的線：第一維解析度保留的比例（1/β）。兩者相乘，再乘上第一維峰容量與正交性，會有一個最大值。',
+lT:'第二維循環時間',lW:'第一維峰寬（σ）',lM:'模式組合（一維 × 二維）',
+kF:'每個一維峰的取樣次數（8σ / ts）',kN2:'每次循環的第二維峰容量',kB:'第一維解析度保留（1/β）',kE:'有效二維峰容量',
+c2H:'2 · 二維圖',c2S:'100 個隨機成分（例如胰蛋白酶切的胜肽），依所選模式組合分布。每一條直條是一次第二維分離。綠：單一的點；橘：重疊，用兩個維度的有效解析度判斷。',
+kS:'單一的點（平均）',kO:'正交性（圖的使用率）',kTt:'總分析時間',
+fH:'圖背後的數字',fP:'第一維梯度 60 分鐘。每次循環中有 25% 加 3 秒用在延遲體積與再平衡，所以 tG2 = 0.75·ts − 3 s。第二維梯度越長峰越寬，σ2 = 0.3·(1 + tG2/40) s，所以 n2 增加得越來越慢。β 是 Davis、Stoll 與 Carr（2008）的取樣不足因子。正交性 f 是成分在圖上使用的比例。各模式組合的相關性與使用率為示意值。',
+e1H:'切換閥與樣品迴路',e1:'多數 LC×LC 系統用一個切換閥接兩個樣品迴路：一個迴路收集第一根管柱的流出物時，另一個注入第二根管柱。和 GC×GC 不同，這裡沒有聚焦步驟，所以每一段都被稀釋。',
+e2H:'取樣要夠密',e2:'Murphy、Schure 與 Foley（1998）建議，每個第一維峰（以 8σ 底寬計）取樣約三到四次，也就是 ts 約 2σ，否則大部分解析度會流失。這迫使第二維每次只能跑幾十秒，所以第二維用短管柱、小粒徑、高流速，常常還加高溫。',
+e3H:'選不同的機制',e3:'兩維都用逆相最容易串接，但高度相關。改變 pH，或把 HILIC、離子交換、粒徑排除和逆相組合，成分就能分布到圖上更大的範圍。',
+e4H:'溶劑不相容',e4:'第一根管柱的流出物會變成第二根管柱的注射溶劑。強溶劑（例如 HILIC 的高比例乙腈打進逆相）會讓峰變形；可用稀釋或主動溶劑調制來解決。',
+smH:'這個模型簡化了什麼',sm1:'成分位置為隨機；各模式組合的相關性與使用率為示意值。',sm2:'所有成分的峰寬與峰高都相同。',sm3:'忽略溶劑不相容、稀釋與偵測器限制。',
+hub:'看見分子全部互動模擬',ai:'本頁以 AI 輔助製作。'}};
+const S={ts:30,s1:15,mp:'ph',pre:'std'};
+const nm=o=>LANG==='en'?o.en:o.zh;
+const MP={same:{en:'RP × RP',zh:'RP × RP',r:0.95,col:PAL.gray},ph:{en:'RP pH 10 × RP pH 2',zh:'RP pH 10 × RP pH 2',r:0.7,col:PAL.blue},hilic:{en:'HILIC × RP',zh:'HILIC × RP',r:-0.3,col:PAL.teal},scx:{en:'SCX × RP',zh:'SCX × RP',r:0.15,col:PAL.purple}};
+const PRE={std:{en:'Cycle 30 s, RP pH × RP',zh:'循環 30 s，RP pH × RP'},fast:{en:'Fast cycle 12 s',zh:'快循環 12 s'},slow:{en:'Slow cycle 90 s',zh:'慢循環 90 s'},same:{en:'RP × RP, same pH',zh:'RP × RP 同 pH'},hilic:{en:'HILIC × RP',zh:'HILIC × RP'},wide:{en:'Wide 1D peaks, 60 s',zh:'寬一維峰，60 s'}};
+const PV={std:{ts:30,s1:15,mp:'ph'},fast:{ts:12,s1:15,mp:'ph'},slow:{ts:90,s1:15,mp:'ph'},same:{ts:30,s1:15,mp:'same'},hilic:{ts:30,s1:15,mp:'hilic'},wide:{ts:60,s1:25,mp:'ph'}};
+const TG1=3600,M_=100;
+function n2of(ts){const tg=Math.max(0,0.75*ts-3);const s2=0.3*(1+tg/40);return 1+tg/(4*s2)}
+function betaOf(ts,s1){return Math.sqrt(1+0.21*(ts/s1)**2)}
+function mul(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function nrm(R){let u=0,v=0;while(u===0)u=R();while(v===0)v=R();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+function erf(x){const s=Math.sign(x);x=Math.abs(x);const t=1/(1+0.3275911*x);return s*(1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x))}
+const Phi=x=>0.5*(1+erf(x/Math.SQRT2));
+function pts(r,sd){const R=mul(sd||17),p=[];for(let i=0;i<M_;i++){const z1=nrm(R),z2=r*z1+Math.sqrt(1-r*r)*nrm(R);p.push([Phi(z1),Phi(z2)])}return p}
+function coverage(p){const g=12,c=new Set();p.forEach(q=>c.add(Math.min(g-1,Math.floor(q[0]*g))+','+Math.min(g-1,Math.floor(q[1]*g))));
+ // compare with an uncorrelated reference using the same count
+ const ref=new Set();pts(0).forEach(q=>ref.add(Math.min(g-1,Math.floor(q[0]*g))+','+Math.min(g-1,Math.floor(q[1]*g))));return Math.min(1,c.size/ref.size)}
+let M={};function compute(){const n1=1+TG1/(4*S.s1),n2=n2of(S.ts),b=betaOf(S.ts,S.s1);const P=pts(MP[S.mp].r);const f=coverage(P);
+ const n1e=n1/b;const sg=Q=>Q.map((p,i)=>{for(let j=0;j<Q.length;j++){if(j===i)continue;const dx=(p[0]-Q[j][0])*n1e,dy=(p[1]-Q[j][1])*n2;if(dx*dx+dy*dy<1)return false}return true});const sing=sg(P);
+ let tot=0;for(let k=0;k<12;k++){tot+=sg(k?pts(MP[S.mp].r,101+k):P).filter(Boolean).length}const ns=Math.round(tot/12);let best=0,bt=0;for(let t=6;t<=150;t+=1){const v=n2of(t)/betaOf(t,S.s1);if(v>best){best=v;bt=t}}
+ M={n1,n2,b,f,ne:n1*n2*f/b,P,sing,ns,F:8*S.s1/S.ts,bt,best:n1*best*f}}
+const W1=1100,H1=300,W2=1100,H2=400;let c1,c2;
+function drawCur(){const x=c1,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';x.clearRect(0,0,W1,H1);x.fillStyle=css('--cv');x.fillRect(0,0,W1,H1);
+ const G={x:70,y:20,w:960,h:220};const T0=5,T1=150;const gx=t=>G.x+(t-T0)/(T1-T0)*G.w;
+ x.strokeStyle=ink;x.lineWidth=1.5;x.beginPath();x.moveTo(G.x,G.y);x.lineTo(G.x,G.y+G.h);x.lineTo(G.x+G.w,G.y+G.h);x.stroke();
+ const n1=1+TG1/(4*S.s1),f=M.f;let mx=0;for(let t=T0;t<=T1;t++)mx=Math.max(mx,n1*n2of(t)*f/betaOf(t,S.s1));mx*=1.15;
+ const line=(fn,col,lw,dash)=>{x.beginPath();for(let t=T0;t<=T1;t+=0.5){const X=gx(t),Y=G.y+G.h-fn(t)*G.h;t>T0?x.lineTo(X,Y):x.moveTo(X,Y)}x.strokeStyle=col;x.lineWidth=lw;x.setLineDash(dash||[]);x.stroke();x.setLineDash([])};
+ line(t=>n2of(t)/35,PAL.teal,2,[6,4]);line(t=>1/betaOf(t,S.s1),PAL.coral,2,[6,4]);line(t=>n1*n2of(t)*f/betaOf(t,S.s1)/mx,ink,3.5);
+ const X=gx(S.ts),Y=G.y+G.h-M.ne/mx*G.h;x.fillStyle=PAL.gold;x.strokeStyle=ink;x.lineWidth=2;x.beginPath();x.arc(X,Y,8,0,7);x.fill();x.stroke();
+ const Xb=gx(M.bt);x.setLineDash([3,4]);x.strokeStyle=mut;x.beginPath();x.moveTo(Xb,G.y);x.lineTo(Xb,G.y+G.h);x.stroke();x.setLineDash([]);
+ fnt(x,11,600);x.fillStyle=mut;x.textAlign='center';for(let t=10;t<=150;t+=20)x.fillText(t+' s',gx(t),G.y+G.h+16);x.fillText(en?'second-dimension cycle time ts':'第二維循環時間 ts',G.x+G.w/2,G.y+G.h+34);
+ x.textAlign='right';const LX=G.x+G.w-10;fnt(x,12,800);x.fillStyle=ink;x.fillText(en?`effective 2D peak capacity (max ${Math.round(M.best)} at ${M.bt} s)`:`有效二維峰容量（最大 ${Math.round(M.best)}，在 ${M.bt} s）`,LX,G.y+12);
+ x.fillStyle=PAL.teal;x.fillText(en?'- - 2D peak capacity n2':'- - 第二維峰容量 n2',LX,G.y+30);x.fillStyle=PAL.coral;x.fillText(en?'- - 1D resolution kept 1/β':'- - 第一維解析度保留 1/β',LX,G.y+48)}
+function drawMap(){const x=c2,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';x.clearRect(0,0,W2,H2);x.fillStyle=css('--cv');x.fillRect(0,0,W2,H2);
+ const G={x:70,y:16,w:990,h:320};x.fillStyle='rgba(43,45,66,.04)';x.fillRect(G.x,G.y,G.w,G.h);
+ const nc=Math.round(TG1/S.ts);if(nc<=200){x.strokeStyle='rgba(138,122,102,.25)';x.lineWidth=1;for(let k=1;k<nc;k++){const X=G.x+k/nc*G.w;x.beginPath();x.moveTo(X,G.y);x.lineTo(X,G.y+G.h);x.stroke()}}
+ x.strokeStyle=ink;x.lineWidth=1.5;x.strokeRect(G.x,G.y,G.w,G.h);const n1e=M.n1/M.b;const rx=Math.max(2.5,G.w/n1e/2),ry=Math.max(2.5,G.h/M.n2/2);
+ M.P.forEach((p,i)=>{const k=Math.min(nc-1,Math.floor(p[0]*nc));const X=nc<=200?G.x+(k+0.5)/nc*G.w:G.x+p[0]*G.w;x.fillStyle=M.sing[i]?'rgba(42,157,143,.6)':'rgba(231,111,81,.65)';x.beginPath();x.ellipse(X,G.y+G.h-p[1]*G.h,rx,ry,0,0,7);x.fill()});
+ fnt(x,11,600);x.fillStyle=mut;x.textAlign='center';for(let m=0;m<=60;m+=10)x.fillText(m,G.x+m/60*G.w,G.y+G.h+16);x.fillText(en?'first-dimension time (min)':'第一維時間（分鐘）',G.x+G.w/2,G.y+G.h+34);
+ x.save();x.translate(G.x-30,G.y+G.h/2);x.rotate(-Math.PI/2);x.fillText(en?'second-dimension time (relative)':'第二維時間（相對）',0,0);x.restore();
+ fnt(x,12,800);const lb=nm(MP[S.mp]),lw=x.measureText(lb).width+16;x.fillStyle=css('--cv');x.globalAlpha=0.92;x.fillRect(G.x+G.w-lw-6,G.y+4,lw,22);x.globalAlpha=1;x.strokeStyle=ink;x.lineWidth=1;x.strokeRect(G.x+G.w-lw-6,G.y+4,lw,22);x.textAlign='right';x.fillStyle=ink;x.fillText(lb,G.x+G.w-14,G.y+19)}
+function fill(){$('presets').innerHTML=Object.keys(PRE).map(k=>`<button class="btn" type="button" data-p="${k}" aria-pressed="${k===S.pre}">${nm(PRE[k])}</button>`).join('');$('presets').querySelectorAll('button').forEach(b=>b.onclick=()=>set(Object.assign({pre:b.dataset.p},PV[b.dataset.p])));
+ const seg=(id,vals,key,u)=>{$(id).innerHTML=vals.map(v=>`<button type="button" data-v="${v}" aria-pressed="${S[key]===v}">${v} ${u}</button>`).join('');$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>set({[key]:+b.dataset.v,pre:null}))};seg('ts',[12,20,30,45,60,90],'ts','s');seg('ws',[10,15,25],'s1','s');
+ $('mp').innerHTML=Object.keys(MP).map(k=>`<button type="button" data-v="${k}" aria-pressed="${S.mp===k}">${nm(MP[k])}</button>`).join('');$('mp').querySelectorAll('button').forEach(b=>b.onclick=()=>set({mp:b.dataset.v,pre:null}))}
+function stats(){const en=LANG==='en';$('sF').textContent=M.F.toFixed(1);$('sF').className='v '+(M.F>=3?'ok':'warn');$('sN2').textContent=M.n2.toFixed(1);$('sB').textContent=(100/M.b).toFixed(0)+'%';$('sB').className='v '+(M.b<1.5?'ok':'warn');
+ $('sE').textContent=Math.round(M.ne);$('sS').textContent=`${M.ns}%`;$('sO').textContent=Math.round(100*M.f)+'%';$('sO').className='v '+(M.f>0.6?'ok':'warn');$('sT').textContent=en?'60 min + re-equilibration':'60 分鐘＋再平衡';
+ const o=[];o.push(en?`First dimension: peak capacity ${Math.round(M.n1)} in 60 min. With a ${S.ts} s cycle, each first-dimension peak (8σ wide) is sampled ${M.F.toFixed(1)} times and ${(100/M.b).toFixed(0)}% of its resolution survives.`:`第一維：60 分鐘峰容量 ${Math.round(M.n1)}。循環 ${S.ts} s 時，每個第一維峰（8σ 寬）取樣 ${M.F.toFixed(1)} 次，保留 ${(100/M.b).toFixed(0)}% 的解析度。`);
+ o.push(en?`Each second-dimension run offers a peak capacity of ${M.n2.toFixed(1)}. Effective 2D peak capacity: ${Math.round(M.n1)} × ${M.n2.toFixed(1)} × ${M.f.toFixed(2)} ÷ ${M.b.toFixed(2)} ≈ ${Math.round(M.ne)}.`:`每次第二維分離的峰容量是 ${M.n2.toFixed(1)}。有效二維峰容量：${Math.round(M.n1)} × ${M.n2.toFixed(1)} × ${M.f.toFixed(2)} ÷ ${M.b.toFixed(2)} ≈ ${Math.round(M.ne)}。`);
+ o.push(en?`For this first-dimension peak width the best cycle time is about ${M.bt} s (${Math.round(M.best)}).`:`在這個第一維峰寬下，最佳循環時間約 ${M.bt} s（${Math.round(M.best)}）。`);
+ o.push(en?`On average ${M.ns} of ${M_} components appear as single spots (12 random samples).`:`平均 ${M_} 個成分中有 ${M.ns} 個是單一的點（12 次隨機抽樣）。`);
+ $('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${o.map(s=>`<li>${s}</li>`).join('')}</ul>`}
+function set(o){Object.assign(S,o);fill();compute();drawCur();drawMap();stats()}
+function refresh(){c1=setup($('cur'),W1,H1);c2=setup($('map'),W2,H2);drawCur();drawMap()}
+function applyLang(){applyI18n(TX);fill();refresh();stats()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+function tick(dt){}
+window.__sim={S,set,tick,PRE,PV,refresh,setLang(l){LANG=l;applyLang()},ro(){return {F:$('sF').textContent,N2:$('sN2').textContent,B:$('sB').textContent,E:$('sE').textContent,S:$('sS').textContent,O:$('sO').textContent,best:M.bt+'/'+Math.round(M.best)}}};
+compute();applyLang();addEventListener('resize',refresh);matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);
+
+})();</script></body></html>
