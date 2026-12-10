@@ -1,0 +1,309 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>DART Reaction Chain Simulator | Seeing Molecules</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+#bars{min-width:760px}#anim{min-width:760px}
+</style></head><body>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · Ambient ionization</span>
+      <h1 data-i="h1">DART Reaction Chain: How a Stream of Excited Gas Ionizes Molecules</h1>
+      <p class="lede" data-i="lede">In direct analysis in real time (DART), a gas flows through a glow discharge. Grid electrodes remove the ions and electrons, so mostly neutral excited atoms leave the source. They react with the air in front of it, and the products ionize the sample molecules that the warm gas lifts off the surface. Change the gas, the temperature, the humidity and the analyte, and see which ions you get: [M+H]⁺, M⁺•, or thermal fragments.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card">
+    <div class="card-h"><h2 data-i="aH">1 · Side view: source, gas stream, sample, inlet</h2><span class="sub" data-i="aS">Purple rings = neutral excited gas atoms. Blue + = protonated water clusters. Violet + = O₂⁺•. Grey dots = neutral analyte; orange + = analyte ions, one charge each. Not to scale.</span></div>
+    <div class="controls first"><div class="ctl presets" id="presets"></div></div>
+    <div class="controls">
+      <div class="ctl"><label for="gas" data-i="lblG">Gas</label><select id="gas"><option value="he">He</option><option value="n2">N₂</option></select></div>
+      <div class="ctl"><label for="an" data-i="lblN">Analyte</label><select id="an"></select></div>
+      <div class="ctl"><label for="tmp" data-i="lblT">Gas temperature</label><input type="range" id="tmp" min="25" max="350" step="5"><span class="val" id="tmpV"></span></div>
+      <div class="ctl"><label for="hum" data-i="lblH">Humidity of the air</label><input type="range" id="hum" min="0" max="100" step="5"><span class="val" id="humV"></span></div>
+    </div>
+    <div class="cv-scroll"><canvas id="anim" aria-label="Side view of a DART source, its gas stream, a sample below the stream and the mass spectrometer inlet"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="stR">Main reagent ion</span><span class="v" id="sR"></span></div>
+      <div class="stat"><span class="k" data-i="stD">Analyte lifted off</span><span class="v" id="sD"></span></div>
+      <div class="stat"><span class="k" data-i="stM">Main analyte ion</span><span class="v" id="sM"></span></div>
+      <div class="stat"><span class="k" data-i="stF">Thermal fragments</span><span class="v" id="sF"></span></div>
+      <div class="stat"><span class="k" data-i="stS">Intact signal (teaching model)</span><span class="v" id="sS"></span></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><h2 data-i="bH">2 · What the mass spectrometer sees</h2><span class="sub" data-i="bS">Relative amounts in the teaching model. The two intact ion types and the fragments share the same lifted molecules.</span></div>
+    <div class="cv-scroll"><canvas id="bars" aria-label="Bar chart of protonated molecules, molecular ions and fragments"></canvas></div>
+  </section>
+
+  <section class="detail">
+    <div class="card notes" id="notes"></div>
+    <section class="card formula">
+      <h3 data-i="fH">The reaction chain</h3>
+      <div class="row"><span class="eqb">He(2³S), 19.8 eV</span><span class="eqb">He* + H₂O → H₂O⁺• + He + e⁻</span><span class="eqb">→ [(H₂O)ₙ+H]⁺</span><span class="eqb">[(H₂O)ₙ+H]⁺ + M → [M+H]⁺ + n H₂O</span><span class="eqb">O₂⁺• + M → M⁺• + O₂ (IE &lt; 12.07 eV)</span></div>
+      <p data-i="fP">Cody et al. (2005) described the source: a glow discharge in helium, then electrodes that strip out ions and electrons, so the gas that leaves is mostly neutral and contains long-lived 2³S helium atoms with 19.8 eV of internal energy. These atoms ionize water in the air by Penning ionization, and the result is a set of protonated water clusters. A molecule with a higher proton affinity than these clusters takes the proton and appears as [M+H]⁺. Cody (2009) showed that nonpolar compounds can instead form M⁺• through charge exchange with O₂⁺•, which needs an ionization energy below 12.07 eV; water competes for this route, so drier air and a shorter gap help. With nitrogen, the excited molecules carry less energy and can only ionize analytes with a low ionization energy, giving M⁺•.</p>
+    </section>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">Step 1: excite the gas</h3><p data-i="e1">A glow discharge makes ions, electrons and excited atoms. Grid electrodes pull the charged ones out; what flows on is mostly neutral excited gas. A heater warms it.</p></div>
+    <div class="card"><h3 data-i="e2H">Step 2: make reagent ions in air</h3><p data-i="e2">In front of the source, excited helium meets water and oxygen in the air. The main products are protonated water clusters; O₂⁺• forms too.</p></div>
+    <div class="card"><h3 data-i="e3H">Step 3: lift the analyte</h3><p data-i="e3">The warm gas helps molecules leave the surface. Heat is not the whole story: Cody et al. also saw salts and other involatile compounds, so the excited species seem to help desorption too.</p></div>
+    <div class="card"><h3 data-i="e4H">Step 4: one charge, gas phase</h3><p data-i="e4">Proton transfer or charge exchange happens in the gas, as in APCI. Each analyte ion carries a single charge, and alkali adducts like [M+Na]⁺ are not seen in positive mode.</p></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">Desorption and thermal breakdown are simple S-shaped curves around a made-up temperature for each analyte type, not measured data.</li>
+      <li data-i="sm2">Real spectra also contain fragments from the ionization step, clusters, and ions from the background air. They are left out.</li>
+      <li data-i="sm3">Gas flow, the source-to-inlet distance and the sample position are held fixed. Cody et al. (2005) used about 1 L/min and gaps of 5 to 25 mm, with the gas heated from room temperature to 250 °C.</li>
+      <li data-i="sm4">Negative mode (electron capture, [M−H]⁻) is described in the notes but not simulated.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol id="refs">
+      <li>Cody, R. B.; Laramée, J. A.; Durst, H. D. Versatile new ion source for the analysis of materials in open air under ambient conditions. Anal. Chem. 2005, 77, 2297–2302. doi:10.1021/ac050162j</li>
+      <li>Cody, R. B. Observation of molecular ions and analysis of nonpolar compounds with the direct analysis in real time ion source. Anal. Chem. 2009, 81, 1101–1107. doi:10.1021/ac8022108</li>
+      <li>Gross, J. H. Direct analysis in real time—a critical review on DART-MS. Anal. Bioanal. Chem. 2014, 406, 63. doi:10.1007/s00216-013-7316-0</li>
+    </ol>
+  </footer>
+</div>
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · 常壓游離',h1:'DART 反應鏈：一道激發態氣體怎麼讓分子游離',
+lede:'即時直接分析（DART）讓氣體通過輝光放電。柵極把離子和電子濾掉，所以離開離子源的主要是中性的激發態原子。它們和前方空氣反應，產物再讓被溫熱氣流帶離表面的樣品分子游離。調整氣體、溫度、濕度和分析物，看看會得到 [M+H]⁺、M⁺•，還是熱分解碎片。',
+aH:'1 · 側視圖：離子源、氣流、樣品、入口',aS:'紫色圓圈＝中性激發態氣體原子；藍色＋＝質子化水團簇；紫羅蘭色＋＝O₂⁺•；灰點＝中性分析物；橘色＋＝分析物離子，每個只帶一個電荷。未按比例。',
+lblG:'氣體',lblN:'分析物',lblT:'氣體溫度',lblH:'空氣濕度',
+stR:'主要試劑離子',stD:'被帶離表面的分析物',stM:'主要分析物離子',stF:'熱分解碎片',stS:'完整分子訊號（教學模型）',
+bH:'2 · 質譜儀看到什麼',bS:'教學模型中的相對量。兩種完整分子離子和碎片，分的是同一批被帶起來的分子。',
+fH:'反應鏈',fP:'Cody 等人（2005）描述這個離子源：氦氣先經過輝光放電，再由電極把離子和電子濾掉，所以離開的氣體主要是中性的，其中含有長壽命的 2³S 激發態氦原子，內能 19.8 eV。這些原子以潘寧游離把空氣中的水游離，最後形成一系列質子化水團簇。質子親和力比這些團簇高的分子會接走質子，以 [M+H]⁺ 出現。Cody（2009）發現非極性化合物則可以和 O₂⁺• 電荷交換形成 M⁺•，條件是游離能低於 12.07 eV；水會和這條路線競爭，所以空氣乾一點、間距短一點比較有利。改用氮氣時，激發態分子的能量低，只能游離游離能低的分析物，得到 M⁺•。',
+e1H:'第 1 步：激發氣體',e1:'輝光放電產生離子、電子和激發態原子。柵極把帶電的拉走，往前流的主要是中性的激發態氣體；加熱器再把它加溫。',
+e2H:'第 2 步：在空氣中產生試劑離子',e2:'在離子源前方，激發態氦遇到空氣中的水和氧。主要產物是質子化水團簇，也會生成 O₂⁺•。',
+e3H:'第 3 步：把分析物帶起來',e3:'溫熱的氣流幫助分子離開表面。但熱不是全部：Cody 等人也測到鹽類等不揮發的化合物，所以激發態粒子似乎也幫了脫附的忙。',
+e4H:'第 4 步：氣相、單一電荷',e4:'質子轉移或電荷交換發生在氣相，和 APCI 一樣。每個分析物離子只帶一個電荷；正離子模式看不到 [M+Na]⁺ 這類鹼金屬加成峰。',
+smH:'這個模型簡化了什麼',sm1:'脫附和熱分解都用簡單的 S 形曲線表示，每類分析物的溫度是自訂的教學值，不是量測數據。',sm2:'真實質譜還有游離過程產生的碎片、團簇，以及背景空氣的離子，這裡都省略。',sm3:'氣體流量、離子源到入口的距離與樣品位置都固定。Cody 等人（2005）用約 1 L/min、間距 5 到 25 mm，氣體從室溫加熱到 250 °C。',sm4:'負離子模式（電子捕獲、[M−H]⁻）只在說明中提到，沒有模擬。',
+hub:'看見分子：全部互動模擬',ai:'本頁由 AI 輔助製作。'}};
+document.querySelectorAll('[data-i]').forEach(el=>{TX.en[el.dataset.i]=el.textContent});
+let LANG=/zh/.test(location.hash)?'zh':'en';const t=k=>TX[LANG][k]??TX.en[k];
+// analyte types: pa = proton affinity above water clusters, ie = IE below 12.07 eV, low = low IE (N2 can ionize), tv = lift-off temperature, td = breakdown temperature
+const AN={base:{pa:1,ie:1,low:1,tv:120,td:420,en:'Basic drug (high proton affinity)',zh:'鹼性藥物（質子親和力高）',sen:'basic drug',szh:'鹼性藥物'},
+ alk:{pa:0,ie:1,low:0,tv:170,td:600,en:'Alkane (nonpolar)',zh:'烷類（非極性）',sen:'alkane',szh:'烷類'},
+ lab:{pa:1,ie:1,low:0,tv:130,td:230,en:'Thermally labile compound',zh:'熱不穩定化合物',sen:'labile compound',szh:'熱不穩定化合物'},
+ big:{pa:1,ie:1,low:0,tv:330,td:520,en:'Large polar molecule (low volatility)',zh:'大型極性分子（揮發性低）',sen:'large polar molecule',szh:'大型極性分子'}};
+const PRE={drug:{g:'he',n:'base',T:250,h:50,en:'Drug, He, 250 °C',zh:'藥物、He、250 °C'},cold:{g:'he',n:'base',T:50,h:50,en:'Gas too cold',zh:'氣體太冷'},
+ alkwet:{g:'he',n:'alk',T:250,h:80,en:'Alkane, humid air',zh:'烷類、潮濕空氣'},alkdry:{g:'he',n:'alk',T:250,h:10,en:'Alkane, dry air',zh:'烷類、乾燥空氣'},
+ hot:{g:'he',n:'lab',T:330,h:50,en:'Labile, too hot',zh:'熱不穩定、太熱'},gentle:{g:'he',n:'lab',T:150,h:50,en:'Labile, gentler',zh:'熱不穩定、溫和'},
+ n2:{g:'n2',n:'base',T:250,h:50,en:'Nitrogen gas',zh:'改用氮氣'},big:{g:'he',n:'big',T:250,h:50,en:'Large polar molecule',zh:'大型極性分子'}};
+const S={g:'he',n:'base',T:250,h:50,pre:'drug'};
+const sg=(x,k)=>1/(1+Math.exp(-x/k));
+function F(){const a=AN[S.n],h=S.h/100,he=S.g==='he';
+ const D=sg(S.T-a.tv,30), Fr=sg(S.T-a.td,18);
+ const W=he?0.15+0.85*h:0, O=he?0.9*(1-0.75*h):0;
+ const pH=he?a.pa*Math.min(1,0.3+1.4*W):0, pM=he?a.ie*(1-a.pa*0.85)*O*0.8:a.low*0.45;
+ const ion=Math.min(1,pH+pM);
+ const MH=D*(1-Fr)*pH, Mr=D*(1-Fr)*pM, FR=D*Fr*Math.max(ion,0.3)*0.9;
+ return {D,Fr,W,O,MH,Mr,FR,sig:Math.min(1,MH+Mr)}}
+/* ---------- canvas ---------- */
+const AW=1200,AH=420,BW=1200,BH=200;let ax_,bx_;
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function fnt(x,sz,w){x.font=`${w||600} ${sz}px Inter,"Noto Sans TC",sans-serif`}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+const SY=170,SX0=330,IX=1010,SMP={x0:560,x1:780,y:330};
+let parts=[],T=0,acc=0,acc2=0,seed=7;function rnd(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
+function step(dt){T+=dt;const f=F(),he=S.g==='he',a=AN[S.n];
+ acc+=dt*14;while(acc>1){acc--;parts.push({k:'m',x:SX0,y:SY+(rnd()-.5)*36,vx:150+40*rnd(),life:0})}
+ // charged particles inside the source (removed at the grid)
+ if(rnd()<dt*6)parts.push({k:'c',x:150+rnd()*40,y:SY+(rnd()-.5)*30,vx:90,q:rnd()<.5?'+':'−',life:0});
+ acc2+=dt*7*f.D;while(acc2>1){acc2--;parts.push({k:'n',x:SMP.x0+15+rnd()*(SMP.x1-SMP.x0-30),y:SMP.y-10,vy:-(55+30*rnd()),vx:(rnd()-.5)*10,life:0,fate:null})}
+ const add=[];
+ for(const p of parts){p.life+=dt;
+  if(p.k==='m'){p.x+=p.vx*dt;p.y+=(SY-p.y)*0.4*dt;
+   if(he&&!p.r&&p.x>SX0+60+rnd()*120){p.r=1;const h=S.h/100;p.k=rnd()<(0.15+0.85*h)/((0.15+0.85*h)+0.9*(1-0.75*h))?'w':'o'}
+   else if(!he&&p.x>SX0+200){p.k='m2'}}
+  else if(p.k==='w'||p.k==='o'||p.k==='m2'){p.x+=150*dt;p.y+=(SY-p.y)*0.4*dt}
+  else if(p.k==='c'){p.x+=p.vx*dt;if(p.x>250){p.dead=true}}
+  else if(p.k==='n'){p.x+=p.vx*dt;p.y+=p.vy*dt;
+   if(p.y<=SY+30&&!p.fate){const r=rnd();const tot=f.MH+f.Mr+f.FR+1e-6,inten=Math.min(1,(f.MH+f.Mr+f.FR)/Math.max(f.D,1e-3));
+    if(r<inten){const r2=rnd()*tot;p.fate=r2<f.MH?'h':r2<f.MH+f.Mr?'r':'f'}else p.fate='x'}
+   if(p.fate){p.vy=0;p.vx=150;p.y+=(SY-p.y)*1.2*dt;
+    if(p.fate==='f'&&!p.split){p.split=1;p.dead=true;for(let j=0;j<3;j++)add.push({k:'fr',x:p.x,y:p.y,vx:140+20*j,vy:(j-1)*12,life:0})}
+    else if(p.fate!=='x')p.k='ion'}
+   if(p.y<SY-60)p.dead=true}
+  else if(p.k==='ion'||p.k==='fr'){p.x+=(p.vx||150)*dt;p.y+=((SY-p.y)*0.8+(p.vy||0))*dt}
+  if(p.x>IX+20)p.dead=true;if(p.life>12)p.dead=true}
+ parts=parts.filter(p=>!p.dead).concat(add).slice(-400)}
+function ringA(x,X,Y,col){x.strokeStyle=col;x.lineWidth=2;x.beginPath();x.arc(X,Y,5,0,7);x.stroke()}
+function ionDot(x,X,Y,col,r,lab){x.fillStyle=col;x.beginPath();x.arc(X,Y,r,0,7);x.fill();fnt(x,r+3,800);x.fillStyle='#fff';x.textAlign='center';x.fillText(lab||'+',X,Y+r*0.45);x.textAlign='left'}
+function drawAnim(){const x=ax_,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en',f=F(),he=S.g==='he',a=AN[S.n];
+ x.clearRect(0,0,AW,AH);x.fillStyle=css('--cv');x.fillRect(0,0,AW,AH);
+ // source housing
+ x.fillStyle='#e2dfd6';rr(x,40,SY-55,290,110,14);x.fill();x.strokeStyle=ink;x.lineWidth=2.5;x.stroke();
+ x.fillStyle=css('--cv');x.fillRect(60,SY-22,270,44);x.strokeRect(60,SY-22,270,44);
+ // needle electrode
+ x.fillStyle='#8a939c';x.beginPath();x.moveTo(70,SY-4);x.lineTo(135,SY);x.lineTo(70,SY+4);x.closePath();x.fill();
+ // glow
+ const g=x.createRadialGradient(150,SY,2,150,SY,40);g.addColorStop(0,'rgba(170,140,230,.9)');g.addColorStop(1,'rgba(170,140,230,0)');x.fillStyle=g;x.beginPath();x.arc(150,SY,40,0,7);x.fill();
+ // grids
+ [250,270].forEach(X=>{x.strokeStyle=ink;x.lineWidth=2;x.setLineDash([4,3]);x.beginPath();x.moveTo(X,SY-22);x.lineTo(X,SY+22);x.stroke();x.setLineDash([])});
+ // heater coil
+ x.strokeStyle='#e76f51';x.lineWidth=2.5;x.beginPath();for(let i=0;i<9;i++){const X=285+i*5;x.moveTo(X,SY-26);x.lineTo(X+3,SY-20)}x.stroke();
+ const hk=Math.min(1,(S.T-25)/325);x.fillStyle=`rgba(231,111,81,${0.15+0.5*hk})`;x.fillRect(282,SY-21,47,42);
+ fnt(x,12,700);x.fillStyle=ink;x.fillText(en?'discharge':'放電',120,SY-34);x.fillText(en?'grids':'柵極',238,SY-34);x.fillText(en?'heater':'加熱器',284,SY+44);
+ fnt(x,13,700);x.fillText(en?`DART source, ${he?'He':'N₂'} gas, ${S.T} °C`:`DART 離子源，${he?'He':'N₂'}，${S.T} °C`,40,40);
+ fnt(x,11,700);x.fillStyle=mut;x.fillText(en?'ions and electrons removed here':'離子與電子在此被濾掉',190,SY+70);
+ // stream band
+ x.fillStyle=he?'rgba(122,92,196,.08)':'rgba(90,110,140,.08)';rr(x,SX0,SY-30,IX-SX0,60,30);x.fill();
+ // sample
+ x.fillStyle='#d8d2c4';rr(x,SMP.x0-70,SMP.y,SMP.x1-SMP.x0+140,26,8);x.fill();x.strokeStyle=ink;x.lineWidth=2.5;x.stroke();
+ x.fillStyle='rgba(120,100,80,.45)';rr(x,SMP.x0,SMP.y-7,SMP.x1-SMP.x0,9,4);x.fill();for(let X=SMP.x0+8;X<SMP.x1;X+=14){x.fillStyle='#8a939c';x.beginPath();x.arc(X,SMP.y-8,3.6,0,7);x.fill()}
+ fnt(x,12,600);x.fillStyle=mut;x.fillText(en?`sample: ${a.sen}`:`樣品：${a.szh}`,SMP.x0-70,SMP.y+48);
+ // inlet
+ x.fillStyle='#c9ccd1';rr(x,IX,SY-26,170,52,6);x.fill();x.strokeStyle=ink;x.lineWidth=2.5;x.stroke();x.fillStyle=css('--cv');x.fillRect(IX,SY-7,160,14);
+ fnt(x,13,700);x.fillStyle=ink;x.fillText(en?'MS inlet':'質譜入口',IX+30,SY-40);
+ // particles
+ for(const p of parts){
+  if(p.k==='c'){fnt(x,12,800);x.fillStyle=p.q==='+'?'#e76f51':'#1f7a8c';x.fillText(p.q,p.x,p.y+4)}
+  else if(p.k==='m')ringA(x,p.x,p.y,he?'#7a5cc4':'#5a6e8c');
+  else if(p.k==='m2')ringA(x,p.x,p.y,'#5a6e8c');
+  else if(p.k==='w'){x.fillStyle='rgba(70,130,200,.9)';for(let j=0;j<3;j++){x.beginPath();x.arc(p.x+(j-1)*5,p.y+(j%2)*4-2,3.6,0,7);x.fill()}fnt(x,10,800);x.fillStyle='#1f5fa0';x.fillText('+',p.x+8,p.y-5)}
+  else if(p.k==='o')ionDot(x,p.x,p.y,'#9b7fe0',6);
+  else if(p.k==='n'){x.fillStyle='#8a939c';x.beginPath();x.arc(p.x,p.y,5,0,7);x.fill()}
+  else if(p.k==='ion'){ionDot(x,p.x,p.y,p.fate==='r'?'#c0601f':css('--accent2'),8,p.fate==='r'?'+•':'+')}
+  else if(p.k==='fr'){x.fillStyle='#b0a090';x.beginPath();x.arc(p.x,p.y,3,0,7);x.fill()}}
+ // legend chips
+ fnt(x,12,700);const lg=[['#7a5cc4',en?'excited gas (neutral)':'激發態氣體（中性）'],['#4682c8',en?'[(H₂O)ₙ+H]⁺':'[(H₂O)ₙ+H]⁺'],['#9b7fe0','O₂⁺•'],['#d9822b',en?'[M+H]⁺':'[M+H]⁺'],['#c0601f','M⁺•'],['#b0a090',en?'fragments':'碎片']];
+ lg.forEach(([c,s],i)=>{const X=40+i*175;if(i===0)ringA(x,X,AH-22,c);else{x.fillStyle=c;x.beginPath();x.arc(X,AH-22,6,0,7);x.fill()}x.fillStyle=ink;x.fillText(s,X+12,AH-18)});
+ // signal meter
+ const sv=f.sig;x.fillStyle=css('--panel')||'#fff';rr(x,1000,40,170,30,8);x.fill();x.strokeStyle=ink;x.lineWidth=1.5;x.stroke();x.fillStyle=sv>0.5?'#2a9d8f':sv>0.2?'#e9c46a':'#e76f51';rr(x,1003,43,164*Math.max(0.02,sv),24,6);x.fill();
+ fnt(x,12,700);x.fillStyle=ink;x.fillText(en?'intact signal':'完整分子訊號',1000,32)}
+function drawBars(){if(!bx_)return;const x=bx_,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en',f=F();x.clearRect(0,0,BW,BH);x.fillStyle=css('--cv');x.fillRect(0,0,BW,BH);
+ const L=[['[M+H]⁺',f.MH,css('--accent2')],['M⁺•',f.Mr,'#c0601f'],[en?'thermal fragments':'熱分解碎片',f.FR,'#b0a090'],[en?'lifted off the surface':'被帶離表面',f.D,'#7d8791']];
+ L.forEach(([n,v,c],i)=>{const y=20+i*44;fnt(x,14,700);x.fillStyle=ink;x.fillText(n,30,y+20);
+  x.fillStyle='rgba(0,0,0,.06)';rr(x,260,y+4,800,22,6);x.fill();x.fillStyle=c;rr(x,260,y+4,800*Math.max(0.005,v),22,6);x.fill();fnt(x,13,700);x.fillStyle=ink;x.fillText(Math.round(v*100)+'',1075,y+20)})}
+function upd(){const f=F(),en=LANG==='en',he=S.g==='he';$('tmpV').textContent=S.T+' °C';$('humV').textContent=S.h+'%';
+ $('sR').textContent=he?(f.W>=f.O?'[(H₂O)ₙ+H]⁺':'O₂⁺•'):(en?'none (N₂*: low-IE only)':'無（N₂* 只游離低游離能分子）');
+ $('sD').textContent=f.D>0.7?(en?'most':'大部分'):f.D>0.3?(en?'some':'部分'):(en?'very little':'很少');
+ $('sM').textContent=f.MH<0.02&&f.Mr<0.02?(en?'hardly any':'幾乎沒有'):f.MH>=f.Mr?'[M+H]⁺':'M⁺•';
+ $('sF').textContent=f.Fr>0.6?(en?'dominant':'為主'):f.Fr>0.2?(en?'noticeable':'明顯'):(en?'few':'很少');
+ const sv=Math.round(f.sig*100);$('sS').innerHTML=`<span class="pill ${sv>50?'ok':sv>20?'mid':'warn'}">${sv} / 100</span>`;notes();drawBars()}
+function notes(){const en=LANG==='en',f=F(),o=[],a=AN[S.n],he=S.g==='he';
+ if(!he)o.push(en?'With nitrogen, the excited molecules carry far less energy than 19.8 eV helium. They cannot ionize water, so there are no protonated water clusters; only analytes with a low ionization energy are ionized, as M⁺• (Cody et al. 2005).':'改用氮氣時，激發態分子的能量遠低於 19.8 eV 的氦，無法游離水，因此沒有質子化水團簇；只有游離能低的分析物會被游離，得到 M⁺•（Cody 等人 2005）。');
+ else if(a.pa)o.push(en?'This analyte has a higher proton affinity than the water clusters, so it takes their proton and appears as [M+H]⁺, the same gas-phase chemistry as APCI.':'這個分析物的質子親和力比水團簇高，所以會接走質子、以 [M+H]⁺ 出現，和 APCI 是同一套氣相化學。');
+ else o.push(en?`An alkane cannot take a proton from the water clusters. Its ionization energy is below 12.07 eV, so O₂⁺• can take an electron from it and give M⁺• (Cody 2009). At ${S.h}% humidity, water ${S.h>50?'competes strongly for this route':'competes less, so more M⁺• forms'}.`:`烷類無法從水團簇接到質子。但它的游離能低於 12.07 eV，所以 O₂⁺• 可以從它拿走一個電子，得到 M⁺•（Cody 2009）。濕度 ${S.h}% 時，水${S.h>50?'會強烈搶走這條路線':'的競爭較小，M⁺• 比較多'}。`);
+ if(f.D<0.3)o.push(en?`At ${S.T} °C very little of this analyte leaves the surface. Warmer gas helps desorption, though Cody et al. noted heat alone does not explain everything they saw.`:`${S.T} °C 時，這個分析物幾乎離不開表面。氣體溫度高一點有助脫附，不過 Cody 等人指出，光靠熱無法解釋他們看到的全部結果。`);
+ if(f.Fr>0.3)o.push(en?`At ${S.T} °C this compound starts to break down before it is ionized. Lower the temperature: you lose a little lift-off but keep the molecule intact.`:`${S.T} °C 時，這個化合物在游離之前就開始分解。把溫度調低：帶起來的量少一點，但分子能保持完整。`);
+ if(S.n==='big')o.push(en?'Large, involatile molecules are where DART struggles. Spray methods such as DESI or paper spray, which dissolve the analyte, usually suit them better.':'大型、不揮發的分子是 DART 的弱項。會把分析物溶下來的噴霧型方法，如 DESI 或紙噴霧，通常比較適合。');
+ o.push(en?'In negative mode, electrons from the excited gas are slowed down and captured; oxygen and water cluster anions act as reagents, and most compounds appear as [M−H]⁻.':'負離子模式下，激發態氣體產生的電子被減速後捕獲；氧與水團簇負離子作為試劑離子，多數化合物以 [M−H]⁻ 出現。');
+ o.push(en?'Remember: the numbers are a teaching model, not a recipe for your instrument.':'提醒：數字是教學模型，不是你那台儀器的操作參數。');
+ $('notes').innerHTML=`<h2>${en?'What is happening':'現在發生什麼事'}</h2><ul>${o.map(s=>`<li>${s}</li>`).join('')}</ul>`}
+function fillCtl(){$('presets').innerHTML=Object.keys(PRE).map(k=>`<button class="btn" type="button" data-p="${k}" aria-pressed="${k===S.pre}">${PRE[k][LANG]}</button>`).join('');
+ $('presets').querySelectorAll('button').forEach(b=>b.onclick=()=>{const p=PRE[b.dataset.p];set({g:p.g,n:p.n,T:p.T,h:p.h,pre:b.dataset.p})});
+ $('an').innerHTML=Object.keys(AN).map(k=>`<option value="${k}">${AN[k][LANG]}</option>`).join('');
+ $('gas').value=S.g;$('an').value=S.n;$('tmp').value=S.T;$('hum').value=S.h}
+function set(o){Object.assign(S,o);fillCtl();upd();refresh()}
+function refresh(){ax_=setup($('anim'),AW,AH);bx_=setup($('bars'),BW,BH);drawAnim();drawBars()}
+function applyLang(){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{const v=t(el.dataset.i);if(typeof v==='string')el.textContent=v});
+ $('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh');fillCtl();upd();refresh()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+$('gas').onchange=e=>set({g:e.target.value,pre:null});$('an').onchange=e=>set({n:e.target.value,pre:null});$('tmp').oninput=e=>set({T:+e.target.value,pre:null});$('hum').oninput=e=>set({h:+e.target.value,pre:null});
+function tick(dt){step(dt);drawAnim()}
+let lastT=performance.now();function loop(now){const dt=Math.min(0.05,(now-lastT)/1000);lastT=now;if(!window.__dartManual)tick(dt);requestAnimationFrame(loop)}
+window.__dart={S,set,tick,PRE,AN,F,refresh,setLang(l){LANG=l;applyLang()},clear(){parts=[]}};
+applyLang();requestAnimationFrame(loop);
+addEventListener('resize',refresh);
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);
+})();</script></body></html>
