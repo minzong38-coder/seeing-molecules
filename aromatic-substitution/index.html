@@ -1,0 +1,276 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Aromatic Substitution | Seeing Molecules</title>
+<meta name="description" content="Interactive: pick a substituent and an electrophile; compare the ortho, meta and para sigma complexes, see which resonance form decides the orientation, check activating or deactivating, and watch the substitution mechanism.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+
+#smp .btn[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.lbl{font-size:13px;font-weight:600;color:var(--muted);margin-right:6px;align-self:center}
+.slider{display:flex;align-items:center;gap:12px;padding:6px 16px;flex-wrap:wrap}.slider input{flex:1;min-width:220px}.slider .val{font-family:var(--mono);font-weight:600;min-width:70px}
+#mech,#en{background:#fbf6ea;min-width:720px}
+#sub .btn[aria-pressed="true"],#nuc .btn[aria-pressed="true"],#lgp .btn[aria-pressed="true"],#sol .btn[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.steps{display:flex;gap:10px;padding:6px 16px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;padding:8px 16px 16px}
+.pc{border:2px solid var(--line,#cbbfa8);border-radius:14px;padding:12px 14px;background:#fffaf0}
+.pc.ok{border-color:#2a9d8f}.pc.poor{opacity:.6;border-style:dashed}
+.pc .h{font-size:13px;font-weight:700;color:var(--muted)}.pc .f{font-family:var(--mono);font-size:15px;font-weight:600;margin:6px 0;word-break:break-word}
+.pc .t{font-size:13px;margin-top:4px}.pc .t b{color:#e76f51}.tagok{color:#2a9d8f;font-weight:700}.tagno{color:#8a7a66;font-weight:700}
+
+</style></head><body>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · Organic mechanisms</span>
+      <h1 data-i="h1">Aromatic Substitution</h1>
+      <p class="lede" data-i="lede">A group already on a benzene ring decides where the next group goes and how fast. Pick a substituent and an electrophile, then compare the three possible sigma complexes.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card" id="sec1">
+    <div class="card-h"><h2 data-i="cH">1 · Choose substituent and electrophile</h2><span class="sub" data-i="cS">The most stable sigma complex forms fastest.</span></div>
+    <div class="controls first"><div class="ctl presets" id="sub"></div></div>
+    <div class="controls"><div class="ctl presets" id="ele"></div></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="kD">Directs to</span><span class="v" id="sD"></span></div>
+      <div class="stat"><span class="k" data-i="kR">Ring</span><span class="v" id="sR"></span></div>
+      <div class="stat"><span class="k" data-i="kP">Main product</span><span class="v" id="sP"></span></div>
+    </div>
+    <div class="cv-scroll"><canvas id="sig" aria-label="Ortho, meta and para sigma complexes"></canvas></div>
+    <div class="steps"><span class="lbl" data-i="lF">Resonance form</span><div class="seg" id="frm"></div></div>
+  </section>
+
+  <section class="card" id="sec2">
+    <div class="card-h"><h2 data-i="mH">2 · Watch the substitution</h2><span class="sub" data-i="mS">Attack, sigma complex, loss of H⁺.</span></div>
+    <div class="slider" id="stp"><button class="btn" type="button" id="play" data-i="bPlay">▶ Play</button><span class="lbl" data-i="lX">Progress</span><input type="range" id="x" min="0" max="1" step="0.005" value="0" aria-label="Progress"><span class="val" id="xv"></span></div>
+    <div class="cv-scroll"><canvas id="mech" aria-label="Substitution mechanism"></canvas></div>
+  </section>
+
+  <section class="detail">
+    <div class="card notes" id="notes" data-off="120"></div>
+    <section class="card formula">
+      <h3 data-i="fH">The key resonance form</h3>
+      <div class="row"><span class="eqb" data-i="f1">ortho/para: + on the substituted carbon</span><span class="eqb" data-i="f2">meta: + never on it</span></div>
+      <p data-i="fP">Wheland (1942) treated the sigma complex as the intermediate that sets orientation. Olah (1971) reviewed the evidence for sigma and pi complexes. Hammett (1937) expressed substituent effects as numbers: log(k/k₀) = ρσ.</p>
+    </section>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">Donors</h3><p data-i="e1">OH, OCH₃ (lone pairs) and CH₃ push electrons into the ring: faster, ortho and para.</p></div>
+    <div class="card"><h3 data-i="e2H">Withdrawers</h3><p data-i="e2">NO₂ and C=O groups pull electrons out: slower, meta.</p></div>
+    <div class="card"><h3 data-i="e3H">Halogens</h3><p data-i="e3">Inductive pull slows the ring; lone-pair donation still favours ortho and para.</p></div>
+    <div class="card"><h3 data-i="e4H">Friedel–Crafts limit</h3><p data-i="e4">Friedel–Crafts reactions fail on strongly deactivated rings such as nitrobenzene.</p></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this page simplifies</h3>
+    <ul>
+      <li data-i="sm1">Sigma-complex energies are qualitative scores, not calculations.</li>
+      <li data-i="sm2">Experimental numbers are shown only for nitration of toluene, chlorobenzene and nitrobenzene (rounded textbook values); ratios change with conditions.</li>
+      <li data-i="sm3">Ortho/para ratios also depend on sterics and the electrophile; the page only says which pair is favoured.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol id="refs">
+      <li>Wheland, G. W. A Quantum Mechanical Investigation of the Orientation of Substituents in Aromatic Molecules. J. Am. Chem. Soc. 1942, 64, 900–908. doi:10.1021/ja01256a047</li>
+      <li>Olah, G. A. Aromatic Substitution. XXVIII. Mechanism of Electrophilic Aromatic Substitutions. Acc. Chem. Res. 1971, 4, 240–248. doi:10.1021/ar50043a002</li>
+      <li>Hammett, L. P. The Effect of Structure upon the Reactions of Organic Compounds. Benzene Derivatives. J. Am. Chem. Soc. 1937, 59, 96–103. doi:10.1021/ja01280a022</li>
+    </ol>
+  </footer>
+</div>
+
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+MF=css('--body')||MF;
+const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · 有機反應機構',h1:'芳香族親電取代',
+lede:'苯環上原有的基團決定下一個基團加在哪裡、反應有多快。選一個取代基和親電基，比較三種可能的 σ 錯合物。',
+cH:'1 · 選取代基與親電基',cS:'最穩定的 σ 錯合物生成得最快。',kD:'導向',kR:'環的活性',kP:'主要產物',lF:'共振式',
+mH:'2 · 看取代反應',mS:'進攻、σ 錯合物、失去 H⁺。',bPlay:'▶ 播放',lX:'進度',
+fH:'關鍵的共振式',f1:'鄰／對位：+ 落在帶取代基的碳上',f2:'間位：+ 永遠不在那個碳上',fP:'Wheland（1942）把 σ 錯合物視為決定位向的中間體。Olah（1971）回顧了 σ 與 π 錯合物的證據。Hammett（1937）把取代基效應寫成數字：log(k/k₀) = ρσ。',
+e1H:'供電子基',e1:'OH、OCH₃（孤對電子）和 CH₃ 把電子推進環：較快，導向鄰、對位。',e2H:'拉電子基',e2:'NO₂ 與 C=O 基團把電子拉走：較慢，導向間位。',e3H:'鹵素',e3:'誘導拉電子讓環變慢；孤對電子供給仍有利鄰、對位。',e4H:'Friedel–Crafts 的限制',e4:'Friedel–Crafts 反應在硝基苯這類強鈍化環上無法進行。',
+smH:'這一頁簡化了什麼',sm1:'σ 錯合物的能量是定性分數，不是計算值。',sm2:'實驗數字只列甲苯、氯苯、硝基苯的硝化（取整的教科書值）；比例會隨條件改變。',sm3:'鄰／對位比例還受立體障礙與親電基影響；本頁只指出哪一組占優勢。',
+hub:'看見分子全部互動模擬',ai:'本頁由 AI 輔助製作。'}};
+const SUB=[
+ {lab:'OH',en:'phenol',zh:'酚',dir:'op',cls:2,E:[-3,0.3,-3.2],lp:1},
+ {lab:'OCH₃',en:'anisole',zh:'苯甲醚',dir:'op',cls:2,E:[-2.8,0.2,-3],lp:1},
+ {lab:'CH₃',en:'toluene',zh:'甲苯',dir:'op',cls:1,E:[-1,-0.3,-1.1],exp:[58,4,38],rate:'≈ 25'},
+ {lab:'H',en:'benzene',zh:'苯',dir:'-',cls:0,E:[0,0,0],rate:'1'},
+ {lab:'Cl',en:'chlorobenzene',zh:'氯苯',dir:'op',cls:-1,E:[0.6,1.4,0.4],lp:1,exp:[30,1,69],rate:'≈ 0.03'},
+ {lab:'COCH₃',en:'acetophenone',zh:'苯乙酮',dir:'m',cls:-2,E:[2.6,1.6,2.6]},
+ {lab:'NO₂',en:'nitrobenzene',zh:'硝基苯',dir:'m',cls:-3,E:[3.4,2.4,3.5],exp:[6,93,0.3],rate:'≈ 6 × 10⁻⁸'}];
+const ELE=[{lab:'NO₂⁺',r:'HNO₃ / H₂SO₄',E:'NO₂'},{lab:'Br⁺',r:'Br₂ / FeBr₃',E:'Br'},{lab:'CH₃CO⁺',r:'CH₃COCl / AlCl₃',E:'COCH₃'}];
+const PROD=[
+ [['2- and 4-nitrophenol','2- 與 4-硝基酚'],['2,4,6-tribromophenol (fast, even without FeBr₃)','2,4,6-三溴酚（很快，不需 FeBr₃）'],['messy: O-acylation competes','複雜：O-醯化競爭']],
+ [['2- and 4-nitroanisole','2- 與 4-硝基苯甲醚'],['mainly 4-bromoanisole','主要是 4-溴苯甲醚'],['mainly 4-methoxyacetophenone','主要是 4-甲氧基苯乙酮']],
+ [['2- and 4-nitrotoluene','2- 與 4-硝基甲苯'],['2- and 4-bromotoluene','2- 與 4-溴甲苯'],['mainly 4-methylacetophenone','主要是 4-甲基苯乙酮']],
+ [['nitrobenzene','硝基苯'],['bromobenzene','溴苯'],['acetophenone','苯乙酮']],
+ [['2- and 4-chloronitrobenzene','2- 與 4-氯硝基苯'],['mainly 1-bromo-4-chlorobenzene','主要是 1-溴-4-氯苯'],['mainly 4-chloroacetophenone','主要是 4-氯苯乙酮']],
+ [['3-nitroacetophenone','3-硝基苯乙酮'],['3-bromoacetophenone','3-溴苯乙酮'],['no reaction (ring too deactivated)','不反應（環太鈍化）']],
+ [['1,3-dinitrobenzene (slow, harsh conditions)','1,3-二硝基苯（慢，需強烈條件）'],['3-bromonitrobenzene','3-溴硝基苯'],['no reaction (ring too deactivated)','不反應（環太鈍化）']]];
+const CLS={2:['strongly activated','強活化'],1:['activated','活化'],0:['reference','基準'],'-1':['deactivated (but o/p)','鈍化（但導向鄰、對位）'],'-2':['deactivated','鈍化'],'-3':['strongly deactivated','強鈍化']};
+const S={s:2,e:0,f:0,x:0,play:false,tgt:null};
+const RD=Math.PI/180;
+function V(cx,cy,r,i){const t=(-90+60*i)*RD;return {x:cx+r*Math.cos(t),y:cy+r*Math.sin(t)}}
+function L(x,a,b,c,d,col,w){x.strokeStyle=col||'#2b2d42';x.lineWidth=w||3;x.lineCap='round';x.beginPath();x.moveTo(a,b);x.lineTo(c,d);x.stroke()}
+function dbl(x,cx,cy,r,i,j){const p=V(cx,cy,r*0.76,i),q=V(cx,cy,r*0.76,j);const mx=(p.x+q.x)/2,my=(p.y+q.y)/2;L(x,p.x+(mx-p.x)*0.2,p.y+(my-p.y)*0.2,q.x+(mx-q.x)*0.2,q.y+(my-q.y)*0.2)}
+function hexa(x,cx,cy,r){for(let i=0;i<6;i++){const p=V(cx,cy,r,i),q=V(cx,cy,r,(i+1)%6);L(x,p.x,p.y,q.x,q.y)}}
+function tag(x,X,Y,t,fill,stroke,col){fnt(x,13,800);const w=x.measureText(t).width+14;x.fillStyle=fill;rr(x,X-w/2,Y-12,w,24,12);x.fill();if(stroke){x.strokeStyle=stroke;x.lineWidth=1.5;x.stroke()}x.fillStyle=col||'#2b2d42';x.textAlign='center';x.textBaseline='middle';x.fillText(t,X,Y+1)}
+function subst(x,cx,cy,r,i,lab){if(lab==='H')return;const p=V(cx,cy,r,i),q=V(cx,cy,r+26,i);L(x,p.x,p.y,q.x,q.y);const t=V(cx,cy,r+40,i);tag(x,t.x,t.y,lab,'#e9c46a')}
+function benz(x,cx,cy,r,sub,extra){hexa(x,cx,cy,r);[[0,1],[2,3],[4,5]].forEach(([i,j])=>dbl(x,cx,cy,r,i,j));subst(x,cx,cy,r,0,sub);if(extra)subst(x,cx,cy,r,extra[0],extra[1])}
+function sig(x,cx,cy,r,at,form,sub,E,hl){hexa(x,cx,cy,r);const m=k=>(at+k)%6;
+ if(form===3){x.save();x.setLineDash([6,5]);x.strokeStyle='#2b2d42';x.lineWidth=2.5;x.beginPath();x.arc(cx,cy,r*0.6,(-90+60*at+60)*RD,(-90+60*at+300)*RD);x.stroke();x.restore();const P=V(cx,cy,r*0.12,at+3);fnt(x,20,800);x.fillStyle='#e76f51';x.textAlign='center';x.textBaseline='middle';x.fillText('+',P.x,P.y)}
+ else{const pl=m([1,3,5][form]);const pairs=form===0?[[2,3],[4,5]]:form===1?[[1,2],[4,5]]:[[1,2],[3,4]];pairs.forEach(([i,j])=>dbl(x,cx,cy,r,m(i),m(j)));const key=pl===0;const P=V(cx,cy,key?r-18:r+15,pl);
+  if(key){x.beginPath();x.arc(P.x,P.y,11,0,7);x.fillStyle=hl;x.fill();fnt(x,16,800);x.fillStyle='#fff'}else{fnt(x,20,800);x.fillStyle='#e76f51'}x.textAlign='center';x.textBaseline='middle';x.fillText('+',P.x,P.y+1)}
+ const c=V(cx,cy,r,at),an=(-90+60*at)*RD;const hx=c.x+30*Math.cos(an-0.6),hy=c.y+30*Math.sin(an-0.6),ex=c.x+34*Math.cos(an+0.6),ey=c.y+34*Math.sin(an+0.6);L(x,c.x,c.y,hx,hy,null,2.5);fnt(x,11,800);x.fillStyle='#2b2d42';x.textAlign='center';x.fillText('H',hx+7*Math.cos(an-0.6),hy+7*Math.sin(an-0.6));L(x,c.x,c.y,ex,ey,null,2.5);tag(x,ex+14*Math.cos(an+0.6),ey+14*Math.sin(an+0.6),E,'#fffaf0','#e76f51');subst(x,cx,cy,r,0,sub)}
+function texts(){const en=LANG==='en',s=SUB[S.s],p=PROD[S.s][S.e];return {d:s.dir==='op'?(en?'ortho and para':'鄰位與對位'):s.dir==='m'?(en?'meta':'間位'):(en?'— (all six H equal)':'—（六個 H 相同）'),r:CLS[s.cls][en?0:1],p:en?p[0]:p[1]}}
+function keyCol(s){return s.cls>0||s.lp?'#2a9d8f':s.cls<0?'#e76f51':'#8a7a66'}
+let gs,gm;
+function drawSig(){const x=gs,W=1000,H=440,en=LANG==='en',s=SUB[S.s],E=ELE[S.e].E;x.clearRect(0,0,W,H);x.fillStyle='#fbf6ea';x.fillRect(0,0,W,H);
+ const names=[en?'ortho':'鄰位',en?'meta':'間位',en?'para':'對位'];const best=Math.min(...s.E);
+ [1,2,3].forEach((at,i)=>{const cx=170+i*330,cy=148;const fm=S.f===0?[2,0,1][i]:S.f===4?3:S.f-1;sig(x,cx,cy,60,at,fm,s.lab,E,keyCol(s));fnt(x,16,800);x.fillStyle='#2b2d42';x.textAlign='center';x.textBaseline='alphabetic';x.fillText(names[i]+(en?' attack':'進攻'),cx,292);
+  const has=at!==2;let note;if(s.lab==='H')note=en?'all positions equal':'各位置相同';else if(!has)note=en?'+ never on C–'+s.lab:'+ 不會落在 C–'+s.lab+' 上';else note=s.cls>0||s.lp?(s.lp?(en?'lone pair shares the +':'孤對電子分擔 +'):(en?'CH₃ stabilizes the +':'CH₃ 穩定 +')):(en?'+ next to '+s.lab+': bad':'+ 緊鄰 '+s.lab+'：不利');
+  fnt(x,12,700);x.fillStyle=has&&s.lab!=='H'?keyCol(s):'#8a7a66';x.fillText(note,cx,312);
+  const e=s.E[i],bw=200,bx=cx-bw/2,by=328;x.fillStyle='#efe4cf';rr(x,bx,by,bw,16,8);x.fill();const f=Math.max(0.04,Math.min(1,(e+4)/8));x.fillStyle=e<=best+0.25?'#2a9d8f':'#e9c46a';rr(x,bx,by,bw*f,16,8);x.fill();
+  fnt(x,11,600);x.fillStyle='#8a7a66';x.fillText(en?'σ-complex energy (shorter = more stable)':'σ 錯合物能量（越短越穩定）',cx,360);
+  if(s.exp){fnt(x,15,800);x.fillStyle='#2b2d42';x.fillText((en?'found: ':'實驗：')+s.exp[i]+'%',cx,390)}});
+ fnt(x,12,600);x.textAlign='left';x.fillStyle='#8a7a66';x.fillText(s.exp?(en?'Experimental: nitration, rounded textbook values · relative rate vs benzene ':'實驗值：硝化，取整的教科書值 · 相對苯的速率 ')+s.rate:(s.rate?(en?'relative rate 1 (reference)':'相對速率 1（基準）'):(en?'Energies are qualitative scores.':'能量為定性分數。')),20,425);
+ fnt(x,12,700);x.textAlign='right';x.fillStyle=keyCol(s);x.fillText(S.f===4?(en?'hybrid: + shared by three carbons':'混成：+ 由三個碳分擔'):S.f===0?(en?'key form: + closest to the substituent':'關鍵共振式：+ 最靠近取代基'):(en?'resonance form '+S.f+' of 3':'共振式 '+S.f+' / 3'),W-20,425)}
+function arw(x,x0,y0,x1,y1,bend,col){const dx=x1-x0,dy=y1-y0,Ln=Math.hypot(dx,dy),cxp=(x0+x1)/2-dy/Ln*bend,cyp=(y0+y1)/2+dx/Ln*bend;x.strokeStyle=col||'#d1495b';x.lineWidth=3;x.beginPath();x.moveTo(x0,y0);x.quadraticCurveTo(cxp,cyp,x1,y1);x.stroke();const an=Math.atan2(y1-cyp,x1-cxp);x.fillStyle=col||'#d1495b';x.beginPath();x.moveTo(x1,y1);x.lineTo(x1-12*Math.cos(an-0.4),y1-12*Math.sin(an-0.4));x.lineTo(x1-12*Math.cos(an+0.4),y1-12*Math.sin(an+0.4));x.closePath();x.fill()}
+function drawMech(){const x=gm,W=1000,H=440,en=LANG==='en',s=SUB[S.s],el=ELE[S.e];x.clearRect(0,0,W,H);x.fillStyle='#fbf6ea';x.fillRect(0,0,W,H);
+ const no=PROD[S.s][S.e][0].startsWith('no reaction')||PROD[S.s][S.e][0].startsWith('messy');const at=s.dir==='m'?2:3;const st=Math.min(2,Math.floor(S.x*3)),f=Math.min(1,(S.x*3-st)*1.3);const cx=380,cy=205,r=80;
+ [0,1,2].forEach(i=>{const on=i===st;x.fillStyle=on?(i===1?'#e9c46a':'#e76f51'):'#efe4cf';rr(x,20+i*170,16,158,30,15);x.fill();fnt(x,12,800);x.fillStyle=on?'#2b2d42':'#8a7a66';x.textAlign='center';x.textBaseline='middle';x.fillText([en?'1 · attack':'1 · 進攻',en?'2 · sigma complex':'2 · σ 錯合物',en?'3 · lose H⁺':'3 · 失去 H⁺'][i],99+i*170,31)});
+ if(no){benz(x,cx,cy,r,s.lab);tag(x,720,200,el.lab,'#fffaf0','#e76f51');fnt(x,18,800);x.fillStyle='#e76f51';x.textAlign='center';x.fillText(en?PROD[S.s][S.e][0]:PROD[S.s][S.e][1],W/2,400);return}
+ x.textBaseline='middle';
+ if(st===0){benz(x,cx,cy,r,s.lab);const T=V(cx,cy,r+70,at);const ex=T.x+150,ey=T.y-20-(1-f)*30;tag(x,ex,ey,el.lab,'#fffaf0','#e76f51');const p=V(cx,cy,r*0.76,at),q=V(cx,cy,r*0.76,at+1);if(f>0.3)arw(x,(p.x+q.x)/2,(p.y+q.y)/2,ex-30,ey+8,-50);
+  fnt(x,15,700);x.fillStyle='#2b2d42';x.textAlign='left';x.fillText(en?'π electrons attack '+el.lab+' ('+el.r+')':'π 電子進攻 '+el.lab+'（'+el.r+'）',20,H-22)}
+ else if(st===1){sig(x,cx,cy,r,at,3,s.lab,el.E,keyCol(s));const c=V(cx,cy,r,at),an=(-90+60*at)*RD;const hx=c.x+30*Math.cos(an-0.6),hy=c.y+30*Math.sin(an-0.6);tag(x,hx+150,hy+40,'B:','#fffaf0','#2a9d8f');if(f>0.3){arw(x,hx+135,hy+40,hx+8,hy+6,-30,'#2a9d8f');arw(x,(c.x+hx)/2,(c.y+hy)/2,(c.x+V(cx,cy,r,at+1).x)/2,(c.y+V(cx,cy,r,at+1).y)/2,40,'#2a9d8f')}
+  fnt(x,15,700);x.fillStyle='#2b2d42';x.textAlign='left';x.fillText(en?'sigma complex: ring not aromatic; a base removes H⁺ from the sp³ carbon':'σ 錯合物：環不再芳香；鹼從 sp³ 碳拿走 H⁺',20,H-22)}
+ else{benz(x,cx,cy,r,s.lab,[at,el.E]);tag(x,cx+300,cy,en?'aromatic again':'恢復芳香性','#e9c46a');fnt(x,15,700);x.fillStyle='#2b2d42';x.textAlign='left';x.fillText((en?'product: ':'產物：')+texts().p,20,H-22)}}
+function upd(){[['sub',S.s],['ele',S.e]].forEach(([id,v])=>$(id).querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===v))));$('frm').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===S.f)));
+ const T=texts();$('sD').textContent=T.d;$('sR').textContent=T.r;$('sP').textContent=T.p;$('x').value=S.x;$('xv').textContent=Math.round(S.x*100)+'%';notes();drawSig();drawMech()}
+function notes(){const en=LANG==='en',s=SUB[S.s],li=[];
+ if(s.lab==='H')li.push(en?'Benzene is the reference: one kind of hydrogen, so only one monosubstituted product.':'苯是基準：只有一種氫，所以只有一種單取代產物。');
+ else if(s.dir==='op'&&s.cls>0)li.push(en?`${s.lab} donates electrons. In ortho and para attack, one resonance form puts + on the carbon bearing ${s.lab}, where it is stabilized${s.lp?' by an oxygen lone pair (all atoms then have octets)':''}.`:`${s.lab} 供電子。鄰、對位進攻時，有一個共振式把 + 放在帶 ${s.lab} 的碳上，在那裡被穩定${s.lp?'（氧的孤對電子分擔正電，所有原子都滿足八隅體）':''}。`);
+ else if(s.lab==='Cl')li.push(en?'Cl pulls electrons through the σ bond (slower than benzene), but its lone pair can still share the + in ortho/para attack.':'Cl 經由 σ 鍵拉電子（比苯慢），但它的孤對電子仍能在鄰、對位進攻時分擔 +。');
+ else li.push(en?`${s.lab} withdraws electrons. Ortho and para attack would put + right next to it, so meta attack, which never does, is the least bad.`:`${s.lab} 拉電子。鄰、對位進攻會把 + 放在它旁邊，所以永遠不會這樣的間位進攻成了最不壞的選擇。`);
+ if(S.e===2&&s.cls<=-2)li.push(en?'Friedel–Crafts acylation fails on strongly deactivated rings.':'Friedel–Crafts 醯化在強鈍化環上無法進行。');
+ if(S.s===0&&S.e===1)li.push(en?'Phenol is so activated that bromine water gives 2,4,6-tribromophenol without a catalyst.':'酚非常活化，溴水不需催化劑就生成 2,4,6-三溴酚。');
+ if(S.e===2&&s.dir==='op'&&s.lab!=='OH')li.push(en?'The bulky acyl electrophile strongly prefers para.':'體積大的醯基親電基強烈偏好對位。');
+ $('notes').innerHTML=`<h2>${en?'Why':'為什麼'}</h2><ul>${li.map(s=>'<li>'+s+'</li>').join('')}</ul>`}
+function fill(){const en=LANG==='en';const mk=(id,lab,arr,f,key)=>{$(id).innerHTML=`<span class="lbl">${lab}</span>`+arr.map(c=>`<button class="btn" type="button">${f(c)}</button>`).join('');$(id).querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{S[key]=i;S.x=0;upd()})};
+ mk('sub',en?'Substituent':'取代基',SUB,c=>c.lab+' · '+(en?c.en:c.zh),'s');mk('ele',en?'Electrophile':'親電基',ELE,c=>c.lab+' ('+c.r+')','e');
+ $('frm').innerHTML=[en?'key form':'關鍵式','1','2','3',en?'hybrid':'混成'].map(t=>`<button type="button">${t}</button>`).join('');$('frm').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{S.f=i;upd()})}
+function refresh(){gs=setup($('sig'),1000,440);gm=setup($('mech'),1000,440);upd()}
+function applyLang(){applyI18n(TX);fill();refresh()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+$('x').oninput=e=>{S.play=false;S.x=+e.target.value;upd()};
+let t0=0;$('play').onclick=()=>{S.x=0;S.play=true;t0=performance.now();if(!window.__simManual)requestAnimationFrame(loop)};
+function loop(now){if(!S.play)return;S.x=Math.min(1,(now-t0)/6000);upd();if(S.x<1)requestAnimationFrame(loop);else S.play=false}
+function tick(dt){let ch=false;if(S.tgt!=null){const d=S.tgt-S.x,st=dt*0.2;S.x=Math.abs(d)<=st?S.tgt:S.x+Math.sign(d)*st;if(S.x===S.tgt)S.tgt=null;ch=true}else if(S.play){S.x=Math.min(1,S.x+dt*0.17);if(S.x>=1)S.play=false;ch=true}if(ch)upd()}
+window.__sim={S,ro(){return texts()},set(o){if(o.lang){LANG=o.lang;applyLang()}['s','e','f','x','play','tgt'].forEach(k=>{if(k in o)S[k]=o[k]});upd()},tick,refresh};
+applyLang();addEventListener('resize',refresh);
+
+})();</script></body></html>
