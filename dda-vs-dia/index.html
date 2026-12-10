@@ -1,0 +1,301 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>DDA vs DIA Simulator: Top N, dynamic exclusion and SWATH windows | Seeing Molecules</title>
+<meta name="description" content="Interactive simulation: run a simulated LC-MS/MS analysis twice in data-dependent (Top N) or data-independent (SWATH-style windows) mode and see how many peptides get fragmented, how reproducible the two runs are, how many precursors share a DIA window and how many points fall across a peak.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+#map{min-width:760px}#tr{min-width:760px}
+body.dia .ddaonly{display:none}body:not(.dia) .diaonly{display:none}
+.stat .v.warn{color:#e76f51}
+
+</style></head><body>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · Tandem MS</span>
+      <h1 data-i="h1">DDA vs DIA Simulator</h1>
+      <p class="lede" data-i="lede">A digest elutes thousands of peptides at once, but the mass spectrometer has only so much time for MS/MS. Data-dependent acquisition (DDA) picks the top N ions from each survey scan; data-independent acquisition (DIA) fragments everything inside wide isolation windows stepped across the m/z range. Run the same simulated sample twice and see what each strategy catches, and what it costs.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card" id="sec1">
+    <div class="card-h"><h2 data-i="cH">1 · Run the sample twice</h2><span class="sub" data-i="cS">Each dot is a peptide feature at its retention time and m/z; dot size follows intensity (log scale). Two runs use the same peptides with small random intensity noise, as in a real replicate injection.</span></div>
+    <div class="controls first"><div class="ctl presets" id="presets"></div></div>
+    <div class="controls">
+      <div class="ctl"><label data-i="lMode">Acquisition</label><div class="seg" id="modes"></div></div>
+      <div class="ctl"><label data-i="lCx">Sample complexity (peptide features)</label><div class="seg" id="cxs"></div></div>
+      <div class="ctl"><label data-i="lGr">Gradient</label><div class="seg" id="grs"></div></div>
+    </div>
+    <div class="controls">
+      <div class="ctl"><label for="fw"><span data-i="lFw">Peak width (FWHM)</span> <span class="val" id="vFw"></span></label><input type="range" id="fw" min="4" max="40" step="1"></div>
+      <div class="ctl"><label for="ms2"><span data-i="lMs2">Time per MS/MS scan</span> <span class="val" id="vMs2"></span></label><input type="range" id="ms2" min="10" max="120" step="5"></div>
+      <div class="ctl ddaonly"><label for="topn"><span data-i="lTop">Top N</span> <span class="val" id="vTop"></span></label><input type="range" id="topn" min="1" max="40" step="1"></div>
+      <div class="ctl ddaonly"><label for="ex"><span data-i="lEx">Dynamic exclusion</span> <span class="val" id="vEx"></span></label><input type="range" id="ex" min="0" max="90" step="5"></div>
+      <div class="ctl diaonly"><label for="win"><span data-i="lWin">DIA window width</span> <span class="val" id="vWin"></span></label><input type="range" id="win" min="4" max="100" step="1"></div>
+    </div>
+    <div class="cv-scroll"><canvas id="map" aria-label="Simulated LC-MS map showing which peptides were fragmented in run 1 and run 2"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="kCyc">Cycle time</span><span class="v" id="sCyc"></span></div>
+      <div class="stat"><span class="k" data-i="kPts">Points across a peak</span><span class="v" id="sPts"></span></div>
+      <div class="stat"><span class="k" id="kA"></span><span class="v" id="sA"></span></div>
+      <div class="stat"><span class="k" id="kB"></span><span class="v" id="sB"></span></div>
+    </div>
+  </section>
+
+  <section class="card" id="sec2">
+    <div class="card-h"><h2 data-i="gH">2 · The trade-offs inside one cycle</h2><span class="sub" data-i="gS">Left: one chromatographic peak sampled once per cycle (MS1 for DDA, the precursor's window for DIA). Right: in DIA, narrower windows mean fewer precursors mixed in each spectrum but more windows, so a longer cycle and fewer points per peak.</span></div>
+    <div class="cv-scroll"><canvas id="tr" aria-label="Peak sampling and window width trade-off"></canvas></div>
+  </section>
+
+  <section class="detail">
+    <div class="card notes" id="notes"></div>
+    <section class="card formula">
+      <h3 data-i="fH">Numbers behind the picture</h3>
+      <div class="row"><span class="eqb">DDA cycle = t(MS1) + N × t(MS/MS)</span><span class="eqb">DIA cycle = t(MS1) + (800 / window) × t(MS/MS)</span><span class="eqb">points ≈ 1.7 × FWHM / cycle</span></div>
+      <p data-i="fP">The peak base width is taken as 4σ ≈ 1.7 × FWHM. t(MS1) is fixed at 0.25 s, the DIA range at m/z 400–1,200. Michalski, Cox and Mann (2011) estimated that a complex digest contains more than 100,000 peptide features, most of which DDA never selects. Gillet et al. (2012) introduced SWATH-MS with 32 consecutive 25-unit windows and about 100 ms per window, a cycle of roughly 3.3 s. The intensity distribution, noise and trigger threshold here are invented teaching values.</p>
+    </section>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">Why DDA under-samples</h3><p data-i="e1">Only N precursors per cycle can be picked, so when many peptides co-elute the weaker ones never reach the top of the list. Dynamic exclusion helps by skipping ions already fragmented, letting weaker ones through.</p></div>
+    <div class="card"><h3 data-i="e2H">Why runs differ</h3><p data-i="e2">Strong peptides are always picked and weak ones never are. Peptides near the cut-off are picked or missed depending on small intensity fluctuations, which is the origin of missing values between DDA replicates.</p></div>
+    <div class="card"><h3 data-i="e3H">What DIA pays</h3><p data-i="e3">DIA fragments everything above the noise in every cycle, so replicates agree, but each spectrum mixes fragments from several precursors. Software untangles them using fragment-ion chromatograms and spectral libraries or library-free search.</p></div>
+    <div class="card"><h3 data-i="e4H">Enough points?</h3><p data-i="e4">For quantitation a peak needs several points, often 8 to 10 are recommended. Slow scans, many windows or a large Top N stretch the cycle and leave too few points on narrow peaks.</p></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">Peptides are random Gaussian peaks with log-normal intensities; real samples have charge states, isotopes and chemical noise.</li>
+      <li data-i="sm2">"Fragmented" is not "identified": a DDA spectrum can still fail database search, and a DIA peptide is only quantified if software can deconvolute it.</li>
+      <li data-i="sm3">MS/MS scan time is held constant; real instruments parallelise ion accumulation and detection, and DIA often uses variable-width windows.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol id="refs">
+      <li>Aebersold, R.; Mann, M. Mass spectrometry-based proteomics. Nature 2003, 422, 198–207. doi:10.1038/nature01511</li>
+      <li>Michalski, A.; Cox, J.; Mann, M. More than 100,000 detectable peptide species elute in single shotgun proteomics runs but the majority is inaccessible to data-dependent LC−MS/MS. J. Proteome Res. 2011, 10, 1785–1793. doi:10.1021/pr101060v</li>
+      <li>Gillet, L. C.; Navarro, P.; Tate, S.; Röst, H.; Selevsek, N.; Reiter, L.; Bonner, R.; Aebersold, R. Targeted data extraction of the MS/MS spectra generated by data-independent acquisition: a new concept for consistent and accurate proteome analysis. Mol. Cell. Proteomics 2012, 11, O111.016717. doi:10.1074/mcp.O111.016717</li>
+    </ol>
+  </footer>
+</div>
+
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · 串聯質譜',h1:'DDA 與 DIA 模擬器',
+lede:'一份酵素水解樣品會同時沖提出上千個胜肽，但質譜儀做 MS/MS 的時間有限。資料依賴擷取（DDA）從每張全掃描挑強度前 N 名去碎裂；資料非依賴擷取（DIA）用寬的隔離窗口一段一段掃過整個 m/z 範圍，把窗內所有離子一起碎裂。把同一個模擬樣品跑兩次，看看兩種策略各抓到什麼、又付出什麼代價。',
+cH:'1 · 同一樣品跑兩次',cS:'每個點是一個胜肽特徵，位置是滯留時間與 m/z，點的大小代表強度（對數）。兩次分析用同一批胜肽，只加入小幅隨機強度雜訊，就像真實的重複注射。',
+lMode:'擷取方式',lCx:'樣品複雜度（胜肽特徵數）',lGr:'梯度長度',lFw:'層析峰寬（FWHM）',lMs2:'每次 MS/MS 掃描時間',lTop:'Top N',lEx:'動態排除',lWin:'DIA 窗口寬度',
+kCyc:'循環時間',kPts:'每個峰的取樣點數',
+gH:'2 · 一個循環裡的取捨',gS:'左：一個層析峰每個循環被取樣一次（DDA 看 MS1，DIA 看該前驅離子所在的窗口）。右：DIA 窗口越窄，每張譜圖混進的前驅離子越少，但窗口數變多，循環變長，每個峰的點數變少。',
+fH:'圖背後的數字',fP:'峰的底寬取 4σ ≈ 1.7 × FWHM。MS1 時間固定 0.25 秒，DIA 範圍 m/z 400–1,200。Michalski、Cox 與 Mann（2011）估計一份複雜的水解樣品含超過 100,000 個胜肽特徵，其中大多數 DDA 從未挑到。Gillet 等人（2012）提出 SWATH-MS，用 32 個連續的 25 單位窗口、每窗約 100 ms，一個循環約 3.3 秒。這裡的強度分布、雜訊與觸發門檻是教學用的假設值。',
+e1H:'DDA 為什麼取樣不足',e1:'每個循環只能挑 N 個前驅離子，大量胜肽同時沖提時，較弱的永遠排不進前面。動態排除會跳過已經碎裂過的離子，讓弱一點的有機會被挑到。',
+e2H:'兩次結果為什麼不同',e2:'強的胜肽一定被挑到，弱的永遠輪不到。接近門檻的那一群，會因強度的小幅波動而有時被挑到、有時錯過，這就是 DDA 重複分析之間缺值的來源。',
+e3H:'DIA 的代價',e3:'DIA 每個循環把雜訊以上的離子全部碎裂，所以重複分析很一致；但每張譜圖混了好幾個前驅離子的碎片。軟體靠碎片離子層析圖，加上譜庫或無譜庫搜尋，把它們拆開。',
+e4H:'點數夠不夠？',e4:'定量需要一個峰上有足夠的點，常建議 8 到 10 點。掃描慢、窗口多或 Top N 太大，都會拉長循環，讓窄峰上的點不夠。',
+smH:'這個模型簡化了什麼',sm1:'胜肽是隨機的高斯峰、強度呈對數常態分布；真實樣品還有不同電荷態、同位素與化學雜訊。',
+sm2:'「被碎裂」不等於「被鑑定」：DDA 譜圖仍可能搜尋失敗，DIA 的胜肽也要軟體能解開才能定量。',
+sm3:'MS/MS 掃描時間設為固定值；真實儀器會讓離子累積與偵測平行進行，DIA 也常用可變寬度窗口。',
+hub:'看見分子全部互動模擬',ai:'本頁以 AI 輔助製作。'}};
+const S={mode:'dda',cx:100000,gr:60,fw:20,ms2:50,topn:10,ex:30,win:25,pre:'orbi'};
+const PRE={orbi:{en:'Orbitrap-style Top 10',zh:'Orbitrap 式 Top 10',v:{mode:'dda',topn:10,ms2:50,ex:30}},
+ qtof:{en:'Fast Q-TOF Top 30',zh:'快速 Q-TOF Top 30',v:{mode:'dda',topn:30,ms2:25,ex:30}},
+ noex:{en:'DDA without exclusion',zh:'DDA 不開動態排除',v:{mode:'dda',topn:10,ms2:50,ex:0}},
+ swath:{en:'SWATH 25-unit windows',zh:'SWATH 25 單位窗口',v:{mode:'dia',win:25,ms2:100}},
+ narrow:{en:'Narrow DIA 8-unit',zh:'窄窗口 DIA 8 單位',v:{mode:'dia',win:8,ms2:30}}};
+const nm=o=>LANG==='en'?o.en:o.zh;
+const MODES={dda:{en:'DDA (Top N)',zh:'DDA（Top N）'},dia:{en:'DIA (windows)',zh:'DIA（窗口）'}};
+const T1=0.25,TRIG=5e4,LOD=1e4;
+function mul(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function gn(r){return Math.sqrt(-2*Math.log(r()+1e-12))*Math.cos(6.283185*r())}
+let PEP=[],key='';
+function gen(){const k=S.cx+'|'+S.gr;if(k===key)return;key=k;const r=mul(11),G=S.gr*60;PEP=[];
+ for(let i=0;i<S.cx;i++){PEP.push({rt:G*0.04+G*0.92*r(),mz:400+800*Math.pow(r(),1.25),I:Math.pow(10,5.2+0.75*gn(r)),n1:r(),s1:0,s2:0})}
+ PEP.sort((a,b)=>a.rt-b.rt)}
+function cyc(){return S.mode==='dda'?T1+S.topn*S.ms2/1000:T1+Math.ceil(800/S.win)*S.ms2/1000}
+function runDDA(seed){const r=mul(seed),G=S.gr*60,sg=S.fw/2.355,c=cyc(),n=PEP.length;const last=new Float64Array(n).fill(-1e9),hit=new Uint8Array(n);let lo=0,ms2=0;
+ const jr=mul(seed*7+3),sh=new Float32Array(n);for(let i=0;i<n;i++)sh[i]=0.25*sg*gn(jr);
+ for(let t=0;t<G;t+=c){while(lo<n&&PEP[lo].rt<t-3*sg)lo++;const top=[];
+  for(let i=lo;i<n&&PEP[i].rt<t+3*sg;i++){const p=PEP[i];if(p.I<TRIG)continue;const d=(t-p.rt-sh[i])/sg;const v0=p.I*Math.exp(-0.5*d*d);if(v0<TRIG*0.3)continue;if(top.length>=S.topn&&v0*2.5<top[top.length-1][0])continue;const v=v0*Math.exp(0.345*(r()+r()+r()-1.5)*2);if(v<TRIG)continue;if(S.ex>0&&t-last[i]<S.ex)continue;if(S.ex===0&&t-last[i]<c*0.99)continue;
+   if(top.length<S.topn){top.push([v,i]);top.sort((a,b)=>b[0]-a[0])}else if(v>top[top.length-1][0]){top[top.length-1]=[v,i];top.sort((a,b)=>b[0]-a[0])}}
+  top.forEach(([v,i])=>{last[i]=t;hit[i]=1;ms2++})}
+ return {hit,ms2}}
+let R={};
+function compute(){gen();const n=PEP.length,sg=S.fw/2.355,c=cyc(),G=S.gr*60;let det=0;PEP.forEach(p=>{p.det=p.I>=TRIG?1:0;det+=p.det});
+ R={c,pts:4*sg/c,det,n};
+ if(S.mode==='dda'){const a=runDDA(101),b=runDDA(202);let h1=0,h2=0,both=0,either=0;for(let i=0;i<n;i++){PEP[i].s1=a.hit[i];PEP[i].s2=b.hit[i];h1+=a.hit[i];h2+=b.hit[i];if(a.hit[i]&&b.hit[i])both++;if(a.hit[i]||b.hit[i])either++}
+  Object.assign(R,{h1,h2,both,either,ms2:a.ms2,jac:either?both/either:0})}
+ else{PEP.forEach(p=>{p.s1=p.s2=p.det});R.nwin=Math.ceil(800/S.win);R.chim=chim(S.win);R.ms2=Math.floor(G/c)*R.nwin}}
+function chim(w){const G=S.gr*60;return 1+R.det*(2*S.fw/G)*(w/800)}
+// ---------- drawing
+const MW=1100,MH=430,TW=1100,TH=330;let mx_,tx_;
+function drawMap(){const x=mx_,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';x.clearRect(0,0,MW,MH);x.fillStyle=css('--cv');x.fillRect(0,0,MW,MH);
+ const X=70,Y=20,W=MW-90,H=330,G=S.gr*60,px=t=>X+W*t/G,py=m=>Y+H-H*(m-400)/800;
+ x.strokeStyle=ink;x.lineWidth=1.5;x.strokeRect(X,Y,W,H);fnt(x,12,600);x.fillStyle=mut;x.textAlign='right';[400,600,800,1000,1200].forEach(m=>x.fillText(m,X-6,py(m)+4));x.textAlign='center';for(let k=0;k<=S.gr;k+=S.gr/6)x.fillText(k+' min',px(k*60),Y+H+18);
+ x.save();x.translate(18,Y+H/2);x.rotate(-Math.PI/2);x.fillText('m/z',0,0);x.restore();
+ if(S.mode==='dia'){x.strokeStyle='rgba(122,92,196,.35)';x.lineWidth=1;for(let m=400+S.win;m<1200;m+=S.win){x.beginPath();x.moveTo(X,py(m));x.lineTo(X+W,py(m));x.stroke()}}
+ const step=Math.max(1,Math.floor(PEP.length/3500));const col={both:PAL.teal,one:PAL.coral,none:'rgba(110,100,85,.6)',dia:PAL.purple,sub:'rgba(150,140,120,.22)'};
+ for(let i=0;i<PEP.length;i+=step){const p=PEP[i];const r=0.8+1.1*Math.max(0,Math.log10(p.I)-3.6);let c;
+  if(!p.det)c=col.sub;else if(S.mode==='dia')c=col.dia;else c=p.s1&&p.s2?col.both:(p.s1||p.s2?col.one:col.none);
+  x.fillStyle=c;x.beginPath();x.arc(px(p.rt),py(p.mz),p.det?r:r*0.7,0,7);x.fill()}
+ // legend
+ fnt(x,13,700);x.textAlign='left';let lx=X;const L=S.mode==='dda'?[[col.both,en?'fragmented in both runs':'兩次都被碎裂'],[col.one,en?'only in one run':'只在其中一次'],[col.none,en?'never picked':'從未被挑到'],[col.sub,en?'below trigger threshold':'低於觸發門檻']]:[[col.dia,en?'fragmented every cycle, both runs':'每個循環都碎裂，兩次相同'],[col.sub,en?'below threshold':'低於門檻'],['rgba(122,92,196,.5)',en?'window edges':'窗口邊界']];
+ L.forEach(([c,t])=>{x.fillStyle=c;x.beginPath();x.arc(lx+6,Y+H+44,6,0,7);x.fill();x.fillStyle=ink;x.fillText(t,lx+18,Y+H+49);lx+=x.measureText(t).width+44});
+ if(step>1){x.fillStyle=mut;fnt(x,12,600);x.textAlign='right';x.fillText((en?'showing every ':'每 ')+step+(en?'th feature':' 個畫一個'),X+W,Y+H+68)}}
+function drawTr(){const x=tx_,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';x.clearRect(0,0,TW,TH);x.fillStyle=css('--cv');x.fillRect(0,0,TW,TH);
+ // left: peak sampling
+ const X=60,Y=40,W=430,H=200,sg=S.fw/2.355,c=R.c,span=6*sg,g=t=>Math.exp(-0.5*((t-span/2)/sg)**2),px=t=>X+W*t/span,py=v=>Y+H-H*v;
+ fnt(x,14,800);x.fillStyle=ink;x.textAlign='left';x.fillText(en?'One peak, sampled once per cycle':'一個峰，每個循環取樣一次',X,Y-14);
+ x.strokeStyle=mut;x.lineWidth=1.5;x.beginPath();x.moveTo(X,Y+H);x.lineTo(X+W,Y+H);x.stroke();
+ x.strokeStyle=PAL.gray;x.lineWidth=2;x.beginPath();for(let t=0;t<=span;t+=span/200){const X1=px(t),Y1=py(g(t));t?x.lineTo(X1,Y1):x.moveTo(X1,Y1)}x.stroke();
+ const off=(0.37*c)%c;const pc=S.mode==='dda'?PAL.teal:PAL.purple;x.strokeStyle=pc;x.lineWidth=2.5;x.beginPath();let first=1,np=0;for(let t=off;t<=span;t+=c){if(g(t)<0.02)continue;first?x.moveTo(px(t),py(g(t))):x.lineTo(px(t),py(g(t)));first=0}x.stroke();
+ for(let t=off;t<=span;t+=c){if(g(t)<0.02)continue;np++;x.fillStyle=pc;x.beginPath();x.arc(px(t),py(g(t)),5,0,7);x.fill()}
+ fnt(x,13,700);x.fillStyle=R.pts<8?PAL.coral:pc;x.fillText((en?'≈ ':'≈ ')+R.pts.toFixed(1)+(en?' points across the peak':' 點落在峰上')+(R.pts<8?(en?' · too few for good quantitation':' · 定量偏少'):''),X,Y+H+26);
+ fnt(x,12,600);x.fillStyle=mut;x.fillText((en?'cycle ':'循環 ')+c.toFixed(2)+' s · FWHM '+S.fw+' s',X,Y+H+46);
+ // right: window trade-off
+ const X2=620,W2=420,ws=[];for(let w=4;w<=100;w+=1)ws.push(w);const cy=w=>T1+Math.ceil(800/w)*S.ms2/1000,pp=w=>4*sg/cy(w);const ch=w=>chim(w);
+ const pmax=Math.max(...ws.map(pp))*1.1,cmax=Math.max(...ws.map(ch))*1.1,qx=w=>X2+W2*(w-4)/96;
+ fnt(x,14,800);x.fillStyle=ink;x.fillText(en?'DIA: wider windows = more points, more mixing':'DIA：窗口越寬，點越多、混得也越多',X2,Y-14);
+ x.strokeStyle=mut;x.lineWidth=1.5;x.strokeRect(X2,Y,W2,H);
+ const line=(f,mx,colr)=>{x.strokeStyle=colr;x.lineWidth=2.5;x.beginPath();ws.forEach((w,i)=>{const yy=Y+H-H*Math.min(f(w),mx)/mx;i?x.lineTo(qx(w),yy):x.moveTo(qx(w),yy)});x.stroke()};
+ line(pp,pmax,PAL.teal);line(ch,cmax,PAL.coral);
+ const y8=Y+H-H*8/pmax;if(8<pmax){x.setLineDash([5,5]);x.strokeStyle=PAL.teal;x.lineWidth=1;x.beginPath();x.moveTo(X2,y8);x.lineTo(X2+W2,y8);x.stroke();x.setLineDash([])}
+ const wc=S.win;x.strokeStyle=PAL.purple;x.lineWidth=2;x.beginPath();x.moveTo(qx(wc),Y);x.lineTo(qx(wc),Y+H);x.stroke();
+ fnt(x,12,600);x.fillStyle=mut;x.textAlign='center';[4,25,50,75,100].forEach(w=>x.fillText(w,qx(w),Y+H+16));x.fillText(en?'window width (m/z units)':'窗口寬度（m/z 單位）',X2+W2/2,Y+H+34);
+ x.textAlign='left';fnt(x,12,800);x.fillStyle=PAL.teal;x.fillText(en?'— points per peak (dashed: 8)':'— 每峰點數（虛線：8）',X2,Y+H+56);x.fillStyle=PAL.coral;x.fillText(en?'— precursors mixed per window':'— 每窗混入的前驅離子數',X2+W2/2+10,Y+H+56);
+ x.fillStyle=PAL.purple;x.textAlign=wc>70?'right':'left';x.fillText((en?'now: ':'目前：')+wc,qx(wc)+(wc>70?-6:6),Y+H-8);x.textAlign='left'}
+// ---------- UI
+function fill(){$('presets').innerHTML=Object.keys(PRE).map(k=>`<button class="btn" type="button" data-p="${k}" aria-pressed="${k===S.pre}">${nm(PRE[k])}</button>`).join('');$('presets').querySelectorAll('button').forEach(b=>b.onclick=()=>set(Object.assign({pre:b.dataset.p},PRE[b.dataset.p].v)));
+ const seg=(id,obj,k,num)=>{$(id).innerHTML=Object.keys(obj).map(v=>`<button type="button" data-v="${v}" aria-pressed="${String(S[k])===v}">${typeof obj[v]==='string'?obj[v]:nm(obj[v])}</button>`).join('');$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>set({[k]:num?+b.dataset.v:b.dataset.v,pre:null}))};
+ seg('modes',MODES,'mode');seg('cxs',{2000:'2,000',20000:'20,000',100000:'100,000'},'cx',1);seg('grs',{30:'30 min',60:'60 min',120:'120 min'},'gr',1)}
+function stats(){const en=LANG==='en',f=v=>v.toLocaleString('en-US');
+ $('vFw').textContent=S.fw+' s';$('vMs2').textContent=S.ms2+' ms';$('vTop').textContent=S.topn;$('vEx').textContent=S.ex?S.ex+' s':(en?'off':'關');$('vWin').textContent=S.win+(en?' units':' 單位');
+ ['fw','ms2','topn','ex','win'].forEach(k=>$(k).value=S[k]);document.body.classList.toggle('dia',S.mode==='dia');
+ $('sCyc').textContent=R.c.toFixed(2)+' s';$('sPts').textContent=R.pts.toFixed(1);$('sPts').classList.toggle('warn',R.pts<8);
+ if(S.mode==='dda'){$('kA').textContent=en?'Fragmented in run 1 (of detectable)':'第 1 次被碎裂（占可偵測）';$('sA').textContent=f(R.h1)+' / '+f(R.det)+' ('+(100*R.h1/R.det).toFixed(0)+'%)';
+  $('kB').textContent=en?'Found in both runs (of either)':'兩次都有（占任一次）';$('sB').textContent=(100*R.jac).toFixed(0)+'%';}
+ else{$('kA').textContent=en?'Windows per cycle':'每循環窗口數';$('sA').textContent=R.nwin+' × '+S.win+(en?' units':' 單位');
+  $('kB').textContent=en?'Precursors mixed per window (avg)':'每窗混入前驅離子（平均）';$('sB').textContent='≈ '+R.chim.toFixed(1)}
+ notes()}
+function notes(){const en=LANG==='en',o=[],pct=v=>(100*v).toFixed(0)+'%';
+ if(S.mode==='dda'){o.push(en?`Run 1 fragmented ${pct(R.h1/R.det)} of the ${R.det.toLocaleString()} peptides above the trigger threshold, using ${R.ms2.toLocaleString()} MS/MS scans.`:`第 1 次分析碎裂了觸發門檻以上 ${R.det.toLocaleString()} 個胜肽中的 ${pct(R.h1/R.det)}，共用了 ${R.ms2.toLocaleString()} 張 MS/MS。`);
+  o.push(en?`Only ${pct(R.jac)} of the peptides picked in either run were picked in both. The rest are the stochastic, mid-intensity peptides.`:`任一次被挑到的胜肽裡，只有 ${pct(R.jac)} 兩次都有，其餘是隨機性很高的中等強度胜肽。`);
+  if(S.ex===0)o.push(en?'Without dynamic exclusion the same abundant ions are picked again and again, so fewer different peptides are reached.':'沒有動態排除時，同幾個強離子被反覆挑選，能碰到的不同胜肽就變少。');
+  if(R.h1/R.det>0.9)o.push(en?'With this simple sample DDA reaches almost everything. Try 100,000 features to see under-sampling.':'這麼簡單的樣品，DDA 幾乎都挑得到。改成 100,000 個特徵看看取樣不足。')}
+ else{o.push(en?`Every peptide above the threshold is fragmented in every cycle of both runs, so the two peptide lists agree.`:`門檻以上的每個胜肽在兩次分析的每個循環都被碎裂，所以兩份清單一致。`);
+  o.push(en?`Each spectrum mixes about ${R.chim.toFixed(1)} precursors on average; narrower windows mix fewer but lengthen the cycle.`:`每張譜圖平均混入約 ${R.chim.toFixed(1)} 個前驅離子；窗口越窄混越少，但循環越長。`)}
+ if(R.pts<8)o.push(en?`Only ${R.pts.toFixed(1)} points fall across a ${S.fw} s peak: shorten the cycle or widen the peaks before trusting the quantitation.`:`${S.fw} 秒寬的峰上只有 ${R.pts.toFixed(1)} 點：要相信定量結果，先縮短循環或讓峰變寬。`);
+ $('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${o.map(s=>`<li>${s}</li>`).join('')}</ul>`}
+let tmr=0;function set(o){Object.assign(S,o);fill();compute();stats();drawMap();drawTr()}
+function refresh(){mx_=setup($('map'),MW,MH);tx_=setup($('tr'),TW,TH);drawMap();drawTr()}
+function applyLang(){applyI18n(TX);fill();stats();refresh()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+let pend=0;['fw','ms2','topn','ex','win'].forEach(k=>$(k).oninput=e=>{S[k]=+e.target.value;S.pre=null;clearTimeout(pend);pend=setTimeout(()=>set({}),80)});
+function tick(dt){}
+window.__sim={S,set,tick,PRE,refresh,setLang(l){LANG=l;applyLang()},ro(){return {cyc:$('sCyc').textContent,pts:$('sPts').textContent,a:$('sA').textContent,b:$('sB').textContent}}};
+compute();applyLang();addEventListener('resize',refresh);matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);
+
+})();</script></body></html>
