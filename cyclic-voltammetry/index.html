@@ -208,7 +208,7 @@ const S={v:0.1,k:1,c:1,pre:'rev'};const nm=o=>LANG==='en'?o.en:o.zh;
 const KS={1:{en:'1 (fast)',zh:'1（快）'},0.01:{en:'0.01',zh:'0.01'},0.001:{en:'0.001',zh:'0.001'},0.0001:{en:'0.0001 (slow)',zh:'0.0001（慢）'}};
 const PRE={rev:{en:'Reversible, 0.1 V/s',zh:'可逆，0.1 V/s'},fast:{en:'Fast scan, 1 V/s',zh:'快掃 1 V/s'},slow:{en:'Slow scan, 0.01 V/s',zh:'慢掃 0.01 V/s'},conc:{en:'Double concentration',zh:'濃度加倍'},quasi:{en:'Quasi-reversible',zh:'準可逆'},irrev:{en:'Slow electron transfer',zh:'電子轉移很慢'}};
 const PV={rev:{v:0.1,k:1,c:1},fast:{v:1,k:1,c:1},slow:{v:0.01,k:1,c:1},conc:{v:0.1,k:1,c:2},quasi:{v:0.1,k:0.01,c:1},irrev:{v:0.1,k:0.0001,c:1}};
-const VL=[0.01,0.025,0.05,0.1,0.25,0.5,1];let R=null,RS={},u=0,hold=0;const PLAY=8,HOLD=2.5;const cache={};
+const VL=[0.01,0.025,0.05,0.1,0.25,0.5,1];let R=null,RS={},u=0,hold=0;let PLAY=8,HOLD=2.5;const cache={};
 function key(){return S.v+'|'+S.k+'|'+S.c}
 function compute(){const kk=key();R=cache[kk]||(cache[kk]=cvsim(S.v,S.k,S.c,400,240));const k2=S.k+'|'+S.c;if(!RS[k2])RS[k2]=VL.map(v=>{const r=(v===S.v)?R:cvsim(v,S.k,S.c,400,0);return {v,ia:r.ia,rs:r.rs,d:r.dEp}});}
 const W1=1100,H1=440,W2=1100,H2=360;let c1,c2;
@@ -272,7 +272,7 @@ function applyLang(){applyI18n(TX);fill();refresh();stats()}
 $('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};$('replay').onclick=()=>{u=0;hold=0};
 function tick(dt){if(u<1){u=Math.min(1,u+dt/PLAY);drawCV()}else{hold+=dt;if(hold>HOLD){u=0;hold=0}}}
 let lastT=performance.now();function loop(now){const dt=Math.max(0,Math.min(0.05,(now-lastT)/1000));lastT=now;if(!window.__simManual)tick(dt);requestAnimationFrame(loop)}
-window.__sim={S,set,tick,PRE,PV,refresh,setU(v){u=v;hold=0;drawCV()},setLang(l){LANG=l;applyLang()},ro(){return {A:$('sA').textContent,R:$('sR').textContent,D:$('sD').textContent,H:$('sH').textContent,L:$('sL').textContent,X:$('sX').textContent}}};
+window.__sim={S,set,tick,PRE,PV,refresh,setU(v){u=v;hold=0;drawCV()},setPlay(s){PLAY=s},setLang(l){LANG=l;applyLang()},ro(){return {A:$('sA').textContent,R:$('sR').textContent,D:$('sD').textContent,H:$('sH').textContent,L:$('sL').textContent,X:$('sX').textContent}}};
 compute();applyLang();addEventListener('resize',refresh);matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);requestAnimationFrame(loop);
 
 })();</script></body></html>
