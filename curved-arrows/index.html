@@ -1,0 +1,413 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Curved Arrow Trainer | Seeing Molecules</title>
+<meta name="description" content="Interactive practice: draw curved arrows for proton transfer, leaving-group loss, nucleophilic attack, rearrangement, SN2 and resonance, then watch the electrons move.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+#pz{min-width:720px;cursor:crosshair;background:#fbf6ea}
+.moves{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:1px;background:var(--line)}
+.moves .mv{background:var(--panel);display:flex;flex-direction:column}
+.moves canvas{background:#fbf6ea;min-width:0}
+.moves .mh{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;font-weight:600;font-size:14px}
+.fb{padding:10px 16px;font-size:15px;border-top:1px solid var(--line);min-height:46px}
+.fb.ok{color:var(--ok)}.fb.bad{color:var(--warn)}
+#probs .btn[aria-pressed="true"],#modes button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:10px 16px}
+
+</style></head><body>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · Organic mechanisms</span>
+      <h1 data-i="h1">Curved Arrow Trainer</h1>
+      <p class="lede" data-i="lede">A curved arrow moves one pair of electrons. It starts at the electrons, a lone pair or a bond, and ends where they go: between two atoms to make a bond, or on an atom to become a lone pair. Pick a problem, draw the arrows by clicking a start and an end, then check your answer and watch the atoms follow the electrons.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card" id="sec1">
+    <div class="card-h"><h2 data-i="cH">1 · Draw the arrows</h2><span class="sub" data-i="cS">Click a lone pair (the two dots) or a bond to start an arrow, then click an atom or the space between two atoms to end it. Lone pairs and bonds light up when you hover.</span></div>
+    <div class="controls first"><div class="ctl presets" id="probs"></div></div>
+    <div class="cv-scroll"><canvas id="pz" aria-label="Mechanism step: click a lone pair or bond, then click where the electrons go"></canvas></div>
+    <div class="bar">
+      <button class="btn" type="button" id="bUndo" data-i="bUndo">Undo</button>
+      <button class="btn" type="button" id="bClr" data-i="bClr">Clear</button>
+      <button class="btn primary" type="button" id="bChk" data-i="bChk">Check my arrows</button>
+      <button class="btn" type="button" id="bAns" data-i="bAns">Show answer</button>
+      <button class="btn" type="button" id="bPlay" data-i="bPlay">Play the step</button>
+    </div>
+    <div class="fb" id="fb" aria-live="polite"></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="kProb">Problem</span><span class="v" id="sProb"></span></div>
+      <div class="stat"><span class="k" data-i="kMove">Type of move</span><span class="v" id="sMove"></span></div>
+      <div class="stat"><span class="k" data-i="kArr">Arrows drawn / needed</span><span class="v" id="sArr"></span></div>
+      <div class="stat"><span class="k" data-i="kChg">Total charge before → after</span><span class="v" id="sChg"></span></div>
+      <div class="stat"><span class="k" data-i="kScore">Solved</span><span class="v" id="sScore"></span></div>
+    </div>
+  </section>
+
+  <section class="card" id="sec2">
+    <div class="card-h"><h2 data-i="mH">2 · The four basic moves</h2><span class="sub" data-i="mS">Most mechanisms are these moves combined in different orders. Each panel replays on a loop.</span></div>
+    <div class="moves" id="moves"></div>
+  </section>
+
+  <section class="detail">
+    <div class="card notes" id="notes" data-off="120"></div>
+    <section class="card formula">
+      <h3 data-i="fH">Two checks for every step</h3>
+      <div class="row"><span class="eqb" data-i="f1">Σ charge (before) = Σ charge (after)</span><span class="eqb" data-i="f2">C, N, O: never more than 8 valence electrons</span></div>
+      <p data-i="fP">If an arrow gives a carbon that already has four bonds a fifth bond, another bond to that carbon must break in the same step. Arrows never start at a positive charge or at a proton: a proton has no electrons to give, so the arrow starts at the base and points to the proton (Bhattacharyya and Bodner 2005; Grove, Cooper and Rush 2012).</p>
+    </section>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">Nucleophile and electrophile</h3><p data-i="e1">A nucleophile has an electron pair to share: a lone pair, a negative charge or a π bond. An electrophile is electron-poor: a proton, a carbocation, the carbon of C=O. Arrows always run from nucleophile to electrophile. Mayr's scales put numbers on how strong each partner is.</p></div>
+    <div class="card"><h3 data-i="e2H">Full head vs fish-hook</h3><p data-i="e2">A full arrowhead moves two electrons (polar reactions). A half arrowhead, the fish-hook, moves one electron and is used for radical reactions such as the homolysis of Br–Br.</p></div>
+    <div class="card"><h3 data-i="e3H">Resonance is not a reaction</h3><p data-i="e3">Resonance arrows move electrons between two drawings of the same species, and no atom moves. The double-headed straight arrow (↔) connects resonance structures; the reaction arrow (→) connects different species.</p></div>
+    <div class="card"><h3 data-i="e4H">Why bother?</h3><p data-i="e4">Students who only aim to “get to the product” often draw arrows that do not mean anything chemically. Reading arrows as real electron movement lets you predict products you have never seen before.</p></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this trainer simplifies</h3>
+    <ul>
+      <li data-i="sm1">Molecules are drawn as flat ball-and-stick sketches; bond angles and lengths are not to scale.</li>
+      <li data-i="sm2">Only the electrons that move are tested. Spectator lone pairs are drawn but you do not need to use them.</li>
+      <li data-i="sm3">Any lone pair on the correct atom is accepted, and an arrow that ends on an atom or on the space between that atom and its new partner is treated as the same arrow.</li>
+      <li data-i="sm4">Each problem is one elementary step. Real reactions can have several steps, solvent molecules and counter-ions that are omitted here.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol id="refs">
+      <li>Bhattacharyya, G.; Bodner, G. M. “It Gets Me to the Product”: How Students Propose Organic Mechanisms. J. Chem. Educ. 2005, 82, 1402. doi:10.1021/ed082p1402</li>
+      <li>Grove, N. P.; Cooper, M. M.; Rush, K. M. Decorating with Arrows: Toward the Development of Representational Competence in Organic Chemistry. J. Chem. Educ. 2012, 89, 844–849. doi:10.1021/ed2003934</li>
+      <li>Mayr, H.; Patz, M. Scales of Nucleophilicity and Electrophilicity: A System for Ordering Polar Organic and Organometallic Reactions. Angew. Chem. Int. Ed. 1994, 33, 938–957. doi:10.1002/anie.199409381</li>
+    </ol>
+  </footer>
+</div>
+
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+// Mechanism drawing engine (ORG series): atoms, bonds, lone pairs, charges, curved arrows, state morphs.
+// Works on any 2D context g. Shared by video scenes and web pages.
+var MF=(typeof MF!=='undefined')?MF:'Inter, "Noto Sans TC", "WenQuanYi Zen Hei", sans-serif';
+const MEL={C:{r:27,f:'#4b4f63',t:'#ffffff'},H:{r:18,f:'#fffaf0',t:'#2b2d42'},O:{r:27,f:'#e76f51',t:'#ffffff'},N:{r:27,f:'#4a7fb5',t:'#ffffff'},
+ Br:{r:31,f:'#9c4a3c',t:'#ffffff'},Cl:{r:29,f:'#5a9e4b',t:'#ffffff'},I:{r:33,f:'#7a5cc4',t:'#ffffff'},S:{r:30,f:'#d9a514',t:'#2b2d42'},B:{r:26,f:'#e8a87c',t:'#2b2d42'},
+ P:{r:30,f:'#f28c28',t:'#ffffff'},Na:{r:28,f:'#9aa3ad',t:'#2b2d42'},Mg:{r:28,f:'#9aa3ad',t:'#2b2d42'},Li:{r:26,f:'#9aa3ad',t:'#2b2d42'}};
+const MCOL={ink:'#2b2d42',arrow:'#d1495b',half:'#2a9d8f',pos:'#e76f51',neg:'#2a9d8f',sub:'#8a7a66',group:'#e9c46a',tag:'#e9c46a'};
+function mR(a){if(a.el==='G'){return a.r||Math.max(26,(a.lab||'').length*11+8)}return (MEL[a.el]||MEL.C).r*(a.s||1)}
+function mDot(g,x,y,r,fill,al){g.save();g.globalAlpha*=al;g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=fill;g.fill();g.lineWidth=2.5;g.strokeStyle=MCOL.ink;g.stroke();
+ g.beginPath();g.arc(x-r*.32,y-r*.32,r*.28,0,7);g.fillStyle='rgba(255,255,255,.42)';g.fill();g.restore()}
+function mAtom(g,a,al){if(al<=0.01)return;const r=mR(a);g.save();g.globalAlpha*=al;
+ if(a.hl){g.beginPath();g.arc(a.x,a.y,r+12,0,7);g.fillStyle=a.hl;g.globalAlpha*=0.45;g.fill();g.globalAlpha/=0.45}
+ if(a.el==='G'){const lab=a.lab||'R';g.font=`700 26px ${MF}`;const w=Math.max(54,g.measureText(lab).width+26),h=48;g.beginPath();const X=a.x-w/2,Y=a.y-h/2,rr=h/2;
+  g.moveTo(X+rr,Y);g.arcTo(X+w,Y,X+w,Y+h,rr);g.arcTo(X+w,Y+h,X,Y+h,rr);g.arcTo(X,Y+h,X,Y,rr);g.arcTo(X,Y,X+w,Y,rr);g.closePath();g.fillStyle=a.f||MCOL.group;g.fill();g.lineWidth=2.5;g.strokeStyle=MCOL.ink;g.stroke();
+  g.fillStyle=MCOL.ink;g.textAlign='center';g.textBaseline='middle';g.fillText(lab,a.x,a.y+1)}
+ else{const E=MEL[a.el]||MEL.C;mDot(g,a.x,a.y,r,a.f||E.f,1);g.fillStyle=E.t;g.font=`800 ${Math.round(r*(a.el.length>1?0.8:0.95))}px ${MF}`;g.textAlign='center';g.textBaseline='middle';g.fillText(a.lab||a.el,a.x,a.y+1)}
+ if(a.iso){g.font=`800 18px ${MF}`;g.fillStyle=MCOL.ink;g.textAlign='right';g.textBaseline='middle';g.fillText(a.iso,a.x-r+2,a.y-r+2)}
+ g.restore()}
+function mLP(g,a,ang,al){if(al<=0.01)return;const r=mR(a)+11,x=a.x+r*Math.cos(ang),y=a.y+r*Math.sin(ang),px=-Math.sin(ang)*7,py=Math.cos(ang)*7;g.save();g.globalAlpha*=al;g.fillStyle=MCOL.ink;
+ [[1],[-1]].forEach(([s])=>{g.beginPath();g.arc(x+px*s,y+py*s,4.6,0,7);g.fill()});g.restore()}
+function mCharge(g,a,q,ang,al){if(al<=0.01||!q)return;const r=mR(a)+(a.el==='G'?4:10),R=q.length>1?19:15;const A=ang??-Math.PI/4;const x=a.x+(a.el==='G'?(mR(a)+6)*Math.cos(A)+10:r*Math.cos(A)),y=a.y+r*Math.sin(A)-(a.el==='G'?10:0);
+ g.save();g.globalAlpha*=al;const pos=/\+/.test(q),col=pos?MCOL.pos:MCOL.neg;
+ if(q[0]==='δ'){g.font=`italic 800 26px ${MF}`;g.fillStyle=col;g.textAlign='center';g.textBaseline='middle';g.fillText(q,x,y);g.restore();return}
+ g.beginPath();g.arc(x,y,R,0,7);g.fillStyle='#fffaf0';g.fill();g.lineWidth=2.5;g.strokeStyle=col;g.stroke();g.fillStyle=col;g.font=`800 ${q.length>1?20:26}px ${MF}`;g.textAlign='center';g.textBaseline='middle';g.fillText(q==='-'?'−':q,x,y+(q==='+'?1:0));g.restore()}
+function mBondLine(g,a,b,off,al,style){const dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,nx=-uy,ny=ux;const ra=mR(a)+3,rb=mR(b)+3;
+ const x1=a.x+ux*ra+nx*off,y1=a.y+uy*ra+ny*off,x2=b.x-ux*rb+nx*off,y2=b.y-uy*rb+ny*off;g.save();g.globalAlpha*=al;g.strokeStyle=MCOL.ink;g.lineCap='round';
+ if(style==='wedge'){g.fillStyle=MCOL.ink;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2+nx*9,y2+ny*9);g.lineTo(x2-nx*9,y2-ny*9);g.closePath();g.fill()}
+ else if(style==='dash'){g.lineWidth=3.5;const n=7;for(let i=0;i<=n;i++){const k=i/n,w=2+7*k,cx=x1+(x2-x1)*k,cy=y1+(y2-y1)*k;g.beginPath();g.moveTo(cx+nx*w,cy+ny*w);g.lineTo(cx-nx*w,cy-ny*w);g.stroke()}}
+ else if(style==='partial'){g.lineWidth=5;g.setLineDash([9,9]);g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke()}
+ else{g.lineWidth=5.5;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke()}g.restore()}
+function mBond(g,A,b,al){const a=A[b[0]],c=A[b[1]];if(!a||!c)return;const o=b[2],st=b[3]||{};const al0=al*(st.al??1);if(al0<=0.01)return;
+ if(st.style&&st.style!=='plain'){mBondLine(g,a,c,0,al0*Math.min(1,o),st.style);return}
+ // order o can be fractional while morphing: first line = min(1,o), second = clamp(o-1), third = clamp(o-2)
+ const o1=Math.min(1,o),o2=Math.max(0,Math.min(1,o-1)),o3=Math.max(0,Math.min(1,o-2));const side=st.side||0;
+ if(o3>0){mBondLine(g,a,c,0,al0*o1);mBondLine(g,a,c,9,al0*o2);mBondLine(g,a,c,-9,al0*o3);return}
+ if(o2>0){if(side){mBondLine(g,a,c,0,al0*o1);mBondLine(g,a,c,10*side,al0*o2)}else{const s=4.5+1.5*o2;mBondLine(g,a,c,-s*o2,al0*o1);mBondLine(g,a,c,s,al0*o2)}return}
+ mBondLine(g,a,c,0,al0*o1)}
+function mKey(b){return b[0]<b[1]?b[0]+'|'+b[1]:b[1]+'|'+b[0]}
+// state: {A:{id:{x,y,el,lab,q,qa,lp:[angles],hl,iso,al}}, B:[[a,b,order,{style,side,al}]], L:[{x,y,t,...}] labels}
+function mDraw(g,S,al=1){if(al<=0)return;const A=S.A;
+ (S.B||[]).forEach(b=>mBond(g,A,b,al*(b[4]??1)));
+ for(const id in A){const a=A[id];const aa=al*(a.al??1);mAtom(g,a,aa);(a.lp||[]).forEach((an,i)=>mLP(g,a,an,aa*((a.lpa&&a.lpa[i]!=null)?a.lpa[i]:1)));
+  (a.rad||[]).forEach(an=>{const r=mR(a)+11;g.save();g.globalAlpha*=aa;g.fillStyle=MCOL.ink;g.beginPath();g.arc(a.x+r*Math.cos(an),a.y+r*Math.sin(an),5.5,0,7);g.fill();g.restore()});
+  if(a.q)mCharge(g,a,a.q,a.qa,aa*(a.qal??1));if(a.q2)mCharge(g,a,a.q2,a.qa2??a.qa,aa*(a.q2al??1))}
+ (S.L||[]).forEach(l=>mText(g,l.x,l.y,l.t,al*(l.al??1),l))}
+function mText(g,x,y,t,al,o={}){if(al<=0.01)return;g.save();g.globalAlpha*=al;g.font=`${o.w||'700'} ${o.sz||26}px ${MF}`;g.fillStyle=o.col||MCOL.sub;g.textAlign=o.align||'center';g.textBaseline='middle';g.fillText(t,x,y);g.restore()}
+const mlerp=(a,b,k)=>a+(b-a)*k;
+function angLerp(a,b,k){let d=b-a;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return a+d*k}
+function mMorph(S0,S1,k){const e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;const A={};const ids=new Set([...Object.keys(S0.A),...Object.keys(S1.A)]);
+ for(const id of ids){const a=S0.A[id],b=S1.A[id];
+  if(a&&b){const n={...b,x:mlerp(a.x,b.x,e),y:mlerp(a.y,b.y,e),al:mlerp(a.al??1,b.al??1,e)};const la=a.lp||[],lb=b.lp||[],n2=Math.max(la.length,lb.length);n.lp=[];n.lpa=[];
+    for(let i=0;i<n2;i++){if(i<la.length&&i<lb.length){n.lp.push(angLerp(la[i],lb[i],e));n.lpa.push(1)}else if(i<la.length){n.lp.push(la[i]);n.lpa.push(1-e)}else{n.lp.push(lb[i]);n.lpa.push(e)}}
+    if(a.q===b.q){n.q=b.q;n.qa=angLerp(a.qa??-Math.PI/4,b.qa??-Math.PI/4,e)}else{n.q=a.q;n.qal=1-e;n.qa=a.qa;n.q2=b.q;n.q2al=e;n.qa2=b.qa}
+    n.hl=e<0.5?a.hl:b.hl;A[id]=n}
+  else if(a){A[id]={...a,al:(a.al??1)*(1-e)}}else{A[id]={...b,al:(b.al??1)*e}}}
+ const m0={},m1={};(S0.B||[]).forEach(b=>m0[mKey(b)]=b);(S1.B||[]).forEach(b=>m1[mKey(b)]=b);const B=[];
+ for(const k of new Set([...Object.keys(m0),...Object.keys(m1)])){const a=m0[k],b=m1[k];
+  if(a&&b){const sa=a[3]||{},sb=b[3]||{};if((sa.style||'')!==(sb.style||'')){B.push([a[0],a[1],a[2],sa,1-e]);B.push([b[0],b[1],b[2],sb,e])}else B.push([b[0],b[1],mlerp(a[2],b[2],e),{...sb,side:sb.side??sa.side},1])}
+  else if(a){B.push([a[0],a[1],a[2],a[3]||{},1-e])}else{B.push([b[0],b[1],b[2],b[3]||{},e])}}
+ const L=[...(S0.L||[]).map(l=>({...l,al:(l.al??1)*(1-e)})),...(S1.L||[]).map(l=>({...l,al:(l.al??1)*e}))];
+ return {A,B,L}}
+// curved arrow endpoints. spec: ['b',a,b,off] bond (off shifts across bond), ['l',a,ang] lone pair, ['a',a] atom, ['m',a,b] new-bond midpoint, ['p',x,y] point
+function mPt(S,sp,end){const A=S.A;
+ if(sp[0]==='b'){const a=A[sp[1]],b=A[sp[2]];const dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy)||1;const f=sp[4]??0.5;return {x:a.x+dx*f+(-dy/L)*(sp[3]||0),y:a.y+dy*f+(dx/L)*(sp[3]||0)}}
+ if(sp[0]==='l'){const a=A[sp[1]];const r=mR(a)+12;return {x:a.x+r*Math.cos(sp[2]),y:a.y+r*Math.sin(sp[2])}}
+ if(sp[0]==='a'){const a=A[sp[1]];return {x:a.x,y:a.y,r:mR(a)+10}}
+ if(sp[0]==='m'){const a=A[sp[1]],b=A[sp[2]];const f=sp[3]??0.5;return {x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f}}
+ return {x:sp[1],y:sp[2]}}
+function qb(p0,c,p1,u){const v=1-u;return {x:v*v*p0.x+2*v*u*c.x+u*u*p1.x,y:v*v*p0.y+2*v*u*c.y+u*u*p1.y}}
+// arrow {f:spec,t:spec,b:bend px (+ = left of travel), half:true for fishhook}
+function mArrow(g,S,ar,k,al=1){if(k<=0||al<=0)return;const p0=mPt(S,ar.f),p1r=mPt(S,ar.t);const dx=p1r.x-p0.x,dy=p1r.y-p0.y,L=Math.hypot(dx,dy)||1;const bend=ar.b??-60;
+ const c={x:(p0.x+p1r.x)/2+(-dy/L)*bend,y:(p0.y+p1r.y)/2+(dx/L)*bend};let p1=p1r;
+ if(p1r.r){const vx=c.x-p1r.x,vy=c.y-p1r.y,vl=Math.hypot(vx,vy)||1;p1={x:p1r.x+vx/vl*p1r.r,y:p1r.y+vy/vl*p1r.r}}
+ const kk=Math.min(1,k),n=Math.max(3,Math.round(40*kk));const pts=[];for(let i=0;i<=n;i++)pts.push(qb(p0,c,p1,i/n*kk));
+ const col=ar.col||(ar.half?MCOL.half:MCOL.arrow);g.save();g.globalAlpha*=al;g.lineCap='round';g.lineJoin='round';
+ g.strokeStyle='rgba(255,250,240,.85)';g.lineWidth=11;g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y));g.stroke();
+ g.strokeStyle=col;g.lineWidth=5.5;g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y));g.stroke();
+ const tip=pts[pts.length-1],pr=pts[Math.max(0,pts.length-3)];const ang=Math.atan2(tip.y-pr.y,tip.x-pr.x);const h=22;
+ g.fillStyle=col;g.beginPath();g.moveTo(tip.x+4*Math.cos(ang),tip.y+4*Math.sin(ang));
+ if(ar.half){g.lineTo(tip.x-h*Math.cos(ang-0.5),tip.y-h*Math.sin(ang-0.5));g.lineTo(tip.x-h*0.55*Math.cos(ang),tip.y-h*0.55*Math.sin(ang))}
+ else{g.lineTo(tip.x-h*Math.cos(ang-0.45),tip.y-h*Math.sin(ang-0.45));g.lineTo(tip.x-h*0.6*Math.cos(ang),tip.y-h*0.6*Math.sin(ang));g.lineTo(tip.x-h*Math.cos(ang+0.45),tip.y-h*Math.sin(ang+0.45))}
+ g.closePath();g.fill();g.restore()}
+// play a mechanism M={st:[S0..Sn], ar:[[arrows for step 0], ...]} at continuous position p (0..n).
+// within step i: frac f: 0-0.5 arrows grow (staggered), 0.5-0.62 hold, 0.62-1 morph to next state while arrows fade
+function mAt(g,M,p,al=1){const n=M.st.length-1;p=Math.max(0,Math.min(n,p));const i=Math.min(n,Math.floor(p)),f=p-i;
+ if(i>=n||f<=0){mDraw(g,M.st[i],al);return}
+ const ars=M.ar[i]||[];const grow=ars.length?0.5:0.0;
+ if(f<0.62&&ars.length){mDraw(g,M.st[i],al);const m=ars.length;ars.forEach((a,j)=>{const s=j*grow/(m+0.6),k=Math.min(1,Math.max(0,(f-s)/(grow*1.6/(m+0.6))));mArrow(g,M.st[i],a,k,al)});return}
+ const k=ars.length?(f-0.62)/0.38:Math.min(1,f/0.9);const S=mMorph(M.st[i],M.st[i+1],k);mDraw(g,S,al);ars.forEach(a=>mArrow(g,M.st[i],a,1,al*(1-Math.min(1,k*2.2))))}
+// map scene time to mechanism position: starts[i] = time step i begins, dur = step duration
+function mSeq(t,starts,dur){let p=0;for(let i=0;i<starts.length;i++){if(t>=starts[i])p=i+Math.min(1,(t-starts[i])/dur)}return p}
+// helpers to build states
+function mS(A,B,L){return {A,B:B||[],L:L||[]}}
+function mClone(S,ch={},B,L){const A={};for(const id in S.A)A[id]={...S.A[id]};for(const id in ch){if(ch[id]===null)delete A[id];else A[id]={...(A[id]||{}),...ch[id]}}return {A,B:B||S.B.map(b=>[...b]),L:L||[]}}
+const D2R=Math.PI/180;
+// ORG-01 mechanisms (local coords ~ 0..700 x 0..420)
+const d=D2R;
+const MS={};
+// HO- + H-Cl -> H2O + Cl-
+MS.oh={st:[
+ mS({O:{x:180,y:220,el:'O',q:'-',qa:-120*d,lp:[-75*d,0,75*d]},Ho:{x:115,y:270,el:'H'},H:{x:390,y:220,el:'H'},Cl:{x:505,y:220,el:'Cl',lp:[-60*d,0,60*d]}},[['O','Ho',1],['H','Cl',1]]),
+ mS({O:{x:200,y:220,el:'O',lp:[-110*d,110*d]},Ho:{x:135,y:270,el:'H'},H:{x:300,y:220,el:'H'},Cl:{x:560,y:225,el:'Cl',q:'-',qa:-135*d,lp:[-90*d,0,90*d,180*d]}},[['O','Ho',1],['O','H',1]])],
+ ar:[[{f:['l','O',0],t:['a','H'],b:-55},{f:['b','H','Cl'],t:['a','Cl'],b:-45}]]};
+// Br-Br homolysis (fish-hooks)
+MS.br2={st:[
+ mS({B1:{x:260,y:220,el:'Br',lp:[180*d,-110*d,110*d]},B2:{x:390,y:220,el:'Br',lp:[0,-70*d,70*d]}},[['B1','B2',1]]),
+ mS({B1:{x:190,y:220,el:'Br',lp:[180*d,-110*d,110*d],rad:[0]},B2:{x:460,y:220,el:'Br',lp:[0,-70*d,70*d],rad:[180*d]}},[])],
+ ar:[[{f:['b','B1','B2',-6],t:['a','B1'],b:45,half:true},{f:['b','B1','B2',6],t:['a','B2'],b:45,half:true}]]};
+// NH3 + HCl -> NH4+ + Cl-
+MS.pt={st:[
+ mS({N:{x:190,y:220,el:'N',lp:[0]},Ha:{x:135,y:160,el:'H'},Hb:{x:115,y:255,el:'H'},Hc:{x:200,y:310,el:'H'},H:{x:390,y:220,el:'H'},Cl:{x:505,y:220,el:'Cl',lp:[-60*d,0,60*d]}},[['N','Ha',1],['N','Hb',1],['N','Hc',1],['H','Cl',1]]),
+ mS({N:{x:200,y:220,el:'N',q:'+',qa:-55*d},Ha:{x:145,y:160,el:'H'},Hb:{x:125,y:255,el:'H'},Hc:{x:210,y:310,el:'H'},H:{x:300,y:215,el:'H'},Cl:{x:560,y:225,el:'Cl',q:'-',qa:-135*d,lp:[-90*d,0,90*d,180*d]}},[['N','Ha',1],['N','Hb',1],['N','Hc',1],['N','H',1]])],
+ ar:[[{f:['l','N',0],t:['a','H'],b:-55},{f:['b','H','Cl'],t:['a','Cl'],b:-45}]]};
+// t-Bu-Br -> t-Bu+ + Br-
+MS.lg={st:[
+ mS({C:{x:260,y:240,el:'C'},G1:{x:160,y:180,el:'G',lab:'CH₃'},G2:{x:170,y:320,el:'G',lab:'CH₃'},G3:{x:290,y:355,el:'G',lab:'CH₃'},Br:{x:370,y:170,el:'Br',lp:[-110*d,-20*d,70*d]}},[['C','G1',1],['C','G2',1],['C','G3',1],['C','Br',1]]),
+ mS({C:{x:260,y:240,el:'C',q:'+',qa:-60*d},G1:{x:170,y:160,el:'G',lab:'CH₃'},G2:{x:170,y:320,el:'G',lab:'CH₃'},G3:{x:385,y:240,el:'G',lab:'CH₃'},Br:{x:520,y:120,el:'Br',q:'-',qa:-135*d,lp:[-90*d,0,90*d,180*d]}},[['C','G1',1],['C','G2',1],['C','G3',1]])],
+ ar:[[{f:['b','C','Br'],t:['a','Br'],b:-55}]]};
+// H2O + t-Bu+ -> t-Bu-OH2+
+MS.na={st:[
+ mS({C:{x:260,y:260,el:'C',q:'+',qa:-140*d},G1:{x:150,y:200,el:'G',lab:'CH₃'},G2:{x:170,y:350,el:'G',lab:'CH₃'},G3:{x:385,y:300,el:'G',lab:'CH₃'},O:{x:420,y:110,el:'O',lp:[100*d,170*d]},H1:{x:490,y:65,el:'H'},H2:{x:470,y:160,el:'H'}},[['C','G1',1],['C','G2',1],['C','G3',1],['O','H1',1],['O','H2',1]]),
+ mS({C:{x:260,y:260,el:'C'},G1:{x:150,y:215,el:'G',lab:'CH₃'},G2:{x:200,y:360,el:'G',lab:'CH₃'},G3:{x:330,y:370,el:'G',lab:'CH₃'},O:{x:350,y:165,el:'O',q:'+',qa:-120*d,lp:[-150*d]},H1:{x:420,y:110,el:'H'},H2:{x:430,y:200,el:'H'}},[['C','G1',1],['C','G2',1],['C','G3',1],['O','H1',1],['O','H2',1],['C','O',1]])],
+ ar:[[{f:['l','O',170*d],t:['a','C'],b:50}]]};
+// 1,2-hydride shift: 3-methyl-2-butyl cation -> 2-methyl-2-butyl cation
+MS.rr={st:[
+ mS({C2:{x:240,y:250,el:'C',q:'+',qa:120*d},Ga:{x:130,y:320,el:'G',lab:'CH₃'},H2:{x:175,y:165,el:'H'},C3:{x:390,y:250,el:'C'},H3:{x:400,y:140,el:'H'},Gb:{x:500,y:200,el:'G',lab:'CH₃'},Gc:{x:470,y:345,el:'G',lab:'CH₃'}},[['C2','Ga',1],['C2','H2',1],['C2','C3',1],['C3','H3',1],['C3','Gb',1],['C3','Gc',1]]),
+ mS({C2:{x:240,y:250,el:'C'},Ga:{x:140,y:330,el:'G',lab:'CH₃'},H2:{x:165,y:180,el:'H'},C3:{x:390,y:250,el:'C',q:'+',qa:-60*d},H3:{x:265,y:140,el:'H'},Gb:{x:490,y:180,el:'G',lab:'CH₃'},Gc:{x:480,y:330,el:'G',lab:'CH₃'}},[['C2','Ga',1],['C2','H2',1],['C2','C3',1],['C2','H3',1],['C3','Gb',1],['C3','Gc',1]])],
+ ar:[[{f:['b','C3','H3'],t:['m','C2','H3',0.45],b:60}]]};
+// acetate resonance
+MS.ac0=mS({C:{x:260,y:240,el:'C'},O1:{x:260,y:115,el:'O',lp:[-135*d,-45*d]},O2:{x:370,y:305,el:'O',q:'-',qa:50*d,lp:[-40*d,120*d,170*d]},G:{x:150,y:305,el:'G',lab:'CH₃'}},[['C','O1',2],['C','O2',1],['C','G',1]]);
+MS.ac1=mS({C:{x:260,y:240,el:'C'},O1:{x:260,y:115,el:'O',q:'-',qa:-150*d,lp:[-90*d,-20*d,180*d]},O2:{x:370,y:305,el:'O',lp:[30*d,110*d]},G:{x:150,y:305,el:'G',lab:'CH₃'}},[['C','O1',1],['C','O2',2],['C','G',1]]);
+MS.acA=[{f:['l','O2',-40*d],t:['m','C','O2',0.55],b:60},{f:['b','C','O1',-5],t:['a','O1'],b:-55}];
+// mini icons for nucleophiles / electrophiles
+const ICON={
+ oh:mS({O:{x:0,y:0,el:'O',q:'-',qa:-45*d,lp:[-120*d,90*d,180*d]},H:{x:95,y:0,el:'H'}},[['O','H',1]]),
+ h2o:mS({O:{x:0,y:0,el:'O',lp:[-120*d,-60*d]},H1:{x:-70,y:55,el:'H'},H2:{x:70,y:55,el:'H'}},[['O','H1',1],['O','H2',1]]),
+ nh3:mS({N:{x:0,y:0,el:'N',lp:[-90*d]},H1:{x:-80,y:40,el:'H'},H2:{x:80,y:40,el:'H'},H3:{x:0,y:85,el:'H'}},[['N','H1',1],['N','H2',1],['N','H3',1]]),
+ cc:mS({C1:{x:-55,y:0,el:'C'},C2:{x:55,y:0,el:'C'},H1:{x:-105,y:-60,el:'H'},H2:{x:-105,y:60,el:'H'},H3:{x:105,y:-60,el:'H'},H4:{x:105,y:60,el:'H'}},[['C1','C2',2],['C1','H1',1],['C1','H2',1],['C2','H3',1],['C2','H4',1]]),
+ hp:mS({H:{x:0,y:0,el:'H',q:'+',qa:-45*d}}),
+ cat:mS({C:{x:0,y:0,el:'C',q:'+',qa:-35*d},G1:{x:-95,y:50,el:'G',lab:'CH₃'},G2:{x:95,y:50,el:'G',lab:'CH₃'},H:{x:0,y:-85,el:'H'}},[['C','G1',1],['C','G2',1],['C','H',1]]),
+ co:mS({C:{x:0,y:0,el:'C',q:'δ+',qa:150*d},O:{x:110,y:0,el:'O',q:'δ−',qa:-60*d,lp:[-40*d,40*d]},G1:{x:-80,y:-55,el:'G',lab:'CH₃'},G2:{x:-80,y:55,el:'G',lab:'CH₃'}},[['C','O',2],['C','G1',1],['C','G2',1]]),
+ ch4:mS({C:{x:0,y:0,el:'C'},H1:{x:0,y:-85,el:'H'},H2:{x:85,y:0,el:'H'},H3:{x:0,y:85,el:'H'},H4:{x:-85,y:0,el:'H'}},[['C','H1',1],['C','H2',1],['C','H3',1],['C','H4',1]])};
+MS.sn2={st:[
+ mS({O:{x:110,y:220,el:'O',q:'-',qa:-120*d,lp:[-80*d,0,80*d]},Ho:{x:40,y:268,el:'H'},C:{x:360,y:220,el:'C'},H1:{x:330,y:122,el:'H'},H2:{x:310,y:305,el:'H'},H3:{x:400,y:300,el:'H'},Br:{x:490,y:220,el:'Br',lp:[-70*d,0,70*d]}},[['O','Ho',1],['C','H1',1],['C','H2',1],['C','H3',1],['C','Br',1]]),
+ mS({O:{x:210,y:220,el:'O',lp:[-80*d,80*d]},Ho:{x:140,y:268,el:'H'},C:{x:340,y:220,el:'C'},H1:{x:375,y:122,el:'H'},H2:{x:395,y:300,el:'H'},H3:{x:300,y:305,el:'H'},Br:{x:600,y:220,el:'Br',q:'-',qa:-135*d,lp:[-90*d,0,90*d,180*d]}},[['O','Ho',1],['C','H1',1],['C','H2',1],['C','H3',1],['C','O',1]])],
+ ar:[[{f:['l','O',0],t:['a','C'],b:-55},{f:['b','C','Br'],t:['a','Br'],b:-50}]]};
+MS.res={st:[MS.ac0,MS.ac1],ar:[MS.acA]};
+MF=css('--body')||MF;
+const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · 有機反應機構',h1:'彎箭頭練習台',
+lede:'一個彎箭頭代表一對電子移動。它從電子出發（孤對電子或一個鍵），指向電子的去處：指向兩個原子之間形成新鍵，或指向一個原子變成孤對電子。選一題，先點起點再點終點畫出箭頭，按「檢查」看看對不對，再看原子怎麼跟著電子動。',
+cH:'1 · 畫出箭頭',cS:'點一對孤對電子（兩個點）或一個鍵當起點，再點一個原子，或兩個原子之間的位置當終點。滑鼠移過去時，可以點的孤對電子和鍵會亮起來。',
+bUndo:'復原',bClr:'清除',bChk:'檢查我的箭頭',bAns:'顯示答案',bPlay:'播放這一步',
+kProb:'題目',kMove:'動作類型',kArr:'已畫 / 需要的箭頭',kChg:'總電荷 前 → 後',kScore:'已完成',
+mH:'2 · 四種基本動作',mS:'大部分反應機構都是這些動作用不同順序組合而成，每格會循環播放。',
+fH:'每一步都要做的兩個檢查',f1:'Σ 電荷（前）＝ Σ 電荷（後）',f2:'C、N、O：價電子永遠不超過 8 個',
+fP:'如果箭頭讓一個已經有四個鍵的碳再多一個鍵，同一步裡這個碳就必須斷掉另一個鍵。箭頭不能從正電荷或質子出發：質子沒有電子可以給，所以箭頭要從鹼出發、指向質子（Bhattacharyya 與 Bodner 2005；Grove、Cooper 與 Rush 2012）。',
+e1H:'親核基與親電基',e1:'親核基有電子對可以分享：孤對電子、負電荷或 π 鍵。親電基缺電子：質子、碳陽離子、C=O 上的碳。箭頭一律從親核基指向親電基。Mayr 的尺度把雙方的強弱用數字表示。',
+e2H:'完整箭頭 vs 魚鉤箭頭',e2:'完整箭頭移動兩個電子（極性反應）。半邊箭頭也就是魚鉤箭頭，只移動一個電子，用在自由基反應，例如 Br–Br 的均裂。',
+e3H:'共振不是反應',e3:'共振箭頭是在同一個物種的兩種畫法之間移動電子，沒有任何原子移動。雙頭直箭頭（↔）連接共振式，反應箭頭（→）連接不同的物種。',
+e4H:'為什麼要學這個？',e4:'只想「畫到產物」的學生，常常畫出沒有化學意義的箭頭。把箭頭當成真實的電子移動來讀，就能預測從沒見過的反應產物。',
+smH:'這個練習台簡化了什麼',sm1:'分子畫成平面球棍圖，鍵角與鍵長不按比例。',sm2:'只檢查真正移動的電子。旁觀的孤對電子有畫出來，但不需要用到。',sm3:'同一個原子上的任何一對孤對電子都算對；箭頭終點指向原子，或指向該原子和新鍵結對象之間，視為同一個箭頭。',sm4:'每一題是一個基本步驟。真實反應可能有好幾步，也省略了溶劑分子和相對離子。',
+hub:'看見分子全部互動模擬',ai:'本頁由 AI 輔助製作。'}};
+const P=[
+ {k:'oh',en:'Hydroxide takes a proton',zh:'氫氧根拿走質子',mv:{en:'proton transfer',zh:'質子轉移'},q:[-1,-1],hint:{en:'The base is hydroxide. Where are its electrons, and which bond must break?',zh:'鹼是氫氧根。它的電子在哪裡？哪一個鍵必須斷？'}},
+ {k:'pt',en:'Ammonia takes a proton',zh:'氨拿走質子',mv:{en:'proton transfer',zh:'質子轉移'},q:[0,0],hint:{en:'Nitrogen has one lone pair. After the step, chloride keeps the electrons of the H–Cl bond.',zh:'氮有一對孤對電子。這一步之後，H–Cl 鍵的電子留在氯離子上。'}},
+ {k:'lg',en:'Bromide leaves',zh:'溴離子離開',mv:{en:'loss of a leaving group',zh:'離去基離開'},q:[0,0],hint:{en:'One arrow is enough: the C–Br bond electrons go to the more electronegative atom.',zh:'一個箭頭就夠：C–Br 鍵的電子跑到電負度較高的原子上。'}},
+ {k:'na',en:'Water attacks a carbocation',zh:'水攻擊碳陽離子',mv:{en:'nucleophilic attack',zh:'親核攻擊'},q:[1,1],hint:{en:'Start at a lone pair of oxygen. The positive carbon has an empty orbital.',zh:'從氧的孤對電子出發。帶正電的碳有一個空軌域。'}},
+ {k:'rr',en:'A 1,2-hydride shift',zh:'1,2-氫化物位移',mv:{en:'rearrangement',zh:'重排'},q:[1,1],hint:{en:'The C–H bond next to the cation moves, with its electrons, to the positive carbon.',zh:'陽離子旁邊的 C–H 鍵連同電子一起移到帶正電的碳上。'}},
+ {k:'sn2',en:'Hydroxide replaces bromide',zh:'氫氧根取代溴',mv:{en:'attack + leaving group (SN2)',zh:'攻擊＋離去（SN2）'},q:[-1,-1],hint:{en:'Carbon already has four bonds. If one bond forms, one must break in the same step.',zh:'碳已經有四個鍵。形成一個鍵，同一步就要斷一個鍵。'}},
+ {k:'res',en:'Acetate resonance',zh:'乙酸根的共振',mv:{en:'resonance (no atom moves)',zh:'共振（原子不動）'},q:[-1,-1],hint:{en:'Push a lone pair of the negative oxygen into the C–O bond, and push the C=O π bond onto the other oxygen.',zh:'把帶負電的氧的一對孤對電子推進 C–O 鍵，再把 C=O 的 π 鍵推到另一個氧上。'}}];
+const S={p:0,arrows:[],sel:null,hov:null,mouse:null,play:-1,ph:0,solved:new Set(),fb:'',fbc:''};
+const CW=1000,CH=440,SC=1.25,OX=60,OY=-50;let g;
+const toL=(x,y)=>({x:(x-OX)/SC,y:(y-OY)/SC});
+function M(){return MS[P[S.p].k]}
+function hot(){const St=M().st[0],out=[];for(const id in St.A){const a=St.A[id];(a.lp||[]).forEach(an=>{const p=mPt(St,['l',id,an]);out.push({kind:'l',spec:['l',id,an],x:p.x,y:p.y,id})})}
+ St.B.forEach(b=>{const p=mPt(St,['b',b[0],b[1]]);out.push({kind:'b',spec:['b',b[0],b[1]],x:p.x,y:p.y})});return out}
+function tgts(){const St=M().st[0],out=[],ids=Object.keys(St.A);ids.forEach(id=>{const a=St.A[id];out.push({spec:['a',id],x:a.x,y:a.y,r:mR(a)})});
+ for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++){const a=St.A[ids[i]],b=St.A[ids[j]];const L=Math.hypot(a.x-b.x,a.y-b.y);if(L<330&&!St.B.some(x=>mKey(x)===mKey([ids[i],ids[j]])))out.push({spec:['m',ids[i],ids[j]],x:(a.x+b.x)/2,y:(a.y+b.y)/2,r:16})}return out}
+function near(list,x,y,R){let best=null,bd=R;list.forEach(h=>{const dd=Math.hypot(h.x-x,h.y-y)-(h.r||0)*0.6;if(dd<bd){bd=dd;best=h}});return best}
+function srcAtoms(sp){return sp[0]==='l'?[sp[1]]:[sp[1],sp[2]]}
+function sameSrc(a,b){if(a[0]!==b[0])return false;if(a[0]==='l')return a[1]===b[1];return mKey([a[1],a[2]])===mKey([b[1],b[2]])}
+function sameT(u,ans,src){if(u[0]===ans[0]){if(u[0]==='a')return u[1]===ans[1];return mKey([u[1],u[2]])===mKey([ans[1],ans[2]])}
+ const A=u[0]==='a'?u:ans,Mm=u[0]==='a'?ans:u;if(A[0]!=='a'||Mm[0]!=='m')return false;if(Mm[1]!==A[1]&&Mm[2]!==A[1])return false;const other=Mm[1]===A[1]?Mm[2]:Mm[1];return srcAtoms(src).includes(other)||srcAtoms(src).includes(A[1])}
+function check(){const ans=M().ar[0];const u=S.arrows;let ok=u.length===ans.length;const used=new Set();
+ if(ok)u.forEach(a=>{const j=ans.findIndex((b,i)=>!used.has(i)&&sameSrc(a.f,b.f)&&sameT(a.t,b.t,b.f));if(j<0)ok=false;else used.add(j)});
+ const en=LANG==='en';if(ok){S.solved.add(S.p);S.fb=en?'Correct! Watch the atoms follow the electrons.':'答對了！看看原子怎麼跟著電子移動。';S.fbc='ok';S.play=0}
+ else{S.fb=(u.length!==ans.length?(en?`This step needs ${ans.length} arrow${ans.length>1?'s':''}. `:`這一步需要 ${ans.length} 個箭頭。`):(en?'Not quite. ':'還不對。'))+tr({en:{h:P[S.p].hint.en},zh:{h:P[S.p].hint.zh}},'h');S.fbc='bad'}upd()}
+function upd(){const p=P[S.p],en=LANG==='en';$('sProb').textContent=(S.p+1)+' · '+(en?p.en:p.zh);$('sMove').textContent=en?p.mv.en:p.mv.zh;$('sArr').textContent=S.arrows.length+' / '+M().ar[0].length;
+ const f=q=>q>0?'+'+q:q<0?'−'+(-q):'0';$('sChg').textContent=f(p.q[0])+' → '+f(p.q[1]);$('sScore').textContent=S.solved.size+' / '+P.length;$('fb').textContent=S.fb;$('fb').className='fb '+(S.fbc||'');
+ $('probs').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',i===S.p));notes()}
+function notes(){const p=P[S.p],en=LANG==='en';const n=M().ar[0].length;
+ $('notes').innerHTML=en?`<h2>What is happening</h2><ul><li><b>${p.en}</b>: ${p.mv.en}, ${n} arrow${n>1?'s':''}.</li><li>${p.hint.en}</li><li>Total charge stays ${p.q[0]>0?'+'+p.q[0]:p.q[0]} before and after the step.</li><li>${S.solved.has(S.p)?'Solved. Press “Play the step” to watch it again.':'Draw the arrows, then press “Check my arrows”.'}</li></ul>`
+ :`<h2>這一步發生了什麼</h2><ul><li><b>${p.zh}</b>：${p.mv.zh}，需要 ${n} 個箭頭。</li><li>${p.hint.zh}</li><li>這一步前後的總電荷都是 ${p.q[0]>0?'+'+p.q[0]:p.q[0]}。</li><li>${S.solved.has(S.p)?'已完成。按「播放這一步」可以再看一次。':'畫好箭頭後，按「檢查我的箭頭」。'}</li></ul>`}
+function draw(){const x=g;x.clearRect(0,0,CW,CH);x.fillStyle='#fbf6ea';x.fillRect(0,0,CW,CH);x.save();x.translate(OX,OY);x.scale(SC,SC);const m=M();
+ if(S.play>=0){const pp=Math.min(1,S.play);if(P[S.p].k==='res'){mDraw(x,m.st[pp<0.62?0:1],1);if(pp<0.62)m.ar[0].forEach((a,i)=>mArrow(x,m.st[0],a,Math.min(1,pp*2.2-i*0.4)))}else mAt(x,m,pp)}
+ else{mDraw(x,m.st[0]);
+  if(S.hov&&!S.sel){x.save();x.beginPath();x.arc(S.hov.x,S.hov.y,15,0,7);x.fillStyle='rgba(233,196,106,.55)';x.fill();x.restore()}
+  if(S.sel){x.save();x.beginPath();x.arc(S.sel.x,S.sel.y,16,0,7);x.fillStyle='rgba(209,73,91,.35)';x.fill();x.restore();if(S.mouse)mArrow(x,m.st[0],{f:S.sel.spec,t:['p',S.mouse.x,S.mouse.y],b:-50,col:'rgba(209,73,91,.55)'},1)}
+  S.arrows.forEach(a=>mArrow(x,m.st[0],a,1))}
+ x.restore();fnt(x,14,700);x.fillStyle='#8a7a66';x.textAlign='left';x.fillText(LANG==='en'?(P[S.p].k==='res'?'drawing 1 → drawing 2 (resonance)':'step: before → after'):(P[S.p].k==='res'?'畫法 1 → 畫法 2（共振）':'這一步：反應前 → 反應後'),14,22)}
+function evXY(e){const r=$('pz').getBoundingClientRect();return toL((e.clientX-r.left)*CW/r.width,(e.clientY-r.top)*CH/r.height)}
+function click(p){if(S.play>=0){S.play=-1}if(!S.sel){const h=near(hot(),p.x,p.y,30);if(h){S.sel=h;S.fb='';S.fbc=''}}else{const t=near(tgts(),p.x,p.y,40);if(t){S.arrows.push({f:S.sel.spec,t:t.spec,b:-55});S.sel=null}else S.sel=null}upd();draw()}
+function setP(i){S.p=i;S.arrows=[];S.sel=null;S.play=-1;S.fb='';S.fbc='';upd();draw()}
+/* moves gallery */
+const MV=[['pt',{en:'1 · Proton transfer',zh:'1 · 質子轉移'}],['lg',{en:'2 · Loss of a leaving group',zh:'2 · 離去基離開'}],['na',{en:'3 · Nucleophilic attack',zh:'3 · 親核攻擊'}],['rr',{en:'4 · Rearrangement',zh:'4 · 重排'}]];let mg=[];
+function buildMoves(){$('moves').innerHTML=MV.map(([k,n],i)=>`<div class="mv"><div class="mh"><span>${LANG==='en'?n.en:n.zh}</span></div><canvas id="mv${i}"></canvas></div>`).join('');mg=MV.map((m,i)=>setup($('mv'+i),420,240))}
+function drawMoves(){MV.forEach(([k],i)=>{const x=mg[i];x.clearRect(0,0,420,240);x.fillStyle='#fbf6ea';x.fillRect(0,0,420,240);x.save();x.translate(14,-20);x.scale(0.62,0.62);const ph=(S.ph*0.35+i*0.25)%1.6;mAt(x,MS[k],Math.min(1,ph));x.restore()})}
+function fill(){$('probs').innerHTML=P.map((p,i)=>`<button class="btn" type="button" aria-pressed="${i===S.p}">${i+1}. ${LANG==='en'?p.en:p.zh}</button>`).join('');$('probs').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>setP(i))}
+function refresh(){g=setup($('pz'),CW,CH);buildMoves();draw();drawMoves()}
+function applyLang(){applyI18n(TX);fill();upd();refresh()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+$('pz').addEventListener('mousemove',e=>{const p=evXY(e);S.mouse=p;S.hov=S.sel?null:near(hot(),p.x,p.y,30);draw()});
+$('pz').addEventListener('click',e=>click(evXY(e)));
+$('bUndo').onclick=()=>{S.arrows.pop();S.sel=null;upd();draw()};$('bClr').onclick=()=>{S.arrows=[];S.sel=null;S.play=-1;upd();draw()};
+$('bChk').onclick=check;$('bAns').onclick=()=>{S.arrows=M().ar[0].map(a=>({...a}));S.sel=null;S.fb=LANG==='en'?'Here is the answer. Press “Play the step” to see the result.':'這是答案。按「播放這一步」看結果。';S.fbc='';upd();draw()};
+$('bPlay').onclick=()=>{S.play=0;draw()};
+function tick(dt){S.ph+=dt;if(S.play>=0&&S.play<1){S.play=Math.min(1,S.play+dt/2.6);draw()}drawMoves()}
+let lastT=performance.now();function loop(now){const dt=Math.min(0.05,(now-lastT)/1000);lastT=now;if(!window.__simManual)tick(dt);requestAnimationFrame(loop)}
+window.__sim={S,ro(){return {prob:$('sProb').textContent,move:$('sMove').textContent,arr:$('sArr').textContent,chg:$('sChg').textContent,score:$('sScore').textContent}},set(o){if('p' in o)setP(o.p);if(o.ans){S.arrows=M().ar[0].map(a=>({...a}));upd();draw()}if(o.add!=null){const a=M().ar[0][o.add];S.arrows.push({...a});upd();draw()}if(o.wrong){S.arrows=[o.wrong];upd();draw()}if(o.check)check();if(o.play){S.play=0;draw()}if(o.clear){S.arrows=[];S.play=-1;S.fb='';upd();draw()}if(o.lang){LANG=o.lang;applyLang()}},tick,check,refresh};
+applyLang();requestAnimationFrame(loop);addEventListener('resize',refresh);
+
+})();</script></body></html>
