@@ -1,0 +1,288 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Activation Method Selector: CID, HCD, IRMPD, ETD, UVPD, SID | Seeing Molecules</title>
+<meta name="description" content="Interactive simulation: pick your analyte, question, instrument and charge state, get a ranked list of MS/MS activation methods, and compare how fast and in what step size each method deposits energy.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+#rank{padding:4px 18px 16px}
+.mrow{display:grid;grid-template-columns:150px 1fr 120px;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.mrow .nm{font-weight:700}
+.mrow .bar{height:16px;border-radius:8px;background:var(--line);position:relative;overflow:hidden}
+.mrow .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:8px}
+.mrow .why{grid-column:2/4;font-size:13px;color:var(--muted)}
+.mrow.off{opacity:.45}
+.tag{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:6px;border:1px solid var(--line);white-space:nowrap}
+.tag.std{background:rgba(42,157,143,.15)}.tag.add{background:rgba(233,196,106,.25)}.tag.no{background:rgba(231,111,81,.15)}
+#en{min-width:760px}
+
+</style></head><body>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · Tandem MS</span>
+      <h1 data-i="h1">Activation Method Selector</h1>
+      <p class="lede" data-i="lede">CID, HCD, IRMPD, ETD, EThcD, UVPD and SID all break ions, but they put energy in differently: many small steps or one large one, slowly or fast. Tell the selector what you are analysing, what you want to learn and which instrument you have, and it ranks the methods and explains why. The second panel shows how each method deposits energy.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card" id="sec1">
+    <div class="card-h"><h2 data-i="cH">1 · What are you trying to do?</h2><span class="sub" data-i="cS">Scores are a teaching summary of common practice and the reviews cited below, not instrument specifications. Methods your instrument does not usually offer are greyed out but still ranked.</span></div>
+    <div class="controls first"><div class="ctl presets" id="presets"></div></div>
+    <div class="controls">
+      <div class="ctl"><label data-i="lAn">Analyte</label><div class="seg" id="ans"></div></div>
+    </div>
+    <div class="controls">
+      <div class="ctl"><label data-i="lGo">Question</label><div class="seg" id="gos"></div></div>
+    </div>
+    <div class="controls">
+      <div class="ctl"><label data-i="lIn">Instrument</label><div class="seg" id="ins"></div></div>
+      <div class="ctl"><label data-i="lZ">Precursor charge</label><div class="seg" id="zs"></div></div>
+    </div>
+    <div class="status">
+      <div class="stat" style="flex:2"><span class="k" data-i="kBest">Best first choice</span><span class="v" id="sBest"></span></div>
+      <div class="stat" style="flex:2"><span class="k" data-i="kAlt">Runner-up</span><span class="v" id="sAlt"></span></div>
+      <div class="stat" style="flex:3"><span class="k" data-i="kWarn">Watch out</span><span class="v" id="sWarn"></span></div>
+    </div>
+    <div id="rank"></div>
+  </section>
+
+  <section class="card" id="sec2">
+    <div class="card-h"><h2 data-i="gH">2 · Step size and speed</h2><span class="sub" data-i="gS">Internal energy of one ion versus time. The CID step is the centre-of-mass energy of one collision, E_cm = E_lab × m_gas/(m_gas + m_ion); photon energies are E = hc/λ. Time axis and the slow-heating threshold are schematic; the ETD and SID steps are illustrative values.</span></div>
+    <div class="controls first">
+      <div class="ctl"><label data-i="lShow">Show</label><div class="seg" id="shows"></div></div>
+    </div>
+    <div class="controls">
+      <div class="ctl"><label for="mass"><span data-i="lMass">Ion mass</span> <span class="val" id="vMass"></span></label><input type="range" id="mass" min="200" max="5000" step="100"></div>
+      <div class="ctl"><label for="elab"><span data-i="lElab">Lab-frame collision energy</span> <span class="val" id="vElab"></span></label><input type="range" id="elab" min="5" max="100" step="1"></div>
+      <div class="ctl"><label data-i="lGas">Collision gas</label><div class="seg" id="gases"></div></div>
+      <div class="ctl"><label data-i="lUv">UV laser</label><div class="seg" id="uvs"></div></div>
+    </div>
+    <div class="cv-scroll"><canvas id="en" aria-label="Internal energy versus time for each activation method"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="kEcm">One collision (max E_cm)</span><span class="v" id="sEcm"></span></div>
+      <div class="stat"><span class="k" data-i="kIr">One IR photon (10.6 µm)</span><span class="v" id="sIr"></span></div>
+      <div class="stat"><span class="k" data-i="kUv">One UV photon</span><span class="v" id="sUv"></span></div>
+      <div class="stat"><span class="k" data-i="kN">Collisions to threshold</span><span class="v" id="sN"></span></div>
+    </div>
+  </section>
+
+  <section class="detail">
+    <div class="card notes" id="notes" data-off="120"></div>
+    <section class="card formula">
+      <h3 data-i="fH">Numbers behind the picture</h3>
+      <div class="row"><span class="eqb">E_cm = E_lab × m_gas / (m_gas + m_ion)</span><span class="eqb">E_photon = 1239.84 eV·nm / λ</span><span class="eqb">10.6 µm → 0.117 eV · 213 nm → 5.82 eV · 193 nm → 6.42 eV</span></div>
+      <p data-i="fP">E_cm is the most energy one collision can convert into internal energy; real collisions convert only part of it, so the CID staircase here uses random fractions of E_cm. A typical C–C bond dissociation energy is about 3.6 eV, but large ions need far more total energy than that to fragment on the instrument time scale, because the energy is shared among many vibrational modes. IRMPD was introduced for large ions by Little et al. (1994); UVPD is reviewed by Brodbelt (2014); SID of protein complexes by Stiving et al. (2019); the activation methods in general by Sleno and Volmer (2004).</p>
+    </section>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">Slow heating</h3><p data-i="e1">Trap CID, beam CID/HCD and IRMPD add energy in small portions. It redistributes over the whole ion before anything breaks, so the lowest-energy pathways win: labile groups first, then amide bonds.</p></div>
+    <div class="card"><h3 data-i="e2H">Large, fast steps</h3><p data-i="e2">A 193 nm photon, an electron (ECD/ETD) or a hard hit on a surface deposits a lot of energy at once. New channels open, such as a/x ions in UVPD, c/z• ions in ETD and interface cleavage in SID.</p></div>
+    <div class="card"><h3 data-i="e3H">Charge matters</h3><p data-i="e3">Electron-based methods need at least two charges. Singly charged small molecules are therefore usually fragmented by CID or HCD, sometimes by UVPD.</p></div>
+    <div class="card"><h3 data-i="e4H">Instruments</h3><p data-i="e4">Ion traps and Orbitrap hybrids often include ETD; HCD is standard on Orbitraps; IRMPD and UVPD need a laser port; SID needs a surface device in a modified Q-TOF or similar instrument.</p></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">The ranking uses fixed teaching scores, not data from your instrument. Real choices also depend on scan speed, sensitivity, software and spectral libraries.</li>
+      <li data-i="sm2">Energy steps ignore radiative cooling, the conversion efficiency of collisions and surface impacts, and the time between collisions or photons.</li>
+      <li data-i="sm3">"Standard", "add-on" and "not typical" describe common commercial configurations; individual instruments differ.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol id="refs">
+      <li>Sleno, L.; Volmer, D. A. Ion activation methods for tandem mass spectrometry. J. Mass Spectrom. 2004, 39, 1091–1112. doi:10.1002/jms.703</li>
+      <li>Little, D. P.; Speir, J. P.; Senko, M. W.; O'Connor, P. B.; McLafferty, F. W. Infrared multiphoton dissociation of large multiply charged ions for biomolecule sequencing. Anal. Chem. 1994, 66, 2809–2815. doi:10.1021/ac00090a004</li>
+      <li>Brodbelt, J. S. Photodissociation mass spectrometry: new tools for characterization of biological molecules. Chem. Soc. Rev. 2014, 43, 2757–2783. doi:10.1039/c3cs60444f</li>
+      <li>Stiving, A. Q.; VanAernum, Z. L.; Busch, F.; Harvey, S. R.; Sarni, S. H.; Wysocki, V. H. Surface-induced dissociation: an effective method for characterization of protein quaternary structure. Anal. Chem. 2019, 91, 190–209. doi:10.1021/acs.analchem.8b05071</li>
+    </ol>
+  </footer>
+</div>
+
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · 串聯質譜',h1:'活化方法選擇器',
+lede:'CID、HCD、IRMPD、ETD、EThcD、UVPD 和 SID 都能打碎離子，但送進能量的方式不同：很多小步還是一大步、慢慢來還是一瞬間。告訴選擇器你分析什麼、想知道什麼、手上是哪種儀器，它會幫各方法排名並說明原因。第二個面板顯示每種方法怎麼注入能量。',
+cH:'1 · 你想做什麼？',cS:'分數是依常見做法與下方引用的綜述整理的教學摘要，不是儀器規格。你的儀器通常沒有的方法會變淡，但仍列出排名。',
+lAn:'分析物',lGo:'想回答的問題',lIn:'儀器',lZ:'前驅離子電荷',kBest:'首選',kAlt:'次選',kWarn:'注意',
+gH:'2 · 步伐大小與速度',gS:'一顆離子的內能對時間。CID 每一步是一次碰撞的質心能量 E_cm = E_lab × m_gas/(m_gas + m_ion)；光子能量 E = hc/λ。時間軸與慢加熱門檻為示意；ETD 與 SID 的步伐為示意值。',
+lShow:'顯示',lMass:'離子質量',lElab:'實驗室座標碰撞能量',lGas:'碰撞氣體',lUv:'紫外雷射',kEcm:'一次碰撞（最大 E_cm）',kIr:'一個紅外光子（10.6 µm）',kUv:'一個紫外光子',kN:'到門檻所需碰撞數',
+fH:'圖背後的數字',fP:'E_cm 是一次碰撞最多能轉成內能的量；實際碰撞只轉換一部分，所以這裡的 CID 階梯用 E_cm 的隨機比例。典型 C–C 鍵解離能約 3.6 eV，但大離子要在儀器時間內碎裂，需要的總能量遠高於此，因為能量分散在許多振動模式。IRMPD 用於大離子由 Little 等人（1994）提出；UVPD 見 Brodbelt（2014）綜述；蛋白質複合體的 SID 見 Stiving 等人（2019）；活化方法總論見 Sleno 與 Volmer（2004）。',
+e1H:'慢慢加熱',e1:'離子阱 CID、束型 CID／HCD 和 IRMPD 都是一小份一小份加能量。能量在斷鍵前先散布到整顆離子，所以最低能量的途徑勝出：先掉不穩定基團，再斷醯胺鍵。',
+e2H:'大而快的一步',e2:'一個 193 nm 光子、一顆電子（ECD／ETD）或重重撞上表面，都會一次送進大量能量，打開新的途徑：UVPD 的 a／x 離子、ETD 的 c／z• 離子、SID 的介面斷裂。',
+e3H:'電荷很重要',e3:'電子類方法至少需要兩個電荷，所以單電荷的小分子通常用 CID 或 HCD，有時用 UVPD。',
+e4H:'儀器',e4:'離子阱與 Orbitrap 混合機常附 ETD；HCD 是 Orbitrap 的標準配備；IRMPD、UVPD 需要雷射窗口；SID 需要在改裝的 Q-TOF 等儀器中加表面裝置。',
+smH:'這個模型簡化了什麼',sm1:'排名用的是固定的教學分數，不是你儀器的數據。實際選擇還取決於掃描速度、靈敏度、軟體與譜庫。',sm2:'能量步伐忽略了輻射冷卻、碰撞與表面撞擊的轉換效率，以及碰撞或光子之間的時間間隔。',sm3:'「標準」、「選配」、「少見」描述的是常見商用配置，個別儀器不同。',
+hub:'看見分子全部互動模擬',ai:'本頁由 AI 輔助製作。'}};
+const AN={small:{en:'Small molecule',zh:'小分子'},pep:{en:'Tryptic peptide',zh:'胰蛋白酶胜肽'},ptm:{en:'Phospho- / glycopeptide',zh:'磷酸／醣胜肽'},prot:{en:'Intact protein',zh:'完整蛋白質'},cplx:{en:'Native protein complex',zh:'天然蛋白質複合體'}};
+const GO={id:{en:'Identify / library match',zh:'鑑定／譜庫比對'},seq:{en:'Sequence coverage',zh:'序列覆蓋'},loc:{en:'Locate a modification',zh:'定位修飾'},quat:{en:'Subunit architecture',zh:'次單元結構'}};
+const IN={trap:{en:'Ion trap',zh:'離子阱'},beam:{en:'QqQ / Q-TOF',zh:'QqQ／Q-TOF'},orbi:{en:'Orbitrap hybrid',zh:'Orbitrap 混合機'},icr:{en:'FT-ICR',zh:'FT-ICR'}};
+const ME={cid:{en:'Trap CID',zh:'離子阱 CID',c:'#2a9d8f'},hcd:{en:'HCD / beam CID',zh:'HCD／束型 CID',c:'#264653'},irmpd:{en:'IRMPD',zh:'IRMPD',c:'#e76f51'},etd:{en:'ETD / ECD',zh:'ETD／ECD',c:'#7a5cc4'},ethcd:{en:'EThcD',zh:'EThcD',c:'#a07ad8'},uvpd:{en:'UVPD',zh:'UVPD',c:'#4a7fb5'},sid:{en:'SID',zh:'SID',c:'#d9a23b'}};
+const AV={trap:{cid:2,hcd:0,irmpd:1,etd:2,ethcd:0,uvpd:1,sid:0},beam:{cid:0,hcd:2,irmpd:0,etd:0,ethcd:0,uvpd:0,sid:1},orbi:{cid:2,hcd:2,irmpd:0,etd:2,ethcd:2,uvpd:1,sid:1},icr:{cid:2,hcd:0,irmpd:2,etd:2,ethcd:0,uvpd:1,sid:1}};
+const BASE={small:{cid:4,hcd:5,irmpd:3,etd:0,ethcd:0,uvpd:2,sid:1},pep:{cid:4,hcd:5,irmpd:3,etd:3,ethcd:4,uvpd:3,sid:1},ptm:{cid:1,hcd:2,irmpd:1,etd:5,ethcd:5,uvpd:4,sid:1},prot:{cid:1,hcd:2,irmpd:2,etd:5,ethcd:4,uvpd:5,sid:2},cplx:{cid:2,hcd:2,irmpd:1,etd:2,ethcd:1,uvpd:3,sid:5}};
+const GB={id:{cid:1,hcd:1},seq:{uvpd:1,etd:1,ethcd:1},loc:{etd:1,ethcd:1,uvpd:0.5},quat:{sid:2,uvpd:0.5}};
+const WHY={cid:{en:'Slow resonant heating; robust b/y ions; low-mass cutoff (about 1/3 of the precursor m/z) in traps.',zh:'共振慢加熱；b/y 離子穩定；離子阱有低質量截止（約前驅 m/z 的 1/3）。'},
+ hcd:{en:'Beam-type slow heating; fast, no low-mass cutoff, huge spectral libraries; labile groups fall off first.',zh:'束型慢加熱；快速、沒有低質量截止、譜庫龐大；不穩定基團會先掉。'},
+ irmpd:{en:'Many 0.12 eV photons; CID-like slow heating with no collision gas and no low-mass cutoff.',zh:'許多 0.12 eV 光子；類似 CID 的慢加熱，不需碰撞氣體、沒有低質量截止。'},
+ etd:{en:'Electron + radical → N–Cα cleavage; keeps labile modifications; needs ≥2 charges, best ≥3.',zh:'電子＋自由基 → N–Cα 斷裂；保住不穩定修飾；需 ≥2 電荷，≥3 最好。'},
+ ethcd:{en:'ETD plus supplemental collisions; c/z• and b/y together; rescues 2+ ions.',zh:'ETD 加補充碰撞；同時有 c/z• 與 b/y；救回 2+ 離子。'},
+ uvpd:{en:'One 6.4 eV (193 nm) photon; many ion types (a/x, b/y, c/z); high coverage for intact proteins.',zh:'一個 6.4 eV（193 nm）光子；離子種類多（a/x、b/y、c/z）；完整蛋白質覆蓋率高。'},
+ sid:{en:'One hard hit on a surface; complexes split along interfaces, revealing subunit architecture.',zh:'重重撞上表面一次；複合體沿介面拆開，揭露次單元結構。'}};
+const S={an:'pep',go:'id',ins:'orbi',z:2,pre:'prot',show:{cid:true,irmpd:true,uvpd:true,sid:true,etd:false},mass:1000,elab:30,gas:'N2',uv:193};
+const PRE={prot:{an:'pep',go:'id',ins:'orbi',z:2,en:'Proteomics run',zh:'蛋白質體學例行分析'},phos:{an:'ptm',go:'loc',ins:'orbi',z:3,en:'Phosphosite',zh:'磷酸化位點'},td:{an:'prot',go:'seq',ins:'icr',z:3,en:'Top-down protein',zh:'由上而下蛋白質'},drug:{an:'small',go:'id',ins:'beam',z:1,en:'Drug metabolite',zh:'藥物代謝物'},nat:{an:'cplx',go:'quat',ins:'beam',z:3,en:'Native complex',zh:'天然複合體'}};
+const nm=o=>o[LANG]||o.en;const AVL={0:{en:'not typical',zh:'少見',c:'no'},1:{en:'add-on',zh:'選配',c:'add'},2:{en:'standard',zh:'標準',c:'std'}};
+function score(m){let s=BASE[S.an][m]+(GB[S.go][m]||0);const warn=[];
+ if((m==='etd'||m==='ethcd')&&S.z===1){s=0;warn.push(LANG==='en'?'needs ≥2 charges':'需 ≥2 電荷')}
+ if(m==='etd'&&S.z===2){s-=1.5;warn.push(LANG==='en'?'2+: much ETnoD':'2+：多為 ETnoD')}
+ if(m==='cid'&&S.an==='small'&&S.ins==='trap'){warn.push(LANG==='en'?'low-mass cutoff':'低質量截止')}
+ if((m==='cid'||m==='hcd')&&S.go==='loc')s-=1;if(m==='sid'&&S.an!=='cplx'&&S.go!=='quat')s-=0.5;
+ return {m,s:Math.max(0,s),av:AV[S.ins][m],warn}}
+function rank(){return Object.keys(ME).map(score).sort((a,b)=>(b.av>0)-(a.av>0)||b.s-a.s)}
+function upd(){const en=LANG==='en';const R=rank();const ok=R.filter(r=>r.av>0&&r.s>=2);
+ $('sBest').textContent=ok[0]?nm(ME[ok[0].m]):'—';$('sAlt').textContent=ok[1]?nm(ME[ok[1].m]):'—';
+ const w=[];if(S.z===1)w.push(en?'1+ ions: electron methods are out':'1+ 離子：電子類方法不可用');if(S.an==='ptm'&&S.go==='loc')w.push(en?'CID/HCD lose H₃PO₄ or glycans first':'CID／HCD 會先丟 H₃PO₄ 或醣基');if(S.an==='cplx')w.push(en?'CID ejects one unfolded, highly charged subunit':'CID 會拋出一個展開、高電荷的次單元');
+ if(S.ins==='beam'&&(S.an==='ptm'||S.an==='prot'))w.push(en?'this instrument usually lacks ETD':'這類儀器通常沒有 ETD');$('sWarn').textContent=w.join(' · ')||'—';
+ const mx=7;$('rank').innerHTML=R.map(r=>{const a=AVL[r.av];return `<div class="mrow ${r.av?'':'off'}"><span class="nm">${nm(ME[r.m])}</span><span class="bar"><i style="width:${100*r.s/mx}%;background:${ME[r.m].c}"></i></span><span class="tag ${a.c}">${nm(a)}</span><span class="why">${nm(WHY[r.m])}${r.warn.length?' <b>· '+r.warn.join(' · ')+'</b>':''}</span></div>`}).join('');notes()}
+function notes(){const en=LANG==='en',o=[];const R=rank().filter(r=>r.av>0&&r.s>0);
+ if(R[0])o.push(en?`For a ${nm(AN[S.an]).toLowerCase()} and the question "${nm(GO[S.go]).toLowerCase()}", start with ${nm(ME[R[0].m])}${R[1]?`, then try ${nm(ME[R[1].m])}`:''}.`:`分析${nm(AN[S.an])}、想${nm(GO[S.go])}時，先用 ${nm(ME[R[0].m])}${R[1]?`，再試 ${nm(ME[R[1].m])}`:''}。`);
+ const g=GAS[S.gas],ecm=S.elab*g/(g+S.mass);o.push(en?`One ${S.gas} collision at ${S.elab} eV gives a ${S.mass} Da ion at most ${ecm.toFixed(2)} eV, so CID is many small steps; one ${S.uv} nm photon gives ${(1239.84/S.uv).toFixed(2)} eV at once.`:`${S.elab} eV 的一次 ${S.gas} 碰撞，最多給 ${S.mass} Da 的離子 ${ecm.toFixed(2)} eV，所以 CID 是很多小步；一個 ${S.uv} nm 光子一次就給 ${(1239.84/S.uv).toFixed(2)} eV。`);
+ if(S.mass>=3000)o.push(en?'Heavier ions get less per collision (E_cm falls as the ion mass rises), one reason large proteins are hard to fragment by CID.':'離子越重，每次碰撞拿到的越少（E_cm 隨離子質量上升而下降），這是大蛋白難用 CID 打碎的原因之一。');
+ $('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${o.map(s=>`<li>${s}</li>`).join('')}</ul>`}
+/* ---------- energy canvas ---------- */
+const GAS={He:4.0026,N2:28.0061,Ar:39.9624};const EW=1200,EH=480;let ex_;
+function seq(m){const g=GAS[S.gas],ecm=S.elab*g/(g+S.mass);const thr=Math.max(4,S.mass/1000*12);const R=(()=>{let s=17;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}})();const pts=[];let e=0,t=0;
+ if(m==='cid'){for(let i=0;i<4000&&e<thr*1.05;i++){t+=1;e+=ecm*(0.3+0.6*R());pts.push([t,e])}return {pts,thr,unit:'col'}}
+ if(m==='irmpd'){const ph=0.117;for(let i=0;i<8000&&e<thr*1.05;i++){t+=0.35;e+=ph;pts.push([t,e])}return {pts,thr}}
+ if(m==='uvpd'){const ph=1239.84/S.uv;pts.push([1.5,ph]);return {pts,thr,fast:1}}
+ if(m==='etd'){pts.push([1.5,5]);return {pts,thr,fast:1}}
+ if(m==='sid'){pts.push([1.5,Math.min(S.elab*0.2,thr*1.4)]);return {pts,thr,fast:1}}}
+function drawEn(){const x=ex_,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';x.clearRect(0,0,EW,EH);x.fillStyle=css('--cv');x.fillRect(0,0,EW,EH);
+ const X=90,Y=40,W=1040,H=360;const thr=Math.max(4,S.mass/1000*12);const ymax=thr*1.5;
+ const all=['cid','irmpd','uvpd','sid','etd'].filter(m=>S.show[m]).map(m=>[m,seq(m)]);const tmax=Math.max(60,...all.map(([m,q])=>q.pts.length?q.pts[q.pts.length-1][0]:0))*1.05;
+ x.strokeStyle=ink;x.lineWidth=2;x.beginPath();x.moveTo(X,Y);x.lineTo(X,Y+H);x.lineTo(X+W,Y+H);x.stroke();fnt(x,13,700);x.fillStyle=mut;x.textAlign='center';x.fillText(en?'time (collisions or photons, schematic) →':'時間（碰撞或光子數，示意）→',X+W/2,Y+H+34);
+ x.save();x.translate(X-50,Y+H/2);x.rotate(-Math.PI/2);x.fillText(en?'internal energy (eV)':'內能（eV）',0,0);x.restore();
+ const py=e=>Y+H-H*Math.min(e,ymax)/ymax,px=t=>X+W*t/tmax;fnt(x,12,600);x.textAlign='right';for(let e=0;e<=ymax;e+=ymax>30?10:ymax>12?5:2){x.fillStyle=mut;x.fillText(e,X-8,py(e)+4)}
+ x.setLineDash([8,6]);x.strokeStyle=PAL.coral;x.beginPath();x.moveTo(X,py(thr));x.lineTo(X+W,py(thr));x.stroke();x.setLineDash([]);fnt(x,12,800);x.fillStyle=PAL.coral;x.textAlign='left';x.fillText((en?'slow heating must reach ≈ ':'慢加熱需累積到 ≈ ')+thr.toFixed(0)+' eV'+(en?' (energy shared by all modes, schematic)':'（能量分給所有振動模式，示意）'),X+8,py(thr)-6);x.setLineDash([3,5]);x.strokeStyle=mut;x.beginPath();x.moveTo(X,py(3.6));x.lineTo(X+W,py(3.6));x.stroke();x.setLineDash([]);x.fillStyle=mut;x.textAlign='right';x.fillText(en?'one C–C bond ≈ 3.6 eV: a single large step can break it directly':'單一 C–C 鍵 ≈ 3.6 eV：一大步就能直接打斷',X+W-6,py(3.6)+16);
+ all.forEach(([m,q])=>{const c=ME[m].c;x.strokeStyle=c;x.lineWidth=3;x.beginPath();x.moveTo(px(0),py(0));let pe=0;q.pts.forEach(([t,e])=>{x.lineTo(px(t),py(pe));x.lineTo(px(t),py(e));pe=e});x.lineTo(px(tmax),py(pe));x.stroke();
+  const last=q.pts[q.pts.length-1];fnt(x,12,800);x.fillStyle=c;x.textAlign='left';const lx=q.fast?X+W*({uvpd:0.18,sid:0.42,etd:0.66}[m]):Math.min(px(last[0])+6,X+W-130);x.fillText(nm(ME[m])+(q.fast?(en?' · one step':' · 一步'):''),lx,py(last[1])+(q.fast&&m!=='uvpd'?16:-6))});
+ x.textAlign='left'}
+function fill(){$('presets').innerHTML=Object.keys(PRE).map(k=>`<button class="btn" type="button" data-p="${k}" aria-pressed="${k===S.pre}">${nm(PRE[k])}</button>`).join('');$('presets').querySelectorAll('button').forEach(b=>b.onclick=()=>{const p=PRE[b.dataset.p];set({an:p.an,go:p.go,ins:p.ins,z:p.z,pre:b.dataset.p})});
+ const seg=(id,obj,key,num)=>{$(id).innerHTML=Object.keys(obj).map(k=>`<button type="button" data-k="${k}" aria-pressed="${String(S[key])===k}">${typeof obj[k]==='string'?obj[k]:nm(obj[k])}</button>`).join('');$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>set({[key]:num?+b.dataset.k:b.dataset.k,pre:null}))};
+ seg('ans',AN,'an');seg('gos',GO,'go');seg('ins',IN,'ins');seg('zs',{1:'1+',2:'2+',3:'≥3+'},'z',1);seg('gases',{He:'He',N2:'N₂',Ar:'Ar'},'gas');seg('uvs',{193:'193 nm',213:'213 nm'},'uv',1);
+ $('shows').innerHTML=['cid','irmpd','uvpd','sid','etd'].map(m=>`<button type="button" data-s="${m}" aria-pressed="${S.show[m]}">${nm(ME[m])}</button>`).join('');$('shows').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.show[b.dataset.s]=!S.show[b.dataset.s];set({})})}
+function upd2(){const g=GAS[S.gas],ecm=S.elab*g/(g+S.mass),thr=Math.max(4,S.mass/1000*12),en=LANG==='en';$('vMass').textContent=S.mass+' Da';$('vElab').textContent=S.elab+' eV';$('mass').value=S.mass;$('elab').value=S.elab;
+ $('sEcm').textContent=ecm.toFixed(2)+' eV';$('sIr').textContent='0.117 eV';$('sUv').textContent=(1239.84/S.uv).toFixed(2)+' eV ('+S.uv+' nm)';$('sN').textContent='≈ '+Math.ceil(thr/(ecm*0.6))+(en?' (at 60% conversion)':'（以 60% 轉換計）')}
+function set(o){if(o.show){Object.assign(S.show,o.show);delete o.show}Object.assign(S,o);fill();upd();upd2();drawEn()}
+function refresh(){ex_=setup($('en'),EW,EH);drawEn()}
+function applyLang(){applyI18n(TX);fill();upd();upd2();refresh()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+$('mass').oninput=e=>set({mass:+e.target.value});$('elab').oninput=e=>set({elab:+e.target.value});
+function tick(dt){}
+window.__sim={S,set,tick,PRE,refresh,setLang(l){LANG=l;applyLang()},ro(){return {best:$('sBest').textContent,alt:$('sAlt').textContent,warn:$('sWarn').textContent,ecm:$('sEcm').textContent,uv:$('sUv').textContent,n:$('sN').textContent}}};
+applyLang();addEventListener('resize',refresh);matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);
+
+})();</script></body></html>
