@@ -272,9 +272,15 @@ function sampleArt(x){const ink=css('--cv-ink');const s=S.s,m=S.m,en=LANG==='en'
   fnt(x,12,600);x.fillStyle=css('--cv-muted');x.fillText(en?'solvent carries the sample toward the tip':'溶劑把樣品往紙尖帶',430,218);fnt(x,13,700);x.fillStyle=ink;x.fillText(en?'paper triangle + sample · solvent · 3–5 kV':'三角紙＋樣品 · 加溶劑 · 3–5 kV',420,280);return}
  if(m==='eesi')return;
  if(m==='pesi'){x.fillStyle='rgba(255,255,255,.6)';rr(x,170,230,140,120,10);x.fill();x.fillStyle='#cfe6ef';x.fillRect(172,280,136,68);x.strokeStyle=ink;x.lineWidth=2.5;rr(x,170,230,140,120,10);x.stroke();fnt(x,13,700);x.fillStyle=ink;x.fillText(SMP[s][LANG],170,375);return}
+ if(m==='tdesi')return;
  x.fillStyle=s==='tissue'?'#e8a0a0':s==='spot'?'#efe6d2':s==='liquid'?'#cfe6ef':s==='vapor'?'#e4e4e4':'#d8d2c4';rr(x,120,G.surfY,820,26,8);x.fill();x.strokeStyle=ink;x.lineWidth=2.5;x.stroke();
  if(s==='spot'){x.fillStyle='#b5473a';x.beginPath();x.ellipse(700,G.surfY+6,60,9,0,0,7);x.fill()}
+ if(s!=='liquid'&&s!=='vapor'){x.fillStyle='rgba(120,100,80,.45)';rr(x,470,G.surfY-7,340,9,4);x.fill();for(let i=0;i<22;i++){x.fillStyle='#8a939c';x.beginPath();x.arc(480+i*15.2,G.surfY-8,3.6,0,7);x.fill()}
+  fnt(x,12,600);x.fillStyle=css('--cv-muted');x.fillText(en?'sample layer':'樣品層',820,G.surfY-6)}
  fnt(x,13,700);x.fillStyle=ink;x.fillText(SMP[s][LANG],120,G.surfY+46)}
+const NP=[[430,60],[540,292],[566,292],[604,172],[746,172]];
+function npPt(u){const L=[];let tot=0;for(let i=1;i<NP.length;i++){const d=Math.hypot(NP[i][0]-NP[i-1][0],NP[i][1]-NP[i-1][1]);L.push(d);tot+=d}let r=u*tot;for(let i=0;i<L.length;i++){if(r<=L[i]){const k=r/L[i];return [lerp(NP[i][0],NP[i+1][0],k),lerp(NP[i][1],NP[i+1][1],k),i]}r-=L[i]}return [NP[4][0],NP[4][1],3]}
+function tdPhase(){return (T*0.22)%1}
 function pesiY(){const c=(T*0.4)%1;return c<0.25?lerp(150,300,c/0.25):c<0.4?300:c<0.6?lerp(300,150,(c-0.4)/0.2):150}
 const lerp=(a,b,u)=>a+(b-a)*u;
 const ESIF=()=>M[S.m].f!=='plasma';
@@ -285,14 +291,14 @@ let acc={};function every(key,rate,dt,fn){acc[key]=(acc[key]||0)+dt*rate;while(a
 const TWO={sx:520,sy:160};
 function spawn(dt){const m=S.m,r=rnd;
  if(m==='desi'){const tp=tipOf(420,150,Math.PI/4);every('p',5,dt,()=>parts.push({...drop(tp.x,tp.y,85+15*r(),85+15*r(),false,6),prim:true}))}
- if(m==='nano'){every('p',5,dt,()=>parts.push(drop(746,165,90+30*r(),(r()-.5)*30,r()<0.85)))}
+ if(m==='nano'){every('p',5,dt,()=>parts.push(drop(758,172,90+30*r(),(r()-.5)*30,r()<0.85)))}
  if(m==='paper'){every('p',5,dt,()=>parts.push(drop(712,155,80+30*r(),(r()-.5)*30,r()<0.85)))}
  if(m==='pesi'){const ty=pesiY();if(ty<175)every('p',6,dt,()=>parts.push(drop(240,ty+14,90+30*r(),(r()-.5)*30,r()<0.85)))}
  if(M[m].f==='plasma'){every('he',22,dt,()=>parts.push({k:'rion',x:375,y:G.inY+(r()-.5)*30,vx:150+40*r(),vy:(r()-.5)*8,ex:true}));
   every('n',4,dt,()=>parts.push({k:'neu',x:520+300*r(),y:G.surfY-4,vx:8*(r()-.5),vy:-38-18*r()}))}
  if(M[m].f==='two'){if(m==='eesi'){const tp=tipOf(EI.x,EI.y,EA);every('p',6,dt,()=>parts.push({...drop(tp.x,tp.y,Math.cos(EA)*100+12*(r()-.5),Math.sin(EA)*100+12*(r()-.5),false),ee:0.9}))}else{const tp=tipOf(TWO.sx,TWO.sy,0);every('p',6,dt,()=>parts.push(drop(tp.x,tp.y+(r()-.5)*8,95+25*r(),(r()-.5)*36,false)))}
   if(m==='eldi'||m==='laesi'){if((T*0.8)%1<0.08)every('n',150,dt,()=>parts.push({k:'neu',x:690+40*(r()-.5),y:G.surfY-4,vx:10*(r()-.5),vy:-70-40*r()}))}
-  if(m==='tdesi')every('n',9,dt,()=>parts.push({k:'neu',x:705+14*(r()-.5),y:92,vx:6*(r()-.5),vy:45+15*r()}));
+  if(m==='tdesi'&&tdPhase()>0.32&&tdPhase()<0.9)every('n',10,dt,()=>parts.push({k:'neu',x:705+10*(r()-.5),y:102,vx:6*(r()-.5),vy:45+15*r()}));
   if(m==='eesi'){const a=-EA,sp=tipOf(EE.x,EE.y,a);every('n',6,dt,()=>parts.push({k:'neu',x:sp.x,y:sp.y,vx:Math.cos(a)*(80+20*r())+10*(r()-.5),vy:Math.sin(a)*(80+20*r())+10*(r()-.5),big:S.s!=='vapor'}))}}}
 const EP={x:800,y:160},EA=Math.PI/6;const EI={x:EP.x-176*Math.cos(EA),y:EP.y-176*Math.sin(EA)},EE={x:EP.x-176*Math.cos(EA),y:EP.y+176*Math.sin(EA)};
 function step(dt){T+=dt;if(!S.paused)spawn(dt);const f=M[S.m].f,add=[];
@@ -318,8 +324,11 @@ function drawAnim(){const x=ax_,ink=css('--cv-ink'),mut=css('--cv-muted');const 
  x.clearRect(0,0,AW,AH);x.fillStyle=css('--cv');x.fillRect(0,0,AW,AH);
  sampleArt(x);inlet(x);
  if(m==='desi'){sprayer(x,420,150,Math.PI/4,'');fnt(x,13,700);x.fillStyle=ink;x.fillText(en?'ESI sprayer: charged solvent droplets':'電灑噴頭：帶電溶劑液滴',450,112);x.fillStyle='rgba(42,157,143,.3)';x.beginPath();x.ellipse(600,G.surfY-1,80,6,0,0,7);x.fill();fnt(x,12,600);x.fillStyle=mut;x.fillText(en?'solvent film dissolves analyte':'溶劑薄膜溶出分析物',690,G.surfY-10)}
- if(m==='nano'){x.fillStyle='#dfe3e7';rr(x,520,150,50,G.surfY-150,8);x.fill();x.strokeStyle=ink;x.lineWidth=2.5;x.stroke();x.fillStyle='#cfe6ef';x.beginPath();x.ellipse(545,G.surfY-2,40,8,0,0,7);x.fill();
-  fnt(x,13,700);x.fillStyle=ink;x.fillText(en?'liquid bridge on the surface':'液體橋接觸表面',420,140);sprayer(x,720,165,0,'');fnt(x,12,600);x.fillStyle=mut;x.fillText(en?'nanospray emitter':'奈噴霧出口',640,200)}
+ if(m==='nano'){x.lineCap='round';x.lineJoin='round';x.strokeStyle=ink;x.lineWidth=15;x.beginPath();x.moveTo(...NP[0]);x.lineTo(...NP[1]);x.stroke();x.beginPath();x.moveTo(...NP[2]);x.lineTo(...NP[3]);x.lineTo(...NP[4]);x.stroke();
+  x.strokeStyle='#e6f2f5';x.lineWidth=10;x.beginPath();x.moveTo(...NP[0]);x.lineTo(...NP[1]);x.stroke();x.beginPath();x.moveTo(...NP[2]);x.lineTo(...NP[3]);x.lineTo(...NP[4]);x.stroke();x.lineCap='butt';
+  x.fillStyle='rgba(42,157,143,.55)';x.beginPath();x.ellipse(553,G.surfY-4,24,7,0,0,7);x.fill();x.beginPath();x.moveTo(746,166);x.lineTo(760,172);x.lineTo(746,178);x.closePath();x.fill();
+  for(let i=0;i<26;i++){const u=((T*0.1)+i/26)%1,[px,py,seg]=npPt(u);x.fillStyle='#2a9d8f';x.beginPath();x.arc(px,py,2.6,0,7);x.fill();if(seg>=1&&i%3!==0){x.fillStyle='#7d8791';x.beginPath();x.arc(px+3,py-2,2.4,0,7);x.fill()}}
+  fnt(x,12,700);x.fillStyle=ink;x.fillText(en?'solvent in':'溶劑流入',350,52);x.fillText(en?'liquid bridge: solvent dissolves the analyte':'液體橋：溶劑溶出分析物',400,G.surfY-24);x.fillText(en?'extract flows to the nanospray tip':'萃取液流向奈噴霧尖端',620,150)}
  if(m==='pesi'){const ty=pesiY();x.strokeStyle=ink;x.lineWidth=5;x.beginPath();x.moveTo(240,ty-170);x.lineTo(240,ty);x.stroke();if(ty<175){x.fillStyle='rgba(42,157,143,.85)';x.beginPath();x.moveTo(234,ty);x.lineTo(246,ty);x.lineTo(240,ty+14);x.closePath();x.fill()}fnt(x,13,700);x.fillStyle=ink;x.fillText(en?'solid needle: dip, lift, spray (~3 kV)':'實心針：沾取、提起、噴霧（約 3 kV）',270,60)}
  if(m==='paper'){x.fillStyle='rgba(42,157,143,.85)';x.beginPath();x.moveTo(698,149);x.lineTo(712,155);x.lineTo(698,161);x.closePath();x.fill();fnt(x,12,600);x.fillStyle=mut;x.fillText(en?'Taylor cone at the tip':'紙尖的泰勒錐',640,130)}
  if(f==='plasma'){x.fillStyle='#d9d3e8';rr(x,130,G.inY-28,245,56,12);x.fill();x.strokeStyle=ink;x.lineWidth=2.5;x.stroke();fnt(x,13,700);x.fillStyle=ink;x.fillText(m==='dart'?(en?'DART source: discharge, heated He':'DART 源：放電、加熱氦氣'):(en?'LTP probe: cool plasma':'LTP 探頭：低溫電漿'),130,G.inY-40);
@@ -329,10 +338,16 @@ function drawAnim(){const x=ax_,ink=css('--cv-ink'),mut=css('--cv-muted');const 
  if(f==='two'){if(m==='eesi'){sprayer(x,EI.x,EI.y,EA,'');fnt(x,13,700);x.fillStyle=ink;x.fillText(en?'ionizing spray: solvent, 3–5 kV (does the charging)':'游離噴霧：溶劑，3–5 kV（負責帶電）',700,46)}else sprayer(x,TWO.sx,TWO.sy,0,en?'ESI sprayer (does the charging)':'電灑噴頭（負責帶電）');
   if(m==='eldi'||m==='laesi'){const lc=m==='eldi'?'#7a5cc4':'#c0392b',pulse=(T*0.8)%1<0.08;x.strokeStyle=lc;x.lineWidth=pulse?7:2;x.globalAlpha=pulse?1:0.35;x.beginPath();x.moveTo(560,16);x.lineTo(690,G.surfY);x.stroke();x.globalAlpha=1;fnt(x,13,700);x.fillStyle=lc;x.fillText(m==='eldi'?(en?'UV laser pulse (N₂, 337 nm)':'紫外雷射脈衝（N₂，337 nm）'):(en?'mid-IR laser pulse (water O–H)':'中紅外雷射脈衝（水的 O–H）'),330,30);
    fnt(x,12,600);x.fillStyle=mut;x.fillText(en?'neutral plume rises into the ESI plume':'中性羽流上升進入電灑區',720,G.surfY-20)}
-  if(m==='tdesi'){x.fillStyle='#f2c3a6';rr(x,620,34,170,54,10);x.fill();x.strokeStyle=ink;x.lineWidth=2.5;x.stroke();x.fillStyle=css('--cv');x.fillRect(694,85,22,6);x.fillRect(699,30,12,8);
-   const pd=Math.min(1,((T*0.25)%1)/0.3);x.strokeStyle=ink;x.lineWidth=4;x.beginPath();x.moveTo(705,lerp(-30,6,pd));x.lineTo(705,lerp(40,76,pd));x.stroke();x.fillStyle='#8d8473';rr(x,695,lerp(-40,-4,pd),20,14,4);x.fill();
-   fnt(x,13,700);x.fillStyle=ink;x.fillText(en?'heater + N₂':'加熱器＋氮氣',800,66);x.fillText(en?'probe lowered from above →':'探針由上往下插入 →',520,22);
-   fnt(x,12,600);x.fillStyle=mut;x.fillText(en?'① probe touches the sample → ② lowered into the heater → ③ N₂ carries neutrals down':'① 探針沾取樣品 → ② 由上插入加熱器 → ③ 氮氣把中性分子往下帶',560,G.surfY-12)}
+  if(m==='tdesi'){const ph=tdPhase(),pd=Math.min(1,ph/0.3),fade=ph<0.32?1:Math.max(0,1-(ph-0.32)/0.4);
+   x.fillStyle='#f2c3a6';rr(x,640,22,130,78,8);x.fill();x.strokeStyle=ink;x.lineWidth=2.5;x.stroke();
+   x.strokeStyle='#d1495b';x.lineWidth=2;for(const sx of [656,734]){x.beginPath();for(let k=0;k<=12;k++){const yy=28+k*5.5;x.lineTo(sx+(k%2?10:0),yy)}x.stroke()}
+   x.fillStyle='rgba(215,236,244,.95)';x.fillRect(692,14,26,94);x.strokeStyle=ink;x.lineWidth=2;x.strokeRect(692,14,26,94);
+   x.strokeStyle='#5b7bb2';x.lineWidth=2;x.beginPath();x.moveTo(800,40);x.lineTo(770,40);x.lineTo(718,40);x.stroke();x.fillStyle='#5b7bb2';x.beginPath();x.moveTo(722,36);x.lineTo(716,40);x.lineTo(722,44);x.fill();
+   const ty=lerp(-20,74,pd);x.strokeStyle=ink;x.lineWidth=3.5;x.beginPath();x.moveTo(705,ty-80);x.lineTo(705,ty);x.stroke();x.fillStyle='#8d8473';rr(x,695,ty-92,20,14,4);x.fill();
+   if(fade>0){x.fillStyle=`rgba(181,71,58,${0.9*fade})`;x.beginPath();x.ellipse(705,ty-4,5.5,8,0,0,7);x.fill()}
+   fnt(x,12,700);x.fillStyle=ink;x.fillText(en?'quartz tube (like a GC liner)':'石英管（類似 GC 進樣襯管）',808,104);x.fillText(en?'heater around the tube':'管外加熱器',808,84);x.fillText('N₂',806,44);
+   x.fillText(en?'probe with sample on its tip, lowered from above':'沾了樣品的探針由上往下插入',350,22);
+   fnt(x,12,600);x.fillStyle=mut;x.fillText(en?'① probe touches the sample → ② lowered into the hot tube → ③ N₂ carries neutrals down into the ESI plume':'① 探針沾取樣品 → ② 插入加熱石英管 → ③ 氮氣把中性分子往下帶進電灑區',440,260)}
   if(m==='eesi'){const a=-EA;if(S.s==='vapor'){x.save();x.translate(EE.x,EE.y);x.rotate(a);x.fillStyle='#e4e4e4';x.fillRect(-150,-16,156,32);x.strokeStyle=ink;x.lineWidth=2.5;x.strokeRect(-150,-16,156,32);x.restore()}else sprayer(x,EE.x,EE.y,a,'',false);
    fnt(x,13,700);x.fillStyle=ink;x.fillText(S.s==='vapor'?(en?'breath / vapor tube':'呼氣／蒸氣管'):(en?'sample nebulizer (N₂, no voltage)':'樣品霧化器（氮氣，不加電壓）'),700,290);
    const cx=EP.x,cy=EP.y;x.strokeStyle='#e76f51';x.lineWidth=2;x.beginPath();x.arc(cx,cy,52,Math.PI-EA,Math.PI+EA);x.stroke();
