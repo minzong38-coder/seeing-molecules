@@ -1,0 +1,263 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Connecting capillary electrophoresis to a mass spectrometer: sheath-flow and sheathless porous-tip interfaces | Seeing Molecules</title>
+<meta name="description" content="Interactive simulation: close the CE circuit and power the electrospray at the same time. Compare a sheath-flow interface with a sheathless porous tip, change capillary diameter, sheath flow and background electrolyte, and see flow into the spray, dilution and relative signal.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+#circ{min-width:760px}#sig,#dil{width:50%!important;min-width:380px}
+.stat .v.warn{color:#e76f51}.stat .v.ok{color:#2a9d8f}
+
+</style></head><body>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · Capillary electrophoresis</span>
+      <h1 data-i="h1">Connecting CE to a Mass Spectrometer</h1>
+      <p class="lede" data-i="lede">Capillary electrophoresis needs a closed electrical circuit from inlet to outlet, and electrospray needs a voltage at the tip. When the outlet of the capillary is the electrospray tip, both have to share one connection. A sheath liquid makes the contact but dilutes the sample; a porous tip lets ions pass through the capillary wall and keeps the flow at nanoliters per minute.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card" id="sec1">
+    <div class="card-h"><h2 data-i="cH">1 · Close the circuit, feed the spray</h2><span class="sub" data-i="cS">Inlet vial at high voltage, capillary, electrospray tip, mass spectrometer inlet. Moving dots show where current flows; the plume appears only when the tip has both a voltage and liquid.</span></div>
+    <div class="controls first"><div class="ctl presets" id="presets"></div></div>
+    <div class="controls">
+      <div class="ctl"><label data-i="lI">Interface</label><div class="seg" id="is"></div></div>
+      <div class="ctl"><label data-i="lQ">Sheath flow</label><div class="seg" id="qs"></div></div>
+      <div class="ctl"><label data-i="lD">Capillary inner diameter</label><div class="seg" id="ds"></div></div>
+      <div class="ctl"><label data-i="lB">Background electrolyte</label><div class="seg" id="bs"></div></div>
+    </div>
+    <div class="cv-scroll"><canvas id="circ" aria-label="CE-MS interface schematic"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="kC">CE circuit</span><span class="v" id="sC"></span></div>
+      <div class="stat"><span class="k" data-i="kF">Flow into the spray</span><span class="v" id="sF"></span></div>
+      <div class="stat"><span class="k" data-i="kX">Dilution of the CE effluent</span><span class="v" id="sX"></span></div>
+    </div>
+  </section>
+
+  <section class="card" id="sec2">
+    <div class="card-h"><h2 data-i="c2H">2 · What reaches the mass spectrometer</h2><span class="sub" data-i="c2S">Left: relative signal for the three interfaces with your capillary and electrolyte (sheath flow 3 µL/min with formic acid in a 30 µm capillary = 1). Right: the liquid entering the spray, colored by origin.</span></div>
+    <div class="cv-scroll" style="display:flex;gap:0"><canvas id="sig" aria-label="Relative signal"></canvas><canvas id="dil" aria-label="Spray liquid composition"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="kS">Relative signal</span><span class="v" id="sS"></span></div>
+      <div class="stat"><span class="k" data-i="kB">Electrolyte for ESI</span><span class="v" id="sB"></span></div>
+    </div>
+  </section>
+
+  <section class="detail">
+    <div class="card notes" id="notes"></div>
+    <section class="card formula">
+      <h3 data-i="fH">Numbers behind the picture</h3>
+      <div class="row"><span class="eqb">Q_CE = v_EOF · π r²</span><span class="eqb">dilution = (Q_CE + Q_sheath) / Q_CE</span><span class="eqb">signal ∝ (c / dilution) · ε(Q)</span><span class="eqb">ε(Q) = 1 / (1 + (Q / 100 nL·min⁻¹)^0.3)</span></div>
+      <p data-i="fP">Electroosmotic velocity 2 mm/s at low pH-compatible conditions (illustrative), so a 30 µm capillary delivers about 85 nL/min. Electrospray efficiency ε(Q) is an illustrative curve that rises at nanoliter flows, as in nanoESI. Electrolyte factors (illustrative): formic acid and ammonium acetate 1, phosphate 0.2 (non-volatile, suppression and source deposits), SDS 0.05 (strong suppression).</p>
+    </section>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">Two circuits, one tip</h3><p data-i="e1">The CE current must flow out of the capillary outlet to an electrode, and the electrospray needs a voltage on the liquid at the tip. The interface has to provide both.</p></div>
+    <div class="card"><h3 data-i="e2H">Sheath flow</h3><p data-i="e2">A coaxial metal needle delivers a few microliters per minute of sheath liquid that touches the capillary outlet. It is robust and lets you tune the spray solvent, but it dilutes the nanoliter-per-minute CE effluent.</p></div>
+    <div class="card"><h3 data-i="e3H">Porous tip</h3><p data-i="e3">Moini (2007) etched the last few centimeters of a narrow capillary with HF until the wall became porous. Inside a metal sleeve filled with electrolyte, ions pass through the wall, closing the CE circuit and powering the spray at under 100 nL/min with no added liquid.</p></div>
+    <div class="card"><h3 data-i="e4H">Volatile electrolytes only</h3><p data-i="e4">Everything in the capillary ends up in the ion source. Formic acid, acetic acid and ammonium acetate evaporate; phosphate, borate and SDS suppress ionization and contaminate the source.</p></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">Electroosmotic velocity, spray efficiency and electrolyte factors are illustrative, chosen to show trends rather than predict a specific instrument.</li>
+      <li data-i="sm2">The suction or pressure that a sheath flow or nebulizer gas can add at the outlet is ignored.</li>
+      <li data-i="sm3">Electrochemical reactions at the electrodes (the subject of a later episode) are not modeled.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol id="refs">
+      <li>Olivares, J. A.; Nguyen, N. T.; Yonker, C. R.; Smith, R. D. On-line mass spectrometric detection for capillary zone electrophoresis. Anal. Chem. 1987, 59, 1230–1232. doi:10.1021/ac00135a034</li>
+      <li>Smith, R. D.; Olivares, J. A.; Nguyen, N. T.; Udseth, H. R. Capillary zone electrophoresis–mass spectrometry using an electrospray ionization interface. Anal. Chem. 1988, 60, 436–441. doi:10.1021/ac00156a013</li>
+      <li>Moini, M. Simplifying CE–MS operation. 2. Interfacing low-flow separation techniques to mass spectrometry using a porous tip. Anal. Chem. 2007, 79, 4241–4246. doi:10.1021/ac0704560</li>
+    </ol>
+  </footer>
+</div>
+
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · 毛細管電泳',h1:'CE 接質譜：電路要怎麼接',
+lede:'毛細管電泳需要從進樣端到出口端的完整電路，電噴灑則需要在噴尖加電壓。當毛細管出口就是電噴灑噴尖，兩者只能共用一個接點。鞘流液可以接通電路，但會稀釋樣品；多孔尖端讓離子穿過毛細管壁導電，流量維持在每分鐘幾奈升。',
+cH:'1 · 接通電路、供應噴灑',cS:'高壓進樣瓶、毛細管、電噴灑噴尖、質譜入口。移動的點表示電流路徑；噴尖同時有電壓和液體時，才會出現噴霧。',
+lI:'介面',lQ:'鞘流流速',lD:'毛細管內徑',lB:'背景電解質',kC:'CE 電路',kF:'進入噴灑的流量',kX:'CE 流出液的稀釋倍數',
+c2H:'2 · 什麼到得了質譜',c2S:'左：用你的毛細管與電解質，三種介面的相對訊號（以 30 µm 毛細管、甲酸、鞘流 3 µL/min = 1）。右：進入噴灑的液體，依來源上色。',
+kS:'相對訊號',kB:'電解質對 ESI',
+fH:'圖背後的數字',fP:'電滲流速度取 2 mm/s（示意值），30 µm 毛細管約流出 85 nL/min。電噴灑效率 ε(Q) 是示意曲線，在奈升流量時提高，如同 nanoESI。電解質係數（示意）：甲酸與醋酸銨 1，磷酸鹽 0.2（不揮發，抑制訊號並沉積在離子源），SDS 0.05（強烈抑制）。',
+e1H:'兩個電路，一個噴尖',e1:'CE 電流必須從毛細管出口流到電極，電噴灑則需要在噴尖的液體上加電壓。介面要同時提供這兩件事。',
+e2H:'鞘流',e2:'同軸金屬針送入每分鐘幾微升的鞘流液，接觸毛細管出口。它穩定、還能調整噴灑溶劑，但會稀釋每分鐘只有幾奈升的 CE 流出液。',
+e3H:'多孔尖端',e3:'Moini（2007）用 HF 把細毛細管末端幾公分蝕刻到管壁變成多孔。放進裝滿電解液的金屬套管後，離子穿過管壁導電，接通 CE 電路並供應噴灑電壓，流量低於 100 nL/min，不必加任何液體。',
+e4H:'只能用揮發性電解質',e4:'毛細管裡的東西最後都會進離子源。甲酸、乙酸與醋酸銨會揮發；磷酸鹽、硼酸鹽與 SDS 會抑制游離並污染離子源。',
+smH:'這個模型簡化了什麼',sm1:'電滲流速度、噴灑效率與電解質係數都是示意值，用來呈現趨勢，不是預測特定儀器。',sm2:'忽略鞘流或霧化氣在出口造成的抽吸或壓力。',sm3:'沒有模擬電極上的電化學反應（之後的影片會談）。',
+hub:'看見分子全部互動模擬',ai:'本頁以 AI 輔助製作。'}};
+const S={i:'sheath',q:3,d:30,b:'fa',pre:'std'};
+const nm=o=>LANG==='en'?o.en:o.zh;
+const IF={open:{en:'Bare tip',zh:'裸露尖端'},sheath:{en:'Sheath flow',zh:'鞘流'},porous:{en:'Porous tip (sheathless)',zh:'多孔尖端（無鞘流）'}};
+const BG={fa:{en:'Formic acid',zh:'甲酸',f:1},aa:{en:'Ammonium acetate',zh:'醋酸銨',f:1},ph:{en:'Phosphate',zh:'磷酸鹽',f:0.2},sds:{en:'SDS (MEKC)',zh:'SDS（MEKC）',f:0.05}};
+const PRE={std:{en:'Sheath 3 µL/min',zh:'鞘流 3 µL/min'},open:{en:'Bare tip',zh:'裸露尖端'},hi:{en:'Sheath 10 µL/min',zh:'鞘流 10 µL/min'},porous:{en:'Porous tip, 30 µm',zh:'多孔尖端，30 µm'},phos:{en:'Phosphate buffer',zh:'磷酸鹽緩衝液'},wide:{en:'Porous tip, 50 µm',zh:'多孔尖端，50 µm'}};
+const PV={std:{i:'sheath',q:3,d:30,b:'fa'},open:{i:'open',q:3,d:30,b:'fa'},hi:{i:'sheath',q:10,d:30,b:'fa'},porous:{i:'porous',q:3,d:30,b:'fa'},phos:{i:'porous',q:3,d:30,b:'ph'},wide:{i:'porous',q:3,d:50,b:'fa'}};
+const VEO=2e-3;const eff=Q=>1/(1+Math.pow(Q/100,0.3));
+function qce(d){return VEO*Math.PI*(d*0.5e-6)**2*6e13}// nL/min
+function sig(i,q,d,b){if(i==='open')return 0;const Qc=qce(d),Qs=i==='sheath'?q*1000:0,Q=Qc+Qs,D=Q/Qc;return eff(Q)/D*BG[b].f}
+const REF=sig('sheath',3,30,'fa');
+function solve(o){const Qc=qce(o.d),Qs=o.i==='sheath'?o.q*1000:0,Q=o.i==='open'?0:Qc+Qs;return {Qc,Qs,Q,D:o.i==='sheath'?(Qc+Qs)/Qc:1,s:sig(o.i,o.q,o.d,o.b)/REF,closed:o.i!=='open'}}
+let M={};function compute(){M=solve(S)}
+const W1=1100,H1=340,W2=550,H2=300;let c1,c2,c3,ph=0;
+const fq=q=>q>=1000?(q/1000).toFixed(q>=10000?0:1)+' µL/min':Math.round(q)+' nL/min';
+function drawCirc(){const x=c1,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';x.clearRect(0,0,W1,H1);x.fillStyle=css('--cv');x.fillRect(0,0,W1,H1);
+ const Y=150,X0=150,X1=760;// vial
+ x.fillStyle='rgba(74,127,181,.18)';rr(x,40,Y-20,90,110,12);x.fill();x.strokeStyle=ink;x.lineWidth=2;x.stroke();fnt(x,12,800);x.fillStyle=PAL.coral;x.textAlign='center';x.fillText(en?'+20 kV':'+20 kV',85,Y-32);x.fillStyle=mut;x.fillText(en?'inlet vial':'進樣瓶',85,Y+110);
+ // capillary
+ x.strokeStyle=ink;x.lineWidth=10;x.beginPath();x.moveTo(110,Y+30);x.lineTo(X0,Y);x.lineTo(X1,Y);x.stroke();x.strokeStyle='rgba(207,230,239,1)';x.lineWidth=6;x.stroke();
+ // interface
+ if(S.i==='sheath'){x.fillStyle='#c9ced6';rr(x,X1-140,Y-22,160,44,8);x.fill();x.strokeStyle=ink;x.lineWidth=2;x.stroke();x.strokeStyle=PAL.teal;x.lineWidth=4;x.setLineDash([6,4]);x.beginPath();x.moveTo(X1-130,Y-30);x.lineTo(X1-130,Y-80);x.stroke();x.setLineDash([]);fnt(x,12,700);x.fillStyle=PAL.teal;x.textAlign='center';x.fillText((en?'sheath liquid ':'鞘流液 ')+S.q+' µL/min',X1-120,Y-88)}
+ if(S.i==='porous'){x.fillStyle='#c9ced6';rr(x,X1-120,Y-24,140,48,8);x.fill();x.strokeStyle=ink;x.lineWidth=2;x.stroke();x.fillStyle='rgba(74,127,181,.25)';x.fillRect(X1-116,Y-20,132,40);for(let i=0;i<14;i++){x.fillStyle=mut;x.beginPath();x.arc(X1-110+i*9,Y+(i%2?-4:4),1.8,0,7);x.fill()}fnt(x,12,700);x.fillStyle=PAL.blue;x.textAlign='center';x.fillText(en?'porous wall in a metal sleeve with electrolyte':'金屬套管內的多孔管壁＋電解液',X1-50,Y-36)}
+ // ESI voltage source
+ const hasV=S.i!=='open';x.strokeStyle=hasV?PAL.coral:mut;x.lineWidth=2;x.beginPath();x.moveTo(X1-60,Y+24);x.lineTo(X1-60,Y+90);x.lineTo(X1+40,Y+90);x.stroke();x.fillStyle=css('--cv');x.beginPath();x.arc(X1+60,Y+90,20,0,7);x.fill();x.strokeStyle=ink;x.stroke();fnt(x,11,800);x.fillStyle=ink;x.textAlign='center';x.fillText('+3 kV',X1+60,Y+94);fnt(x,11,700);x.fillStyle=mut;x.fillText(en?'ESI supply':'ESI 電源',X1+60,Y+128);
+ // MS inlet
+ x.fillStyle='#d8cdb5';rr(x,980,Y-60,90,120,10);x.fill();x.strokeStyle=ink;x.lineWidth=2;x.stroke();x.fillStyle=ink;x.fillRect(975,Y-6,10,12);fnt(x,12,800);x.fillStyle=ink;x.textAlign='center';x.fillText('MS',1025,Y+4);
+ // current dots
+ if(M.closed){const n=16;for(let i=0;i<n;i++){const u=((ph*0.25+i/n)%1);let xx,yy;if(u<0.85){xx=X0+(X1-60-X0)*(u/0.85);yy=Y}else{xx=X1-60;yy=Y+24+66*((u-0.85)/0.15)}x.fillStyle=PAL.gold;x.beginPath();x.arc(xx,yy,3.5,0,7);x.fill()}}
+ else{fnt(x,13,800);x.fillStyle=PAL.coral;x.textAlign='center';x.fillText(en?'✕ no electrical contact at the outlet: no CE current, no spray':'✕ 出口沒有電接點：沒有 CE 電流，也沒有噴霧',(X0+X1)/2,Y+60)}
+ // plume
+ if(M.closed&&M.Q>0){const w=Math.min(1,0.25+Math.log10(M.Q)/4.5);const R=mulberry(Math.floor(ph*8));for(let i=0;i<40;i++){const u=R(),sp=u*(980-X1-30);const xx=X1+30+sp,yy=Y+(R()-0.5)*sp*0.55*w;x.fillStyle=`rgba(231,111,81,${0.75-u*0.5})`;x.beginPath();x.arc(xx,yy,2+3*(1-u)*w,0,7);x.fill()}
+  x.fillStyle='rgba(231,111,81,.25)';x.beginPath();x.moveTo(X1+22,Y-4);x.lineTo(X1+22,Y+4);x.lineTo(X1+40+30*w,Y);x.closePath();x.fill()}
+ fnt(x,12,600);x.fillStyle=mut;x.textAlign='left';x.fillText(en?`capillary ${S.d} µm i.d. · electroosmotic flow ≈ ${fq(M.Qc)} · ${nm(BG[S.b])}`:`毛細管內徑 ${S.d} µm · 電滲流 ≈ ${fq(M.Qc)} · ${nm(BG[S.b])}`,40,H1-14)}
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function drawSig(){const x=c2,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';x.clearRect(0,0,W2,H2);x.fillStyle=css('--cv');x.fillRect(0,0,W2,H2);
+ const vals=['open','sheath','porous'].map(i=>[i,sig(i,S.q,S.d,S.b)/REF]);const vmax=Math.max(2,...vals.map(v=>v[1]))*1.15;const X0=40,Y0=40,PH=190,bw=110;
+ vals.forEach(([i,v],k)=>{const X=X0+30+k*(bw+40),h=PH*v/vmax;x.fillStyle=i===S.i?PAL.teal:'rgba(154,163,173,.6)';rr(x,X,Y0+PH-h,bw,Math.max(h,2),8);x.fill();x.strokeStyle=ink;x.lineWidth=1.5;x.stroke();
+  fnt(x,13,800);x.fillStyle=ink;x.textAlign='center';x.fillText(v>0?'×'+(v>=10?v.toFixed(0):v.toFixed(v<0.1?3:1)):'0',X+bw/2,Y0+PH-h-8);fnt(x,11,700);x.fillStyle=mut;x.fillText(nm(IF[i]).split(' (')[0],X+bw/2,Y0+PH+18)});
+ fnt(x,11,600);x.fillStyle=mut;x.textAlign='left';x.fillText(en?'relative signal, same sample concentration':'相同樣品濃度下的相對訊號',X0,H2-14)}
+function drawDil(){const x=c3,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';x.clearRect(0,0,W2,H2);x.fillStyle=css('--cv');x.fillRect(0,0,W2,H2);
+ const X0=60,Y0=40,Wd=430,Hh=170;x.strokeStyle=ink;x.lineWidth=1.5;x.strokeRect(X0,Y0,Wd,Hh);
+ if(M.Q>0){const fr=M.Qc/M.Q;const n=400,R=mulberry(9),cols=Math.round(Math.sqrt(n*Wd/Hh)),rows=Math.ceil(n/cols);for(let i=0;i<cols*rows;i++){const cx=X0+(i%cols+0.5)*Wd/cols,cy=Y0+(Math.floor(i/cols)+0.5)*Hh/rows;x.fillStyle=R()<fr?PAL.coral:'rgba(42,157,143,.45)';x.beginPath();x.arc(cx,cy,3.2,0,7);x.fill()}
+  fnt(x,13,800);x.fillStyle=ink;x.textAlign='center';x.fillText(en?`CE effluent ${(fr*100).toFixed(fr<0.1?1:0)}% · sheath ${((1-fr)*100).toFixed(fr<0.1?1:0)}%`:`CE 流出液 ${(fr*100).toFixed(fr<0.1?1:0)}% · 鞘流液 ${((1-fr)*100).toFixed(fr<0.1?1:0)}%`,X0+Wd/2,Y0+Hh+26)}
+ else{fnt(x,13,800);x.fillStyle=PAL.coral;x.textAlign='center';x.fillText(en?'no spray':'沒有噴霧',X0+Wd/2,Y0+Hh/2)}
+ fnt(x,11,600);x.fillStyle=mut;x.textAlign='left';x.fillText(en?'coral: liquid from the capillary · green: sheath liquid':'珊瑚色：毛細管流出液 · 綠色：鞘流液',X0,H2-14)}
+function segs(id,obj,key,num){$(id).innerHTML=Object.keys(obj).map(k=>`<button type="button" data-v="${k}" aria-pressed="${String(S[key])===k}">${typeof obj[k]==='object'?nm(obj[k]):obj[k]}</button>`).join('');$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>set({[key]:num?+b.dataset.v:b.dataset.v,pre:null}))}
+function fill(){$('presets').innerHTML=Object.keys(PRE).map(k=>`<button class="btn" type="button" data-p="${k}" aria-pressed="${k===S.pre}">${nm(PRE[k])}</button>`).join('');$('presets').querySelectorAll('button').forEach(b=>b.onclick=()=>set(Object.assign({pre:b.dataset.p},PV[b.dataset.p])));
+ segs('is',IF,'i',false);segs('qs',{1:'1 µL/min',3:'3 µL/min',10:'10 µL/min'},'q',true);segs('ds',{20:'20 µm',30:'30 µm',50:'50 µm'},'d',true);segs('bs',BG,'b',false);$('qs').style.opacity=S.i==='sheath'?1:0.4}
+function stats(){const en=LANG==='en';$('sC').textContent=M.closed?(en?'closed':'接通'):(en?'open: no current':'斷路：沒有電流');$('sC').className='v '+(M.closed?'ok':'warn');
+ $('sF').textContent=M.Q>0?fq(M.Q):'—';$('sX').textContent=M.closed?'×'+(M.D>=10?M.D.toFixed(0):M.D.toFixed(1)):'—';$('sX').className='v '+(M.D>5?'warn':'ok');
+ $('sS').textContent=M.s>0?'×'+(M.s>=10?M.s.toFixed(0):M.s.toFixed(M.s<0.1?3:1)):'0';$('sS').className='v '+(M.s>=1?'ok':'warn');const vol=BG[S.b].f===1;$('sB').textContent=vol?(en?'volatile: OK':'揮發性：可用'):(en?'non-volatile: suppression':'不揮發：抑制訊號');$('sB').className='v '+(vol?'ok':'warn');
+ const o=[];if(!M.closed)o.push(en?'With a bare capillary tip there is no electrode at the outlet: the CE circuit is open, no current flows, nothing separates and nothing sprays.':'毛細管尖端裸露時，出口沒有電極：CE 電路是斷的，沒有電流，不會分離也不會噴灑。');
+ if(S.i==='sheath')o.push(en?`The ${S.d} µm capillary delivers about ${fq(M.Qc)}; the sheath adds ${S.q} µL/min, so the CE effluent is diluted about ${M.D.toFixed(0)}-fold before it sprays.`:`${S.d} µm 毛細管約流出 ${fq(M.Qc)}；鞘流再加 ${S.q} µL/min，CE 流出液在噴灑前被稀釋約 ${M.D.toFixed(0)} 倍。`);
+ if(S.i==='porous')o.push(en?`Ions cross the porous wall, so the circuit closes without any added liquid. All ${fq(M.Qc)} that sprays comes from the capillary, at a nanoESI-like flow.`:`離子穿過多孔管壁，不加任何液體就能接通電路。噴出的 ${fq(M.Qc)} 全部來自毛細管，流量接近 nanoESI。`);
+ if(M.closed)o.push(en?`Relative signal ×${M.s>=10?M.s.toFixed(0):M.s.toFixed(M.s<0.1?3:1)} compared with a 3 µL/min sheath in a 30 µm capillary with formic acid (illustrative model).`:`相對訊號為 30 µm、甲酸、鞘流 3 µL/min 的 ×${M.s>=10?M.s.toFixed(0):M.s.toFixed(M.s<0.1?3:1)}（示意模型）。`);
+ if(!vol)o.push(en?`${nm(BG[S.b])} does not evaporate: it suppresses ionization and builds up in the source. Use formic acid, acetic acid or ammonium acetate for CE-MS.`:`${nm(BG[S.b])}不會揮發：抑制游離並累積在離子源。CE-MS 要用甲酸、乙酸或醋酸銨。`);
+ $('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${o.map(s=>`<li>${s}</li>`).join('')}</ul>`}
+function set(o){Object.assign(S,o);fill();compute();drawCirc();drawSig();drawDil();stats()}
+function refresh(){c1=setup($('circ'),W1,H1);c2=setup($('sig'),W2,H2);c3=setup($('dil'),W2,H2);drawCirc();drawSig();drawDil()}
+function applyLang(){applyI18n(TX);fill();refresh();stats()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+function tick(dt){ph+=dt;drawCirc()}
+let lastT=performance.now();function loop(now){const dt=Math.max(0,Math.min(0.05,(now-lastT)/1000));lastT=now;if(!window.__simManual)tick(dt);requestAnimationFrame(loop)}
+window.__sim={S,set,tick,PRE,PV,refresh,setLang(l){LANG=l;applyLang()},ro(){return {C:$('sC').textContent,F:$('sF').textContent,X:$('sX').textContent,S:$('sS').textContent,B:$('sB').textContent}}};
+compute();applyLang();requestAnimationFrame(loop);addEventListener('resize',refresh);matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);
+
+})();</script></body></html>
