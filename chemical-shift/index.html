@@ -1,0 +1,242 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>NMR: chemical shift, how electrons shield the nucleus | Seeing Molecules</title>
+<meta name="description" content="Interactive simulation: change the atom next to a methyl group and watch electronegativity deshield the protons, see why ppm is the same at every field, and place the peaks of common molecules on a chemical shift map.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+#cs,#mp{min-width:760px}
+.stat .v.warn{color:#e76f51}.stat .v.ok{color:#2a9d8f}
+
+</style></head><body>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · NMR</span>
+      <h1 data-i="h1">NMR: Chemical Shift, How Electrons Shield the Nucleus</h1>
+      <p class="lede" data-i="lede">Electrons around a proton circulate in the magnetic field and create a small opposing field. The nucleus feels slightly less than B₀, so it precesses slightly slower. An electronegative neighbour pulls electrons away, the shielding drops, and the signal moves to higher frequency, to the left of the spectrum.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card" id="sec1">
+    <div class="card-h"><h2 data-i="cH">1 · Shielding in CH₃–X</h2><span class="sub" data-i="cS">Left: a methyl proton and its electron cloud; the more electronegative X is, the thinner the cloud. Right: where the signal falls, in ppm and in hertz from TMS at the chosen magnet.</span></div>
+    <div class="controls first"><div class="ctl presets" id="presets"></div></div>
+    <div class="controls">
+      <div class="ctl"><label data-i="lX">Molecule</label><div class="seg" id="xs"></div></div>
+      <div class="ctl"><label data-i="lB">Magnet</label><div class="seg" id="bs"></div></div>
+    </div>
+    <div class="cv-scroll"><canvas id="cs" aria-label="Shielding and chemical shift"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="kD">Chemical shift δ</span><span class="v" id="sD"></span></div>
+      <div class="stat"><span class="k" data-i="kH">Distance from TMS</span><span class="v" id="sH"></span></div>
+      <div class="stat"><span class="k" data-i="kE">Electronegativity of X (Pauling)</span><span class="v" id="sE"></span></div>
+    </div>
+  </section>
+
+  <section class="card" id="sec2">
+    <div class="card-h"><h2 data-i="c2H">2 · A chemical shift map</h2><span class="sub" data-i="c2S">Pick a molecule and see where its protons appear against approximate ranges for common proton types. Peak heights follow the number of protons; splitting is left out here (it is the subject of NMR 4).</span></div>
+    <div class="controls"><div class="ctl"><label data-i="lM">Molecule</label><div class="seg" id="ms"></div></div></div>
+    <div class="cv-scroll"><canvas id="mp" aria-label="Chemical shift map"></canvas></div>
+  </section>
+
+  <section class="detail">
+    <div class="card notes" id="notes"></div>
+    <section class="card formula">
+      <h3 data-i="fH">Numbers behind the picture</h3>
+      <div class="row"><span class="eqb">B_local = B₀(1 − σ)</span><span class="eqb">δ (ppm) = (ν − ν_TMS) / ν₀ × 10⁶</span><span class="eqb">Δν (Hz) = δ × ν₀ (MHz)</span></div>
+      <p data-i="fP">Shifts in CDCl₃ relative to TMS. Methanol, dichloromethane, chloroform, ethanol, ethyl acetate, toluene, benzene and acetone from Gottlieb, Kotlyar and Nudelman (1997); CH₄, CH₃I, CH₃Br, CH₃Cl and CH₃F are common textbook values. The coloured ranges are approximate guides, not limits. The OH proton of ethanol is left out because its shift depends on concentration and water content.</p>
+    </section>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">Why ppm</h3><p data-i="e1">The shielding field grows with B₀, so a shift in hertz doubles when the magnet doubles. Dividing by the spectrometer frequency gives parts per million, the same on every instrument.</p></div>
+    <div class="card"><h3 data-i="e2H">Electronegativity</h3><p data-i="e2">From CH₄ (0.23 ppm) to CH₃F (4.26 ppm), the methyl signal moves left as X becomes more electronegative. Adding more chlorines moves it further: CH₃Cl 3.05, CH₂Cl₂ 5.30, CHCl₃ 7.26 ppm.</p></div>
+    <div class="card"><h3 data-i="e3H">Ring currents</h3><p data-i="e3">In benzene, the π electrons circulate around the ring and reinforce the field at the outer protons. Aromatic protons therefore appear far to the left, near 7.4 ppm, more than electronegativity alone would explain.</p></div>
+    <div class="card"><h3 data-i="e4H">The first chemical shifts</h3><p data-i="e4">In 1951 Arnold, Dharmatti and Packard resolved three separate proton signals in ethanol, CH₃, CH₂ and OH, with areas in the ratio 3 : 2 : 1. It showed that NMR could tell chemically different protons apart.</p></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">The electron cloud is a picture of shielding, not a calculation; real shielding includes diamagnetic and paramagnetic terms and neighbouring-group anisotropy.</li>
+      <li data-i="sm2">Shifts change somewhat with solvent, concentration and temperature; the values here are for dilute CDCl₃ solutions.</li>
+      <li data-i="sm3">Spin–spin splitting is not drawn; each group of equivalent protons is shown as one line.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol id="refs">
+      <li>Arnold, J. T.; Dharmatti, S. S.; Packard, M. E. Chemical Effects on Nuclear Induction Signals from Organic Compounds. J. Chem. Phys. 1951, 19, 507. doi:10.1063/1.1748264</li>
+      <li>Gottlieb, H. E.; Kotlyar, V.; Nudelman, A. NMR Chemical Shifts of Common Laboratory Solvents as Trace Impurities. J. Org. Chem. 1997, 62, 7512–7515. doi:10.1021/jo971176v</li>
+    </ol>
+  </footer>
+</div>
+
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · NMR',h1:'NMR：化學位移，電子如何遮蔽原子核',
+lede:'質子周圍的電子在磁場中環流，產生一個小小的反向磁場。原子核感受到的磁場比 B₀ 略小，所以進動得稍慢。電負度高的鄰居把電子拉走，遮蔽變少，訊號就移到較高頻率，也就是光譜的左邊。',
+cH:'1 · CH₃–X 中的遮蔽',cS:'左：甲基質子和它的電子雲；X 的電負度越高，電子雲越薄。右：訊號的位置，以 ppm 和所選磁鐵下距 TMS 的赫茲表示。',
+lX:'分子',lB:'磁鐵',kD:'化學位移 δ',kH:'距 TMS',kE:'X 的電負度（Pauling）',
+c2H:'2 · 化學位移地圖',c2S:'選一個分子，看它的質子落在常見質子類型的大致範圍中的哪裡。峰高依質子數；這裡不畫分裂（那是 NMR 4 的主題）。',lM:'分子',
+fH:'圖背後的數字',fP:'CDCl₃ 中相對於 TMS 的位移。甲醇、二氯甲烷、氯仿、乙醇、乙酸乙酯、甲苯、苯與丙酮取自 Gottlieb、Kotlyar 與 Nudelman（1997）；CH₄、CH₃I、CH₃Br、CH₃Cl、CH₃F 為常見教科書數值。彩色範圍只是大致參考，不是界限。乙醇的 OH 質子沒有畫，因為它的位移隨濃度與含水量改變。',
+e1H:'為什麼用 ppm',e1:'遮蔽磁場隨 B₀ 增加，所以磁鐵加倍時，以赫茲表示的位移也加倍。除以光譜儀頻率就得到百萬分之一（ppm），在每台儀器上都一樣。',
+e2H:'電負度',e2:'從 CH₄（0.23 ppm）到 CH₃F（4.26 ppm），X 的電負度越高，甲基訊號越往左。再加上更多氯會移得更遠：CH₃Cl 3.05、CH₂Cl₂ 5.30、CHCl₃ 7.26 ppm。',
+e3H:'環電流',e3:'苯的 π 電子繞著環流動，在外側質子的位置加強磁場。所以芳香質子出現在很左邊，約 7.4 ppm，比單靠電負度能解釋的更遠。',
+e4H:'最早的化學位移',e4:'1951 年 Arnold、Dharmatti 與 Packard 在乙醇中分辨出三個質子訊號：CH₃、CH₂ 和 OH，面積比 3 : 2 : 1。這證明 NMR 能分辨化學環境不同的質子。',
+smH:'這個模型簡化了什麼',sm1:'電子雲只是遮蔽的示意，不是計算；真實的遮蔽包含抗磁項、順磁項與鄰近基團的異向性。',sm2:'位移會隨溶劑、濃度與溫度略有改變；這裡的數值是 CDCl₃ 稀溶液。',sm3:'不畫自旋–自旋分裂；每組等價質子畫成一條線。',
+hub:'看見分子全部互動模擬',ai:'本頁以 AI 輔助製作。'}};
+const S={x:'Cl',B:400,m:'etoh',pre:'cl'};const nm=o=>LANG==='en'?o.en:o.zh;
+const XS={H:{f:'CH₄',d:0.23,en:2.20,X:'H',n:1},I:{f:'CH₃I',d:2.16,en:2.66,X:'I',n:1},Br:{f:'CH₃Br',d:2.68,en:2.96,X:'Br',n:1},Cl:{f:'CH₃Cl',d:3.05,en:3.16,X:'Cl',n:1},O:{f:'CH₃OH',d:3.49,en:3.44,X:'O',n:1},F:{f:'CH₃F',d:4.26,en:3.98,X:'F',n:1},Cl2:{f:'CH₂Cl₂',d:5.30,en:3.16,X:'Cl',n:2},Cl3:{f:'CHCl₃',d:7.26,en:3.16,X:'Cl',n:3}};
+const MOL={etoh:{en:'Ethanol',zh:'乙醇',p:[[1.25,3,'CH₃'],[3.72,2,'CH₂–O']]},etac:{en:'Ethyl acetate',zh:'乙酸乙酯',p:[[1.26,3,'CH₃ (ethyl)'],[2.05,3,'CH₃–C=O'],[4.12,2,'O–CH₂']]},tol:{en:'Toluene',zh:'甲苯',p:[[2.36,3,'CH₃–Ar'],[7.17,3,'Ar–H (o, p)'],[7.25,2,'Ar–H (m)']]},benz:{en:'Benzene',zh:'苯',p:[[7.36,6,'Ar–H']]},acet:{en:'Acetone',zh:'丙酮',p:[[2.17,6,'CH₃–C=O']]},dcm:{en:'Dichloromethane',zh:'二氯甲烷',p:[[5.30,2,'CH₂Cl₂']]}};
+const RG=[[0.8,1.8,'alkyl C–H','烷基 C–H',PAL.teal],[2.0,2.7,'next to C=O or ring','鄰 C=O 或芳環',PAL.green],[3.0,4.5,'next to O or halogen','鄰 O 或鹵素',PAL.gold],[4.5,6.5,'alkene C=C–H','烯 C=C–H',PAL.blue],[6.5,8.5,'aromatic','芳香',PAL.purple],[9.0,10.0,'aldehyde','醛',PAL.coral],[10.0,13.0,'carboxylic acid','羧酸',PAL.gray]];
+const PRE={h:{en:'CH₄',zh:'CH₄'},i:{en:'CH₃I',zh:'CH₃I'},cl:{en:'CH₃Cl',zh:'CH₃Cl'},f:{en:'CH₃F',zh:'CH₃F'},cl3:{en:'CHCl₃',zh:'CHCl₃'},lo:{en:'CH₃Cl at 60 MHz',zh:'CH₃Cl，60 MHz'}};
+const PV={h:{x:'H',B:400},i:{x:'I',B:400},cl:{x:'Cl',B:400},f:{x:'F',B:400},cl3:{x:'Cl3',B:400},lo:{x:'Cl',B:60}};
+let ph=0,PLAY=6;
+const W1=1100,H1=360,W2=1100,H2=360;let c1,c2;
+function drawCS(){const x=c1,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';x.clearRect(0,0,W1,H1);x.fillStyle=css('--cv');x.fillRect(0,0,W1,H1);const d=XS[S.x];
+ // molecule picture: C center, H left, X right
+ const cx=200,cy=170;const th=Math.max(0.25,1-(d.d)/8);const pulse=1+0.04*Math.sin(ph*3);
+ const g=x.createRadialGradient(cx-110,cy,4,cx-110,cy,70*th*pulse+20);g.addColorStop(0,'rgba(74,127,181,.55)');g.addColorStop(1,'rgba(74,127,181,0)');x.fillStyle=g;x.beginPath();x.arc(cx-110,cy,70*th*pulse+20,0,7);x.fill();
+ x.strokeStyle=ink;x.lineWidth=4;x.beginPath();x.moveTo(cx-110,cy);x.lineTo(cx,cy);x.lineTo(cx+120,cy);x.stroke();
+ const sub=d.n>1?['Cl','Cl','Cl'].slice(0,d.n):[d.X];const hs=d.n===3?1:(d.n===2?2:(S.x==='H'?4:3));
+ [[cx,cy-80],[cx,cy+80]].forEach(([a,b],i)=>{const lab=(d.n>=2&&i===0)?'Cl':(d.n===3&&i===1?'Cl':'H');x.beginPath();x.moveTo(cx,cy);x.lineTo(a,b);x.stroke();ball(x,a,b,lab==='H'?16:22,lab==='H'?'#e9e4d6':'#7fc38b',ink);fnt(x,13,800);x.fillStyle=ink;x.textAlign='center';x.fillText(lab,a,b+5)});
+ ball(x,cx,cy,26,'#4a4e69',ink);fnt(x,15,800);x.fillStyle='#fff';x.textAlign='center';x.fillText('C',cx,cy+5);
+ ball(x,cx-110,cy,18,'#f4f1ea',ink);fnt(x,14,800);x.fillStyle=ink;x.fillText('H',cx-110,cy+5);
+ const xcol={H:'#e9e4d6',I:'#9b6fb0',Br:'#b5462c',Cl:'#7fc38b',O:'#e76f51',F:'#a8d8c8'}[d.X];ball(x,cx+120,cy,d.X==='H'?16:28,xcol,ink);fnt(x,15,800);x.fillStyle=ink;x.fillText(d.X==='O'?'OH':d.X,cx+120,cy+5);
+ if(d.X!=='H'){for(let k=0;k<3;k++){const u=((ph*0.6+k/3)%1);x.globalAlpha=1-u;x.fillStyle=PAL.blue;x.beginPath();x.arc(cx-90+u*190,cy-8,4,0,7);x.fill();x.globalAlpha=1}}
+ fnt(x,14,800);x.fillStyle=ink;x.textAlign='center';x.fillText(d.f,cx,cy+135);fnt(x,12,600);x.fillStyle=mut;x.fillText(en?'blue cloud = shielding electrons':'藍色雲 = 遮蔽的電子',cx,cy+158);
+ // axis
+ const G={x:440,y:60,w:620,h:200};const p0=8,p1=0;const X=p=>G.x+(p0-p)/(p0-p1)*G.w;
+ x.strokeStyle=ink;x.lineWidth=1.5;x.beginPath();x.moveTo(G.x,G.y+G.h);x.lineTo(G.x+G.w,G.y+G.h);x.stroke();fnt(x,11,600);x.fillStyle=mut;x.textAlign='center';for(let p=0;p<=8;p++)x.fillText(p,X(p),G.y+G.h+16);x.fillText(en?'δ (ppm)':'δ（ppm）',G.x+G.w/2,G.y+G.h+34);
+ x.fillText(en?'← deshielded, higher frequency':'← 去遮蔽，頻率較高',G.x+120,G.y-30);x.fillText(en?'shielded →':'遮蔽 →',G.x+G.w-50,G.y-30);
+ Object.keys(XS).forEach(k=>{const e=XS[k];if(k===S.x)return;x.strokeStyle='rgba(138,122,102,.4)';x.lineWidth=2;x.beginPath();x.moveTo(X(e.d),G.y+G.h);x.lineTo(X(e.d),G.y+G.h-40);x.stroke();fnt(x,10,700);x.fillStyle=mut;x.save();x.translate(X(e.d)+4,G.y+G.h-44);x.rotate(-Math.PI/2);x.textAlign='left';x.fillText(e.f,0,0);x.restore()});
+ x.strokeStyle=PAL.coral;x.lineWidth=4;x.beginPath();x.moveTo(X(d.d),G.y+G.h);x.lineTo(X(d.d),G.y+20);x.stroke();fnt(x,14,800);x.fillStyle=PAL.coral;x.textAlign='center';x.fillText(d.f+' · '+d.d.toFixed(2)+' ppm',Math.min(G.x+G.w-70,Math.max(G.x+70,X(d.d))),G.y+12);
+ x.strokeStyle=ink;x.lineWidth=2;x.beginPath();x.moveTo(X(0),G.y+G.h);x.lineTo(X(0),G.y+G.h-60);x.stroke();fnt(x,11,800);x.fillStyle=ink;x.fillText('TMS',X(0)-2,G.y+G.h-66);
+ const hz=d.d*S.B;fnt(x,13,800);x.fillStyle=PAL.teal;x.textAlign='center';const ya=G.y+G.h-90;x.strokeStyle=PAL.teal;x.lineWidth=2;x.beginPath();x.moveTo(X(0),ya);x.lineTo(X(d.d),ya);x.stroke();x.fillText(Math.round(hz)+' Hz @ '+S.B+' MHz',(X(0)+X(d.d))/2,ya-8)}
+function drawMP(){const x=c2,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';x.clearRect(0,0,W2,H2);x.fillStyle=css('--cv');x.fillRect(0,0,W2,H2);
+ const G={x:40,y:20,w:1020,h:270};const p0=13,p1=0;const X=p=>G.x+(p0-p)/(p0-p1)*G.w;
+ RG.forEach(([a,b,le,lz,col],i)=>{x.globalAlpha=0.16;x.fillStyle=col;x.fillRect(X(b),G.y,X(a)-X(b),G.h);x.globalAlpha=1;fnt(x,11,700);x.fillStyle=mut;x.textAlign='center';x.save();x.translate((X(a)+X(b))/2,G.y+8);x.fillText(en?le:lz,0,6+(i%2)*14);x.restore()});
+ x.strokeStyle=ink;x.lineWidth=1.5;x.beginPath();x.moveTo(G.x,G.y+G.h);x.lineTo(G.x+G.w,G.y+G.h);x.stroke();fnt(x,11,600);x.fillStyle=mut;x.textAlign='center';for(let p=0;p<=13;p++)x.fillText(p,X(p),G.y+G.h+16);x.fillText(en?'δ (ppm)':'δ（ppm）',G.x+G.w/2,G.y+G.h+34);
+ const m=MOL[S.m];const mx=Math.max(...m.p.map(q=>q[1]));m.p.forEach(([d,n,l],i)=>{const h=(G.h-80)*n/mx;x.strokeStyle=ink;x.lineWidth=3.5;x.beginPath();x.moveTo(X(d),G.y+G.h);x.lineTo(X(d),G.y+G.h-h);x.stroke();fnt(x,12,800);x.fillStyle=PAL.coral;x.textAlign='center';const yy=G.y+G.h-h-10-(i%2)*16;x.fillText(l+' '+d.toFixed(2)+' ('+n+'H)',X(d)+(i===1&&S.m==='tol'?40:0)-(i===2&&S.m==='tol'?40:0),yy)})}
+function fill(){$('presets').innerHTML=Object.keys(PRE).map(k=>`<button class="btn" type="button" data-p="${k}" aria-pressed="${k===S.pre}">${nm(PRE[k])}</button>`).join('');$('presets').querySelectorAll('button').forEach(b=>b.onclick=()=>set(Object.assign({pre:b.dataset.p},PV[b.dataset.p])));
+ const seg=(id,opts,key,num)=>{$(id).innerHTML=opts.map(([v,t])=>`<button type="button" data-v="${v}" aria-pressed="${String(S[key])===String(v)}">${t}</button>`).join('');$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>set({[key]:num?+b.dataset.v:b.dataset.v,pre:null}))};
+ seg('xs',Object.keys(XS).map(k=>[k,XS[k].f]),'x');seg('bs',[[60,'60 MHz'],[400,'400 MHz'],[800,'800 MHz']],'B',true);seg('ms',Object.keys(MOL).map(k=>[k,nm(MOL[k])]),'m')}
+function stats(){const en=LANG==='en';const d=XS[S.x];$('sD').textContent=d.d.toFixed(2)+' ppm';$('sH').textContent=Math.round(d.d*S.B)+' Hz';$('sE').textContent=d.X==='H'?'H 2.20':d.X+' '+d.en.toFixed(2)+(d.n>1?' ×'+d.n:'');
+ const o=[];o.push(en?`${d.f}: δ = ${d.d.toFixed(2)} ppm, which is ${Math.round(d.d*S.B)} Hz from TMS on a ${S.B} MHz instrument and ${Math.round(d.d*60)} Hz on a 60 MHz one. The ppm value does not change.`:`${d.f}：δ = ${d.d.toFixed(2)} ppm，在 ${S.B} MHz 儀器上距 TMS ${Math.round(d.d*S.B)} Hz，在 60 MHz 上是 ${Math.round(d.d*60)} Hz。ppm 值不變。`);
+ if(d.n>1)o.push(en?`Each extra chlorine pulls more electron density away: CH₃Cl 3.05 → CH₂Cl₂ 5.30 → CHCl₃ 7.26 ppm.`:`每多一個氯就拉走更多電子：CH₃Cl 3.05 → CH₂Cl₂ 5.30 → CHCl₃ 7.26 ppm。`);
+ else if(d.X==='H')o.push(en?'With no electronegative neighbour, the methane protons keep their electron cloud and stay close to TMS.':'沒有電負度高的鄰居，甲烷的質子保有電子雲，訊號靠近 TMS。');
+ else o.push(en?`X = ${d.X === 'O'?'OH':d.X} (electronegativity ${d.en.toFixed(2)}) pulls electrons from the C–H bonds, so the protons are deshielded and appear ${(d.d-0.23).toFixed(2)} ppm left of methane.`:`X = ${d.X==='O'?'OH':d.X}（電負度 ${d.en.toFixed(2)}）從 C–H 鍵拉走電子，質子被去遮蔽，出現在甲烷左邊 ${(d.d-0.23).toFixed(2)} ppm。`);
+ const m=MOL[S.m];o.push(en?`${m.en}: ${m.p.map(q=>q[2]+' '+q[0].toFixed(2)).join(', ')} ppm.`:`${m.zh}：${m.p.map(q=>q[2]+' '+q[0].toFixed(2)).join('、')} ppm。`);
+ $('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${o.map(s=>`<li>${s}</li>`).join('')}</ul>`}
+function set(o){Object.assign(S,o);fill();drawCS();drawMP();stats()}
+function refresh(){c1=setup($('cs'),W1,H1);c2=setup($('mp'),W2,H2);drawCS();drawMP()}
+function applyLang(){applyI18n(TX);fill();refresh();stats()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+function tick(d){ph+=d;drawCS()}
+let lastT=performance.now();function loop(now){const d=Math.max(0,Math.min(0.05,(now-lastT)/1000));lastT=now;if(!window.__simManual)tick(d);requestAnimationFrame(loop)}
+window.__sim={S,set,tick,PRE,PV,refresh,setPlay(s){PLAY=s},setPh(p){ph=p;drawCS()},setLang(l){LANG=l;applyLang()},ro(){return {D:$('sD').textContent,H:$('sH').textContent,E:$('sE').textContent}}};
+applyLang();addEventListener('resize',refresh);matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);requestAnimationFrame(loop);
+
+})();</script></body></html>
