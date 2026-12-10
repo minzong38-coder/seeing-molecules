@@ -1,0 +1,255 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>CCS as a molecular fingerprint: collision cross section vs m/z map and isomer resolution | Seeing Molecules</title>
+<meta name="description" content="Interactive simulation: place an unknown ion on a collision cross section (CCS) versus m/z map with the class trend lines for lipids, peptides, carbohydrates and quaternary ammonium salts, see which classes it fits within ±5%, and check how much resolving power is needed to separate two isomers whose CCS differ by a small percentage.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+#map,#iso{min-width:760px}
+.stat .v.warn{color:#e76f51}.stat .v.ok{color:#2a9d8f}
+
+</style></head><body>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · Ion mobility</span>
+      <h1 data-i="h1">CCS as a Molecular Fingerprint</h1>
+      <p class="lede" data-i="lede">A collision cross section (CCS) measured by ion mobility is a second number for every ion, next to m/z. Molecules of the same class follow their own trend on a CCS versus m/z map: at the same mass, lipids are the least compact and carbohydrates the most. Place an unknown on the map, then see how small a CCS difference ion mobility can actually resolve.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card" id="sec1">
+    <div class="card-h"><h2 data-i="cH">1 · The CCS map</h2><span class="sub" data-i="cS">Trend lines are power-law fits (CCS = A·(m/z)^B) to drift tube CCS values in nitrogen for singly charged ions, drawn over the mass range of each data set, with ±5% bands. Move the unknown and see which classes it fits.</span></div>
+    <div class="controls first"><div class="ctl presets" id="pre1"></div></div>
+    <div class="controls">
+      <div class="ctl"><label for="mz"><span>m/z</span> <span class="val" id="vMZ"></span></label><input type="range" id="mz" min="200" max="1600" step="5"></div>
+      <div class="ctl"><label for="ccs"><span data-i="lCCS">Measured CCS</span> <span class="val" id="vCCS"></span></label><input type="range" id="ccs" min="120" max="480" step="1"></div>
+    </div>
+    <div class="cv-scroll"><canvas id="map" aria-label="CCS versus m/z map with class trend lines"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="kFit">Fits within ±5%</span><span class="v" id="sFit"></span></div>
+      <div class="stat"><span class="k" data-i="kDev">Deviation: lipid / peptide / carbohydrate / TAA</span><span class="v" id="sDev"></span></div>
+    </div>
+  </section>
+
+  <section class="card" id="sec2">
+    <div class="card-h"><h2 data-i="c2H">2 · Can ion mobility separate two isomers?</h2><span class="sub" data-i="c2S">Two isomers with CCS 250 Å² and a little more. Peak width is CCS divided by the resolving power. Change the CCS difference and the resolving power.</span></div>
+    <div class="controls first"><div class="ctl presets" id="pre2"></div></div>
+    <div class="controls">
+      <div class="ctl"><label for="dl"><span data-i="lDL">CCS difference</span> <span class="val" id="vDL"></span></label><input type="range" id="dl" min="0.2" max="5" step="0.1"></div>
+      <div class="ctl"><label for="rp"><span data-i="lRP">Resolving power (CCS/ΔCCS)</span> <span class="val" id="vRP"></span></label><input type="range" id="rp" min="20" max="300" step="5"></div>
+    </div>
+    <div class="cv-scroll"><canvas id="iso" aria-label="Two isomer peaks in mobility space"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="kRs">Resolution Rs</span><span class="v" id="sRs"></span></div>
+      <div class="stat"><span class="k" data-i="kNeed">Resolving power needed for Rs 1.5</span><span class="v" id="sNeed"></span></div>
+    </div>
+  </section>
+
+  <section class="detail">
+    <div class="card notes" id="notes"></div>
+    <section class="card formula">
+      <h3 data-i="fH">Model behind the picture</h3>
+      <div class="row"><span class="eqb">CCS = A · (m/z)^B</span><span class="eqb">lipids A 5.2469, B 0.6000 · peptides 6.8440, 0.5547</span><span class="eqb">carbohydrates 11.553, 0.4656 · TAA 8.2631, 0.5561</span><span class="eqb">Rs = 1.18 Δt/(w₁+w₂) ≈ 0.59 · (ΔCCS/CCS) · Rp</span></div>
+      <p data-i="fP">Fit coefficients are those reported by May et al. (2014) for 594 drift tube CCS values in nitrogen; 89–98% of each class fell within ±5% of its line. The map shows only these four classes; real samples contain many others. For the isomer panel, drift time is taken as proportional to CCS (same charge, nearly the same mass), and each peak is a Gaussian with full width at half maximum CCS/Rp.</p>
+    </section>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">A second coordinate</h3><p data-i="e1">m/z tells you mass; CCS tells you size and shape. Together they narrow the list of candidates.</p></div>
+    <div class="card"><h3 data-i="e2H">Classes have trends</h3><p data-i="e2">At the same m/z, lipids have larger CCS than peptides, and carbohydrates are the most compact. The bands overlap, so a trend is a hint, not an identification.</p></div>
+    <div class="card"><h3 data-i="e3H">Databases</h3><p data-i="e3">Measured CCS values are compared with libraries within a tolerance of a few percent, often 2%. Calibrated values need calibrants that resemble the analytes.</p></div>
+    <div class="card"><h3 data-i="e4H">Small differences</h3><p data-i="e4">Many isomers differ by only a small percentage in CCS. Resolving them needs high resolving power, or another separation.</p></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">Only four compound classes and singly charged ions are shown; trend lines for other classes and charge states differ.</li>
+      <li data-i="sm2">Real class membership is judged from many data, not from a single ±5% band.</li>
+      <li data-i="sm3">The isomer peaks have equal height and Gaussian shape; real peaks can be broader or have shoulders.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol id="refs">
+      <li>May, J. C.; Goodwin, C. R.; Lareau, N. M.; et al. Conformational ordering of biomolecules in the gas phase: nitrogen collision cross sections measured on a prototype high resolution drift tube ion mobility-mass spectrometer. Anal. Chem. 2014, 86, 2107–2116. doi:10.1021/ac4038448</li>
+      <li>Paglia, G.; Williams, J. P.; Menikarachchi, L.; et al. Ion mobility derived collision cross sections to support metabolomics applications. Anal. Chem. 2014, 86, 3985–3993. doi:10.1021/ac500405x</li>
+      <li>Hines, K. M.; May, J. C.; McLean, J. A.; Xu, L. Evaluation of collision cross section calibrants for structural analysis of lipids by traveling wave ion mobility-mass spectrometry. Anal. Chem. 2016, 88, 7329–7336. doi:10.1021/acs.analchem.6b01728</li>
+      <li>Stow, S. M.; Causon, T. J.; Zheng, X.; et al. An interlaboratory evaluation of drift tube ion mobility–mass spectrometry collision cross section measurements. Anal. Chem. 2017, 89, 9048–9055. doi:10.1021/acs.analchem.7b01729</li>
+      <li>Zheng, X.; Aly, N. A.; Zhou, Y.; et al. A structural examination and collision cross section database for over 500 metabolites and xenobiotics using drift tube ion mobility spectrometry. Chem. Sci. 2017, 8, 7724–7736. doi:10.1039/c7sc03464d</li>
+      <li>Dodds, J. N.; Baker, E. S. Ion mobility spectrometry: fundamental concepts, instrumentation, applications, and the road ahead. J. Am. Soc. Mass Spectrom. 2019, 30, 2185–2195. doi:10.1007/s13361-019-02288-2</li>
+    </ol>
+  </footer>
+</div>
+
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · 離子遷移率',h1:'CCS：分子的指紋',
+lede:'離子遷移率量到的碰撞截面（CCS）是每個離子在 m/z 之外的第二個數字。同一類分子在 CCS 對 m/z 的圖上會沿著自己的趨勢線分布：在相同質量下，脂質最不緊密，醣類最緊密。把未知物放到圖上，再看看離子遷移率實際能分開多小的 CCS 差異。',
+cH:'1 · CCS 地圖',cS:'趨勢線是單電荷離子在氮氣中以漂移管量到的 CCS，以冪次函數（CCS = A·(m/z)^B）擬合，畫在各資料集的質量範圍內，並加上 ±5% 帶。移動未知物，看它落在哪些類別。',
+lCCS:'量到的 CCS',kFit:'落在 ±5% 內的類別',kDev:'偏差：脂質 / 胜肽 / 醣類 / TAA',
+c2H:'2 · 離子遷移率分得開兩個異構物嗎？',c2S:'兩個異構物，CCS 分別是 250 Å² 和略大一點。峰寬等於 CCS 除以解析力。改變 CCS 差異與解析力。',
+lDL:'CCS 差異',lRP:'解析力（CCS/ΔCCS）',kRs:'解析度 Rs',kNeed:'達到 Rs 1.5 所需的解析力',
+fH:'圖背後的模型',fP:'擬合係數取自 May 等人（2014）以氮氣漂移管量到的 594 個 CCS 值；各類別有 89–98% 的數據落在趨勢線 ±5% 內。圖中只有這四類，真實樣品還有許多其他類別。異構物面板假設漂移時間與 CCS 成正比（電荷相同、質量幾乎相同），每個峰為高斯形，半高寬 = CCS/Rp。',
+e1H:'第二個座標',e1:'m/z 告訴你質量，CCS 告訴你大小與形狀。兩者一起可以縮小候選名單。',
+e2H:'類別有趨勢',e2:'相同 m/z 下，脂質的 CCS 比胜肽大，醣類最緊密。各帶互相重疊，所以趨勢只是線索，不是鑑定。',
+e3H:'資料庫',e3:'量到的 CCS 會在一定容許範圍內（常見約 2%）與資料庫比對。校正得到的數值需要和分析物相似的校正物。',
+e4H:'微小差異',e4:'許多異構物的 CCS 只差幾個百分比。要分開它們需要高解析力，或另一種分離方式。',
+smH:'這個模型簡化了什麼',sm1:'只畫出四類化合物與單電荷離子；其他類別與電荷數的趨勢線不同。',sm2:'真正判斷類別要看許多數據，不是只看一條 ±5% 帶。',sm3:'異構物峰假設等高、高斯形；真實的峰可能更寬或有肩峰。',
+hub:'看見分子全部互動模擬',ai:'本頁以 AI 輔助製作。'}};
+const S={mz:760,ccs:285,dl:2,rp:60,p1:'lip',p2:'dt2'};
+const nm=o=>LANG==='en'?o.en:o.zh;
+const CL=[{k:'lip',n:{en:'lipid',zh:'脂質'},A:5.2469,B:0.6,lo:500,hi:1600,c:'#e76f51'},{k:'pep',n:{en:'peptide',zh:'胜肽'},A:6.844,B:0.5547,lo:430,hi:1760,c:'#2a9d8f'},{k:'carb',n:{en:'carbohydrate',zh:'醣類'},A:11.553,B:0.4656,lo:190,hi:2150,c:'#4a7fb5'},{k:'taa',n:{en:'TAA salt',zh:'TAA 鹽'},A:8.2631,B:0.5561,lo:130,hi:1030,c:'#7a5cc4'}];
+const fit=(c,m)=>c.A*Math.pow(m,c.B);
+const PRE1={lip:{en:'Unknown A (lipid-like)',zh:'未知物 A（像脂質）'},carb:{en:'Unknown B (sugar-like)',zh:'未知物 B（像醣類）'},amb:{en:'Unknown C (ambiguous)',zh:'未知物 C（模稜兩可）'},none:{en:'Unknown D (none fit)',zh:'未知物 D（都不像）'}};
+const PV1={lip:{mz:760,ccs:285},carb:{mz:1000,ccs:290},amb:{mz:1000,ccs:318},none:{mz:600,ccs:200}};
+const PRE2={dt2:{en:'2% apart, Rp 60',zh:'差 2%，Rp 60'},dt4:{en:'4% apart, Rp 60',zh:'差 4%，Rp 60'},dt05:{en:'0.5% apart, Rp 60',zh:'差 0.5%，Rp 60'},hr1:{en:'1% apart, Rp 250',zh:'差 1%，Rp 250'},hr05:{en:'0.5% apart, Rp 250',zh:'差 0.5%，Rp 250'}};
+const PV2={dt2:{dl:2,rp:60},dt4:{dl:4,rp:60},dt05:{dl:0.5,rp:60},hr1:{dl:1,rp:250},hr05:{dl:0.5,rp:250}};
+let C={};
+function compute(){const dev=CL.map(c=>(S.mz<c.lo||S.mz>c.hi)?null:100*(S.ccs-fit(c,S.mz))/fit(c,S.mz));const inb=CL.filter((c,i)=>dev[i]!==null&&Math.abs(dev[i])<=5);const rs=0.59*S.dl/100*S.rp;const need=1.5/(0.59*S.dl/100);C={dev,inb,rs,need}}
+const W1=1100,H1=440,W2=1100,H2=260;let c1,c2;
+const MX0=80,MX1=1060,MY0=30,MY1=390,mlo=150,mhi=1650,clo=100,chi=500;
+const pxm=m=>MX0+(MX1-MX0)*(m-mlo)/(mhi-mlo),pyc=v=>MY1-(MY1-MY0)*(v-clo)/(chi-clo);
+function drawMap(){const x=c1,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';x.clearRect(0,0,W1,H1);x.fillStyle=css('--cv');x.fillRect(0,0,W1,H1);
+ x.strokeStyle=ink;x.lineWidth=1.5;x.beginPath();x.moveTo(MX0,MY0);x.lineTo(MX0,MY1);x.lineTo(MX1,MY1);x.stroke();fnt(x,11,600);x.fillStyle=mut;x.textAlign='center';
+ for(let m=200;m<=1600;m+=200){x.fillText(m,pxm(m),MY1+16)}x.fillText('m/z',(MX0+MX1)/2,MY1+36);x.textAlign='right';for(let v=150;v<=450;v+=50){x.fillText(v,MX0-6,pyc(v)+4)}
+ x.save();x.translate(22,(MY0+MY1)/2);x.rotate(-Math.PI/2);x.textAlign='center';x.fillText('CCS (Å², N₂)',0,0);x.restore();
+ CL.forEach(c=>{const lo=Math.max(c.lo,mlo),hi=Math.min(c.hi,mhi);x.fillStyle=c.c+'22';x.beginPath();for(let j=0;j<=80;j++){const m=lo+(hi-lo)*j/80;const X=pxm(m),Y=pyc(Math.min(chi,fit(c,m)*1.05));j?x.lineTo(X,Y):x.moveTo(X,Y)}for(let j=80;j>=0;j--){const m=lo+(hi-lo)*j/80;x.lineTo(pxm(m),pyc(Math.max(clo,fit(c,m)*0.95)))}x.closePath();x.fill();
+  x.strokeStyle=c.c;x.lineWidth=2.5;x.beginPath();for(let j=0;j<=80;j++){const m=lo+(hi-lo)*j/80;const v=fit(c,m);if(v>chi)break;const X=pxm(m),Y=pyc(v);j?x.lineTo(X,Y):x.moveTo(X,Y)}x.stroke()});
+ const lab=[['taa',900],['lip',1450],['pep',1550],['carb',1420]];lab.forEach(([k,m])=>{const c=CL.find(o=>o.k===k);fnt(x,13,800);x.fillStyle=c.c;x.textAlign='left';x.fillText(nm(c.n),pxm(m)+6,pyc(fit(c,m))+(k==='pep'?14:k==='lip'?-8:k==='carb'?22:4))});
+ // unknown
+ const X=pxm(S.mz),Y=pyc(S.ccs);x.strokeStyle=PAL.gold;x.lineWidth=1.5;x.setLineDash([4,4]);x.beginPath();x.moveTo(X,MY1);x.lineTo(X,Y);x.lineTo(MX0,Y);x.stroke();x.setLineDash([]);
+ x.fillStyle=PAL.gold;x.strokeStyle=ink;x.lineWidth=2.5;x.beginPath();x.moveTo(X,Y-12);x.lineTo(X+12,Y);x.lineTo(X,Y+12);x.lineTo(X-12,Y);x.closePath();x.fill();x.stroke();fnt(x,13,800);x.fillStyle=ink;x.textAlign='left';x.fillText(en?'unknown':'未知物',X+16,Y-10);
+ fnt(x,11,700);x.fillStyle=mut;x.textAlign='left';x.fillText(en?'shaded: ±5% of each trend line':'色帶：各趨勢線 ±5%',MX0+10,MY0+6)}
+function drawIso(){const x=c2,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';x.clearRect(0,0,W2,H2);x.fillStyle=css('--cv');x.fillRect(0,0,W2,H2);
+ const X0=80,X1=1040,Y0=30,Y1=200,c0=250,c1v=250*(1+S.dl/100),lo=225,hi=285,px=v=>X0+(X1-X0)*(v-lo)/(hi-lo);
+ const G=(c,v)=>{const w=c/S.rp;return Math.exp(-4*Math.LN2*((v-c)/w)**2)};
+ x.strokeStyle=ink;x.lineWidth=1.5;x.beginPath();x.moveTo(X0,Y1);x.lineTo(X1,Y1);x.stroke();fnt(x,11,600);x.fillStyle=mut;x.textAlign='center';for(let v=230;v<=280;v+=10)x.fillText(v,px(v),Y1+16);x.fillText('CCS (Å²)',(X0+X1)/2,Y1+36);
+ [[c0,'#2a9d8f'],[c1v,'#e76f51']].forEach(([c,col])=>{x.strokeStyle=col;x.lineWidth=1.5;x.setLineDash([4,3]);x.beginPath();for(let j=0;j<=600;j++){const v=lo+(hi-lo)*j/600,y=Y1-(Y1-Y0)*0.75*G(c,v);j?x.lineTo(px(v),y):x.moveTo(px(v),y)}x.stroke();x.setLineDash([])});
+ x.strokeStyle=ink;x.lineWidth=2.5;x.beginPath();for(let j=0;j<=800;j++){const v=lo+(hi-lo)*j/800,y=Y1-(Y1-Y0)*0.9*Math.min(1.3,G(c0,v)+G(c1v,v))*0.75;j?x.lineTo(px(v),y):x.moveTo(px(v),y)}x.stroke();
+ fnt(x,12,800);x.textAlign='center';x.fillStyle='#2a9d8f';x.fillText('250.0',px(c0)-(S.dl<1.5?22:0),Y0-6);x.fillStyle='#e76f51';x.fillText(c1v.toFixed(1),px(c1v)+(S.dl<1.5?22:0),Y0-6);
+ fnt(x,11,700);x.fillStyle=mut;x.textAlign='left';x.fillText((en?'peak width (FWHM) ≈ ':'峰寬（半高寬）≈ ')+(250/S.rp).toFixed(1)+' Å²',X0,H2-8)}
+function fillP(id,P,key){$(id).innerHTML=Object.keys(P).map(k=>`<button class="btn" type="button" data-p="${k}" aria-pressed="${k===S[key]}">${nm(P[k])}</button>`).join('');$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{const o={};o[key]=b.dataset.p;set(Object.assign(o,(key==='p1'?PV1:PV2)[b.dataset.p]))})}
+function fill(){fillP('pre1',PRE1,'p1');fillP('pre2',PRE2,'p2')}
+const pct=v=>v===null?'—':(v>0?'+':'')+v.toFixed(1)+'%';
+function stats(){const en=LANG==='en';$('vMZ').textContent=S.mz;$('vCCS').textContent=S.ccs+' Å²';$('mz').value=S.mz;$('ccs').value=S.ccs;$('vDL').textContent=S.dl.toFixed(1)+'%';$('vRP').textContent=S.rp;$('dl').value=S.dl;$('rp').value=S.rp;
+ $('sFit').textContent=C.inb.length?C.inb.map(c=>nm(c.n)).join(', '):(en?'none of the four':'四類都不是');$('sFit').className='v '+(C.inb.length===1?'ok':'warn');
+ $('sDev').textContent=C.dev.map(pct).join(' / ');$('sRs').textContent=C.rs.toFixed(2);$('sRs').className='v '+(C.rs<1.5?'warn':'ok');$('sNeed').textContent=Math.round(C.need);
+ const o=[];const k=C.inb.length;
+ o.push(en?`At m/z ${S.mz}, a CCS of ${S.ccs} Å² is ${C.dev.map((d,i)=>nm(CL[i].n)+' '+pct(d)).join(', ')} from the trend lines.`:`在 m/z ${S.mz}，CCS ${S.ccs} Å² 相對各趨勢線的偏差：${C.dev.map((d,i)=>nm(CL[i].n)+' '+pct(d)).join('、')}。`);
+ o.push(k===1?(en?`Only the ${nm(C.inb[0].n)} band contains it: a useful hint about the compound class, not an identification.`:`只有${nm(C.inb[0].n)}的帶包含它：這是化合物類別的有用線索，但不是鑑定。`):k>1?(en?`It falls inside ${k} bands (${C.inb.map(c=>nm(c.n)).join(', ')}): the class trends overlap, so CCS alone cannot decide.`:`它落在 ${k} 條帶內（${C.inb.map(c=>nm(c.n)).join('、')}）：類別趨勢互相重疊，光靠 CCS 無法判斷。`):(en?'It fits none of the four classes; it may belong to another class, or carry more than one charge.':'它不在四類的任何一條帶內；可能屬於其他類別，或帶不只一個電荷。'));
+ o.push(en?`Two isomers ${S.dl.toFixed(1)}% apart at resolving power ${S.rp}: Rs ${C.rs.toFixed(2)}. Baseline-like separation (Rs 1.5) needs a resolving power of about ${Math.round(C.need)}.`:`兩個異構物相差 ${S.dl.toFixed(1)}%、解析力 ${S.rp}：Rs ${C.rs.toFixed(2)}。要接近基線分離（Rs 1.5），解析力需約 ${Math.round(C.need)}。`);
+ $('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${o.map(s=>`<li>${s}</li>`).join('')}</ul>`}
+function set(o){Object.assign(S,o);fill();compute();drawMap();drawIso();stats()}
+function refresh(){c1=setup($('map'),W1,H1);c2=setup($('iso'),W2,H2);drawMap();drawIso()}
+function applyLang(){applyI18n(TX);fill();refresh();stats()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+$('mz').oninput=e=>{S.mz=+e.target.value;S.p1=null;set({})};$('ccs').oninput=e=>{S.ccs=+e.target.value;S.p1=null;set({})};
+$('dl').oninput=e=>{S.dl=+e.target.value;S.p2=null;set({})};$('rp').oninput=e=>{S.rp=+e.target.value;S.p2=null;set({})};
+function tick(dt){}
+window.__sim={S,set,tick,PRE:PRE1,PV:PV1,PRE2,PV2,refresh,setLang(l){LANG=l;applyLang()},ro(){return {fit:$('sFit').textContent,dev:$('sDev').textContent,rs:C.rs.toFixed(2),need:String(Math.round(C.need))}}};
+compute();applyLang();addEventListener('resize',refresh);matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);
+
+})();</script></body></html>
