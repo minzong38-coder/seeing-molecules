@@ -1,0 +1,254 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Micellar electrokinetic chromatography (MEKC): separating neutral molecules with SDS micelles | Seeing Molecules</title>
+<meta name="description" content="Interactive simulation: add SDS micelles to the buffer, watch neutral molecules partition between water and slowly moving micelles, and see the migration window between t0 and tmc, retention factors and resolution.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+#part{min-width:760px}#eph,#kplot{width:50%!important;min-width:380px}
+.stat .v.warn{color:#e76f51}.stat .v.ok{color:#2a9d8f}
+
+</style></head><body>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · Capillary electrophoresis</span>
+      <h1 data-i="h1">Separating Neutral Molecules with Micelles: MEKC</h1>
+      <p class="lede" data-i="lede">Neutral molecules have no electrophoretic mobility, so in plain capillary electrophoresis they all arrive together with the electroosmotic flow. Add SDS above its critical micelle concentration: the negatively charged micelles drift back against the flow, and each neutral molecule spends part of its time inside them. The more it partitions into the micelles, the later it arrives, but never after the micelles themselves.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card" id="sec1">
+    <div class="card-h"><h2 data-i="cH">1 · A moving pseudo-stationary phase</h2><span class="sub" data-i="cS">The bulk liquid moves toward the detector with the electroosmotic flow; SDS micelles are pulled back toward the anode, so they move forward slowly. Each zone travels at a weighted average of the two speeds.</span></div>
+    <div class="controls first"><div class="ctl presets" id="presets"></div></div>
+    <div class="controls">
+      <div class="ctl"><label for="sds"><span data-i="lS">SDS concentration</span> <span class="val" id="vS"></span></label><input type="range" id="sds" min="0" max="150" step="1"></div>
+      <div class="ctl"><label data-i="lW">Migration window t_mc / t₀</label><div class="seg" id="ws"></div></div>
+    </div>
+    <div class="cv-scroll"><canvas id="part" aria-label="Zones moving in the capillary"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="k0">t₀ (water marker)</span><span class="v" id="s0"></span></div>
+      <div class="stat"><span class="k" data-i="kM">t_mc (micelle marker)</span><span class="v" id="sM"></span></div>
+      <div class="stat"><span class="k" data-i="kP">Phenol in micelles</span><span class="v" id="sP"></span></div>
+    </div>
+  </section>
+
+  <section class="card" id="sec2">
+    <div class="card-h"><h2 data-i="c2H">2 · Electropherogram and retention factors</h2><span class="sub" data-i="c2S">Left: the shaded band is the migration window between t₀ and t_mc. Right: retention factor k against SDS concentration (k grows with the amount of micelles). The dots are your setting.</span></div>
+    <div class="cv-scroll" style="display:flex;gap:0"><canvas id="eph" aria-label="Electropherogram"></canvas><canvas id="kplot" aria-label="Retention factor versus SDS"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="kR">Worst resolution (adjacent pair)</span><span class="v" id="sR"></span></div>
+      <div class="stat"><span class="k" data-i="kL">Last phenol arrives</span><span class="v" id="sL"></span></div>
+      <div class="stat"><span class="k" data-i="kK">k of p-ethylphenol</span><span class="v" id="sK"></span></div>
+    </div>
+  </section>
+
+  <section class="detail">
+    <div class="card notes" id="notes"></div>
+    <section class="card formula">
+      <h3 data-i="fH">Numbers behind the picture</h3>
+      <div class="row"><span class="eqb">t_R = t₀ (1 + k) / (1 + k t₀/t_mc)</span><span class="eqb">k = (t_R − t₀) / [t₀ (1 − t_R/t_mc)]</span><span class="eqb">k ∝ ([SDS] − CMC)</span><span class="eqb">R_s = (√N/4)·((α−1)/α)·(k₂/(1+k₂))·(1 − t₀/t_mc)/(1 + k₁ t₀/t_mc)</span></div>
+      <p data-i="fP">Retention factors at 50 mM SDS are the values Terabe and co-workers reported for methanol, phenol, p-cresol, 2,6-xylenol and p-ethylphenol (0, 0.49, 1.28, 2.27, 3.08; Sudan III totally solubilized). *m-Cresol is added with an illustrative k 5% above p-cresol to make a hard pair. They are scaled in proportion to [SDS] − CMC with CMC taken as 3 mM in buffer (illustrative). Capillary 65 cm, detector at 50 cm, 20 kV, electroosmotic mobility 6 × 10⁻⁴ cm²/(V·s), N = 250,000 for every solute.</p>
+    </section>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">Why neutrals co-elute</h3><p data-i="e1">Without charge, a neutral molecule only rides the electroosmotic flow, so every neutral reaches the detector at t₀ in one peak.</p></div>
+    <div class="card"><h3 data-i="e2H">Micelles as a moving phase</h3><p data-i="e2">Above the CMC, SDS forms micelles with a hydrophobic core and a negative surface. They partition solutes like a stationary phase in LC, but they move: slowly forward, because the flow beats their backward electrophoresis.</p></div>
+    <div class="card"><h3 data-i="e3H">The migration window</h3><p data-i="e3">A solute never in the micelles arrives at t₀; one always in the micelles arrives at t_mc. Everything else lands in between. A wider window gives more room for peaks.</p></div>
+    <div class="card"><h3 data-i="e4H">Too much SDS</h3><p data-i="e4">More micelles raise every k. Peaks crowd toward t_mc and the resolution term (1 − t₀/t_mc)/(1 + k t₀/t_mc) falls again; the best k is near √(t_mc/t₀).</p></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">The CMC and the window t_mc/t₀ are illustrative; both depend on buffer, ionic strength and organic modifier.</li>
+      <li data-i="sm2">The electroosmotic flow is held constant as SDS changes; in practice it and the current also change.</li>
+      <li data-i="sm3">Plate number is the same for every solute; Terabe and co-workers measured 210,000 to 400,000 for phenols.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol id="refs">
+      <li>Terabe, S.; Otsuka, K.; Ichikawa, K.; Tsuchiya, A.; Ando, T. Electrokinetic separations with micellar solutions and open-tubular capillaries. Anal. Chem. 1984, 56, 111–113. doi:10.1021/ac00265a031</li>
+      <li>Terabe, S.; Otsuka, K.; Ando, T. Electrokinetic chromatography with micellar solution and open-tubular capillary. Anal. Chem. 1985, 57, 834–841. doi:10.1021/ac00281a014</li>
+    </ol>
+  </footer>
+</div>
+
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · 毛細管電泳',h1:'用微胞分離中性分子：MEKC',
+lede:'中性分子沒有電泳遷移率，在一般毛細管電泳中全部跟著電滲流一起到達。加入濃度高於臨界微胞濃度的 SDS：帶負電的微胞往回漂，逆著流動前進得很慢，每個中性分子有一部分時間待在微胞裡。越愛進微胞，就越晚到，但永遠不會比微胞本身更晚。',
+cH:'1 · 會移動的「假固定相」',cS:'整體液體隨電滲流流向偵測器；SDS 微胞被拉往陽極，所以只慢慢往前。每個區帶的速度是兩者的加權平均。',
+lS:'SDS 濃度',lW:'遷移窗口 t_mc / t₀',k0:'t₀（水相標記）',kM:'t_mc（微胞標記）',kP:'酚在微胞中的比例',
+c2H:'2 · 電泳圖與滯留因子',c2S:'左：陰影是 t₀ 到 t_mc 的遷移窗口。右：滯留因子 k 對 SDS 濃度（微胞越多 k 越大）。圓點是你目前的設定。',
+kR:'最差的相鄰解析度',kL:'最後一個酚到達',kK:'對乙基酚的 k',
+fH:'圖背後的數字',fP:'50 mM SDS 時的滯留因子採用 Terabe 等人報告的甲醇、酚、對甲酚、2,6-二甲酚、對乙基酚數值（0、0.49、1.28、2.27、3.08；Sudan III 完全進入微胞）。*間甲酚是為了做出難分的一對，以比對甲酚高 5% 的示意 k 加入。依 [SDS] − CMC 等比例縮放，緩衝液中 CMC 取 3 mM（示意值）。毛細管 65 cm、偵測窗 50 cm、20 kV、電滲遷移率 6 × 10⁻⁴ cm²/(V·s)，每個溶質 N = 250,000。',
+e1H:'為什麼中性分子一起出',e1:'沒有電荷的中性分子只能搭電滲流，所以全部在 t₀ 一起到達偵測器，成為一根峰。',
+e2H:'微胞是會移動的相',e2:'超過 CMC 後，SDS 形成內部疏水、表面帶負電的微胞。它像 LC 的固定相一樣讓溶質分配，但它會動：因為電滲流比它往回的電泳快，所以慢慢往前。',
+e3H:'遷移窗口',e3:'完全不進微胞的溶質在 t₀ 到達；完全待在微胞裡的在 t_mc 到達。其他溶質都落在兩者之間。窗口越寬，越能放下更多的峰。',
+e4H:'SDS 太多',e4:'微胞越多，每個 k 都變大。峰擠向 t_mc，解析度項 (1 − t₀/t_mc)/(1 + k t₀/t_mc) 又下降；最佳 k 約在 √(t_mc/t₀)。',
+smH:'這個模型簡化了什麼',sm1:'CMC 與窗口 t_mc/t₀ 為示意值；兩者都隨緩衝液、離子強度與有機改質劑改變。',sm2:'SDS 改變時電滲流維持不變；實際上電滲流與電流也會變。',sm3:'每個溶質板數相同；Terabe 等人量到酚類為 21 萬到 40 萬板。',
+hub:'看見分子全部互動模擬',ai:'本頁以 AI 輔助製作。'}};
+const S={c:50,w:4,pre:'std'};
+const nm=o=>LANG==='en'?o.en:o.zh;
+const SOL=[{en:'methanol',zh:'甲醇',k:0,c:'gray'},{en:'phenol',zh:'酚',k:0.49,c:'teal'},{en:'p-cresol',zh:'對甲酚',k:1.28,c:'blue'},{en:'m-cresol*',zh:'間甲酚*',k:1.344,c:'green'},{en:'2,6-xylenol',zh:'2,6-二甲酚',k:2.27,c:'purple'},{en:'p-ethylphenol',zh:'對乙基酚',k:3.08,c:'coral'},{en:'Sudan III',zh:'Sudan III',k:Infinity,c:'gold'}];
+const PRE={cze:{en:'No SDS (CZE)',zh:'不加 SDS（CZE）'},low:{en:'15 mM',zh:'15 mM'},std:{en:'50 mM (Terabe 1984)',zh:'50 mM（Terabe 1984）'},high:{en:'150 mM',zh:'150 mM'},narrow:{en:'Narrow window',zh:'窄窗口'},wide:{en:'Wide window',zh:'寬窗口'}};
+const PV={cze:{c:0,w:4},low:{c:15,w:4},std:{c:50,w:4},high:{c:150,w:4},narrow:{c:50,w:2},wide:{c:50,w:8}};
+const CMC=3,NP=250000,LD=0.5,T0=LD/(6e-8*20000/0.65);
+function kOf(s,c){if(s.k===Infinity)return c>CMC?Infinity:0;return c>CMC?s.k*(c-CMC)/(50-CMC):0}
+function tR(k,w){const tm=T0*w;return k===Infinity?tm:T0*(1+k)/(1+k/w)}
+function solve(o){const ks=SOL.map(s=>kOf(s,o.c)),ts=ks.map(k=>tR(k,o.w));let rmin=Infinity,pair=null;
+ for(let i=1;i<=5;i++){const t1=ts[i-1],t2=ts[i];const s1=t1/Math.sqrt(NP),s2=t2/Math.sqrt(NP);const r=(t2-t1)/(2*(s1+s2));if(r<rmin){rmin=r;pair=[i-1,i]}}
+ return {ks,ts,rmin,pair,tm:T0*o.w,fp:ks[1]/(1+ks[1])}}
+let M={};function compute(){M=solve(S)}
+const W1=1100,H1=300,W2=550,H2=300;let c1,c2,c3,ph=0;
+const fm=t=>(t/60).toFixed(1)+' min';
+function drawPart(){const x=c1,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';x.clearRect(0,0,W1,H1);x.fillStyle=css('--cv');x.fillRect(0,0,W1,H1);
+ const X0=40,X1=1060,Y=70,Hh=110;x.fillStyle='rgba(74,127,181,.07)';rr(x,X0,Y,X1-X0,Hh,Hh/2);x.fill();x.strokeStyle=ink;x.lineWidth=2;x.stroke();
+ fnt(x,12,700);x.fillStyle=mut;x.textAlign='left';x.fillText(en?'inlet (+)':'進樣端（+）',X0,Y-14);x.textAlign='right';x.fillText(en?'detector (−) →':'偵測器（−）→',X1,Y-14);
+ // EOF arrow
+ x.strokeStyle=mut;x.lineWidth=3;x.beginPath();x.moveTo(X0+380,Y-20);x.lineTo(X0+560,Y-20);x.stroke();x.beginPath();x.moveTo(X0+560,Y-20);x.lineTo(X0+548,Y-27);x.lineTo(X0+548,Y-13);x.closePath();x.fillStyle=mut;x.fill();
+ fnt(x,12,700);x.textAlign='left';x.fillText(en?'electroosmotic flow':'電滲流',X0+572,Y-16);
+ const tau=(ph%6)/6,span=(X1-X0-80);// methanol reaches end at tau=1
+ if(S.c>CMC){const R=mulberry(4);for(let i=0;i<14;i++){const base=R()*span;const xx=X0+40+((base+span*tau/S.w)%span);const yy=Y+20+R()*(Hh-40);x.strokeStyle=PAL.gold;x.lineWidth=2;x.fillStyle='rgba(233,196,106,.35)';x.beginPath();x.arc(xx,yy,11,0,7);x.fill();x.stroke();fnt(x,10,800);x.fillStyle=PAL.coral;x.textAlign='center';x.fillText('−',xx,yy+4)}}
+ SOL.forEach((s,i)=>{if(s.k===Infinity&&S.c<=CMC)return;const v=T0/M.ts[i];const xx=X0+40+span*Math.min(1,tau*v);const col=PAL[s.c];const yy=Y+Hh/2;x.fillStyle=col;x.globalAlpha=0.85;x.fillRect(xx-5,Y+6,10,Hh-12);x.globalAlpha=1;
+  fnt(x,11,800);x.fillStyle=col;x.textAlign='center';x.fillText(nm(s),xx,Y+Hh+(i%2?24:46))});
+ fnt(x,12,600);x.fillStyle=mut;x.textAlign='left';x.fillText(S.c>CMC?(en?'gold circles: SDS micelles (negative surface), drifting slowly forward':'金色圓圈：SDS 微胞（表面帶負電），慢慢往前漂'):(en?'below the CMC: no micelles, every neutral rides the flow together':'低於 CMC：沒有微胞，所有中性分子一起搭電滲流'),X0,H1-14)}
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function drawEph(){const x=c2,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';x.clearRect(0,0,W2,H2);x.fillStyle=css('--cv');x.fillRect(0,0,W2,H2);const X0=40,Y0=30,PW=W2-70,PH=H2-90;
+ const tmax=Math.max(M.tm*1.08,T0*1.6),xs=t=>X0+PW*t/tmax;x.fillStyle='rgba(233,196,106,.22)';x.fillRect(xs(T0),Y0,xs(M.tm)-xs(T0),PH);
+ x.strokeStyle=ink;x.lineWidth=1.5;x.beginPath();x.moveTo(X0,Y0+PH);x.lineTo(X0+PW,Y0+PH);x.stroke();fnt(x,11,600);x.fillStyle=mut;x.textAlign='center';for(let m=0;m<=tmax/60;m+=tmax>1200?5:2)x.fillText(m,xs(m*60),Y0+PH+16);x.fillText(en?'migration time (min)':'遷移時間（min）',X0+PW/2,Y0+PH+36);
+ fnt(x,11,800);x.fillStyle=PAL.gold;x.fillText('t₀',xs(T0),Y0-6);x.fillText('t_mc',xs(M.tm),Y0-6);
+ SOL.forEach((s,i)=>{if(s.k===Infinity&&S.c<=CMC)return;const t=M.ts[i],sg=Math.max(t/Math.sqrt(NP),tmax/450);x.strokeStyle=PAL[s.c];x.lineWidth=2;x.beginPath();for(let j=0;j<=200;j++){const tt=t-6*sg+12*sg*j/200;const y=Math.exp(-0.5*((tt-t)/sg)**2)*(i===0||i===6?0.5:0.85);const X=xs(tt),Y=Y0+PH-PH*y;j?x.lineTo(X,Y):x.moveTo(X,Y)}x.stroke()})}
+function drawK(){const x=c3,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';x.clearRect(0,0,W2,H2);x.fillStyle=css('--cv');x.fillRect(0,0,W2,H2);const X0=60,Y0=24,PW=W2-90,PH=H2-80,km=10;
+ x.strokeStyle=ink;x.lineWidth=1.5;x.beginPath();x.moveTo(X0,Y0);x.lineTo(X0,Y0+PH);x.lineTo(X0+PW,Y0+PH);x.stroke();fnt(x,11,600);x.fillStyle=mut;x.textAlign='center';for(let c=0;c<=150;c+=50)x.fillText(c,X0+PW*c/150,Y0+PH+16);x.fillText(en?'SDS (mM)':'SDS（mM）',X0+PW/2,Y0+PH+36);
+ x.textAlign='right';for(let k=0;k<=km;k+=2.5)x.fillText(k,X0-6,Y0+PH-PH*k/km+4);x.save();x.translate(16,Y0+PH/2);x.rotate(-Math.PI/2);x.textAlign='center';x.fillText(en?'retention factor k':'滯留因子 k',0,0);x.restore();
+ const ko=Math.sqrt(S.w);x.strokeStyle=PAL.gold;x.setLineDash([5,4]);x.beginPath();x.moveTo(X0,Y0+PH-PH*ko/km);x.lineTo(X0+PW,Y0+PH-PH*ko/km);x.stroke();x.setLineDash([]);fnt(x,11,700);x.fillStyle=PAL.gold;x.textAlign='left';x.fillText((en?'best k ≈ √(t_mc/t₀) = ':'最佳 k ≈ √(t_mc/t₀) = ')+ko.toFixed(1),X0+8,Y0+PH-PH*ko/km-6);
+ SOL.slice(1,6).forEach((s,i)=>{x.strokeStyle=PAL[s.c];x.lineWidth=2.5;x.beginPath();for(let c=0;c<=150;c+=2){const k=Math.min(km*1.02,kOf(s,c));const X=X0+PW*c/150,Y=Y0+PH-PH*k/km;c?x.lineTo(X,Y):x.moveTo(X,Y)}x.stroke();const k=M.ks[i+1];if(k<=km){x.fillStyle=PAL[s.c];x.beginPath();x.arc(X0+PW*S.c/150,Y0+PH-PH*k/km,5,0,7);x.fill();x.strokeStyle=ink;x.lineWidth=1.2;x.stroke()}})}
+function segs(id,obj,key){$(id).innerHTML=Object.keys(obj).map(k=>`<button type="button" data-v="${k}" aria-pressed="${String(S[key])===k}">${obj[k]}</button>`).join('');$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>set({[key]:+b.dataset.v,pre:null}))}
+function fill(){$('presets').innerHTML=Object.keys(PRE).map(k=>`<button class="btn" type="button" data-p="${k}" aria-pressed="${k===S.pre}">${nm(PRE[k])}</button>`).join('');$('presets').querySelectorAll('button').forEach(b=>b.onclick=()=>set(Object.assign({pre:b.dataset.p},PV[b.dataset.p])));
+ segs('ws',{2:'2',4:'4',8:'8'},'w')}
+function stats(){const en=LANG==='en';$('vS').textContent=S.c+' mM';$('sds').value=S.c;$('s0').textContent=fm(T0);$('sM').textContent=S.c>CMC?fm(M.tm):(en?'no micelles':'沒有微胞');
+ $('sP').textContent=(M.fp*100).toFixed(0)+'%';const r=M.rmin;$('sR').textContent=r<0.05?'0':r.toFixed(2);$('sR').className='v '+(r>=1.5?'ok':'warn');$('sL').textContent=fm(M.ts[5]);$('sK').textContent=M.ks[5].toFixed(2);
+ const P=M.pair?M.pair.map(i=>nm(SOL[i])).join(' / '):'',o=[];
+ if(S.c<=CMC)o.push(en?'Below the critical micelle concentration there are no micelles. All six neutral solutes ride the electroosmotic flow and arrive together at t₀: zero resolution.':'低於臨界微胞濃度就沒有微胞。六個中性溶質都搭電滲流，在 t₀ 一起到達：解析度是零。');
+ else{o.push(en?`At ${S.c} mM SDS, phenol spends ${(M.fp*100).toFixed(0)}% of its time inside micelles (k = ${M.ks[1].toFixed(2)}). Everything elutes between t₀ = ${fm(T0)} and t_mc = ${fm(M.tm)}.`:`SDS ${S.c} mM 時，酚有 ${(M.fp*100).toFixed(0)}% 的時間待在微胞裡（k = ${M.ks[1].toFixed(2)}）。所有溶質都在 t₀ = ${fm(T0)} 與 t_mc = ${fm(M.tm)} 之間流出。`);
+  o.push(en?`The hardest pair is ${P}, with resolution ${r.toFixed(2)}${r>=1.5?' (baseline separated)':' (not baseline separated)'}.`:`最難分開的是 ${P}，解析度 ${r.toFixed(2)}${r>=1.5?'（達基線分離）':'（未達基線分離）'}。`);
+  if(M.ks[5]>Math.sqrt(S.w)*2)o.push(en?'With this much SDS the retention factors are well above the optimum, so the late peaks crowd toward t_mc.':'SDS 這麼多，滯留因子遠高於最佳值，後面的峰擠向 t_mc。');
+  if(S.c<25)o.push(en?'With few micelles the retention factors are small, and the early peaks crowd near t₀.':'微胞太少，滯留因子很小，前面的峰擠在 t₀ 附近。');
+  if(S.w!==4)o.push(en?`A window t_mc/t₀ = ${S.w} ${S.w>4?'gives the peaks more room':'squeezes all peaks into a narrow band'}; the best k moves to about ${Math.sqrt(S.w).toFixed(1)}.`:`窗口 t_mc/t₀ = ${S.w}，${S.w>4?'讓峰有更多空間':'把所有峰擠在很窄的範圍'}；最佳 k 移到約 ${Math.sqrt(S.w).toFixed(1)}。`)}
+ $('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${o.map(s=>`<li>${s}</li>`).join('')}</ul>`}
+function set(o){Object.assign(S,o);fill();compute();drawPart();drawEph();drawK();stats()}
+function refresh(){c1=setup($('part'),W1,H1);c2=setup($('eph'),W2,H2);c3=setup($('kplot'),W2,H2);drawPart();drawEph();drawK()}
+function applyLang(){applyI18n(TX);fill();refresh();stats()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+let deb=null;$('sds').oninput=e=>{S.c=+e.target.value;S.pre=null;clearTimeout(deb);deb=setTimeout(()=>set({}),30)};
+function tick(dt){ph+=dt;drawPart()}
+let lastT=performance.now();function loop(now){const dt=Math.max(0,Math.min(0.05,(now-lastT)/1000));lastT=now;if(!window.__simManual)tick(dt);requestAnimationFrame(loop)}
+window.__sim={S,set,tick,PRE,PV,refresh,setLang(l){LANG=l;applyLang()},ro(){return {t0:$('s0').textContent,tm:$('sM').textContent,P:$('sP').textContent,R:$('sR').textContent,L:$('sL').textContent,K:$('sK').textContent}}};
+compute();applyLang();requestAnimationFrame(loop);addEventListener('resize',refresh);matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);
+
+})();</script></body></html>
