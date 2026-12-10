@@ -1,0 +1,273 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sample stacking in capillary electrophoresis: injection volume, detection path length and field-amplified stacking | Seeing Molecules</title>
+<meta name="description" content="Interactive simulation: inject by pressure or voltage, change the conductivity ratio between buffer and sample, and watch ions pile up at the boundary. See plug length, electrokinetic bias, peak height, plates and detection limit.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+#stk{min-width:760px}#pk,#bias{width:50%!important;min-width:380px}
+.stat .v.warn{color:#e76f51}.stat .v.ok{color:#2a9d8f}
+
+</style></head><body>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · Capillary electrophoresis</span>
+      <h1 data-i="h1">Tiny Volumes, Big Problem: Sample Stacking</h1>
+      <p class="lede" data-i="lede">A capillary holds about a microliter, so you inject only a few nanoliters, and the detector looks through a light path as narrow as the capillary itself. Lower the conductivity of the sample and the ions race through it, then pile up at the boundary with the buffer: a longer injection becomes a sharp, tall zone.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card" id="sec1">
+    <div class="card-h"><h2 data-i="cH">1 · Inject, then stack</h2><span class="sub" data-i="cS">Top: the same injection with the sample dissolved in buffer (no stacking). Bottom: the sample in a low-conductivity solvent. The field in the sample zone is stronger by the conductivity ratio γ, so ions race to the boundary and pile up.</span></div>
+    <div class="controls first"><div class="ctl presets" id="presets"></div></div>
+    <div class="controls">
+      <div class="ctl"><label data-i="lM">Injection</label><div class="seg" id="ms"></div></div>
+      <div class="ctl"><label for="ti"><span data-i="lT">Injection time</span> <span class="val" id="vT"></span></label><input type="range" id="ti" min="1" max="60" step="1"></div>
+      <div class="ctl"><label data-i="lG">Conductivity ratio γ (buffer / sample)</label><div class="seg" id="gs"></div></div>
+      <div class="ctl"><label data-i="lD">Capillary inner diameter</label><div class="seg" id="ds"></div></div>
+    </div>
+    <div class="cv-scroll"><canvas id="stk" aria-label="Sample plug before and after stacking"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="kL">Injected plug</span><span class="v" id="sL"></span></div>
+      <div class="stat"><span class="k" data-i="kV">Injected volume</span><span class="v" id="sV"></span></div>
+      <div class="stat"><span class="k" data-i="kS">Zone after stacking</span><span class="v" id="sS"></span></div>
+      <div class="stat"><span class="k" data-i="kG">Concentration factor</span><span class="v" id="sG"></span></div>
+    </div>
+  </section>
+
+  <section class="card" id="sec2">
+    <div class="card-h"><h2 data-i="c2H">2 · What the detector sees</h2><span class="sub" data-i="c2S">Left: electropherogram of a 2 µM sample (gray dashed: standard 5 s pressure injection in a 50 µm capillary, no stacking). Right: how much of each species an injection takes from a mixture of equal concentrations.</span></div>
+    <div class="cv-scroll" style="display:flex;gap:0"><canvas id="pk" aria-label="Electropherogram"></canvas><canvas id="bias" aria-label="Injection bias"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="kH">Peak height vs standard</span><span class="v" id="sH"></span></div>
+      <div class="stat"><span class="k" data-i="kN">Plates N</span><span class="v" id="sN"></span></div>
+      <div class="stat"><span class="k" data-i="kD">Detection limit (S/N 3)</span><span class="v" id="sD"></span></div>
+    </div>
+  </section>
+
+  <section class="detail">
+    <div class="card notes" id="notes"></div>
+    <section class="card formula">
+      <h3 data-i="fH">Numbers behind the picture</h3>
+      <div class="row"><span class="eqb">V_inj = ΔP π d⁴ t / (128 η L)</span><span class="eqb">E_sample ≈ γ E_buffer</span><span class="eqb">l_stack ≈ l_inj/γ + 0.003 γ l_inj</span><span class="eqb">A = ε b c, b = i.d.</span></div>
+      <p data-i="fP">Capillary 60 cm, detector at 50 cm, separation at 25 kV. Pressure injection at 50 mbar (water viscosity): about 0.65 mm of plug per second in a 50 µm capillary, scaling with d². Voltage injection at 5 kV. The analyte is a small cation with apparent mobility 8 × 10⁻⁴ cm²/(V·s) and D = 1 × 10⁻⁵ cm²/s. Stacking compresses the plug by γ; the second term is an illustrative penalty for the mismatched electroosmotic flow between the two zones, which pushes laminar flow and broadens the zone at large γ. UV: ε = 10,000 L mol⁻¹ cm⁻¹, baseline noise 0.05 mAU.</p>
+    </section>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">Nanoliters</h3><p data-i="e1">A 50 cm × 50 µm capillary holds about 1 µL. Injecting more than a few percent of its length broadens every peak, so a typical injection is only a few nanoliters.</p></div>
+    <div class="card"><h3 data-i="e2H">A 50 µm cuvette</h3><p data-i="e2">On-capillary UV detection looks across the capillary, so the light path equals the inner diameter: about 200 times shorter than a 1 cm cell. Beer's law makes the signal 200 times smaller.</p></div>
+    <div class="card"><h3 data-i="e3H">Field-amplified stacking</h3><p data-i="e3">In a low-conductivity sample the current is the same, so the field is γ times stronger. Ions race through the sample zone and slow down sharply when they reach the buffer, piling up into a narrow zone (Chien and Burgi 1992).</p></div>
+    <div class="card"><h3 data-i="e4H">Voltage injection is biased</h3><p data-i="e4">Electrokinetic injection pulls each species in at its own apparent velocity: fast cations are over-represented and anions under-represented. Pressure injection takes everything equally.</p></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">The broadening term for mismatched electroosmotic flow is illustrative; in practice gains of about ten-fold are typical for simple stacking with pressure injection.</li>
+      <li data-i="sm2">Voltage injection is modeled without the solvent plug it also draws in; real field-amplified injection depends on a short water plug and on the sample matrix.</li>
+      <li data-i="sm3">Sweeping, transient isotachophoresis and other on-line concentration methods are not modeled; sweeping in MEKC has reached more than 5000-fold (Quirino and Terabe 1998).</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol id="refs">
+      <li>Chien, R.-L.; Burgi, D. S. On-column sample concentration using field amplification in CZE. Anal. Chem. 1992, 64, 489A–496A. doi:10.1021/ac00032a721</li>
+      <li>Quirino, J. P.; Terabe, S. Exceeding 5000-fold concentration of dilute analytes in micellar electrokinetic chromatography. Science 1998, 282, 465–468. doi:10.1126/science.282.5388.465</li>
+      <li>Jorgenson, J. W.; Lukacs, K. D. Zone electrophoresis in open-tubular glass capillaries. Anal. Chem. 1981, 53, 1298–1302. doi:10.1021/ac00231a037</li>
+    </ol>
+  </footer>
+</div>
+
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · 毛細管電泳',h1:'樣品只有奈升：樣品堆積',
+lede:'一根毛細管只裝得下約 1 微升，所以每次只能進幾奈升樣品，偵測器的光徑也跟毛細管一樣細。把樣品的導電度降低，離子會在樣品區裡衝得很快，到了與緩衝液的界面突然減速、堆在一起：長長的進樣變成又窄又高的區帶。',
+cH:'1 · 進樣，然後堆積',cS:'上：同樣的進樣，樣品溶在緩衝液中（不堆積）。下：樣品溶在低導電度溶劑中。樣品區的電場強了 γ 倍（導電度比），離子衝到界面後堆積。',
+lM:'進樣方式',lT:'進樣時間',lG:'導電度比 γ（緩衝液／樣品）',lD:'毛細管內徑',kL:'進樣長度',kV:'進樣體積',kS:'堆積後區帶',kG:'濃縮倍數',
+c2H:'2 · 偵測器看到什麼',c2S:'左：2 µM 樣品的電泳圖（灰色虛線：標準條件，50 µm 毛細管壓力進樣 5 秒、不堆積）。右：從等濃度混合物中，各物質被進樣的相對量。',
+kH:'峰高（相對標準）',kN:'板數 N',kD:'偵測極限（S/N 3）',
+fH:'圖背後的數字',fP:'毛細管 60 cm，偵測窗在 50 cm，分離電壓 25 kV。壓力進樣 50 mbar（水的黏度）：50 µm 毛細管每秒約進 0.65 mm，隨 d² 變化。電動進樣 5 kV。分析物是小陽離子，表觀遷移率 8 × 10⁻⁴ cm²/(V·s)，D = 1 × 10⁻⁵ cm²/s。堆積把區帶壓縮 γ 倍；第二項是兩區電滲流不一致造成層流、在 γ 很大時讓區帶變寬的示意懲罰。UV：ε = 10,000 L mol⁻¹ cm⁻¹，基線雜訊 0.05 mAU。',
+e1H:'奈升等級',e1:'50 cm × 50 µm 的毛細管總體積約 1 µL。進樣超過長度的幾個百分比，所有峰都會變寬，所以一般只進幾奈升。',
+e2H:'50 µm 的比色管',e2:'管上 UV 偵測是橫穿毛細管，光徑等於內徑，比 1 cm 樣品槽短約 200 倍。依比爾定律，訊號也小 200 倍。',
+e3H:'場放大堆積',e3:'樣品導電度低時，電流相同，電場就強 γ 倍。離子在樣品區衝得很快，一碰到緩衝液就大幅減速，堆成一條窄區帶（Chien 與 Burgi 1992）。',
+e4H:'電動進樣有偏差',e4:'電動進樣讓每種物質以自己的表觀速度進入：快的陽離子被多取，陰離子被少取。壓力進樣則一視同仁。',
+smH:'這個模型簡化了什麼',sm1:'電滲流不一致造成的變寬項是示意值；實務上用壓力進樣做簡單堆積，通常約可濃縮十倍。',sm2:'電動進樣沒有模擬同時被帶進的溶劑塞；真實的場放大進樣取決於一小段水塞與樣品基質。',sm3:'沒有模擬掃集（sweeping）、暫態等速電泳等線上濃縮法；MEKC 的掃集曾達到超過 5000 倍（Quirino 與 Terabe 1998）。',
+hub:'看見分子全部互動模擬',ai:'本頁以 AI 輔助製作。'}};
+const S={m:'hd',t:5,g:1,d:50,pre:'std'};
+const nm=o=>LANG==='en'?o.en:o.zh;
+const MS={hd:{en:'Pressure',zh:'壓力'},ek:{en:'Voltage',zh:'電壓'}};
+const GS={1:'1',3:'3',10:'10',30:'30',100:'100'};
+const PRE={std:{en:'Standard 5 s',zh:'標準 5 秒'},long:{en:'Long plug, no stacking',zh:'長進樣、不堆積'},stack:{en:'Long plug, γ = 10',zh:'長進樣、γ = 10'},over:{en:'γ = 100',zh:'γ = 100'},ek:{en:'Voltage injection',zh:'電動進樣'},thin:{en:'25 µm',zh:'25 µm'}};
+const PV={std:{m:'hd',t:5,g:1,d:50},long:{m:'hd',t:30,g:1,d:50},stack:{m:'hd',t:30,g:10,d:50},over:{m:'hd',t:30,g:100,d:50},ek:{m:'ek',t:5,g:10,d:50},thin:{m:'hd',t:5,g:1,d:25}};
+const LD=0.5,MU=8e-8,DIF=1e-9,EPS=1e4,NOISE=0.05,C0=2e-6,KM=0.003,V1=MU*5000/0.6,TM=LD/(MU*25000/0.6),SD=Math.sqrt(2*DIF*TM);
+const SP=[{en:'fast cation',zh:'快陽離子',mu:11,c:'coral'},{en:'analyte (slow cation)',zh:'分析物（慢陽離子）',mu:8,c:'teal'},{en:'neutral',zh:'中性',mu:6,c:'gray'},{en:'anion',zh:'陰離子',mu:3,c:'blue'}];
+function erf(x){const s=Math.sign(x);x=Math.abs(x);const t=1/(1+0.3275911*x);const y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x);return s*y}
+function solve(o){const g=+o.g,d=+o.d;let lin,amt,ls;
+ if(o.m==='hd'){lin=0.65e-3*(d/50)**2*o.t;amt=lin;ls=g>1?lin/g+KM*g*lin:lin}
+ else{lin=V1*o.t;amt=lin*g;ls=lin*(1+KM*g)}
+ const gf=(amt/ls)*erf(ls/(2*Math.SQRT2*SD)),sig2=ls*ls/12+SD*SD,N=LD*LD/sig2,b=d*1e-4,sig=1000*EPS*b*C0*gf,lod=3*NOISE/(1000*EPS*b*gf);
+ return {lin,amt,ls,gf,N,sig,lod,vol:Math.PI*(d*0.5e-6)**2*lin*1e12,b}}
+let M={},R=solve(PV.std);function compute(){M=solve(S)}
+const W1=1100,H1=300,W2=550,H2=300;let c1,c2,c3,ph=0;
+const fmm=v=>(v*1000<10?(v*1000).toFixed(2):(v*1000).toFixed(1))+' mm';
+const fN=n=>n>=1e5?(Math.round(n/1000)*1000).toLocaleString('en'):n>=1e4?(Math.round(n/100)*100).toLocaleString('en'):Math.round(n).toLocaleString('en');
+function prof(x,s,amt,ls){return C0*(amt/ls)*0.5*(erf((x+ls/2)/(Math.SQRT2*s))-erf((x-ls/2)/(Math.SQRT2*s)))}
+function drawStk(){const x=c1,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';x.clearRect(0,0,W1,H1);x.fillStyle=css('--cv');x.fillRect(0,0,W1,H1);
+ const ref=solve(Object.assign({},S,{g:1}));const span=Math.max(ref.lin*(S.m==='ek'?1:1),M.lin)*1.35+0.002;const X0=110,X1=1060,sc=(X1-X0-40)/span;const u=(ph%5)/5,k=u<0.15?0:u>0.75?1:(u-0.15)/0.6,e=1-Math.pow(1-k,3);
+ const rows=[[55,en?'sample in buffer (γ = 1): no stacking':'樣品溶在緩衝液（γ = 1）：不堆積',ref,1],[180,(en?'sample in low-conductivity solvent (γ = ':'樣品溶在低導電度溶劑（γ = ')+S.g+')',M,+S.g]];
+ rows.forEach(([Y,lab,o,g])=>{const H=70;fnt(x,13,800);x.fillStyle=g>1?PAL.teal:mut;x.textAlign='left';x.fillText(lab,X0,Y-10);
+  x.fillStyle='rgba(74,127,181,.07)';rr(x,X0,Y,X1-X0,H,H/2);x.fill();x.strokeStyle=ink;x.lineWidth=2;x.stroke();
+  const xs=X0+24;// inlet at left
+  if(S.m==='hd'){const L=o.lin*sc;const fz=xs+L;x.fillStyle=g>1?'rgba(233,196,106,.35)':'rgba(154,163,173,.18)';x.fillRect(xs,Y+3,L,H-6);
+   const n=Math.round(40);for(let i=0;i<n;i++){const p0=(i+0.5)/n,yy=Y+10+((i*37)%50);const pf=g>1?(1-(o.ls*sc/L)*(1-p0)):p0;const p=p0+(pf-p0)*e;x.fillStyle=PAL.teal;x.beginPath();x.arc(xs+L*p,yy,3.2,0,7);x.fill()}
+   if(g>1&&e>0.9){x.strokeStyle=PAL.coral;x.lineWidth=2;x.setLineDash([4,3]);x.strokeRect(fz-o.ls*sc,Y+4,o.ls*sc,H-8);x.setLineDash([])}}
+  else{// electrokinetic: ions stream from vial into a stacked zone at the inlet
+   x.fillStyle=PAL.gold;rr(x,X0-90,Y-6,70,H+12,10);x.fill();x.strokeStyle=ink;x.lineWidth=1.5;x.stroke();fnt(x,11,700);x.fillStyle=ink;x.textAlign='center';x.fillText(en?'sample':'樣品',X0-55,Y+H/2+4);
+   const n=Math.min(120,Math.round(10*g));const zl=o.ls*sc;for(let i=0;i<n;i++){const ti=i/n;if(k<ti)continue;const yy=Y+10+((i*37)%50);const p=Math.min(1,(k-ti)*4);const xx=xs+zl*(1-((i*0.618)%1))*p;x.fillStyle=PAL.teal;x.beginPath();x.arc(xx,yy,3.2,0,7);x.fill()}
+   if(e>0.9){x.strokeStyle=PAL.coral;x.lineWidth=2;x.setLineDash([4,3]);x.strokeRect(xs,Y+4,zl,H-8);x.setLineDash([])}}
+  fnt(x,12,700);x.fillStyle=mut;x.textAlign='right';x.fillText((en?'zone ':'區帶 ')+fmm(o.ls)+(en?' · factor ':' · 倍數 ')+'×'+o.gf.toFixed(1),X1,Y+H+18)});
+ fnt(x,12,600);x.fillStyle=mut;x.textAlign='left';x.fillText((en?'inlet end of the capillary · scale bar ':'毛細管進樣端 · 比例尺 ')+'1 mm',X0,H1-14);x.strokeStyle=ink;x.lineWidth=3;x.beginPath();x.moveTo(X0+250+(en?40:0),H1-18);x.lineTo(X0+250+(en?40:0)+0.001*sc,H1-18);x.stroke()}
+function drawPk(){const x=c2,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';x.clearRect(0,0,W2,H2);x.fillStyle=css('--cv');x.fillRect(0,0,W2,H2);const X0=60,Y0=24,PW=W2-90,PH=H2-80;
+ const v=LD/TM,half=Math.max(0.006,Math.max(M.ls,R.ls)*0.8+4*SD);const f=(o,xx)=>1000*EPS*o.b*prof(xx,SD,o.amt,o.ls);const ymax=Math.max(f(M,0),f(R,0),0.25)*1.2;
+ x.strokeStyle=ink;x.lineWidth=1.5;x.beginPath();x.moveTo(X0,Y0);x.lineTo(X0,Y0+PH);x.lineTo(X0+PW,Y0+PH);x.stroke();fnt(x,11,600);x.fillStyle=mut;x.textAlign='center';
+ for(let i=0;i<=4;i++){const xx=-half+2*half*i/4;x.fillText((TM+xx/v).toFixed(0),X0+PW*i/4,Y0+PH+16)}x.fillText(en?'migration time (s)':'遷移時間（s）',X0+PW/2,Y0+PH+36);
+ x.textAlign='right';for(let i=0;i<=4;i++){const y=ymax*i/4;x.fillText(y.toFixed(y<1?2:1),X0-6,Y0+PH-PH*i/4+4)}x.save();x.translate(14,Y0+PH/2);x.rotate(-Math.PI/2);x.textAlign='center';x.fillText('mAU',0,0);x.restore();
+ const nz=i=>NOISE*(Math.sin(i*0.31)*0.5+Math.sin(i*0.83+1)*0.3+Math.sin(i*1.9+2)*0.2);
+ [[R,mut,true],[M,PAL.teal,false]].forEach(([o,col,dash])=>{x.strokeStyle=col;x.lineWidth=dash?1.8:2.5;x.setLineDash(dash?[6,5]:[]);x.beginPath();for(let i=0;i<=300;i++){const xx=-half+2*half*i/300;const y=f(o,xx)+(dash?0:nz(i));const X=X0+PW*i/300,Y=Y0+PH-PH*Math.max(-0.05,Math.min(1.05,y/ymax));i?x.lineTo(X,Y):x.moveTo(X,Y)}x.stroke()});x.setLineDash([]);
+ fnt(x,11,700);x.fillStyle=mut;x.textAlign='left';x.fillText(en?'noise 0.05 mAU':'雜訊 0.05 mAU',X0+8,Y0+12);x.textAlign='right';x.fillStyle=PAL.teal;x.fillText(en?'your setting':'你的設定',X0+PW,Y0+12);x.fillStyle=mut;x.fillText(en?'- - standard':'- - 標準',X0+PW,Y0+28)}
+function drawBias(){const x=c3,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';x.clearRect(0,0,W2,H2);x.fillStyle=css('--cv');x.fillRect(0,0,W2,H2);
+ const X0=40,Y0=40,PH=180,bw=80,gap=40;fnt(x,13,800);x.fillStyle=ink;x.textAlign='left';x.fillText(S.m==='hd'?(en?'pressure: every species taken equally':'壓力進樣：每種物質取一樣多'):(en?'voltage: fast species taken more':'電動進樣：跑得快的取得多'),X0,24);
+ SP.forEach((s,i)=>{const r=S.m==='hd'?1:s.mu/8;const h=PH*r/1.5;const X=X0+30+i*(bw+gap);x.fillStyle=PAL[s.c];rr(x,X,Y0+PH-h+10,bw,h,6);x.fill();x.strokeStyle=ink;x.lineWidth=1.5;x.stroke();
+  fnt(x,13,800);x.fillStyle=ink;x.textAlign='center';x.fillText('×'+r.toFixed(2),X+bw/2,Y0+PH-h+2);fnt(x,11,700);x.fillStyle=mut;const w=nm(s).split(' (');x.fillText(w[0],X+bw/2,Y0+PH+30);if(w[1])x.fillText('('+w[1],X+bw/2,Y0+PH+44)});
+ fnt(x,11,600);x.fillStyle=mut;x.textAlign='left';x.fillText(en?'relative to the analyte, equal concentrations':'相對於分析物，等濃度混合',X0,H2-12)}
+function segs(id,obj,key){$(id).innerHTML=Object.keys(obj).map(k=>`<button type="button" data-v="${k}" aria-pressed="${String(S[key])===k}">${typeof obj[k]==='object'?nm(obj[k]):obj[k]}</button>`).join('');$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>set({[key]:key==='m'?b.dataset.v:+b.dataset.v,pre:null}))}
+function fill(){$('presets').innerHTML=Object.keys(PRE).map(k=>`<button class="btn" type="button" data-p="${k}" aria-pressed="${k===S.pre}">${nm(PRE[k])}</button>`).join('');$('presets').querySelectorAll('button').forEach(b=>b.onclick=()=>set(Object.assign({pre:b.dataset.p},PV[b.dataset.p])));
+ segs('ms',MS,'m');segs('gs',GS,'g');segs('ds',{25:'25 µm',50:'50 µm',75:'75 µm'},'d')}
+function stats(){const en=LANG==='en';$('vT').textContent=S.t+' s'+(S.m==='hd'?' · 50 mbar':' · 5 kV');$('ti').value=S.t;
+ const pct=M.lin/LD*100;$('sL').textContent=fmm(M.lin)+' ('+pct.toFixed(1)+'%)';$('sL').className='v '+(pct>2?'warn':'ok');
+ $('sV').textContent=S.m==='hd'?M.vol.toFixed(1)+' nL':(en?'sample-dependent':'視樣品而定');$('sS').textContent=fmm(M.ls);$('sG').textContent='×'+M.gf.toFixed(1);$('sG').className='v '+(M.gf>2?'ok':'');
+ const hr=M.sig/R.sig;$('sH').textContent='×'+hr.toFixed(hr<10?1:0);$('sH').className='v '+(hr>=2?'ok':hr<0.8?'warn':'');$('sN').textContent=fN(M.N);$('sN').className='v '+(M.N<5e4?'warn':'ok');
+ $('sD').textContent=M.lod>=1e-6?(M.lod*1e6).toFixed(1)+' µM':(M.lod*1e9).toFixed(0)+' nM';
+ const o=[];
+ if(S.m==='hd')o.push(en?`A ${S.t} s pressure injection puts a ${fmm(M.lin)} plug (${M.vol.toFixed(1)} nL) into the ${S.d} µm capillary: ${pct.toFixed(1)}% of the way to the detector.`:`壓力進樣 ${S.t} 秒，把 ${fmm(M.lin)}（${M.vol.toFixed(1)} nL）的樣品塞進 ${S.d} µm 毛細管，佔到偵測窗距離的 ${pct.toFixed(1)}%。`);
+ else o.push(en?`Voltage injection for ${S.t} s at 5 kV. Each species enters at its own speed, so the fast cation is taken ${(11/8).toFixed(2)} times as much as the analyte and the anion only ${(3/8).toFixed(2)} times.`:`電動進樣 5 kV、${S.t} 秒。每種物質以自己的速度進入，快陽離子被取的量是分析物的 ${(11/8).toFixed(2)} 倍，陰離子只有 ${(3/8).toFixed(2)} 倍。`);
+ if(+S.g===1&&S.m==='hd'&&pct>2)o.push(en?`Without stacking a long plug does not make a taller peak, only a wider one: plates fall to about ${fN(M.N)}.`:`不堆積時，長進樣不會讓峰變高，只會變寬：板數降到約 ${fN(M.N)}。`);
+ if(+S.g>1)o.push(en?`With γ = ${S.g}, the field in the sample zone is ${S.g} times stronger. The ions pile up into a ${fmm(M.ls)} zone, ${M.gf.toFixed(1)} times more concentrated than the sample.`:`γ = ${S.g} 時，樣品區的電場強 ${S.g} 倍。離子堆成 ${fmm(M.ls)} 的區帶，濃度是原樣品的 ${M.gf.toFixed(1)} 倍。`);
+ if(+S.g>=30&&S.m==='hd')o.push(en?'Pushing γ higher backfires here: the electroosmotic flow in the long low-conductivity zone no longer matches the buffer, and the resulting laminar flow broadens the stacked zone.':'γ 再提高反而變差：低導電度長區帶裡的電滲流和緩衝液不一致，產生的層流讓堆積區帶變寬。');
+ if(+S.d!==50)o.push(en?`The light path is the inner diameter, ${S.d} µm, so the same concentration gives ${(S.d/50).toFixed(1)} times the absorbance of a 50 µm capillary.`:`光徑就是內徑 ${S.d} µm，同樣濃度的吸光度是 50 µm 毛細管的 ${(S.d/50).toFixed(1)} 倍。`);
+ o.push(en?`Peak height is ${hr.toFixed(1)} times the standard injection, and the detection limit is about ${$('sD').textContent}. A 1 cm HPLC cell would see roughly 200 times more absorbance from the same solution.`:`峰高是標準進樣的 ${hr.toFixed(1)} 倍，偵測極限約 ${$('sD').textContent}。同一溶液在 1 cm 的 HPLC 樣品槽，吸光度約大 200 倍。`);
+ $('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${o.map(s=>`<li>${s}</li>`).join('')}</ul>`}
+function set(o){Object.assign(S,o);fill();compute();drawStk();drawPk();drawBias();stats()}
+function refresh(){c1=setup($('stk'),W1,H1);c2=setup($('pk'),W2,H2);c3=setup($('bias'),W2,H2);drawStk();drawPk();drawBias()}
+function applyLang(){applyI18n(TX);fill();refresh();stats()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+let deb=null;$('ti').oninput=e=>{S.t=+e.target.value;S.pre=null;clearTimeout(deb);deb=setTimeout(()=>set({}),30)};
+function tick(dt){ph+=dt;drawStk()}
+let lastT=performance.now();function loop(now){const dt=Math.max(0,Math.min(0.05,(now-lastT)/1000));lastT=now;if(!window.__simManual)tick(dt);requestAnimationFrame(loop)}
+window.__sim={S,set,tick,PRE,PV,refresh,setLang(l){LANG=l;applyLang()},ro(){return {L:$('sL').textContent,V:$('sV').textContent,S:$('sS').textContent,G:$('sG').textContent,H:$('sH').textContent,N:$('sN').textContent,D:$('sD').textContent}}};
+compute();applyLang();requestAnimationFrame(loop);addEventListener('resize',refresh);matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);
+
+})();</script></body></html>
