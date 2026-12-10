@@ -120,7 +120,7 @@ footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(
     </div>
     <div class="cv-scroll"><canvas id="mat" aria-label="Line recoveries"></canvas></div>
     <div class="status">
-      <div class="stat"><span class="k" data-i="kR">Mg II 279.6 / Mg I 285.2</span><span class="v" id="sR"></span></div>
+      <div class="stat"><span class="k" data-i="kR">Mg II 280.3 / Mg I 285.2</span><span class="v" id="sR"></span></div>
       <div class="stat"><span class="k" data-i="kW">Worst line (raw)</span><span class="v" id="sW"></span></div>
       <div class="stat"><span class="k" data-i="kX">Worst line (after internal standard)</span><span class="v" id="sX"></span></div>
     </div>
@@ -155,8 +155,8 @@ footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(
 
   <section class="explain">
     <div class="card"><h3 data-i="e1H">Why sodium matters</h3><p data-i="e1">Large amounts of an easily ionized element such as Na change the central channel of the plasma. Lines that need more energy, especially ion lines, lose more signal. High power and a low nebulizer gas flow give a "robust" plasma in which the effect becomes small (Mermet, 1991; Dubuisson et al., 1997).</p></div>
-    <div class="card"><h3 data-i="e2H">The Mg II/Mg I test</h3><p data-i="e2">The ratio of the Mg II 279.6 nm ion line to the Mg I 285.2 nm atom line rises as energy transfer to the central channel improves. A ratio around 8 to 10 or more (after correcting for the detector response) is the usual sign of robust conditions.</p></div>
-    <div class="card"><h3 data-i="e3H">Carbon is different</h3><p data-i="e3">Carbon from organic matter or methanol enhances some lines, notably As, Se, P and I, through charge transfer from C⁺ ions (Grindlay et al., 2016). A sodium-matched internal standard cannot correct this, so match the carbon in standards or remove it in digestion.</p></div>
+    <div class="card"><h3 data-i="e2H">The Mg II/Mg I test</h3><p data-i="e2">The ratio of the Mg II 280.3 nm ion line to the Mg I 285.2 nm atom line rises as energy transfer to the central channel improves. Mermet (1991) proposed this pair: a ratio above about 10 corresponded to optimized conditions with minimal interference from easily ionized elements.</p></div>
+    <div class="card"><h3 data-i="e3H">Carbon is different</h3><p data-i="e3">Carbon from organic matter or methanol enhances some lines, notably As, Se, P and I, through charge transfer from C⁺ ions (Grindlay et al., 2016, measured 34 elements). Robust conditions make this enhancement larger, not smaller. A sodium-matched internal standard cannot correct this, so match the carbon in standards or remove it in digestion.</p></div>
     <div class="card"><h3 data-i="e4H">Choosing a technique</h3><p data-i="e4">Flame AAS is cheap and fast for one or a few elements at mg/L levels. Graphite furnace AAS reaches µg/L to ng/L for single elements but is slow. ICP-OES measures many elements per sample at µg/L to % levels and tolerates salt. ICP-MS has the lowest detection limits but needs dilute solutions, typically below about 0.2% dissolved solids.</p></div>
   </section>
 
@@ -196,13 +196,13 @@ function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';
 const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · ICP-OES',h1:'ICP-OES：基質效應與技術選擇',
 lede:'樣品從來不只有分析物。鹽和碳會改變電漿、讓訊號偏移，而且每條譜線的反應不同。第 1 部分看穩健電漿、觀測方向與內標如何處理這個問題。第 2 部分回答實際問題：依你的元素、濃度與樣品量，該用火焰 AAS、石墨爐 AAS、ICP-OES 還是 ICP-MS？',
 cH:'1 · 電漿中的基質效應',cS:'長條表示每條譜線的訊號，相對於乾淨標準品中同一條線（100%）。譜線依能量總和排序（離子線為游離能加上上能階能量）。深色標記是除以內標之後的結果。',
-lN:'樣品中的鈉（mg/L）',lP:'電漿條件',lV:'觀測方向',lC:'碳',lI:'內標',kR:'Mg II 279.6 / Mg I 285.2',kW:'偏差最大的線（未校正）',kX:'偏差最大的線（內標校正後）',
+lN:'樣品中的鈉（mg/L）',lP:'電漿條件',lV:'觀測方向',lC:'碳',lI:'內標',kR:'Mg II 280.3 / Mg I 285.2',kW:'偏差最大的線（未校正）',kX:'偏差最大的線（內標校正後）',
 c2H:'2 · AAS、ICP-OES 還是 ICP-MS？',c2S:'選擇元素、必須定量的最低濃度、上機溶液的溶解固體量，以及每天的樣品數。每種技術檢查三件事：靈敏度（定量極限取典型偵測極限的 10 倍，並計入為了降低鹽分所需的稀釋）、耐鹽度與時間。',
 lE:'元素',lQ:'需定量的最低濃度（µg/L）',lT:'溶解固體（%）',lS:'每天樣品數',kB:'建議技術',kL:'限制元素',
 fH:'圖背後的數字',fP:'譜線波長與能階能量取自 NIST 原子光譜資料庫。鈉與碳效應的大小為示意值：依文獻報告的趨勢設定（能量總和高的線影響較大、穩健電漿與徑向觀測影響較小、碳會增強 As 與 Zn），不是實測值。偵測極限是運作良好的儀器在乾淨溶液中的典型值，取整數量級，只表示數量級；實際數值依儀器、選線與基質而不同。',
 e1H:'為什麼鈉很重要',e1:'大量易游離元素（例如 Na）會改變電漿的中心通道。需要較高能量的譜線，尤其是離子線，損失較多訊號。高功率加上低霧化氣流可得到「穩健電漿」，此時效應變小（Mermet，1991；Dubuisson 等，1997）。',
-e2H:'Mg II/Mg I 測試',e2:'Mg II 279.6 nm 離子線與 Mg I 285.2 nm 原子線的比值，會隨能量傳到中心通道的效率提高而上升。比值約 8 到 10 以上（經偵測器響應校正後）通常代表穩健條件。',
-e3H:'碳不一樣',e3:'有機物或甲醇帶來的碳，會透過 C⁺ 離子的電荷轉移增強某些譜線，尤其是 As、Se、P、I（Grindlay 等，2016）。為鈉效應挑選的內標無法校正這個效應，所以標準品要匹配碳含量，或在消化時把碳去除。',
+e2H:'Mg II/Mg I 測試',e2:'Mg II 280.3 nm 離子線與 Mg I 285.2 nm 原子線的比值，會隨能量傳到中心通道的效率提高而上升。Mermet（1991）提出這一對譜線：比值約 10 以上對應最佳化條件，易游離元素的干擾最小。',
+e3H:'碳不一樣',e3:'有機物或甲醇帶來的碳，會透過 C⁺ 離子的電荷轉移增強某些譜線，尤其是 As、Se、P、I（Grindlay 等，2016，測了 34 個元素）。穩健條件反而讓這個增強更大。為鈉效應挑選的內標無法校正這個效應，所以標準品要匹配碳含量，或在消化時把碳去除。',
 e4H:'怎麼選技術',e4:'火焰 AAS 便宜又快，適合 mg/L 濃度的一到數個元素。石墨爐 AAS 單一元素可到 µg/L 甚至 ng/L，但很慢。ICP-OES 每個樣品可量很多元素，濃度範圍從 µg/L 到 %，且耐鹽。ICP-MS 偵測極限最低，但溶液要很稀，溶解固體通常要低於約 0.2%。',
 smH:'這個模型簡化了什麼',sm1:'基質效應用一條平滑公式表示；實際譜線還受霧化器、火炬與觀測高度影響。',sm2:'這裡不考慮光譜干擾（OES-02）與 ICP-MS 的多原子干擾。',sm3:'沒有納入氫化物產生、冷蒸氣與去基質管柱，它們會改變 As、Se、Hg 與海水的結論。',
 hub:'看見分子全部互動模擬',ai:'本頁以 AI 輔助製作。'}};
@@ -251,13 +251,13 @@ function fill(){const P=(id,pre,pv,key)=>{$(id).innerHTML=Object.keys(pre).map(k
  const en=LANG==='en';seg('ns',[[0,'0'],[500,'500'],[2000,'2000'],[5000,'5000']],'na','pre');seg('ps',Object.keys(PL).map(k=>[k,nm(PL[k])]),'pl','pre');seg('vs',[['axial',en?'Axial':'軸向'],['radial',en?'Radial':'徑向']],'view','pre');seg('cs',[[0,en?'None':'無'],[2,'2%']],'C','pre');seg('is',[['none',en?'None':'無'],['y','Y II 371.0']],'is','pre');
  $('es').innerHTML=Object.keys(DL).map(e=>`<button type="button" data-e="${e}" aria-pressed="${S.els.includes(e)}">${e}</button>`).join('');$('es').querySelectorAll('button').forEach(b=>b.onclick=()=>{const e=b.dataset.e;let a=S.els.includes(e)?S.els.filter(z=>z!==e):[...S.els,e];if(!a.length)a=[e];set({els:a,pre2:null})});
  seg('qs',[[0.01,'0.01'],[0.05,'0.05'],[0.1,'0.1'],[1,'1'],[10,'10'],[50,'50'],[100,'100'],[1000,'1000']],'q','pre2');seg('ts',[[0.05,'0.05'],[0.2,'0.2'],[0.5,'0.5'],[1,'1'],[3.5,'3.5']],'tds','pre2');seg('ss',[[10,'10'],[20,'20'],[50,'50'],[100,'100'],[200,'200']],'n','pre2')}
-function stats(){const en=LANG==='en';$('sR').textContent=M.ratio.toFixed(1)+(M.ratio>=8?(en?' (robust)':'（穩健）'):(en?' (not robust)':'（不穩健）'));$('sR').className='v '+(M.ratio>=8?'ok':'warn');
+function stats(){const en=LANG==='en';$('sR').textContent=M.ratio.toFixed(1)+(M.ratio>=10?(en?' (robust)':'（穩健）'):(en?' (not robust)':'（不穩健）'));$('sR').className='v '+(M.ratio>=10?'ok':'warn');
  const d=(a,j)=>`${LN[j][0].split(' ').slice(0,2).join(' ')} ${(a[j]-100>=0?'+':'')+(a[j]-100).toFixed(0)}%`;$('sW').textContent=d(M.rec,M.wr);$('sW').className='v '+(Math.abs(M.rec[M.wr]-100)<5?'ok':'warn');
  $('sX').textContent=S.is==='y'?d(M.cor,M.wc):(en?'no internal standard':'未用內標');$('sX').className='v '+(S.is==='y'&&Math.abs(M.cor[M.wc]-100)<5?'ok':'warn');
  $('sB').textContent=T.best?nm(T.best.q):(en?'none fits; change the method':'沒有一種適合；需改方法');$('sB').className='v '+(T.best?'ok':'warn');
  const lim=T.best?T.best.lim:null;$('sL').textContent=lim?`${lim.e} (LOQ ${fmt(lim.loq)} µg/L)`:'–';
  const o=[];const r=M.rec;o.push(en?`Ion lines with a high energy sum react most: Zn II 202.5 reads ${r[7].toFixed(0)}% and Mg II ${r[6].toFixed(0)}%, while Mg I reads ${r[0].toFixed(0)}%.`:`能量總和高的離子線反應最大：Zn II 202.5 讀到 ${r[7].toFixed(0)}%、Mg II ${r[6].toFixed(0)}%，而 Mg I 是 ${r[0].toFixed(0)}%。`);
- o.push(en?`Mg II/Mg I = ${M.ratio.toFixed(1)}: ${M.ratio>=8?'robust conditions, matrix effects are small.':'below about 8, so expect matrix effects; raise the power or lower the nebulizer flow.'}`:`Mg II/Mg I = ${M.ratio.toFixed(1)}：${M.ratio>=8?'穩健條件，基質效應小。':'低於約 8，預期會有基質效應；提高功率或降低霧化氣流。'}`);
+ o.push(en?`Mg II/Mg I = ${M.ratio.toFixed(1)}: ${M.ratio>=10?'robust conditions, matrix effects are small.':'below about 10, so expect matrix effects; raise the power or lower the nebulizer flow.'}`:`Mg II/Mg I = ${M.ratio.toFixed(1)}：${M.ratio>=10?'穩健條件，基質效應小。':'低於約 10，預期會有基質效應；提高功率或降低霧化氣流。'}`);
  if(S.is==='y')o.push(en?`Dividing by Y II 371.0 (${r[5].toFixed(0)}%) corrects lines with a similar energy sum well, but over-corrects atom lines such as Mg I (${M.cor[0].toFixed(0)}%)${S.C?' and cannot remove the carbon boost on As':''}.`:`除以 Y II 371.0（${r[5].toFixed(0)}%）可把能量總和相近的線校正得很好，但會過度校正 Mg I 這類原子線（${M.cor[0].toFixed(0)}%）${S.C?'，而且去不掉碳對 As 的增強':''}。`);
  const b=T.best;o.push(b?(en?`${nm(b.q)} is the cheapest option that meets the level, the salt and an 8-hour day (${b.h<1?Math.round(b.h*60)+' min':b.h.toFixed(1)+' h'}).`:`${nm(b.q)} 是同時符合濃度、鹽分與 8 小時工作天（${b.h<1?Math.round(b.h*60)+' 分鐘':b.h.toFixed(1)+' 小時'}）的最便宜選項。`):(en?'No technique fits as set up. Preconcentration, matrix removal or a special sample introduction would be needed.':'照目前設定沒有技術適合，需要預濃縮、去基質或特殊進樣。'));
  const ms=T.rows[3];if(ms.df>1)o.push(en?`ICP-MS needs a ${ms.df.toFixed(1)}-fold dilution here to stay below 0.2% dissolved solids, which raises its quantification limit by the same factor.`:`這裡 ICP-MS 需稀釋 ${ms.df.toFixed(1)} 倍才能低於 0.2% 溶解固體，定量極限也跟著變差同樣倍數。`);
