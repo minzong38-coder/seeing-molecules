@@ -1,0 +1,314 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Diels–Alder Builder | Seeing Molecules</title>
+<meta name="description" content="Interactive Diels–Alder builder: choose a diene and a dienophile, compare HOMO–LUMO gaps, see whether and how fast they react, and draw the product with its regio- and stereochemistry, including endo and exo adducts of cyclopentadiene.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+
+#smp .btn[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.lbl{font-size:13px;font-weight:600;color:var(--muted);margin-right:6px;align-self:center}
+.slider{display:flex;align-items:center;gap:12px;padding:6px 16px;flex-wrap:wrap}.slider input{flex:1;min-width:220px}.slider .val{font-family:var(--mono);font-weight:600;min-width:70px}
+#mech,#en{background:#fbf6ea;min-width:720px}
+#sub .btn[aria-pressed="true"],#nuc .btn[aria-pressed="true"],#lgp .btn[aria-pressed="true"],#sol .btn[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.steps{display:flex;gap:10px;padding:6px 16px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;padding:8px 16px 16px}
+.pc{border:2px solid var(--line,#cbbfa8);border-radius:14px;padding:12px 14px;background:#fffaf0}
+.pc.ok{border-color:#2a9d8f}.pc.poor{opacity:.6;border-style:dashed}
+.pc .h{font-size:13px;font-weight:700;color:var(--muted)}.pc .f{font-family:var(--mono);font-size:15px;font-weight:600;margin:6px 0;word-break:break-word}
+.pc .t{font-size:13px;margin-top:4px}.pc .t b{color:#e76f51}.tagok{color:#2a9d8f;font-weight:700}.tagno{color:#8a7a66;font-weight:700}
+.choices{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;padding:8px 16px 4px}
+.choices .btn{text-align:left;white-space:normal;line-height:1.35;padding:10px 12px}
+.choices .btn.ok{background:#2a9d8f;color:#fff;border-color:#2a9d8f}.choices .btn.no{background:#fbe3dc;border-color:#e76f51}
+.fb{padding:6px 16px 14px;font-weight:600;min-height:28px}
+.ctl{padding:6px 16px}#dn,#dp{flex-wrap:wrap;flex:initial}#cv{background:#fbf6ea}
+
+</style></head><body>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · Organic mechanisms</span>
+      <h1 data-i="h1">Diels–Alder Builder</h1>
+      <p class="lede" data-i="lede">Choose a diene and a dienophile. The page compares their frontier orbitals, tells you whether and roughly how fast they react, and draws the product with its regiochemistry and stereochemistry.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card" id="sec1">
+    <div class="card-h"><h2 data-i="cH">1 · Build a cycloaddition</h2><span class="sub" data-i="cS">Diene (4 π electrons) + dienophile (2 π electrons) → six-membered ring.</span></div>
+    <div class="ctl"><span class="lbl" data-i="lD">Diene</span><div class="seg" id="dn" role="group" aria-label="Diene"></div></div>
+    <div class="ctl"><span class="lbl" data-i="lP">Dienophile</span><div class="seg" id="dp" role="group" aria-label="Dienophile"></div></div>
+    <div class="ctl"><span class="lbl" data-i="lV">Show</span><div class="seg" id="vw" role="group" aria-label="View"></div><span class="lbl" data-i="lE" style="margin-left:14px">Approach</span><div class="seg" id="ee" role="group" aria-label="Endo or exo"></div></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="kG">HOMO–LUMO gap</span><span class="v" id="sG"></span></div>
+      <div class="stat"><span class="k" data-i="kR">Expected rate</span><span class="v" id="sR"></span></div>
+      <div class="stat"><span class="k" data-i="kO">Product</span><span class="v" id="sO"></span></div>
+    </div>
+    <div class="cv-scroll"><canvas id="cv" aria-label="Frontier orbitals and product"></canvas></div>
+    <div class="fb" id="fb"></div>
+  </section>
+
+  <section class="detail">
+    <div class="card notes" id="notes" data-off="120"></div>
+    <section class="card formula">
+      <h3 data-i="fH">Normal electron demand</h3>
+      <div class="row"><span class="eqb" data-i="f1">gap = LUMO(dienophile) − HOMO(diene)</span><span class="eqb" data-i="f2">smaller gap → faster</span></div>
+      <p data-i="fP">Diels and Alder (1928) found that dienes add across activated C=C bonds in one step. Hoffmann and Woodward (1965) showed that the [4+2] cycloaddition is allowed by orbital symmetry in the ground state and explained the endo preference by secondary orbital interactions. Rideout and Breslow (1980) found large rate increases in water.</p>
+    </section>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">Why s-cis?</h3><p data-i="e1">The two ends of the diene must reach the two carbons of the dienophile at the same time. That is only possible in the s-cis conformation.</p></div>
+    <div class="card"><h3 data-i="e2H">Why donors and acceptors?</h3><p data-i="e2">A donor on the diene raises its HOMO; an acceptor on the dienophile lowers its LUMO. Both shrink the gap and speed up the reaction.</p></div>
+    <div class="card"><h3 data-i="e3H">Ortho and para</h3><p data-i="e3">A 1-substituted diene puts the dienophile's acceptor on the next carbon ("ortho", 1,2); a 2-substituted diene puts it across the ring ("para", 1,4).</p></div>
+    <div class="card"><h3 data-i="e4H">Endo or exo?</h3><p data-i="e4">With cyclopentadiene, the acceptor can point under the diene (endo) or away from it (exo). Endo usually forms faster; exo is often more stable.</p></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this page simplifies</h3>
+    <ul>
+      <li data-i="sm1">Orbital energies are rounded, approximate values from ionization energies and electron affinities, for illustration only.</li>
+      <li data-i="sm2">The rate label comes from the gap alone; real rates also depend on sterics, the diene conformation, solvent and temperature.</li>
+      <li data-i="sm3">Products are drawn flat; endo and exo are shown with wedges and hashes relative to the CH₂ bridge.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol id="refs">
+      <li>Diels, O.; Alder, K. Synthesen in der hydroaromatischen Reihe. Justus Liebigs Ann. Chem. 1928, 460, 98–122. doi:10.1002/jlac.19284600106</li>
+      <li>Hoffmann, R.; Woodward, R. B. Selection Rules for Concerted Cycloaddition Reactions. J. Am. Chem. Soc. 1965, 87, 2046–2048. doi:10.1021/ja01087a034</li>
+      <li>Hoffmann, R.; Woodward, R. B. Orbital Symmetries and endo-exo Relationships in Concerted Cycloaddition Reactions. J. Am. Chem. Soc. 1965, 87, 4388–4389. doi:10.1021/ja00947a033</li>
+      <li>Rideout, D. C.; Breslow, R. Hydrophobic Acceleration of Diels–Alder Reactions. J. Am. Chem. Soc. 1980, 102, 7816–7817. doi:10.1021/ja00546a048</li>
+    </ol>
+  </footer>
+</div>
+
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+// Diels–Alder skeletal drawings (butadiene + ethylene → cyclohexene), p: 0 reactants, 1 TS, 2 product
+const DA=(()=>{
+ const R=150,ang=[-90,210,150,90,30,-30].map(a=>a*Math.PI/180);
+ const prod=ang.map(t=>[R*Math.cos(t),R*Math.sin(t)]);
+ const reac=prod.map(([x,y],i)=>i<4?[x*1.08-95,y*1.04]:[x+120,y*1.0]);
+ // bond orders: [i,j, reactant, product]
+ const BD=[[0,1,2,1],[1,2,1,2],[2,3,2,1],[4,5,2,1],[3,4,0,1],[5,0,0,1]];
+ const lerp=(a,b,k)=>a+(b-a)*k;
+ function pos(p){const k=Math.max(0,Math.min(1,p/2));const e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;return reac.map((r,i)=>[lerp(r[0],prod[i][0],e),lerp(r[1],prod[i][1],e)])}
+ function line(g,x1,y1,x2,y2,w,col,dash){g.save();g.strokeStyle=col;g.lineWidth=w;g.lineCap='round';if(dash)g.setLineDash(dash);g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();g.restore()}
+ function bond(g,P,i,j,ord,o,col,cx,cy){const [x1,y1]=P[i],[x2,y2]=P[j];const w=o.w;if(ord<=0.02)return;
+  const L=Math.hypot(x2-x1,y2-y1),ux=(x2-x1)/L,uy=(y2-y1)/L;let nx=-uy,ny=ux;const mx=(x1+x2)/2,my=(y1+y2)/2;if((cx-mx)*nx+(cy-my)*ny<0){nx=-nx;ny=-ny}
+  const sig=Math.min(1,ord),pi=Math.max(0,ord-1);
+  if(sig<0.999){g.save();g.globalAlpha*=0.35+0.65*sig;line(g,x1,y1,x2,y2,w,col,[w*1.4,w*1.6]);g.restore()}else line(g,x1,y1,x2,y2,w,col);
+  if(pi>0.01){const d=w*2.2,s=0.18*L;g.save();g.globalAlpha*=pi;line(g,x1+nx*d+ux*s,y1+ny*d+uy*s,x2+nx*d-ux*s,y2+ny*d-uy*s,w,col,pi<0.999?[w*1.4,w*1.6]:null);g.restore()}}
+ function arrow(g,a,b,bend,w,col,k){if(k<=0)return;const [x1,y1]=a,[x2,y2]=b;const mx=(x1+x2)/2,my=(y1+y2)/2,L=Math.hypot(x2-x1,y2-y1);const nx=-(y2-y1)/L,ny=(x2-x1)/L;const cx=mx+nx*bend,cy=my+ny*bend;
+  g.save();g.strokeStyle=col;g.fillStyle=col;g.lineWidth=w;g.lineCap='round';g.beginPath();const N=30,M=Math.max(1,Math.round(N*k));g.moveTo(x1,y1);let px=x1,py=y1,qx=x1,qy=y1;
+  for(let s=1;s<=M;s++){const u=s/N;const x=(1-u)*(1-u)*x1+2*(1-u)*u*cx+u*u*x2,y=(1-u)*(1-u)*y1+2*(1-u)*u*cy+u*u*y2;g.lineTo(x,y);qx=px;qy=py;px=x;py=y}g.stroke();
+  if(k>=0.98){const an=Math.atan2(py-qy,px-qx),h=w*4.2;g.beginPath();g.moveTo(px+Math.cos(an)*h*0.3,py+Math.sin(an)*h*0.3);g.lineTo(px-Math.cos(an-0.45)*h,py-Math.sin(an-0.45)*h);g.lineTo(px-Math.cos(an+0.45)*h,py-Math.sin(an+0.45)*h);g.closePath();g.fill()}g.restore()}
+ function draw(g,p,o={}){const sc=o.sc||1,ox=o.ox||0,oy=o.oy||0,a=o.a??1;if(a<=0)return;const ink=o.ink||'#2b2d42',hot=o.hot||'#e76f51';
+  const P0=pos(p);const P=P0.map(([x,y])=>[ox+x*sc,oy+y*sc]);const cx=P.reduce((s,q)=>s+q[0],0)/6,cy=P.reduce((s,q)=>s+q[1],0)/6;
+  const k=Math.max(0,Math.min(1,p/2));const w=(o.lw||9)*sc;g.save();g.globalAlpha*=a;
+  if(o.ring&&p>0.6&&p<1.6){const r=Math.max(0,1-Math.abs(p-1)/0.6);g.save();g.globalAlpha*=r*0.5;g.strokeStyle='#e9c46a';g.lineWidth=26*sc;g.beginPath();g.arc(cx,cy,R*0.62*sc,0,7);g.stroke();g.restore()}
+  // diene centre and dienophile centre (for double-bond side) use ring centre in product, local centres in reactants
+  BD.forEach(([i,j,r0,r1],n)=>{const ord=r0+(r1-r0)*k;const isNew=n>=4;const col=isNew?hot:ink;
+   const lc=k<0.5?(i<4&&j<4?[ (P[0][0]+P[1][0]+P[2][0]+P[3][0])/4+40*sc,(P[0][1]+P[3][1])/2]:[cx,cy]):[cx,cy];
+   bond(g,P,i,j,ord,{w},col,lc[0],lc[1])});
+  if(o.arrows){const t=o.arrows;const mid=(i,j)=>[(P[i][0]+P[j][0])/2,(P[i][1]+P[j][1])/2];
+   const nm=(i,j,f)=>{const [x1,y1]=P[i],[x2,y2]=P[j];return [x1+(x2-x1)*f,y1+(y2-y1)*f]};
+   arrow(g,mid(4,5),nm(5,0,0.5),-55*sc,5*sc,hot,Math.min(1,t*3));
+   arrow(g,mid(0,1),mid(1,2),-60*sc,5*sc,hot,Math.min(1,Math.max(0,t*3-1)));
+   arrow(g,mid(2,3),nm(3,4,0.5),-55*sc,5*sc,hot,Math.min(1,Math.max(0,t*3-2)))}
+  if(o.labels){const L=o.labels;const f=(s,x,y)=>{g.font=`800 ${28*sc}px Inter, sans-serif`;g.fillStyle=L.col||'#8d8473';g.textAlign='center';g.textBaseline='middle';g.fillText(s,x,y)};
+   ['1','2','3','4','5','6'].forEach((s,i)=>{const [x,y]=P[i];const dx=x-cx,dy=y-cy,d=Math.hypot(dx,dy)||1;f(s,x+dx/d*40*sc,y+dy/d*40*sc)})}
+  g.restore();return P}
+ return {draw,pos,arrow,line,bond}})();
+MF=css('--body')||MF;
+// approximate frontier orbital energies (eV), rounded, for illustration
+const DN=[{k:'bd',en:'butadiene',zh:'丁二烯',H:-9.1,L:1.0,sub:null},
+ {k:'dm',en:'2,3-dimethylbutadiene',zh:'2,3-二甲基丁二烯',H:-8.7,L:1.1,sub:'23'},
+ {k:'m1',en:'1-methoxybutadiene',zh:'1-甲氧基丁二烯',H:-8.4,L:1.2,sub:'1'},
+ {k:'m2',en:'2-methoxybutadiene',zh:'2-甲氧基丁二烯',H:-8.6,L:1.2,sub:'2'},
+ {k:'cp',en:'cyclopentadiene',zh:'環戊二烯',H:-8.6,L:1.0,sub:'cp'},
+ {k:'st',en:'locked s-trans diene',zh:'鎖在 s-反式的二烯',H:-8.8,L:1.0,sub:'st'}];
+const DP=[{k:'et',en:'ethylene',zh:'乙烯',H:-10.5,L:1.8,g:'none'},
+ {k:'ac',en:'methyl acrylate',zh:'丙烯酸甲酯',H:-10.7,L:0.3,g:'mono'},
+ {k:'mc',en:'dimethyl maleate (cis)',zh:'順丁烯二酸二甲酯（順式）',H:-10.6,L:0.0,g:'cis'},
+ {k:'fu',en:'dimethyl fumarate (trans)',zh:'反丁烯二酸二甲酯（反式）',H:-10.6,L:-0.1,g:'trans'},
+ {k:'ma',en:'maleic anhydride',zh:'順丁烯二酸酐',H:-11.1,L:-1.0,g:'anh'},
+ {k:'tc',en:'tetracyanoethylene',zh:'四氰乙烯',H:-11.8,L:-2.9,g:'tcne'}];
+const S={d:0,p:1,view:'prod',ee:'endo'};let g;
+const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · 有機反應機構',h1:'Diels–Alder 拼裝台',
+lede:'選一個二烯和一個親二烯物。網頁會比較它們的前緣軌域，告訴你會不會反應、大約多快，並畫出產物的區域化學與立體化學。',
+cH:'1 · 組一個環加成',cS:'二烯（4 個 π 電子）＋ 親二烯物（2 個 π 電子）→ 六員環。',lD:'二烯',lP:'親二烯物',lV:'顯示',lE:'接近方式',kG:'HOMO–LUMO 能隙',kR:'預期速率',kO:'產物',
+fH:'一般電子需求',f1:'能隙 = LUMO(親二烯物) − HOMO(二烯)',f2:'能隙越小 → 越快',fP:'Diels 與 Alder（1928）發現二烯能一步加到活化的 C=C 上。Hoffmann 與 Woodward（1965）指出 [4+2] 環加成在基態是軌域對稱允許的，並以次級軌域作用解釋內型偏好。Rideout 與 Breslow（1980）發現反應在水中大幅加速。',
+e1H:'為什麼要 s-順式？',e1:'二烯的兩端要同時碰到親二烯物的兩個碳，只有 s-順式構形做得到。',e2H:'為什麼要推電子與拉電子？',e2:'二烯上的推電子基提高 HOMO；親二烯物上的拉電子基降低 LUMO。兩者都讓能隙變小、反應加快。',
+e3H:'鄰位與對位',e3:'1-取代的二烯讓親二烯物的拉電子基落在相鄰的碳（「鄰位」，1,2）；2-取代的二烯讓它落在環的對面（「對位」，1,4）。',e4H:'內型還是外型？',e4:'用環戊二烯時，拉電子基可以朝向二烯下方（內型）或背離二烯（外型）。內型通常生成較快；外型通常較穩定。',
+smH:'這個網頁簡化了什麼',sm1:'軌域能量是由游離能與電子親和力估計並四捨五入的近似值，僅供說明。',sm2:'速率標籤只依能隙判斷；實際速率還受立體障礙、二烯構形、溶劑與溫度影響。',sm3:'產物畫成平面；內型與外型用楔形與虛楔相對於 CH₂ 橋表示。',
+hub:'所有「看見分子」互動模擬',ai:'本頁以 AI 輔助製作。'}};
+const VW=[['prod','product','產物'],['arr','curved arrows','彎箭頭']],EE=[['endo','endo','內型'],['exo','exo','外型']];
+function rate(gp){const en=LANG==='en';if(gp>=10)return en?'very slow (≈ 150–200 °C, pressure)':'非常慢（約 150–200 °C、加壓）';if(gp>=9)return en?'slow (needs heating)':'慢（需要加熱）';if(gp>=8)return en?'moderate (warm)':'中等（溫熱即可）';if(gp>=7)return en?'fast (room temperature)':'快（室溫）';return en?'very fast (below room temperature)':'非常快（低於室溫）'}
+function cur(){return {d:DN[S.d],p:DP[S.p]}}
+function eeOn(){const {d,p}=cur();return d.sub==='cp'&&['ac','mc','fu','ma'].includes(p.k)}
+function outcome(){const en=LANG==='en',{d,p}=cur();if(d.sub==='st')return en?'no reaction: the diene cannot reach s-cis':'不反應：二烯無法轉到 s-順式';
+ const L=[];L.push(d.sub==='cp'?(en?'bicyclic adduct (norbornene)':'雙環加成物（降冰片烯）'):(en?'cyclohexene':'環己烯'));
+ if(p.g==='mono'&&d.sub==='1')L.push(en?'"ortho" (1,2) regiochemistry':'「鄰位」（1,2）區域化學');
+ if(p.g==='mono'&&d.sub==='2')L.push(en?'"para" (1,4) regiochemistry':'「對位」（1,4）區域化學');
+ if(p.g==='cis'||p.g==='anh')L.push(en?'cis substituents (kept from cis C=C)':'順式取代基（保留順式 C=C）');
+ if(p.g==='trans')L.push(en?'trans substituents (kept from trans C=C)':'反式取代基（保留反式 C=C）');
+ if(eeOn())L.push(S.ee==='endo'?(en?'endo: usually the kinetic product':'內型：通常是動力學產物'):(en?'exo: often more stable, forms more slowly':'外型：通常較穩定，生成較慢'));return L.join(' · ')}
+function texts(){const {d,p}=cur(),gp=p.L-d.H;return {g:gp.toFixed(1)+' eV',r:d.sub==='st'?(LANG==='en'?'no reaction':'不反應'):rate(gp),o:outcome(),dn:d.en,dp:p.en,ee:eeOn()?S.ee:'-'}}
+const EY=E=>40+(2.6-E)*24.5;
+function lev(x,E,col,lab,a,left){const y=EY(E);g.save();g.globalAlpha=a;g.strokeStyle=col;g.lineWidth=5;g.lineCap='round';g.beginPath();g.moveTo(x-45,y);g.lineTo(x+45,y);g.stroke();fnt(g,13,700);g.fillStyle=col;g.textAlign=left?'right':'left';g.textBaseline='middle';g.fillText(lab+' '+E.toFixed(1).replace('-','−'),left?x-52:x+52,y);g.restore()}
+function bnd(x1,y1,x2,y2,w,col,dash){g.save();g.strokeStyle=col||'#2b2d42';g.lineWidth=w||4;g.lineCap='round';if(dash)g.setLineDash(dash);g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();g.restore()}
+function dbl(A,B,cx,cy,col){bnd(A[0],A[1],B[0],B[1],4,col);const L=Math.hypot(B[0]-A[0],B[1]-A[1]);let nx=-(B[1]-A[1])/L,ny=(B[0]-A[0])/L;const mx=(A[0]+B[0])/2,my=(A[1]+B[1])/2;if((cx-mx)*nx+(cy-my)*ny<0){nx=-nx;ny=-ny}const s=0.18;bnd(A[0]+nx*9+(B[0]-A[0])*s,A[1]+ny*9+(B[1]-A[1])*s,B[0]+nx*9-(B[0]-A[0])*s,B[1]+ny*9-(B[1]-A[1])*s,4,col)}
+function wdg(A,B,hash,col){const L=Math.hypot(B[0]-A[0],B[1]-A[1]),nx=-(B[1]-A[1])/L,ny=(B[0]-A[0])/L,w=7;g.save();g.fillStyle=col;g.strokeStyle=col;if(!hash){g.beginPath();g.moveTo(A[0],A[1]);g.lineTo(B[0]+nx*w,B[1]+ny*w);g.lineTo(B[0]-nx*w,B[1]-ny*w);g.closePath();g.fill()}else{g.lineWidth=2.5;for(let k=1;k<=6;k++){const f=k/6,x=A[0]+(B[0]-A[0])*f,y=A[1]+(B[1]-A[1])*f;g.beginPath();g.moveTo(x+nx*w*f,y+ny*w*f);g.lineTo(x-nx*w*f,y-ny*w*f);g.stroke()}}g.restore()}
+function txt(s,x,y,col,al,sz){fnt(g,sz||15,800);g.fillStyle=col||'#2b2d42';g.textAlign=al||'center';g.textBaseline='middle';g.fillText(s,x,y)}
+function sub(V,i,cx,cy,lab,col,mode,len){const [x,y]=V[i];const dx=x-cx,dy=y-cy,d=Math.hypot(dx,dy);const B=[x+dx/d*(len||46),y+dy/d*(len||46)];if(mode==='w'||mode==='h')wdg([x,y],B,mode==='h',col);else bnd(x,y,B[0],B[1],4,col);
+ txt(lab,B[0]+dx/d*12,B[1]+dy/d*12,col,dx>5?'left':dx<-5?'right':'center');return B}
+function product(){const {d,p}=cur(),en=LANG==='en';const cx=720,cy=225,r=80,coral='#e76f51',teal='#2a9d8f',ink='#2b2d42';
+ if(d.sub==='st'){txt(en?'cannot reach s-cis → no ring':'到不了 s-順式 → 不會成環',cx,cy-10,coral,'center',20);g.save();g.strokeStyle=coral;g.lineWidth=9;g.lineCap='round';g.beginPath();g.moveTo(cx-60,cy+40);g.lineTo(cx+60,cy+140);g.moveTo(cx+60,cy+40);g.lineTo(cx-60,cy+140);g.stroke();g.restore();return}
+ const V=[0,1,2,3,4,5].map(i=>{const t=(-90+60*i)*Math.PI/180;return [cx+r*Math.cos(t),cy+r*Math.sin(t)]});
+ // C1=V0, C2=V5, C3=V4, C4=V3, C5=V2, C6=V1
+ const C1=V[0],C2=V[5],C3=V[4],C4=V[3],C5=V[2],C6=V[1];
+ bnd(...C1,...C2,4,ink);dbl(C2,C3,cx,cy,ink);bnd(...C3,...C4,4,ink);bnd(...C4,...C5,4,coral);bnd(...C5,...C6,4,ink);bnd(...C6,...C1,4,coral);
+ if(d.sub==='cp'){const B=[cx+18,cy];g.save();g.strokeStyle=ink;g.lineWidth=7;g.lineCap='round';g.beginPath();g.moveTo(...C1);g.lineTo(...B);g.lineTo(...C4);g.stroke();g.restore();txt('CH₂',B[0]-10,B[1]-2,'#8d8473','right',13)}
+ const Vm=[C1,C2,C3,C4,C5,C6];
+ if(d.sub==='1')sub(Vm,0,cx,cy,'OMe',teal);if(d.sub==='2')sub(Vm,1,cx,cy,'OMe',teal);if(d.sub==='23'){sub(Vm,1,cx,cy,'CH₃',teal);sub(Vm,2,cx,cy,'CH₃',teal)}
+ const cp=d.sub==='cp',ex=S.ee==='exo';const st=cp?(ex?'w':'h'):null;
+ if(p.g==='mono')sub(Vm,d.sub==='1'?5:4,cx,cy,'CO₂Me',coral,st);
+ if(p.g==='cis'){sub(Vm,4,cx,cy,'CO₂Me',coral,cp?st:'w');sub(Vm,5,cx,cy,'CO₂Me',coral,cp?st:'w')}
+ if(p.g==='trans'){sub(Vm,4,cx,cy,'CO₂Me',coral,'w');sub(Vm,5,cx,cy,'CO₂Me',coral,'h')}
+ if(p.g==='tcne'){[4,5].forEach(i=>{const [x,y]=Vm[i];const dy=i===4?1:-1;bnd(x,y,x+44,y+dy*6,4,coral);bnd(x,y,x+10,y+dy*44,4,coral);txt('CN',x+60,y+dy*6,coral,'left',14);txt('CN',x+14,y+dy*58,coral,'center',14)})}
+ if(p.g==='anh'){const a=[C6[0]+60,C6[1]-14],b=[C5[0]+60,C5[1]+14],o=[C6[0]+92,cy];const m=cp?st:'w';wdg(C6,a,m==='h',coral);wdg(C5,b,m==='h',coral);bnd(...a,...o,4,coral);bnd(...b,...o,4,coral);
+  dbl(a,[a[0]+20,a[1]-38],a[0]-40,a[1],coral);dbl(b,[b[0]+20,b[1]+38],b[0]-40,b[1],coral);txt('O',o[0]+12,o[1],coral,'left',16);txt('O',a[0]+26,a[1]-50,coral,'center',16);txt('O',b[0]+26,b[1]+50,coral,'center',16)}
+ txt(en?'new σ bonds in coral':'珊瑚色＝新的 σ 鍵',cx,cy+r+70,'#8d8473','center',13);
+ if(cp&&eeOn())txt(ex?(en?'exo: wedge = same side as the CH₂ bridge':'外型：楔形＝與 CH₂ 橋同側'):(en?'endo: hash = away from the CH₂ bridge':'內型：虛楔＝背離 CH₂ 橋'),cx,cy+r+92,ex?coral:teal,'center',13)}
+function draw(){const W=1000,H=440,en=LANG==='en',{d,p}=cur();g.clearRect(0,0,W,H);g.fillStyle='#fbf6ea';g.fillRect(0,0,W,H);
+ g.save();g.strokeStyle='#cbbfa8';g.lineWidth=2;g.beginPath();g.moveTo(40,EY(2.4));g.lineTo(40,EY(-12));g.moveTo(450,20);g.lineTo(450,H-20);g.stroke();g.restore();
+ txt(en?'energy (eV)':'能量 (eV)',48,24,'#8d8473','left',12);txt(en?'diene':'二烯',175,EY(2.4)-4,'#2a9d8f','center',15);txt(en?'dienophile':'親二烯物',305,EY(2.4)-4,'#e76f51','center',15);
+ lev(175,d.L,'#b3a993','LUMO',1,1);lev(175,d.H,'#2a9d8f','HOMO',1,1);lev(305,p.L,'#e76f51','LUMO',1);lev(305,p.H,'#b3a993','HOMO',1);
+ g.save();g.strokeStyle='#e9c46a';g.lineWidth=3;g.setLineDash([7,6]);g.beginPath();g.moveTo(220,EY(d.H));g.lineTo(240,EY(d.H));g.lineTo(240,EY(p.L));g.lineTo(260,EY(p.L));g.stroke();g.restore();
+ txt((p.L-d.H).toFixed(1)+' eV',248,(EY(d.H)+EY(p.L))/2,'#2b2d42','left',16);
+ if(S.view==='arr'){DA.draw(g,0,{ox:720,oy:220,sc:0.62,arrows:1,lw:8,labels:{}});txt(en?'the same three arrows for every pair (substituents omitted)':'每一對都是同樣三支箭頭（省略取代基）',720,400,'#8d8473','center',13)}else product()}
+function seg(id,arr,key,cb){const el=$(id);el.innerHTML=arr.map((o,i)=>`<button type="button" data-k="${i}">${Array.isArray(o)?(LANG==='en'?o[1]:o[2]):(LANG==='en'?o.en:o.zh)}</button>`).join('');
+ el.querySelectorAll('button').forEach((b,i)=>{b.setAttribute('aria-pressed',String(cb(i)));b.onclick=()=>{key(i);upd()}})}
+function notes(){const en=LANG==='en',{d,p}=cur(),gp=p.L-d.H,li=[];
+ if(d.sub==='st')li.push(en?'This diene is held s-trans by its ring, so its ends can never reach the dienophile together.':'這個二烯被環固定在 s-反式，兩端永遠無法同時碰到親二烯物。');
+ else li.push(en?`Gap ${gp.toFixed(1)} eV: ${rate(gp)}.`:`能隙 ${gp.toFixed(1)} eV：${rate(gp)}。`);
+ if(p.g==='none')li.push(en?'Ethylene has no acceptor group, so its LUMO is high: the parent reaction needs heat and pressure.':'乙烯沒有拉電子基，LUMO 很高：最簡單的這個反應需要加熱加壓。');
+ if(p.g==='tcne')li.push(en?'Four cyano groups pull the LUMO far down: one of the most reactive dienophiles.':'四個氰基把 LUMO 拉得很低：最活潑的親二烯物之一。');
+ if(d.sub==='cp')li.push(en?'Cyclopentadiene is locked s-cis, which also helps; it even dimerizes by a Diels–Alder reaction on standing.':'環戊二烯被鎖在 s-順式，也有幫助；放置時它甚至會自己進行 Diels–Alder 二聚。');
+ if(d.sub==='1'||d.sub==='2')li.push(en?'The methoxy group is a donor: it raises the diene HOMO and controls where the acceptor ends up.':'甲氧基是推電子基：提高二烯的 HOMO，並決定拉電子基落在哪裡。');
+ if(eeOn())li.push(en?'Switch endo/exo to compare the two adducts. Endo is usually the major kinetic product (Alder endo rule).':'切換內型／外型比較兩個加成物。內型通常是主要的動力學產物（Alder 內型規則）。');
+ $('notes').innerHTML=`<h2>${en?'What happens':'發生什麼事'}</h2><ul>${li.map(s=>'<li>'+s+'</li>').join('')}</ul>`}
+function upd(){const T=texts();$('sG').textContent=T.g;$('sR').textContent=T.r;$('sO').textContent=T.o;
+ seg('dn',DN,i=>S.d=i,i=>i===S.d);seg('dp',DP,i=>S.p=i,i=>i===S.p);seg('vw',VW,i=>S.view=VW[i][0],i=>VW[i][0]===S.view);seg('ee',EE,i=>S.ee=EE[i][0],i=>EE[i][0]===S.ee);
+ $('ee').querySelectorAll('button').forEach(b=>{b.disabled=!eeOn();b.style.opacity=eeOn()?1:0.45});
+ $('fb').textContent=eeOn()?'':(LANG==='en'?'Endo/exo applies here to cyclopentadiene with a carbonyl dienophile.':'這裡的內型／外型只用於環戊二烯加上含羰基的親二烯物。');notes();draw()}
+function refresh(){g=setup($('cv'),1000,440);upd()}
+function applyLang(){applyI18n(TX);refresh()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+const idx=(A,k)=>typeof k==='number'?k:A.findIndex(o=>o.k===k);
+window.__sim={S,ro(){return texts()},set(o){if(o.lang){LANG=o.lang;applyLang()}if('d' in o)S.d=idx(DN,o.d);if('p' in o)S.p=idx(DP,o.p);if(o.view)S.view=o.view;if(o.ee)S.ee=o.ee;upd()},tick(){},refresh};
+applyLang();addEventListener('resize',refresh);
+
+})();</script></body></html>
