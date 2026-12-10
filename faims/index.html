@@ -1,0 +1,245 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>FAIMS: separating ions by how their mobility changes at high field | Seeing Molecules</title>
+<meta name="description" content="Interactive simulation of high-field asymmetric waveform ion mobility spectrometry (FAIMS, differential mobility): set the dispersion voltage and compensation voltage, watch ions zigzag between two plates, scan the CV spectrum, and separate two isomers with the same CCS.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+#gap,#cvs{min-width:760px}
+.stat .v.warn{color:#e76f51}.stat .v.ok{color:#2a9d8f}
+
+</style></head><body>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · Ion mobility</span>
+      <h1 data-i="h1">FAIMS: The Mobility Filter</h1>
+      <p class="lede" data-i="lede">In FAIMS, ions are carried by gas between two plates while an asymmetric waveform switches between a short, strong field and a longer, weaker field of opposite sign. If an ion's mobility were the same at both field strengths, it would come back to where it started each cycle. But mobility changes at high field, so each ion drifts sideways a little every cycle. A small DC compensation voltage (CV) cancels that drift for one kind of ion; the others hit the plates.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card" id="sec1">
+    <div class="card-h"><h2 data-i="cH">1 · Between the plates</h2><span class="sub" data-i="cS">Three ions: two isomers with the same CCS (250 Å²) but different high-field behaviour, and a background ion. Top: trajectories between the plates (sideways drift exaggerated). Bottom: the CV spectrum and how each ion's mobility changes with field.</span></div>
+    <div class="controls first"><div class="ctl presets" id="presets"></div></div>
+    <div class="controls">
+      <div class="ctl"><label for="dv"><span data-i="lDV">Dispersion voltage (peak)</span> <span class="val" id="vDV"></span></label><input type="range" id="dv" min="0" max="5000" step="100"></div>
+      <div class="ctl"><label for="cv"><span data-i="lCV">Compensation voltage CV</span> <span class="val" id="vCV"></span></label><input type="range" id="cv" min="-25" max="25" step="0.1"></div>
+      <div class="ctl"><button class="btn primary" type="button" id="scan" data-i="bScan">Scan CV</button></div>
+    </div>
+    <div class="cv-scroll"><canvas id="gap" aria-label="Ion trajectories between the FAIMS plates"></canvas></div>
+    <div class="cv-scroll"><canvas id="cvs" aria-label="CV spectrum and mobility versus field"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="kCV">Best CV: isomer 1 / isomer 2 / background</span><span class="v" id="sCV"></span></div>
+      <div class="stat"><span class="k" data-i="kTr">Transmitted at this CV</span><span class="v" id="sTr"></span></div>
+      <div class="stat"><span class="k" data-i="kRs">Isomer resolution</span><span class="v" id="sRs"></span></div>
+      <div class="stat"><span class="k" data-i="kEN">High field E/N</span><span class="v" id="sEN"></span></div>
+    </div>
+  </section>
+
+  <section class="detail">
+    <div class="card notes" id="notes"></div>
+    <section class="card formula">
+      <h3 data-i="fH">Model behind the picture</h3>
+      <div class="row"><span class="eqb">K(E) = K(0) · [1 + α(E)],  α = a₂(E/N)² + a₄(E/N)⁴</span><span class="eqb">waveform: +E_D for t, −E_D/2 for 2t</span><span class="eqb">drift per cycle ∝ E_D · [α(E_D) − α(E_D/2)]</span><span class="eqb">CV cancels it: CV ∝ −DV · [α(E_D) − α(E_D/2)] / 3</span></div>
+      <p data-i="fP">Gap 2 mm at atmospheric pressure (N ≈ 2.46 × 10²⁵ m⁻³), so a 4000 V dispersion voltage gives about 81 Td. The rectangular 2:1 waveform has zero average field, so with constant mobility there is no net drift. The a₂ and a₄ coefficients are illustrative: isomer 1 and isomer 2 have the same low-field mobility (same CCS) but different α(E); the background ion's mobility falls with field. Each CV peak is given a fixed width of 1 V (FWHM).</p>
+    </section>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">Asymmetric waveform</h3><p data-i="e1">Strong field for a short time, weak opposite field for longer. The average field is zero, so only a change of mobility with field produces net drift.</p></div>
+    <div class="card"><h3 data-i="e2H">CV picks one ion</h3><p data-i="e2">A small DC voltage cancels the sideways drift of one kind of ion. Scanning or stepping the CV transmits different ions in turn.</p></div>
+    <div class="card"><h3 data-i="e3H">Not CCS</h3><p data-i="e3">FAIMS separates by how mobility changes with field, not by mobility itself. It works as a filter in front of the mass spectrometer and does not give CCS directly.</p></div>
+    <div class="card"><h3 data-i="e4H">More is not always better</h3><p data-i="e4">α(E) is not a simple square law, so the highest dispersion voltage is not always the best for a given pair of ions.</p></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">α(E) coefficients are invented for illustration; real values depend on the ion, the gas and its humidity.</li>
+      <li data-i="sm2">Peak width, ion losses to diffusion and space charge, and the curved electrodes of many commercial devices are not modelled.</li>
+      <li data-i="sm3">The sideways drift is exaggerated in the drawing so it can be seen.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol id="refs">
+      <li>Buryakov, I. A.; Krylov, E. V.; Nazarov, E. G.; Rasulev, U. Kh. A new method of separation of multi-atomic ions by mobility at atmospheric pressure using a high-frequency amplitude-asymmetric strong electric field. Int. J. Mass Spectrom. Ion Processes 1993, 128, 143–148. doi:10.1016/0168-1176(93)87062-W</li>
+      <li>Guevremont, R. High-field asymmetric waveform ion mobility spectrometry: a new tool for mass spectrometry. J. Chromatogr. A 2004, 1058, 3–19. doi:10.1016/S0021-9673(04)01478-5</li>
+      <li>Shvartsburg, A. A.; Smith, R. D. Optimum waveforms for differential ion mobility spectrometry (FAIMS). J. Am. Soc. Mass Spectrom. 2008, 19, 1286–1295. doi:10.1016/j.jasms.2008.05.008</li>
+      <li>Manicke, N. E.; Belford, M. Separation of opiate isomers using electrospray ionization and paper spray coupled to high-field asymmetric waveform ion mobility spectrometry. J. Am. Soc. Mass Spectrom. 2015, 26, 701–705. doi:10.1007/s13361-015-1096-z</li>
+      <li>Hebert, A. S.; Prasad, S.; Belford, M. W.; et al. Comprehensive single-shot proteomics with FAIMS on a hybrid Orbitrap mass spectrometer. Anal. Chem. 2018, 90, 9529–9537. doi:10.1021/acs.analchem.8b02233</li>
+    </ol>
+  </footer>
+</div>
+
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · 離子遷移率',h1:'FAIMS：遷移率過濾器',
+lede:'在 FAIMS 中，離子被氣流帶著穿過兩片電極之間，同時加上不對稱波形：短時間的強電場，接著較長時間、方向相反的弱電場。如果離子在兩種場強下的遷移率相同，每個週期結束都會回到原位；但遷移率在高場會改變，所以每個週期離子都會往側邊漂一點。加一個小的直流補償電壓（CV）可以抵消某一種離子的漂移，其他離子就撞上電極。',
+cH:'1 · 兩片電極之間',cS:'三種離子：兩個 CCS 相同（250 Å²）但高場行為不同的異構物，以及一個背景離子。上：電極之間的軌跡（側向漂移已放大）。下：CV 譜，以及各離子的遷移率如何隨場強改變。',
+lDV:'分散電壓（峰值）',lCV:'補償電壓 CV',bScan:'掃描 CV',
+kCV:'最佳 CV：異構物 1 / 異構物 2 / 背景',kTr:'此 CV 下通過的離子',kRs:'異構物解析度',kEN:'高場 E/N',
+fH:'圖背後的模型',fP:'電極間距 2 mm、常壓（N ≈ 2.46 × 10²⁵ m⁻³），所以 4000 V 分散電壓約 81 Td。2:1 的矩形波形平均電場為零，遷移率若不變就沒有淨漂移。a₂、a₄ 係數為示意值：異構物 1 與 2 的低場遷移率相同（CCS 相同），但 α(E) 不同；背景離子的遷移率隨場強下降。每個 CV 峰的半高寬固定為 1 V。',
+e1H:'不對稱波形',e1:'短時間強電場，較長時間反向弱電場。平均電場為零，只有遷移率隨場強改變才會造成淨漂移。',
+e2H:'CV 挑出一種離子',e2:'小的直流電壓抵消某一種離子的側向漂移。掃描或切換 CV，就能讓不同的離子輪流通過。',
+e3H:'不是 CCS',e3:'FAIMS 依遷移率隨場強的變化分離，而不是遷移率本身。它是放在質譜儀前面的過濾器，不會直接給出 CCS。',
+e4H:'越大不一定越好',e4:'α(E) 不是單純的平方關係，所以對某一對離子而言，最高的分散電壓不一定最好。',
+smH:'這個模型簡化了什麼',sm1:'α(E) 係數是為了說明而設定的；真實數值依離子、氣體與濕度而定。',sm2:'沒有模擬峰寬、擴散與空間電荷造成的離子損失，也沒有模擬許多商用裝置的彎曲電極。',sm3:'圖中的側向漂移有放大，方便看見。',
+hub:'看見分子全部互動模擬',ai:'本頁以 AI 輔助製作。'}};
+const S={dv:4000,cv:-14.4,pre:'iso1',scan:false};
+const nm=o=>LANG==='en'?o.en:o.zh;
+const IONS=[{n:{en:'isomer 1',zh:'異構物 1'},a2:4e-6,a4:-2.2e-10,c:'#2a9d8f'},{n:{en:'isomer 2',zh:'異構物 2'},a2:2.8e-6,a4:-1.2e-10,c:'#e76f51'},{n:{en:'background',zh:'背景'},a2:-1.5e-6,a4:0,c:'#7a5cc4'}];
+const NUM=2.46e25,GAP=2e-3,FW=1.0;
+const al=(o,E)=>o.a2*E*E+o.a4*E**4;
+function cvOf(o,dv){const ED=dv/GAP/NUM/1e-21;return -ED*(al(o,ED)-al(o,ED/2))/3*1e-21*NUM*GAP}
+const PRE={iso1:{en:'Transmit isomer 1',zh:'讓異構物 1 通過'},iso2:{en:'Transmit isomer 2',zh:'讓異構物 2 通過'},bg:{en:'Background only',zh:'只讓背景通過'},off:{en:'Waveform off',zh:'關掉波形'},high:{en:'Highest DV 5000 V',zh:'最高 DV 5000 V'}};
+const PV={iso1:{dv:4000,cv:-14.4},iso2:{dv:4000,cv:-12},bg:{dv:4000,cv:9.9},off:{dv:0,cv:0},high:{dv:5000,cv:-15.5}};
+let C={};
+function compute(){const cvs=IONS.map(o=>cvOf(o,S.dv));const tr=cvs.map(c=>Math.exp(-4*Math.LN2*((S.cv-c)/FW)**2));const rs=1.18*Math.abs(cvs[0]-cvs[1])/(2*FW);C={cvs,tr,rs,EN:S.dv/GAP/NUM/1e-21}}
+const W1=1100,H1=300,W2=1100,H2=280;let c1,c2,ph=0;
+function drawGap(){const x=c1,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';x.clearRect(0,0,W1,H1);x.fillStyle=css('--cv');x.fillRect(0,0,W1,H1);
+ const X0=110,X1=980,Y0=60,Y1=240,yc=(Y0+Y1)/2,hw=(Y1-Y0)/2-10;
+ x.fillStyle='#6b7280';x.fillRect(X0,Y0-14,X1-X0,12);x.fillRect(X0,Y1+2,X1-X0,12);fnt(x,12,700);x.fillStyle=mut;x.textAlign='left';x.fillText(en?'electrode: asymmetric waveform + CV':'電極：不對稱波形 + CV',X0,Y0-22);x.fillText(en?'grounded electrode':'接地電極',X0,Y1+32);
+ x.fillStyle=PAL.blue;x.fillText(en?'carrier gas →':'載氣 →',14,yc+4);x.textAlign='right';x.fillStyle=ink;x.fillText(en?'to MS':'進質譜',W1-10,yc+4);x.fillStyle='rgba(74,127,181,.15)';x.fillRect(X1+6,yc-30,40,60);
+ // waveform inset
+ const wx=X1-200,wy=8;x.strokeStyle=PAL.coral;x.lineWidth=1.5;x.beginPath();for(let k=0;k<4;k++){const b=wx+k*45;x.moveTo(b,wy+30);x.lineTo(b,wy+10);x.lineTo(b+15,wy+10);x.lineTo(b+15,wy+40);x.lineTo(b+45,wy+40);x.lineTo(b+45,wy+30)}x.stroke();
+ const L=X1-X0,cyc=(ph%3)/3;
+ IONS.forEach((o,i)=>{const drift=(C.cvs[i]-S.cv)*75;const amp=S.dv/5000*6;let hitX=null;x.strokeStyle=o.c;x.lineWidth=2;x.globalAlpha=0.85;x.beginPath();
+  for(let s=0;s<=600;s++){const u=s/600,xx=X0+L*u,zig=((u*40)%1<1/3?((u*40)%1)*3:1-((u*40)%1-1/3)*1.5)*amp;const yy=yc+(i-1)*14+drift*u*u*0+drift*u+zig;if(Math.abs(yy-yc)>hw+4){hitX=xx;break}s?x.lineTo(xx,yy):x.moveTo(xx,yy)}x.stroke();x.globalAlpha=1;
+  if(hitX){const yy=yc+(drift>0?hw+8:-hw-8);x.fillStyle=o.c;x.beginPath();x.arc(hitX,yy,6,0,7);x.fill();fnt(x,11,800);x.textAlign='center';x.fillText('✕',hitX,yy+(drift>0?20:-12))}
+  const u=cyc,xx=X0+L*u,zig=((u*40)%1<1/3?((u*40)%1)*3:1-((u*40)%1-1/3)*1.5)*amp,yy=yc+(i-1)*14+drift*u+zig;if(!hitX||xx<hitX)ball(x,xx,yy,6,o.c,ink)});
+ fnt(x,12,700);x.textAlign='left';IONS.forEach((o,i)=>{x.fillStyle=o.c;x.fillText(nm(o.n)+(C.tr[i]>0.5?(en?' ✓ passes':' ✓ 通過'):''),X0+i*170,H1-12)})}
+function drawCvs(){const x=c2,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';x.clearRect(0,0,W2,H2);x.fillStyle=css('--cv');x.fillRect(0,0,W2,H2);
+ const X0=60,Y0=34,W=620,H=180,lo=-25,hi=25,px=v=>X0+W*(v-lo)/(hi-lo),G=(c,v)=>Math.exp(-4*Math.LN2*((v-c)/FW)**2);
+ fnt(x,12,700);x.fillStyle=mut;x.textAlign='left';x.fillText((en?'CV spectrum at DV = ':'CV 譜，DV = ')+S.dv+' V',X0,Y0-14);
+ x.strokeStyle=ink;x.lineWidth=1.5;x.beginPath();x.moveTo(X0,Y0+H);x.lineTo(X0+W,Y0+H);x.stroke();fnt(x,10,600);x.textAlign='center';for(let v=-20;v<=20;v+=5){x.fillText(v,px(v),Y0+H+14)}x.fillText(en?'compensation voltage CV (V)':'補償電壓 CV（V）',X0+W/2,Y0+H+30);
+ IONS.forEach((o,i)=>{x.strokeStyle=o.c;x.lineWidth=1.3;x.setLineDash([3,3]);x.beginPath();for(let j=0;j<=500;j++){const v=lo+(hi-lo)*j/500,yy=Y0+H-H*0.85*G(C.cvs[i],v);j?x.lineTo(px(v),yy):x.moveTo(px(v),yy)}x.stroke();x.setLineDash([])});
+ x.strokeStyle=ink;x.lineWidth=2;x.beginPath();for(let j=0;j<=700;j++){const v=lo+(hi-lo)*j/700,yy=Y0+H-H*0.85*Math.min(1.2,IONS.reduce((s,o,i)=>s+G(C.cvs[i],v),0));j?x.lineTo(px(v),yy):x.moveTo(px(v),yy)}x.stroke();
+ IONS.forEach((o,i)=>{fnt(x,11,800);x.fillStyle=o.c;x.textAlign='center';x.fillText(i<2?String(i+1):'bg',px(C.cvs[i])+(i===0?-8:i===1?8:0),Y0+H-H*0.85-6)});
+ x.strokeStyle=PAL.gold;x.lineWidth=3;x.beginPath();x.moveTo(px(S.cv),Y0);x.lineTo(px(S.cv),Y0+H);x.stroke();fnt(x,11,800);x.fillStyle='#b8860b';x.textAlign='center';x.fillText('CV '+S.cv.toFixed(1),px(S.cv),Y0+H+44);
+ // alpha inset
+ const AX=760,AY=34,AW=300,AH=180,Em=100;x.strokeStyle=ink;x.lineWidth=1.5;x.strokeRect(AX,AY,AW,AH);const ay=v=>AY+AH/2-v*AH/0.06;x.setLineDash([4,4]);x.beginPath();x.moveTo(AX,ay(0));x.lineTo(AX+AW,ay(0));x.stroke();x.setLineDash([]);
+ IONS.forEach(o=>{x.strokeStyle=o.c;x.lineWidth=2.2;x.beginPath();for(let j=0;j<=100;j++){const E=Em*j/100,v=Math.max(-0.03,Math.min(0.03,al(o,E)));j?x.lineTo(AX+AW*E/Em,ay(v)):x.moveTo(AX,ay(v))}x.stroke()});
+ x.strokeStyle=PAL.gold;x.lineWidth=2;const ex=AX+AW*Math.min(1,C.EN/Em);x.beginPath();x.moveTo(ex,AY);x.lineTo(ex,AY+AH);x.stroke();
+ fnt(x,11,700);x.fillStyle=mut;x.textAlign='left';x.fillText(en?'α(E) = K(E)/K(0) − 1':'α(E) = K(E)/K(0) − 1',AX,AY-14);x.textAlign='center';x.fillText('E/N (Td) 0–100',AX+AW/2,AY+AH+16);x.textAlign='right';x.fillText('+3%',AX-4,AY+8);x.fillText('−3%',AX-4,AY+AH)}
+function fill(){$('presets').innerHTML=Object.keys(PRE).map(k=>`<button class="btn" type="button" data-p="${k}" aria-pressed="${k===S.pre}">${nm(PRE[k])}</button>`).join('');$('presets').querySelectorAll('button').forEach(b=>b.onclick=()=>set(Object.assign({pre:b.dataset.p,scan:false},PV[b.dataset.p])))}
+function stats(){const en=LANG==='en';$('vDV').textContent=S.dv+' V';$('vCV').textContent=S.cv.toFixed(1)+' V';$('dv').value=S.dv;$('cv').value=S.cv;
+ $('sCV').textContent=C.cvs.map(c=>c.toFixed(1)).join(' / ')+' V';const pass=IONS.map((o,i)=>C.tr[i]>0.05?nm(o.n)+' '+(100*C.tr[i]).toFixed(0)+'%':null).filter(Boolean);$('sTr').textContent=pass.length?pass.join(', '):(en?'nothing':'沒有');
+ $('sRs').textContent=C.rs.toFixed(2);$('sRs').className='v '+(C.rs<1?'warn':'ok');$('sEN').textContent=C.EN.toFixed(0)+' Td';
+ const o=[];o.push(S.dv===0?(en?'With the waveform off, there is no sideways drift: every ion passes at CV 0 and nothing is separated.':'波形關掉時沒有側向漂移：所有離子在 CV 0 都通過，什麼都沒分開。'):(en?`At DV ${S.dv} V (${C.EN.toFixed(0)} Td), isomer 1 needs CV ${C.cvs[0].toFixed(1)} V, isomer 2 ${C.cvs[1].toFixed(1)} V and the background ion ${C.cvs[2].toFixed(1)} V.`:`在 DV ${S.dv} V（${C.EN.toFixed(0)} Td）時，異構物 1 需要 CV ${C.cvs[0].toFixed(1)} V，異構物 2 需要 ${C.cvs[1].toFixed(1)} V，背景離子需要 ${C.cvs[2].toFixed(1)} V。`));
+ o.push(en?`The two isomers have the same CCS, so a drift tube could not separate them; here their CV peaks are ${Math.abs(C.cvs[0]-C.cvs[1]).toFixed(1)} V apart (resolution ${C.rs.toFixed(2)}).`:`兩個異構物的 CCS 相同，漂移管分不開；在這裡它們的 CV 峰相差 ${Math.abs(C.cvs[0]-C.cvs[1]).toFixed(1)} V（解析度 ${C.rs.toFixed(2)}）。`);
+ if(S.dv>=4800)o.push(en?'At the highest DV the two isomers come closer again and even swap order, because α(E) bends over at high field: more DV is not always better.':'在最高 DV 時，兩個異構物又靠近、甚至交換順序，因為 α(E) 在高場會彎回來：DV 越大不一定越好。');
+ $('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${o.map(s=>`<li>${s}</li>`).join('')}</ul>`}
+function set(o){Object.assign(S,o);fill();compute();drawGap();drawCvs();stats()}
+function refresh(){c1=setup($('gap'),W1,H1);c2=setup($('cvs'),W2,H2);drawGap();drawCvs()}
+function applyLang(){applyI18n(TX);fill();refresh();stats()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+$('dv').oninput=e=>{S.dv=+e.target.value;S.pre=null;set({})};$('cv').oninput=e=>{S.cv=+e.target.value;S.pre=null;S.scan=false;set({})};
+$('scan').onclick=()=>set({scan:true,cv:-25,pre:null});
+function tick(dt){ph+=dt;if(S.scan){S.cv=Math.round((S.cv+dt*8)*10)/10;if(S.cv>=25){S.cv=25;S.scan=false}compute();drawCvs();stats()}drawGap()}
+let lastT=performance.now();function loop(now){const dt=Math.min(0.05,(now-lastT)/1000);lastT=now;if(!window.__simManual)tick(dt);requestAnimationFrame(loop)}
+window.__sim={S,set,tick,PRE,PV,refresh,setLang(l){LANG=l;applyLang()},ro(){return {cv:S.cv.toFixed(1)+' V',pass:$('sTr').textContent,rs:C.rs.toFixed(2),cvs:C.cvs.map(c=>c.toFixed(1)).join(' / ')}}};
+compute();applyLang();requestAnimationFrame(loop);addEventListener('resize',refresh);matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);
+
+})();</script></body></html>
