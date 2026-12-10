@@ -1,0 +1,286 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Peptide Ladder: Reading b and y Ions | Seeing Molecules</title>
+<meta name="description" content="Interactive simulation: predict b and y fragment ions of any peptide, read residue masses from the ladder gaps, and practise de novo sequencing.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+#lad{min-width:760px}#gsp{min-width:760px}
+#seq{font-family:var(--mono);font-size:16px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;width:230px;text-transform:uppercase;background:var(--panel);color:var(--ink)}
+#guess{font-family:var(--mono);font-size:16px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;width:200px;text-transform:uppercase;background:var(--panel);color:var(--ink)}
+table.ions{border-collapse:collapse;font-family:var(--mono);font-size:13px;width:100%}
+table.ions td,table.ions th{border-bottom:1px solid var(--line);padding:3px 6px;text-align:right}
+table.ions th{color:var(--muted);font-weight:600}
+table.ions td.aa{text-align:center;font-weight:700}
+.tbl{overflow-x:auto;padding:0 18px 16px}
+#gres{font-family:var(--mono);font-size:15px;min-height:24px}
+.ok{color:#2a9d8f;font-weight:700}.bad{color:#e76f51;font-weight:700}
+
+</style></head><body>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · Tandem MS</span>
+      <h1 data-i="h1">Peptide Ladder: Reading b and y Ions</h1>
+      <p class="lede" data-i="lede">In low-energy collision-induced dissociation, peptides break mostly at amide bonds. The N-terminal pieces are b ions and the C-terminal pieces are y ions, and the gap between neighbouring rungs of each ladder is the mass of one amino acid residue. Type a peptide to see its predicted ladders, then test yourself by reading a hidden sequence from its spectrum.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card" id="sec1">
+    <div class="card-h"><h2 data-i="cH">1 · Build the ladders</h2><span class="sub" data-i="cS">Top: the peptide with its b ions (coral, from the N-terminus) and y ions (teal, from the C-terminus). Bottom: the predicted product-ion spectrum. Intensities are illustrative; m/z values are calculated from monoisotopic residue masses.</span></div>
+    <div class="controls first"><div class="ctl presets" id="presets"></div></div>
+    <div class="controls">
+      <div class="ctl"><label for="seq" data-i="lSeq">Peptide sequence</label><input id="seq" maxlength="20" spellcheck="false" autocomplete="off"></div>
+      <div class="ctl"><label for="z" data-i="lZ">Precursor charge</label><select id="z"><option value="1">1+</option><option value="2">2+</option><option value="3">3+</option></select></div>
+      <div class="ctl"><label data-i="lShow">Show</label><div class="seg" id="shows"></div></div>
+    </div>
+    <div class="cv-scroll"><canvas id="lad" aria-label="Peptide b and y ion ladders and spectrum"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="kSeq">Sequence</span><span class="v" id="sSeq"></span></div>
+      <div class="stat"><span class="k" data-i="kM">Monoisotopic mass M</span><span class="v" id="sM"></span></div>
+      <div class="stat"><span class="k" data-i="kMz">Precursor m/z</span><span class="v" id="sMz"></span></div>
+      <div class="stat"><span class="k" data-i="kY1">y1</span><span class="v" id="sY1"></span></div>
+      <div class="stat"><span class="k" data-i="kPair">b + y check</span><span class="v" id="sPair"></span></div>
+    </div>
+    <div class="tbl" id="tbl"></div>
+  </section>
+
+  <section class="card" id="sec2">
+    <div class="card-h"><h2 data-i="gH">2 · Read the hidden peptide</h2><span class="sub" data-i="gS">A tryptic peptide is hidden. Its y ladder is shown with the gap masses. Read the residues from right to left (C-terminus first), then type the whole sequence from the N-terminus. Leu and Ile count as the same.</span></div>
+    <div class="controls first">
+      <div class="ctl"><button class="btn" type="button" id="gNew" data-i="gNew">New peptide</button></div>
+      <div class="ctl"><label for="guess" data-i="lGuess">Your sequence</label><input id="guess" maxlength="20" spellcheck="false" autocomplete="off"></div>
+      <div class="ctl"><button class="btn" type="button" id="gCheck" data-i="gCheck">Check</button></div>
+      <div class="ctl"><button class="btn" type="button" id="gHint" data-i="gHint">Hint</button></div>
+      <div class="ctl"><button class="btn" type="button" id="gShow" data-i="gShow">Show answer</button></div>
+    </div>
+    <div class="cv-scroll"><canvas id="gsp" aria-label="Spectrum of a hidden peptide with gap masses"></canvas></div>
+    <div class="status"><div class="stat" style="flex:3"><span class="k" data-i="kRes">Result</span><span class="v" id="gres"></span></div><div class="stat"><span class="k" data-i="kScore">Score</span><span class="v" id="gScore"></span></div></div>
+  </section>
+
+  <section class="detail">
+    <div class="card notes" id="notes" data-off="120"></div>
+    <section class="card formula">
+      <h3 data-i="fH">Numbers behind the picture</h3>
+      <div class="row"><span class="eqb">b_i = Σ residues(1…i) + 1.00728</span><span class="eqb">y_j = Σ residues(last j) + 18.01056 + 1.00728</span><span class="eqb">b_i + y_(n−i) = M + 2 × 1.00728</span></div>
+      <p data-i="fP">Residue masses are monoisotopic (for example Gly 57.02146, Ala 71.03711, Leu/Ile 113.08406, Lys 128.09496, Gln 128.05858). The precursor m/z is (M + z × 1.00728)/z. Fragment ions are shown singly charged. The naming follows Roepstorff and Fohlman (1984) as simplified by Biemann (1990); mobile protons explain why amide bonds break (Wysocki et al. 2000; Paizs and Suhai 2005).</p>
+    </section>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">b and y</h3><p data-i="e1">Cleaving an amide bond gives an N-terminal b ion and a C-terminal y ion. The number counts residues from that ion's own end: b3 holds residues 1 to 3, y3 holds the last three.</p></div>
+    <div class="card"><h3 data-i="e2H">Reading direction</h3><p data-i="e2">Gaps in the y ladder give the sequence from the C-terminus backwards; gaps in the b ladder give it forwards. b1 is rarely observed, so the first two residues often appear together as b2.</p></div>
+    <div class="card"><h3 data-i="e3H">Tryptic peptides</h3><p data-i="e3">Trypsin cuts after Lys and Arg, so y1 is usually 147.11 (Lys) or 175.12 (Arg). The basic C-terminal residue holds one proton, which makes the y series strong.</p></div>
+    <div class="card"><h3 data-i="e4H">Ambiguities</h3><p data-i="e4">Leu and Ile have identical masses. Lys and Gln differ by 0.036 Da. Gly-Gly has exactly the mass of Asn (114.04) and Gly-Ala exactly the mass of Gln (128.06), so a missing rung can hide two residues.</p></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">Intensities are illustrative: y ions are drawn stronger than b ions, and b1 is omitted. Real spectra depend on sequence, charge, proline, basic residues and the activation method.</li>
+      <li data-i="sm2">Only singly charged b and y ions are shown. a ions, internal fragments, immonium ions, neutral losses (−H₂O, −NH₃) and doubly charged fragments are left out.</li>
+      <li data-i="sm3">Cysteine is treated as unmodified (103.00919); in practice it is usually carbamidomethylated (+57.02146). Modified residues are not included.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol id="refs">
+      <li>Roepstorff, P.; Fohlman, J. Proposal for a common nomenclature for sequence ions in mass spectra of peptides. Biomed. Mass Spectrom. 1984, 11, 601. doi:10.1002/bms.1200111109</li>
+      <li>Biemann, K. Nomenclature for peptide fragment ions (positive ions). Methods Enzymol. 1990, 193, 886–887. doi:10.1016/0076-6879(90)93460-3</li>
+      <li>Wysocki, V. H.; Tsaprailis, G.; Smith, L. L.; Breci, L. A. Mobile and localized protons: a framework for understanding peptide dissociation. J. Mass Spectrom. 2000, 35, 1399–1406. doi:10.1002/1096-9888(200012)35:12&lt;1399::AID-JMS86&gt;3.0.CO;2-R</li>
+      <li>Paizs, B.; Suhai, S. Fragmentation pathways of protonated peptides. Mass Spectrom. Rev. 2005, 24, 508–548. doi:10.1002/mas.20024</li>
+    </ol>
+  </footer>
+</div>
+
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · 串聯質譜',h1:'胜肽梯子：讀懂 b 離子與 y 離子',
+lede:'低能量碰撞誘導解離時，胜肽主要在醯胺鍵斷開。N 端那一段是 b 離子，C 端那一段是 y 離子，而每把梯子相鄰兩階的間距，就是一個胺基酸殘基的質量。輸入胜肽看預測的梯子，再試著從譜圖讀出一段隱藏的序列。',
+cH:'1 · 建立梯子',cS:'上：胜肽與它的 b 離子（珊瑚色，從 N 端算）和 y 離子（青綠色，從 C 端算）。下：預測的產物離子譜。強度為示意，m/z 由單一同位素殘基質量計算。',
+lSeq:'胜肽序列',lZ:'前驅離子電荷',lShow:'顯示',kSeq:'序列',kM:'單一同位素質量 M',kMz:'前驅離子 m/z',kY1:'y1',kPair:'b + y 檢查',
+gH:'2 · 讀出隱藏的胜肽',gS:'這裡藏了一段胰蛋白酶胜肽，下方是它的 y 離子梯子與間距質量。從右往左（先讀 C 端）讀出殘基，再從 N 端開始輸入完整序列。Leu 和 Ile 視為相同。',
+gNew:'換一題',lGuess:'你的答案',gCheck:'檢查',gHint:'提示',gShow:'看答案',kRes:'結果',kScore:'得分',
+fH:'圖背後的數字',fP:'殘基質量為單一同位素質量（例如 Gly 57.02146、Ala 71.03711、Leu/Ile 113.08406、Lys 128.09496、Gln 128.05858）。前驅離子 m/z = (M + z × 1.00728)/z。碎片以一價表示。命名依據 Roepstorff 與 Fohlman（1984），並採 Biemann（1990）的簡化；可移動質子說明了為什麼醯胺鍵會斷（Wysocki 等人 2000；Paizs 與 Suhai 2005）。',
+e1H:'b 與 y',e1:'醯胺鍵斷開後，得到 N 端的 b 離子與 C 端的 y 離子。數字代表從該離子自己那一端算起的殘基數：b3 含第 1 到第 3 個殘基，y3 含最後三個。',
+e2H:'閱讀方向',e2:'y 梯子的間距從 C 端倒著給出序列，b 梯子則順著給。b1 很少出現，所以前兩個殘基常以 b2 一起出現。',
+e3H:'胰蛋白酶胜肽',e3:'胰蛋白酶在 Lys 與 Arg 後切斷，所以 y1 通常是 147.11（Lys）或 175.12（Arg）。C 端的鹼性殘基抓住一個質子，讓 y 系列特別明顯。',
+e4H:'模稜兩可',e4:'Leu 和 Ile 質量完全相同；Lys 和 Gln 只差 0.036 Da。Gly-Gly 和 Asn（114.04）、Gly-Ala 和 Gln（128.06）質量完全一樣，所以缺了一階時可能藏著兩個殘基。',
+smH:'這個模型簡化了什麼',sm1:'強度為示意：y 離子畫得比 b 離子強，並省略 b1。真實譜圖取決於序列、電荷、脯胺酸、鹼性殘基與活化方法。',sm2:'只顯示一價的 b、y 離子；a 離子、內部碎片、亞胺離子、中性丟失（−H₂O、−NH₃）和二價碎片都省略。',sm3:'半胱胺酸以未修飾計算（103.00919）；實務上通常做了胺甲醯甲基化（+57.02146）。不含修飾殘基。',
+hub:'看見分子全部互動模擬',ai:'本頁由 AI 輔助製作。'}};
+const RM={G:57.02146,A:71.03711,S:87.03203,P:97.05276,V:99.06841,T:101.04768,C:103.00919,L:113.08406,I:113.08406,N:114.04293,D:115.02694,Q:128.05858,K:128.09496,E:129.04259,M:131.04049,H:137.05891,F:147.06841,R:156.10111,Y:163.06333,W:186.07931};
+const AAN={G:'Gly',A:'Ala',S:'Ser',P:'Pro',V:'Val',T:'Thr',C:'Cys',L:'Leu',I:'Ile',N:'Asn',D:'Asp',Q:'Gln',K:'Lys',E:'Glu',M:'Met',H:'His',F:'Phe',R:'Arg',Y:'Tyr',W:'Trp'};
+const HP=1.007276,H2O=18.010565;
+const PRE={bsa:{seq:'LVNELTEFAK',z:2,en:'LVNELTEFAK (BSA)',zh:'LVNELTEFAK（BSA）'},lek:{seq:'YGGFL',z:1,en:'YGGFL (Leu-enkephalin)',zh:'YGGFL（腦啡肽）'},hlv:{seq:'HLVDEPQNLIK',z:2,en:'HLVDEPQNLIK (BSA)',zh:'HLVDEPQNLIK（BSA）'},ang:{seq:'DRVYIHPF',z:2,en:'DRVYIHPF (angiotensin II)',zh:'DRVYIHPF（血管收縮素 II）'}};
+const GAME=['LVNELTEFAK','AEFVEVTK','YLYEIAR','QTALVELLK','LGEYGFQNALIVR','SAMPLER','VGAHAGEYGAEALER','FLAVAEK','AWSVAR','GLSDGEWQQVLNVWGK'];
+const S={seq:'LVNELTEFAK',z:2,pre:"bsa",show:{b:true,y:true,gap:true},g:0,gi:1,hint:0,score:0,tries:0,reveal:false,res:''};
+const nm=o=>o[LANG]||o.en;const clean=s=>s.toUpperCase().replace(/[^GASPVTCLINDQKEMHFRYW]/g,'');
+function calc(seq){const r=seq.split('').map(a=>RM[a]);const n=r.length;const M=r.reduce((a,b)=>a+b,0)+H2O;const b=[null],y=[null];let s=HP;for(let i=0;i<n-1;i++){s+=r[i];b.push(s)}s=H2O+HP;for(let j=0;j<n-1;j++){s+=r[n-1-j];y.push(s)}return {n,M,b,y,r}}
+// illustrative intensities
+function yint(seq,j){const n=seq.length;let v=0.45+0.35*Math.sin(j*1.7+n)**2;const cut=n-j;if(seq[cut]==='P')v=1;if(j===1)v*=0.6;return Math.min(1,v)}
+function bint(seq,i){if(i<2)return 0;let v=0.18+0.2*Math.cos(i*1.3+seq.length)**2;if(i===2)v+=0.2;if(seq[i]==='P')v+=0.25;return Math.min(0.8,v)}
+let D;function upd(){S.seq=clean(S.seq)||'G';D=calc(S.seq);const en=LANG==='en';$('seq').value=S.seq;$('z').value=S.z;
+ $('sSeq').textContent=S.seq+' · '+D.n+(en?' residues':' 個殘基');$('sM').textContent=D.M.toFixed(4)+' Da';$('sMz').textContent=((D.M+S.z*HP)/S.z).toFixed(3)+' ('+S.z+'+)';$('sY1').textContent=D.y[1]?D.y[1].toFixed(3)+' ('+AAN[S.seq[D.n-1]]+')':'—';
+ if(D.n>=3){const i=Math.floor(D.n/2);$('sPair').textContent=`b${i} + y${D.n-i} = ${(D.b[i]+D.y[D.n-i]).toFixed(3)}`}else $('sPair').textContent='—';
+ let h=`<table class="ions"><tr><th>#</th><th>b</th><th>${en?'residue':'殘基'}</th><th>y</th><th>#</th></tr>`;for(let i=1;i<=D.n;i++){const bb=i<D.n?D.b[i].toFixed(4):'—',yy=D.n-i+1<D.n?D.y[D.n-i+1].toFixed(4):'—';h+=`<tr><td>${i}</td><td>${bb}</td><td class="aa">${S.seq[i-1]} · ${RM[S.seq[i-1]].toFixed(5)}</td><td>${yy}</td><td>${D.n-i+1}</td></tr>`}$('tbl').innerHTML=h+'</table>';notes()}
+function notes(){const en=LANG==='en',o=[];const last=S.seq[D.n-1];
+ if(last==='K'||last==='R')o.push(en?`C-terminal ${AAN[last]}: y1 = ${D.y[1].toFixed(2)}, the typical start of a tryptic y ladder.`:`C 端是 ${AAN[last]}：y1 = ${D.y[1].toFixed(2)}，胰蛋白酶胜肽 y 梯子的典型起點。`);
+ else o.push(en?'Not a tryptic peptide (no Lys or Arg at the C-terminus), so the y series may be weaker in a real spectrum.':'這不是胰蛋白酶胜肽（C 端不是 Lys 或 Arg），真實譜圖中 y 系列可能比較弱。');
+ if(/[LI]/.test(S.seq))o.push(en?'Leu and Ile give identical gaps (113.084): this ladder cannot tell them apart.':'Leu 和 Ile 的間距完全相同（113.084），這把梯子分不出來。');
+ if(/[KQ]/.test(S.seq))o.push(en?'Lys (128.095) and Gln (128.059) differ by 0.036: you need accurate mass to tell them apart.':'Lys（128.095）和 Gln（128.059）只差 0.036，需要精確質量才分得開。');
+ if(S.seq.includes('P'))o.push(en?'Proline: cleavage N-terminal to Pro is enhanced, so that y ion is drawn stronger.':'脯胺酸：Pro 的 N 端那個鍵特別容易斷，所以對應的 y 離子畫得比較強。');
+ if(S.z>1)o.push(en?`At ${S.z}+, one proton can sit on the basic C-terminal residue while ${S.z>2?'others move':'the other moves'} along the backbone (mobile proton).`:`${S.z} 價時，一個質子待在 C 端的鹼性殘基上，${S.z>2?'其他質子':'另一個質子'}可以沿骨架移動（可移動質子）。`);
+ $('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${o.map(s=>`<li>${s}</li>`).join('')}</ul>`}
+/* ---------- ladder canvas ---------- */
+const LW=1200,LH=600;let lx_,gx_;
+function bead(x,X,Y,r,aa,col,ink){ball(x,X,Y,r,col,ink);fnt(x,Math.round(r*0.95),800);x.fillStyle=ink;x.textAlign='center';x.fillText(aa,X,Y+r*0.34)}
+function specAxes(x,X,Y,W,H,m0,m1,ink,mut){x.strokeStyle=ink;x.lineWidth=2;x.beginPath();x.moveTo(X,Y+H);x.lineTo(X+W,Y+H);x.stroke();const st=m1-m0>1200?400:m1-m0>600?200:100;fnt(x,12,600);x.fillStyle=mut;x.textAlign='center';for(let m=Math.ceil(m0/st)*st;m<=m1;m+=st)x.fillText(m,X+W*(m-m0)/(m1-m0),Y+H+17);fnt(x,13,700);x.fillStyle=ink;x.textAlign='right';x.fillText('m/z',X+W,Y+H+36)}
+function drawLad(){const x=lx_,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';x.clearRect(0,0,LW,LH);x.fillStyle=css('--cv');x.fillRect(0,0,LW,LH);const n=D.n;
+ const step=Math.min(70,1000/n),X0=600-step*(n-1)/2,Yb=110;
+ for(let i=0;i<n;i++)bead(x,X0+i*step,Yb,Math.min(22,step*0.36),S.seq[i],i===n-1&&/[KR]/.test(S.seq[i])?'#b9a6e3':css('--chip'),ink);
+ for(let i=1;i<n;i++){const cx=X0+(i-0.5)*step;x.strokeStyle=mut;x.lineWidth=1.5;x.setLineDash([4,4]);x.beginPath();x.moveTo(cx,Yb-44);x.lineTo(cx,Yb+44);x.stroke();x.setLineDash([]);
+  fnt(x,11,800);x.textAlign='center';if(S.show.b&&i>=2){x.fillStyle=PAL.coral;x.fillText('b'+i,cx,Yb-50)}if(S.show.y){x.fillStyle=PAL.teal;x.fillText('y'+(n-i),cx,Yb+60)}}
+ fnt(x,12,700);x.fillStyle=mut;x.textAlign='left';x.fillText(en?'N-terminus':'N 端',X0-60,Yb-30);x.textAlign='right';x.fillText(en?'C-terminus':'C 端',X0+(n-1)*step+60,Yb-30);
+ // spectrum
+ const SX=60,SY=210,SW=1080,SH=320,m0=50,m1=Math.max(300,Math.ceil((D.M+HP+50)/100)*100);const px=m=>SX+SW*(m-m0)/(m1-m0);specAxes(x,SX,SY,SW,SH,m0,m1,ink,mut);
+ const pk=[];if(S.show.y)for(let j=1;j<n;j++)pk.push({m:D.y[j],v:yint(S.seq,j),c:PAL.teal,l:'y'+j,t:'y',j});if(S.show.b)for(let i=2;i<n;i++)pk.push({m:D.b[i],v:bint(S.seq,i),c:PAL.coral,l:'b'+i,t:'b',j:i});
+ const pm=(D.M+S.z*HP)/S.z;x.fillStyle='#b9b2a3';x.fillRect(px(pm)-3,SY+SH-SH*0.25,6,SH*0.25);fnt(x,11,700);x.fillStyle=mut;x.textAlign='center';x.fillText(`[M+${S.z>1?S.z:''}H]${S.z>1?S.z:''}+`,px(pm),SY+SH-SH*0.25-6);
+ pk.forEach(p=>{const h=SH*0.85*p.v;x.fillStyle=p.c;x.fillRect(px(p.m)-3,SY+SH-h,6,h);fnt(x,11,800);x.fillStyle=p.c;x.textAlign='center';x.fillText(p.l,px(p.m),SY+SH-h-6)});
+ if(S.show.gap){fnt(x,11,800);x.textAlign='center';if(S.show.y)for(let j=1;j<n-1;j++){const a=px(D.y[j]),b2=px(D.y[j+1]);const yy=SY+12+(j%2)*16;x.strokeStyle=PAL.teal;x.lineWidth=1.5;x.beginPath();x.moveTo(a,yy);x.lineTo(b2,yy);x.stroke();if(b2-a>22){x.fillStyle=PAL.teal;x.fillText(S.seq[n-1-j],(a+b2)/2,yy-3)}}
+  if(S.show.b)for(let i=2;i<n-1;i++){const a=px(D.b[i]),b2=px(D.b[i+1]);const yy=SY+SH+52+(i%2)*14;x.strokeStyle=PAL.coral;x.lineWidth=1.5;x.beginPath();x.moveTo(a,yy);x.lineTo(b2,yy);x.stroke();if(b2-a>22){x.fillStyle=PAL.coral;x.fillText(S.seq[i],(a+b2)/2,yy-3)}}}
+ x.textAlign='left'}
+/* ---------- game ---------- */
+const GW=1200,GH=380;
+function gSeq(){return GAME[S.gi%GAME.length]}
+function drawGame(){const x=gx_,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';x.clearRect(0,0,GW,GH);x.fillStyle=css('--cv');x.fillRect(0,0,GW,GH);const sq=gSeq(),G=calc(sq),n=G.n;
+ const SX=60,SY=80,SW=1080,SH=210,m0=100,m1=Math.ceil((G.y[n-1]+60)/100)*100;const px=m=>SX+SW*(m-m0)/(m1-m0);specAxes(x,SX,SY,SW,SH,m0,m1,ink,mut);
+ for(let i=2;i<n;i++){const h=SH*0.7*bint(sq,i);x.fillStyle='#c9c2b3';x.fillRect(px(G.b[i])-3,SY+SH-h,6,h)}
+ for(let j=1;j<n;j++){const h=SH*0.8*yint(sq,j);x.fillStyle=PAL.teal;x.fillRect(px(G.y[j])-3,SY+SH-h,6,h);fnt(x,11,800);x.fillStyle=PAL.teal;x.textAlign='center';x.fillText('y'+j,px(G.y[j]),SY+SH-h-6)}
+ for(let j=1;j<n-1;j++){const a=px(G.y[j]),b2=px(G.y[j+1]);const yy=SY-34+(j%2)*22;x.strokeStyle=PAL.coral;x.lineWidth=1.5;x.beginPath();x.moveTo(a,yy);x.lineTo(b2,yy);x.stroke();fnt(x,11,800);x.fillStyle=PAL.coral;x.textAlign='center';x.fillText((G.y[j+1]-G.y[j]).toFixed(2),(a+b2)/2,yy-3)}
+ fnt(x,12,700);x.fillStyle=mut;x.textAlign='left';x.fillText(`y1 = ${G.y[1].toFixed(3)}   ·   [M+2H]2+ = ${((G.M+2*HP)/2).toFixed(3)}   ·   ${n} ${en?'residues':'個殘基'}`,SX,SY+SH+48);
+ // answer slots
+ const shown=S.reveal?n:S.hint;const st=34,X0=1140-st*n;for(let i=0;i<n;i++){const k=n-1-i;const vis=i>=n-shown;const X=X0+i*st+st/2;x.strokeStyle=ink;x.lineWidth=1.5;x.strokeRect(X-14,SY+SH+62,28,28);if(vis){fnt(x,15,800);x.fillStyle=ink;x.textAlign='center';x.fillText(sq[i],X,SY+SH+82)}}
+ x.textAlign='left'}
+function norm(s){return clean(s).replace(/I/g,'L')}
+function gCheck(){const sq=gSeq(),g=clean($('guess').value),en=LANG==='en';S.tries++;if(!g){S.res='';return gUpd()}
+ if(norm(g)===norm(sq)){if(!S.reveal)S.score+=Math.max(1,3-S.hint);S.reveal=true;S.res=`<span class="ok">${en?'Correct':'正確'}: ${sq}</span>${/[LI]/.test(sq)?(en?' (Leu/Ile accepted either way)':'（Leu/Ile 任一皆算對）'):''}`}
+ else{let s='';for(let i=0;i<Math.max(g.length,sq.length);i++){const a=g[i]||'·',ok=a.replace('I','L')===(sq[i]||'').replace('I','L');s+=`<span class="${ok?'ok':'bad'}">${a}</span>`}S.res=s+(g.length!==sq.length?(en?`  · length ${g.length}, expected ${sq.length}`:`  · 長度 ${g.length}，應為 ${sq.length}`):'')}gUpd()}
+function gUpd(){$('gres').innerHTML=S.res||'—';$('gScore').textContent=S.score;drawGame()}
+/* ---------- controls ---------- */
+function fill(){$('presets').innerHTML=Object.keys(PRE).map(k=>`<button class="btn" type="button" data-p="${k}" aria-pressed="${k===S.pre}">${nm(PRE[k])}</button>`).join('');
+ $('presets').querySelectorAll('button').forEach(b=>b.onclick=()=>{const p=PRE[b.dataset.p];set({seq:p.seq,z:p.z,pre:b.dataset.p})});
+ const L={b:{en:'b ions',zh:'b 離子'},y:{en:'y ions',zh:'y 離子'},gap:{en:'gaps',zh:'間距'}};
+ $('shows').innerHTML=Object.keys(L).map(k=>`<button type="button" data-s="${k}" aria-pressed="${S.show[k]}">${nm(L[k])}</button>`).join('');$('shows').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.show[b.dataset.s]=!S.show[b.dataset.s];set({})})}
+function set(o){if(o.show){Object.assign(S.show,o.show);delete o.show}if('game' in o){S.gi=o.game;S.hint=0;S.reveal=false;S.res='';$('guess').value='';delete o.game}if('guess' in o){$('guess').value=o.guess;delete o.guess}Object.assign(S,o);fill();upd();drawLad();gUpd()}
+function refresh(){lx_=setup($('lad'),LW,LH);gx_=setup($('gsp'),GW,GH);drawLad();drawGame()}
+function applyLang(){applyI18n(TX);fill();upd();refresh();gUpd()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+$('seq').oninput=e=>{const v=clean(e.target.value);if(v.length>=2){S.seq=v;S.pre=null;fill();upd();drawLad()}};$('z').onchange=e=>set({z:+e.target.value,pre:null});
+$('gNew').onclick=()=>set({game:(S.gi+1+Math.floor(Math.random()*(GAME.length-1)))%GAME.length});$('gCheck').onclick=gCheck;$('guess').onkeydown=e=>{if(e.key==='Enter')gCheck()};
+$('gHint').onclick=()=>{S.hint=Math.min(gSeq().length,S.hint+1);gUpd()};$('gShow').onclick=()=>{S.reveal=true;S.res=`<span class="ok">${gSeq()}</span>`;gUpd()};
+function tick(dt){}
+window.__sim={S,set,tick,PRE,refresh,check:gCheck,hint(){S.hint++;gUpd()},reveal(){$('gShow').click()},setLang(l){LANG=l;applyLang()},ro(){return {seq:S.seq,mz:$('sMz').textContent,y1:$('sY1').textContent,pair:$('sPair').textContent,res:$('gres').textContent,game:gSeq().length+' aa'}}};
+applyLang();addEventListener('resize',refresh);matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);
+
+})();</script></body></html>
