@@ -1,0 +1,248 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ICP-OES: echelle spectrometer, line selection and axial vs radial viewing | Seeing Molecules</title>
+<meta name="description" content="Interactive simulation: see how an echelle grating and cross-disperser spread the ICP spectrum into a 2D echellogram, pick analyte lines for Cd and P in iron, copper and arsenic matrices, change resolving power, and compare axial and radial viewing.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+#ech,#win{min-width:760px}
+.stat .v.warn{color:#e76f51}.stat .v.ok{color:#2a9d8f}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;padding:6px 18px 0;font:600 13px var(--body);color:var(--muted)}.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+
+</style></head><body>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · ICP-OES</span>
+      <h1 data-i="h1">ICP-OES: Echelle Spectrometer, Line Selection and Viewing</h1>
+      <p class="lede" data-i="lede">An echelle grating works in high diffraction orders, and a prism or second grating sorts the orders vertically, so the whole spectrum from about 165 to 780 nm lands on one 2D detector. But the plasma emits thousands of lines, and some sit only picometres from your analyte line. Choosing the line is half the method.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card" id="sec1">
+    <div class="card-h"><h2 data-i="cH">1 · The echellogram</h2><span class="sub" data-i="cS">Each horizontal stripe is one diffraction order m (λ ≈ 22 640 nm / m for a 79 lines/mm grating at 63.4°). Short wavelengths sit in high orders at the top. The ring marks the selected analyte line; coloured dots mark the analyte lines, dark dots the matrix lines, grey dots a few common lines for orientation.</span></div>
+    <div class="controls first"><div class="ctl presets" id="presets"></div></div>
+    <div class="controls">
+      <div class="ctl"><label data-i="lL">Analyte line</label><div class="seg" id="ls"></div></div>
+      <div class="ctl"><label data-i="lX">Sample matrix</label><div class="seg" id="xs"></div></div>
+    </div>
+    <div class="cv-scroll"><canvas id="ech" aria-label="Echellogram"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="kO">Diffraction order</span><span class="v" id="sO"></span></div>
+      <div class="stat"><span class="k" data-i="kW">Line width (FWHM = λ / R)</span><span class="v" id="sW"></span></div>
+    </div>
+  </section>
+
+  <section class="card" id="sec2">
+    <div class="card-h"><h2 data-i="c2H">2 · A close look at the line</h2><span class="sub" data-i="c2S">±0.05 nm around the analyte line. Coloured: analyte (1 mg/L). Grey: matrix lines at their NIST wavelengths. The dashed curve is what the detector records.</span></div>
+    <div class="controls">
+      <div class="ctl"><label data-i="lR">Resolving power R</label><div class="seg" id="rs"></div></div>
+      <div class="ctl"><label data-i="lV">Viewing</label><div class="seg" id="vs"></div></div>
+    </div>
+    <div class="cv-scroll"><canvas id="win" aria-label="Spectral window"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="kB">False signal from the matrix</span><span class="v" id="sB"></span></div>
+      <div class="stat"><span class="k" data-i="kD">Detection limit (relative)</span><span class="v" id="sD"></span></div>
+      <div class="stat"><span class="k" data-i="kM">Matrix suppression (Na-rich sample)</span><span class="v" id="sM"></span></div>
+    </div>
+  </section>
+
+  <section class="detail">
+    <div class="card notes" id="notes"></div>
+    <section class="card formula">
+      <h3 data-i="fH">Numbers behind the picture</h3>
+      <div class="row"><span class="eqb">m·λ = 2d·sin θB</span><span class="eqb">FWHM = λ / R</span><span class="eqb">false signal = Σ h·overlap(Δλ)</span></div>
+      <p data-i="fP">Line wavelengths are from the NIST Atomic Spectra Database. Line shapes are Gaussian plus a weak Lorentzian wing (5%). Interferent heights, line sensitivities, the axial gain (detection limits 5× lower) and the matrix suppression values are illustrative, chosen to follow the trends in the axial vs radial literature.</p>
+    </section>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">Why echelle</h3><p data-i="e1">A coarse grating used at a steep angle in high orders gives high resolving power in a compact instrument. Orders overlap, so a cross-disperser separates them vertically and a 2D array detector reads the whole spectrum at once (Barnard et al., 1993).</p></div>
+    <div class="card"><h3 data-i="e2H">Spectral interference</h3><p data-i="e2">Cd 228.802 nm and As 228.812 nm are only 0.010 nm apart; Cu II 213.598 nm sits 0.020 nm from P 213.618 nm. If the instrument cannot resolve them, the matrix line adds a false signal, so you choose another line or correct for it.</p></div>
+    <div class="card"><h3 data-i="e3H">Axial vs radial</h3><p data-i="e3">Looking down the plasma axis collects light from the whole central channel: detection limits improve, typically several-fold. Looking from the side picks a cleaner zone: less background and smaller matrix effects (Brenner and Zander, 2000). Many instruments offer both.</p></div>
+    <div class="card"><h3 data-i="e4H">Check more than one line</h3><p data-i="e4">A good method measures two or three lines per element. If they agree, interference is unlikely; if one reads high, look for a matrix line next to it.</p></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">Only a handful of matrix lines; a real iron spectrum has thousands.</li>
+      <li data-i="sm2">One resolving power across the spectrum, no background structure or stray light.</li>
+      <li data-i="sm3">Echellogram geometry is schematic.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol id="refs">
+      <li>Barnard, T. W.; Crockett, M. I.; Ivaldi, J. C.; Lundberg, P. L. Design and evaluation of an echelle grating optical system for ICP-OES. Anal. Chem. 1993, 65, 1225–1230. doi:10.1021/ac00057a020</li>
+      <li>Brenner, I. B.; Zander, A. T. Axially and radially viewed inductively coupled plasmas — a critical review. Spectrochim. Acta B 2000, 55, 1195–1240. doi:10.1016/S0584-8547(00)00243-3</li>
+      <li>Kramida, A.; Ralchenko, Yu.; Reader, J.; NIST ASD Team. NIST Atomic Spectra Database (ver. 5.12), 2024. doi:10.18434/T4W30F</li>
+    </ol>
+  </footer>
+</div>
+
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · ICP-OES',h1:'ICP-OES：階梯光柵、選線與觀測方向',
+lede:'階梯光柵在高繞射級數下工作，再用稜鏡或第二片光柵把各級數上下分開，於是約 165 到 780 nm 的整段光譜落在同一個二維偵測器上。但電漿會放出上千條譜線，有些距離你的分析線只有幾個皮米。選對譜線，方法就成功一半。',
+cH:'1 · 階梯光譜圖',cS:'每一條橫帶是一個繞射級數 m（79 條/mm、63.4° 的光柵，λ ≈ 22 640 nm / m）。短波長在高級數，位於上方。圓圈標出所選的分析線，彩色圓點是分析線，深色圓點是基質譜線，灰色圓點是幾條常見譜線供定位。',
+lL:'分析線',lX:'樣品基質',kO:'繞射級數',kW:'譜線寬度（FWHM = λ / R）',
+c2H:'2 · 譜線近看',c2S:'分析線 ±0.05 nm。彩色：分析物（1 mg/L）。灰色：基質譜線，位置取自 NIST。虛線是偵測器實際記錄到的訊號。',
+lR:'解析能力 R',lV:'觀測方向',kB:'基質造成的假訊號',kD:'偵測極限（相對）',kM:'基質抑制（高鈉樣品）',
+fH:'圖背後的數字',fP:'譜線波長取自 NIST 原子光譜資料庫。峰形為高斯加上 5% 的弱勞侖茲翼。干擾線高度、譜線靈敏度、軸向增益（偵測極限低 5 倍）與基質抑制數值為示意值，依軸向與徑向文獻的趨勢設定。',
+e1H:'為什麼用階梯光柵',e1:'刻線稀疏的光柵以大角度在高級數下使用，可在小體積內得到高解析能力。各級數會重疊，所以用交叉色散器上下分開，再由二維陣列偵測器一次讀完整段光譜（Barnard 等，1993）。',
+e2H:'光譜干擾',e2:'Cd 228.802 nm 與 As 228.812 nm 只差 0.010 nm；Cu II 213.598 nm 距 P 213.618 nm 0.020 nm。若儀器分不開，基質譜線會加上假訊號，所以要換線或做校正。',
+e3H:'軸向與徑向',e3:'沿電漿軸向看，收集整個中心通道的光：偵測極限通常好上數倍。從側面看，取的是較乾淨的區域：背景較低、基質效應較小（Brenner 與 Zander，2000）。很多儀器兩種都有。',
+e4H:'不只看一條線',e4:'好的方法每個元素量兩三條線。若結果一致，干擾的可能性低；若某一條偏高，就去找它旁邊的基質譜線。',
+smH:'這個模型簡化了什麼',sm1:'只放了少數基質譜線；真實的鐵光譜有上千條。',sm2:'整段光譜用同一個解析能力，沒有背景結構或雜散光。',sm3:'階梯光譜圖的幾何為示意。',
+hub:'看見分子全部互動模擬',ai:'本頁以 AI 輔助製作。'}};
+const S={line:'cd228',mx:'as',R:20000,view:'axial',pre:'cdAs'};const nm=o=>LANG==='en'?o.en:o.zh;
+const AL={cd228:{el:'Cd',sp:'I',l:228.802,sens:1,col:PAL.purple},cd214:{el:'Cd',sp:'II',l:214.439,sens:0.9,col:PAL.purple},cd226:{el:'Cd',sp:'II',l:226.502,sens:0.8,col:PAL.purple},
+ p213:{el:'P',sp:'I',l:213.618,sens:1,col:PAL.teal},p214:{el:'P',sp:'I',l:214.914,sens:0.9,col:PAL.teal},p2135:{el:'P',sp:'I',l:213.547,sens:0.45,col:PAL.teal}};
+const MX={clean:{en:'Clean water',zh:'乾淨水樣',L:[]},fe:{en:'Steel digest (Fe)',zh:'鋼材消化液（Fe）',L:[['Fe II',228.8019,0.5],['Fe II',228.7947,0.3],['Fe II',228.8151,0.4],['Fe II',214.4367,1.5],['Fe III',214.4284,0.3],['Fe I',214.4449,0.1],['Fe I',226.5054,0.06],['Fe II',226.4808,0.2]]},
+ cu:{en:'Copper alloy (Cu)',zh:'銅合金（Cu）',L:[['Cu II',213.5980,20],['Cu II',214.8983,12],['Cu II',213.5399,0.5]]},as:{en:'Soil with As',zh:'含砷土壤',L:[['As I',228.812,3],['As I',234.984,3]]}};
+const PRE={cdAs:{en:'Cd 228.8 in As soil',zh:'含砷土壤中的 Cd 228.8'},cdAsHi:{en:'Same, R 50 000',zh:'同上，R 50 000'},cdAlt:{en:'Switch to Cd 226.5',zh:'改用 Cd 226.5'},cdFe:{en:'Cd 214.4 in steel',zh:'鋼材中的 Cd 214.4'},pCu:{en:'P 213.6 in Cu, R 10 000',zh:'銅中的 P 213.6，R 10 000'},pCuHi:{en:'P 213.6 in Cu, R 50 000',zh:'銅中的 P 213.6，R 50 000'},radial:{en:'Radial view',zh:'徑向觀測'}};
+const PV={cdAs:{line:'cd228',mx:'as',R:20000,view:'axial'},cdAsHi:{line:'cd228',mx:'as',R:50000,view:'axial'},cdAlt:{line:'cd226',mx:'as',R:20000,view:'axial'},cdFe:{line:'cd214',mx:'fe',R:20000,view:'axial'},pCu:{line:'p213',mx:'cu',R:10000,view:'axial'},pCuHi:{line:'p213',mx:'cu',R:50000,view:'axial'},radial:{line:'cd228',mx:'as',R:20000,view:'radial'}};
+const K=22643;function order(l){return Math.round(K/l)}
+function shape(d,w){return 0.95*Math.exp(-4*Math.LN2*(d/w)**2)+0.05/(1+(2*d/w)**2)}
+let M={};function compute(){const A=AL[S.line],w=A.l/S.R;let fb=0;const near=[];MX[S.mx].L.forEach(([n,l,h])=>{const d=l-A.l;if(Math.abs(d)<0.2){const v=h*shape(d,w);fb+=v;near.push({n,l,h,d,v})}});
+ const vf=S.view==='axial'?1:5;M={A,w,fb:fb/1,near,lod:vf/A.sens,m:order(A.l),sup:S.view==='axial'?-20:-6}}
+const W1=1100,H1=380,W2=1100,H2=320;let c1,c2;
+function drawEch(){const x=c1,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';x.clearRect(0,0,W1,H1);x.fillStyle=css('--cv');x.fillRect(0,0,W1,H1);
+ const G={x:80,y:20,w:980,h:320};const yOf=m=>G.y+(1-(Math.log(m)-Math.log(28))/(Math.log(140)-Math.log(28)))*G.h;
+ for(let m=29;m<=137;m++){const lc=K/m,fsr=lc/m;const Y=yOf(m);x.strokeStyle='rgba(138,122,102,'+(m%10===0?0.55:0.22)+')';x.lineWidth=m%10===0?1.4:1;x.beginPath();x.moveTo(G.x+G.w*0.12,Y);x.lineTo(G.x+G.w*0.88,Y);x.stroke();if(m%10===0){fnt(x,10,600);x.fillStyle=mut;x.textAlign='right';x.fillText('m '+m+' · '+lc.toFixed(0)+' nm',G.x+G.w*0.12-6,Y+3)}}
+ const px=l=>{const m=order(l),lc=K/m,fsr=lc/m;return [G.x+G.w*(0.5+0.76*(l-lc)/fsr*0.5*1.0),yOf(m)]};
+ const REFL=[['Na',589.0],['K',766.5],['Li',670.8],['Ca II',393.4],['Mg II',279.6],['Zn',213.9],['Fe II',259.9],['Cu',324.8],['Mn II',257.6],['Pb',220.4],['Sr II',407.8],['Ba II',455.4],['Al',396.2]];REFL.forEach(([n,l])=>{const [X,Y]=px(l);x.fillStyle=mut;x.beginPath();x.arc(X,Y,3.5,0,7);x.fill();fnt(x,10,700);x.textAlign='left';x.fillText(n,X+6,Y-4)});
+ Object.keys(MX).forEach(k=>MX[k].L.forEach(([n,l])=>{const [X,Y]=px(l);x.fillStyle=k===S.mx?'rgba(43,45,66,.8)':'rgba(138,122,102,.35)';x.beginPath();x.arc(X,Y,3,0,7);x.fill()}));
+ Object.entries(AL).forEach(([k,a])=>{const [X,Y]=px(a.l);x.fillStyle=a.col;x.beginPath();x.arc(X,Y,4.5,0,7);x.fill()});
+ const [X,Y]=px(M.A.l);x.strokeStyle=PAL.coral;x.lineWidth=2.5;x.beginPath();x.arc(X,Y,12,0,7);x.stroke();fnt(x,13,800);const LB=`${M.A.el} ${M.A.sp} ${M.A.l.toFixed(3)} nm · m = ${M.m}`;x.fillStyle=css('--cv');x.fillRect(X+14,Y+8,x.measureText(LB).width+8,20);x.fillStyle=ink;x.textAlign='left';x.fillText(`${M.A.el} ${M.A.sp} ${M.A.l.toFixed(3)} nm · m = ${M.m}`,X+18,Y+22);
+ fnt(x,11,600);x.fillStyle=mut;x.textAlign='center';x.fillText(en?'← within one order: wavelength →':'← 同一級數內：波長 →',G.x+G.w/2,G.y+G.h+22);x.textAlign='left';x.fillText(en?'UV (high orders)':'紫外（高級數）',G.x+G.w*0.88+6,G.y+12);x.fillText(en?'visible (low orders)':'可見光（低級數）',G.x+G.w*0.88+6,G.y+G.h-4)}
+function drawWin(){const x=c2,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';x.clearRect(0,0,W2,H2);x.fillStyle=css('--cv');x.fillRect(0,0,W2,H2);
+ const G={x:70,y:20,w:990,h:230},L0=M.A.l,span=0.05;const gx=l=>G.x+(l-L0+span)/(2*span)*G.w;const all=[{l:L0,h:1,col:M.A.col,an:true},...M.near.map(n=>({l:n.l,h:n.h,col:'#8a8f99',n:n.n}))];
+ const mx=Math.max(1.2,...all.map(a=>{let s=0;all.forEach(b=>s+=b.h*shape(a.l-b.l,M.w));return s}));const gy=v=>G.y+G.h-v/mx*G.h*0.92;
+ x.strokeStyle=ink;x.lineWidth=1.5;x.beginPath();x.moveTo(G.x,G.y+G.h);x.lineTo(G.x+G.w,G.y+G.h);x.stroke();
+ all.forEach(a=>{x.beginPath();for(let i=0;i<=500;i++){const l=L0-span+i/500*2*span;const v=a.h*shape(l-a.l,M.w);i?x.lineTo(gx(l),gy(v)):x.moveTo(gx(l),gy(v))}x.lineTo(G.x+G.w,G.y+G.h);x.lineTo(G.x,G.y+G.h);x.closePath();x.fillStyle=a.an?a.col+'55':'rgba(138,143,153,.28)';x.fill();
+  if(a.l>L0-span&&a.l<L0+span){fnt(x,11,800);x.fillStyle=a.an?a.col:mut;x.textAlign='center';x.fillText(a.an?`${M.A.el} ${M.A.sp} ${a.l.toFixed(3)}`:`${a.n} ${a.l.toFixed(4)}`,gx(a.l),Math.max(G.y+10,gy(a.h*0.95+(a.an?0:0))-8))}});
+ x.setLineDash([6,4]);x.strokeStyle=ink;x.lineWidth=2;x.beginPath();for(let i=0;i<=600;i++){const l=L0-span+i/600*2*span;let v=0;all.forEach(a=>v+=a.h*shape(l-a.l,M.w));i?x.lineTo(gx(l),gy(v)):x.moveTo(gx(l),gy(v))}x.stroke();x.setLineDash([]);
+ x.strokeStyle=PAL.coral;x.lineWidth=1;x.beginPath();x.moveTo(gx(L0),G.y);x.lineTo(gx(L0),G.y+G.h);x.stroke();
+ fnt(x,11,600);x.fillStyle=mut;x.textAlign='center';for(let d=-0.04;d<=0.0401;d+=0.02)x.fillText((L0+d).toFixed(3),gx(L0+d),G.y+G.h+16);x.fillText(en?'wavelength (nm)':'波長（nm）',G.x+G.w/2,G.y+G.h+34);
+ fnt(x,12,800);x.textAlign='right';x.fillStyle=ink;x.fillText(`R = ${S.R.toLocaleString()} · FWHM ${(M.w*1000).toFixed(1)} pm · ${nm(MX[S.mx])}`,G.x+G.w-6,G.y+12)}
+function fill(){$('presets').innerHTML=Object.keys(PRE).map(k=>`<button class="btn" type="button" data-p="${k}" aria-pressed="${k===S.pre}">${nm(PRE[k])}</button>`).join('');$('presets').querySelectorAll('button').forEach(b=>b.onclick=()=>set(Object.assign({pre:b.dataset.p},PV[b.dataset.p])));
+ const seg=(id,opts,key)=>{$(id).innerHTML=opts.map(([v,t])=>`<button type="button" data-v="${v}" aria-pressed="${String(S[key])===String(v)}">${t}</button>`).join('');$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>set({[key]:typeof S[key]==='number'?+b.dataset.v:b.dataset.v,pre:null}))};
+ seg('ls',Object.entries(AL).map(([k,a])=>[k,`${a.el} ${a.l.toFixed(3)}`]),'line');seg('xs',Object.keys(MX).map(k=>[k,nm(MX[k])]),'mx');seg('rs',[[10000,'10 000'],[20000,'20 000'],[50000,'50 000']],'R');seg('vs',[['axial',LANG==='en'?'Axial':'軸向'],['radial',LANG==='en'?'Radial':'徑向']],'view')}
+function stats(){const en=LANG==='en';$('sO').textContent=M.m;$('sW').textContent=(M.w*1000).toFixed(1)+' pm';const b=100*M.fb;$('sB').textContent=b<0.5?(en?'< 0.5% (clean)':'< 0.5%（乾淨）'):'+'+(b<10?b.toFixed(1):b.toFixed(0))+'%';$('sB').className='v '+(b<2?'ok':'warn');
+ $('sD').textContent='×'+M.lod.toFixed(1);$('sD').className='v '+(M.lod<2?'ok':'warn');$('sM').textContent=M.sup+'%';$('sM').className='v '+(M.sup>-10?'ok':'warn');
+ const o=[];o.push(en?`${M.A.el} ${M.A.l.toFixed(3)} nm falls in order ${M.m}. At R = ${S.R.toLocaleString()} its width is ${(M.w*1000).toFixed(1)} pm.`:`${M.A.el} ${M.A.l.toFixed(3)} nm 落在第 ${M.m} 級。R = ${S.R.toLocaleString()} 時線寬 ${(M.w*1000).toFixed(1)} pm。`);
+ if(M.near.length){const n=[...M.near].sort((a,b)=>Math.abs(a.d)-Math.abs(b.d))[0];o.push(en?`Closest matrix line: ${n.n} ${n.l.toFixed(4)} nm, ${(Math.abs(n.d)*1000).toFixed(1)} pm away. The matrix adds a false signal of about ${b.toFixed(b<10?1:0)}% of 1 mg/L ${M.A.el}.`:`最近的基質譜線：${n.n} ${n.l.toFixed(4)} nm，相距 ${(Math.abs(n.d)*1000).toFixed(1)} pm。基質加上的假訊號約為 1 mg/L ${M.A.el} 的 ${b.toFixed(b<10?1:0)}%。`)}else o.push(en?'No matrix line within ±0.2 nm in this simulation.':'本模擬中 ±0.2 nm 內沒有基質譜線。');
+ o.push(en?(S.view==='axial'?'Axial view: best detection limit, but a larger matrix effect from easily ionized elements.':'Radial view: detection limit about 5× worse here, but a smaller matrix effect.'):(S.view==='axial'?'軸向觀測：偵測極限最好，但易游離元素造成的基質效應較大。':'徑向觀測：這裡偵測極限約差 5 倍，但基質效應較小。'));
+ $('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${o.map(s=>`<li>${s}</li>`).join('')}</ul>`}
+function set(o){Object.assign(S,o);fill();compute();drawEch();drawWin();stats()}
+function refresh(){c1=setup($('ech'),W1,H1);c2=setup($('win'),W2,H2);drawEch();drawWin()}
+function applyLang(){applyI18n(TX);fill();refresh();stats()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+function tick(dt){}
+window.__sim={S,set,tick,PRE,PV,refresh,setLang(l){LANG=l;applyLang()},ro(){return {O:$('sO').textContent,W:$('sW').textContent,B:$('sB').textContent,D:$('sD').textContent,M:$('sM').textContent}}};
+compute();applyLang();addEventListener('resize',refresh);matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);
+
+})();</script></body></html>
