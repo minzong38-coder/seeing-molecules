@@ -1,0 +1,292 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Thermogravimetry: reading mass-loss steps | Seeing Molecules</title>
+<meta name="description" content="Interactive simulation: heat calcium oxalate monohydrate, copper sulfate pentahydrate or polystyrene on a thermobalance. Change the atmosphere and heating rate, and read each mass-loss step, its DTG peak and the evolved gases.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+#tg,#eg{min-width:760px}
+.stat .v.warn{color:#e76f51}.stat .v.ok{color:#2a9d8f}
+
+</style></head><body>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · Thermal analysis</span>
+      <h1 data-i="h1">Thermogravimetry: Reading Mass-Loss Steps</h1>
+      <p class="lede" data-i="lede">A thermobalance weighs a sample while the furnace heats it at a constant rate. Every time something leaves as a gas, the mass drops in a step. The size of each step tells you what left; the derivative (DTG) shows where it left fastest.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card" id="sec1">
+    <div class="card-h"><h2 data-i="cH">1 · Heat and weigh</h2><span class="sub" data-i="cS">Left: the crucible hangs from the balance inside the furnace while purge gas sweeps the products away. Right: mass (TG, dark line, left axis) and its rate of loss (DTG, coral, right axis) against furnace temperature. The cursor runs through the heating program.</span></div>
+    <div class="controls first"><div class="ctl presets" id="presets"></div></div>
+    <div class="controls">
+      <div class="ctl"><label data-i="lX">Sample</label><div class="seg" id="xs"></div></div>
+      <div class="ctl"><label data-i="lA">Purge gas</label><div class="seg" id="as"></div></div>
+      <div class="ctl"><label data-i="lB">Heating rate (K/min)</label><div class="seg" id="bs"></div></div>
+    </div>
+    <div class="cv-scroll"><canvas id="tg" aria-label="Thermobalance and TG/DTG curves"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="kS">Steps seen (mass loss)</span><span class="v" id="sS"></span></div>
+      <div class="stat"><span class="k" data-i="kP">DTG peaks</span><span class="v" id="sP"></span></div>
+      <div class="stat"><span class="k" data-i="kR">Residue at 1000 °C</span><span class="v" id="sR"></span></div>
+      <div class="stat"><span class="k" data-i="kG">Gases evolved</span><span class="v" id="sG"></span></div>
+    </div>
+  </section>
+
+  <section class="card" id="sec2">
+    <div class="card-h"><h2 data-i="c2H">2 · What left, and how fast you heated</h2><span class="sub" data-i="c2S">Left: a mass spectrometer on the exhaust (TGA–MS) follows the gases by m/z: 18 water, 28 CO, 44 CO₂, 64 SO₂, 104 styrene. Right: DTG curves of the same sample at five heating rates. Faster heating pushes every step to higher temperature and smears neighbors together.</span></div>
+    <div class="cv-scroll"><canvas id="eg" aria-label="Evolved gas profiles and heating-rate comparison"></canvas></div>
+  </section>
+
+  <section class="detail">
+    <div class="card notes" id="notes"></div>
+    <section class="card formula">
+      <h3 data-i="fH">Numbers behind the picture</h3>
+      <div class="row"><span class="eqb">Δm% = 100 · M(gas) / M(sample)</span><span class="eqb">dα/dT = (A/β) · e^(−E/RT) · (1 − α)</span><span class="eqb">CaC₂O₄·H₂O → CaC₂O₄ → CaCO₃ → CaO</span></div>
+      <p data-i="fP">Step sizes are exact stoichiometry: for calcium oxalate monohydrate (146.11 g/mol), water 12.33%, CO 19.17%, CO₂ 30.12%, leaving 38.38% CaO. Each step is modeled as a first-order reaction with an illustrative activation energy E, and A chosen so the DTG peak sits at a typical temperature at 10 K/min in nitrogen. Temperature gradients inside a real sample are imitated by smoothing the rate curve with a width that grows with heating rate (0.6 K per K/min). Real peak temperatures depend on sample mass, crucible and gas flow.</p>
+    </section>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">Steps are stoichiometry</h3><p data-i="e1">A step of 12.3% from calcium oxalate monohydrate is exactly one water per formula unit. Because the balance measures mass, not concentration, the step heights identify the chemistry without any calibration curve. Calcium oxalate is the classic test material for this reason.</p></div>
+    <div class="card"><h3 data-i="e2H">DTG finds the steps</h3><p data-i="e2">Overlapping steps blur into one sloped stretch on the TG curve. The derivative turns each step into a peak, so shoulders and hidden steps become visible. The peak marks where the reaction runs fastest under that heating program, not a fixed property of the compound.</p></div>
+    <div class="card"><h3 data-i="e3H">The atmosphere takes part</h3><p data-i="e3">In air, the CO from oxalate burns to CO₂, and polymers oxidize at lower temperature. In a CO₂ purge, calcium carbonate decomposes later, because the reverse reaction holds it back. The same sample can give a different curve in a different gas.</p></div>
+    <div class="card"><h3 data-i="e4H">Heating rate moves peaks</h3><p data-i="e4">Faster heating leaves less time at each temperature, so reactions finish hotter, and gradients inside the sample smear neighboring steps together. Slow heating resolves the first two water losses of copper sulfate; fast heating merges them. The shift itself carries kinetic information.</p></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">Each step is one first-order reaction; real solid-state decompositions follow nucleation, diffusion or contracting-geometry laws.</li>
+      <li data-i="sm2">Buoyancy, gas-flow drag and thermal lag between furnace and sample are ignored.</li>
+      <li data-i="sm3">Copper sulfate decomposition is written as one step to CuO; it passes through an oxysulfate and releases SO₂ + O₂ as well as SO₃.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol id="refs">
+      <li>Simons, E. L.; Newkirk, A. E. New studies on calcium oxalate monohydrate: a guide to the interpretation of thermogravimetric measurements. Talanta 1964, 11, 549–571. doi:10.1016/0039-9140(64)80066-7</li>
+      <li>Vyazovkin, S.; Burnham, A. K.; Criado, J. M.; Pérez-Maqueda, L. A.; Popescu, C.; Sbirrazzuoli, N. ICTAC Kinetics Committee recommendations for performing kinetic computations on thermal analysis data. Thermochim. Acta 2011, 520, 1–19. doi:10.1016/j.tca.2011.03.034</li>
+      <li>Peterson, J. D.; Vyazovkin, S.; Wight, C. A. Kinetics of the thermal and thermo-oxidative degradation of polystyrene, polyethylene and poly(propylene). Macromol. Chem. Phys. 2001, 202, 775–784. doi:10.1002/1521-3935(20010301)202:6&lt;775::AID-MACP775&gt;3.0.CO;2-G</li>
+      <li>Materazzi, S. Mass spectrometry coupled to thermogravimetry (TG-MS) for evolved gas characterization: a review. Appl. Spectrosc. Rev. 1998, 33, 189–218. doi:10.1080/05704929808006777</li>
+    </ol>
+  </footer>
+</div>
+
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · 熱分析',h1:'熱重分析：讀懂失重台階',
+lede:'熱天平在爐子以固定速率升溫時持續秤重樣品。每當有東西變成氣體離開，質量就掉一個台階。台階的大小告訴你離開的是什麼；微分曲線（DTG）告訴你它在哪個溫度離開得最快。',
+cH:'1 · 一邊加熱一邊秤重',cS:'左：坩堝掛在天平下、位於爐中，吹掃氣體把產物帶走。右：質量（TG，深色線，左軸）與失重速率（DTG，珊瑚色，右軸）對爐溫作圖。游標跑過整段升溫程式。',
+lX:'樣品',lA:'吹掃氣體',lB:'升溫速率（K/min）',kS:'看到的台階（失重）',kP:'DTG 峰',kR:'1000 °C 殘餘量',kG:'逸出氣體',
+c2H:'2 · 離開的是什麼、升溫有多快',c2S:'左：接在出氣口的質譜儀（TGA–MS）依 m/z 追蹤氣體：18 水、28 CO、44 CO₂、64 SO₂、104 苯乙烯。右：同一樣品在五種升溫速率下的 DTG。升溫越快，每個台階都移到更高溫，相鄰台階也被抹在一起。',
+fH:'圖背後的數字',fP:'台階大小是精確的化學計量：草酸鈣一水合物（146.11 g/mol）失水 12.33%、CO 19.17%、CO₂ 30.12%，剩下 38.38% CaO。每個台階以一級反應模擬，活化能 E 為示意值，A 的選法讓 DTG 峰在氮氣、10 K/min 時落在典型溫度。真實樣品內部的溫度梯度，以隨升溫速率變寬的平滑（每 K/min 0.6 K）模擬。真實的峰溫會隨樣品量、坩堝與氣流改變。',
+e1H:'台階就是化學計量',e1:'草酸鈣一水合物掉 12.3%，剛好是每個化學式單位一個水。天平量的是質量而不是濃度，所以台階高度不需要檢量線就能判斷化學反應。草酸鈣因此成為經典的測試物質。',
+e2H:'DTG 把台階找出來',e2:'重疊的台階在 TG 上只會糊成一段斜坡。微分把每個台階變成一個峰，肩峰和藏起來的台階就看得到。峰的位置是在這個升溫程式下反應最快的地方，不是化合物固定的性質。',
+e3H:'氣氛也參與反應',e3:'在空氣中，草酸鹽放出的 CO 會燒成 CO₂，高分子也會在較低溫度氧化。在 CO₂ 吹掃下，碳酸鈣較晚分解，因為逆反應把它拉住。同一個樣品換了氣體，曲線就不同。',
+e4H:'升溫速率會移動峰',e4:'升溫越快，在每個溫度停留的時間越短，反應就在更高溫才完成；樣品內部的溫度梯度也會把相鄰台階抹在一起。慢速升溫能分開硫酸銅前兩個失水台階，快速升溫則讓它們合併。這個位移本身就帶有動力學資訊。',
+smH:'這個模型簡化了什麼',sm1:'每個台階都當成單一的一級反應；真實的固態分解遵循成核、擴散或收縮幾何等定律。',sm2:'忽略浮力、氣流拖曳，以及爐子與樣品之間的熱延遲。',sm3:'硫酸銅分解寫成一步變成 CuO；實際上會經過鹼式硫酸鹽，並同時釋出 SO₂ + O₂ 與 SO₃。',
+hub:'看見分子全部互動模擬',ai:'本頁以 AI 輔助製作。'}};
+const S={x:'oxa',a:'n2',b:10,pre:'oxa'};const nm=o=>LANG==='en'?o.en:o.zh;const R=8.314;
+const GAS={18:{f:'H₂O',c:'#4a7fb5'},28:{f:'CO',c:'#d4a72c'},44:{f:'CO₂',c:'#e76f51'},64:{f:'SO₂',c:'#7a5cc4'},104:{f:'styrene',zf:'苯乙烯',c:'#2a9d8f'}};
+const SM={oxa:{en:'CaC₂O₄·H₂O',zh:'CaC₂O₄·H₂O',res:'CaO',col:['#f2efe6','#e9e4d6','#e5e0d0','#ffffff'],steps:[
+  {dm:12.33,Tp:190,E:90,g:{18:1},en:'1 H₂O',zh:'1 個 H₂O'},
+  {dm:19.17,Tp:500,E:300,g:{28:1},air:{g:{44:1}},en:'CO',zh:'CO'},
+  {dm:30.12,Tp:740,E:200,g:{44:1},co2:{Tp:900,E:400},en:'CO₂',zh:'CO₂'}]},
+ cu:{en:'CuSO₄·5H₂O',zh:'CuSO₄·5H₂O',res:'CuO',col:['#3f8fd8','#7fb3e0','#c4dbe8','#eef0ee','#2b2522'],steps:[
+  {dm:14.43,Tp:95,E:260,g:{18:1},en:'2 H₂O',zh:'2 個 H₂O'},
+  {dm:14.43,Tp:120,E:260,g:{18:1},en:'2 H₂O',zh:'2 個 H₂O'},
+  {dm:7.21,Tp:250,E:160,g:{18:1},en:'1 H₂O',zh:'1 個 H₂O'},
+  {dm:32.07,Tp:800,E:300,g:{64:1},en:'SO₃ (as SO₂ + O₂)',zh:'SO₃（以 SO₂ + O₂ 形式）'}]},
+ ps:{en:'polystyrene',zh:'聚苯乙烯',res:'',col:['#f7f4ea','#d9c89a'],steps:[
+  {dm:100,Tp:420,E:220,g:{104:1},air:{Tp:380,E:150,g:{44:1,18:0.5}},en:'whole polymer',zh:'整個高分子'}]}};
+const ATM={n2:{en:'N₂',zh:'N₂'},air:{en:'air',zh:'空氣'},co2:{en:'CO₂',zh:'CO₂'}};
+const RATES=[2,5,10,20,50];
+const PRE={oxa:{en:'Calcium oxalate, N₂',zh:'草酸鈣，N₂'},oxair:{en:'Calcium oxalate, air',zh:'草酸鈣，空氣'},oxco2:{en:'Calcium oxalate, CO₂',zh:'草酸鈣，CO₂'},cu:{en:'Copper sulfate, 10 K/min',zh:'硫酸銅，10 K/min'},cuslow:{en:'Copper sulfate, 2 K/min',zh:'硫酸銅，2 K/min'},cufast:{en:'Copper sulfate, 50 K/min',zh:'硫酸銅，50 K/min'},ps:{en:'Polystyrene, N₂',zh:'聚苯乙烯，N₂'},psair:{en:'Polystyrene, air',zh:'聚苯乙烯，空氣'}};
+const PV={oxa:{x:'oxa',a:'n2',b:10},oxair:{x:'oxa',a:'air',b:10},oxco2:{x:'oxa',a:'co2',b:10},cu:{x:'cu',a:'n2',b:10},cuslow:{x:'cu',a:'n2',b:2},cufast:{x:'cu',a:'n2',b:50},ps:{x:'ps',a:'n2',b:10},psair:{x:'ps',a:'air',b:10}};
+const T0=25,T1=1000,dT=0.5,NT=Math.round((T1-T0)/dT)+1;const TT=Array.from({length:NT},(_,i)=>T0+i*dT);
+function stepPar(st,a){let o={Tp:st.Tp,E:st.E,g:st.g};if(a==='air'&&st.air)o=Object.assign(o,st.air);if(a==='co2'&&st.co2)o=Object.assign(o,st.co2);return o}
+function run(x,a,b){const sm=SM[x];const sig=Math.max(0.6*b,0.5);const K=Math.ceil(3*sig/dT);const ker=[];let ks=0;for(let k=-K;k<=K;k++){const v=Math.exp(-((k*dT/sig)**2)/2);ker.push(v);ks+=v}
+ const rates=sm.steps.map(st=>{const p=stepPar(st,a);const Tp=p.Tp+273.15,E=p.E*1e3;const A=10*E/(R*Tp*Tp)*Math.exp(E/(R*Tp));let al=0;const r=new Float64Array(NT);for(let i=1;i<NT;i++){const T=TT[i]-dT/2+273.15;const k=A/b*Math.exp(-E/(R*T));const n=1-(1-al)*Math.exp(-k*dT);r[i]=st.dm*(n-al)/dT;al=n}
+  const s=new Float64Array(NT);for(let i=0;i<NT;i++){let v=0;for(let k=-K;k<=K;k++){const j=i+k;if(j>=0&&j<NT)v+=r[j]*ker[k+K]}s[i]=v/ks}return {s,p}});
+ const tot=new Float64Array(NT);rates.forEach(o=>o.s.forEach((v,i)=>tot[i]+=v));const m=new Float64Array(NT);let c=100;for(let i=0;i<NT;i++){c-=tot[i]*dT;m[i]=c}
+ const mx=Math.max(...tot);const pk=[];for(let i=2;i<NT-2;i++)if(tot[i]>=tot[i-1]&&tot[i]>tot[i+1]&&tot[i]>0.04*mx)pk.push(i);
+ const bd=[0];for(let k=0;k<pk.length-1;k++){let jm=pk[k];for(let j=pk[k];j<=pk[k+1];j++)if(tot[j]<tot[jm])jm=j;bd.push(jm)}bd.push(NT-1);
+ const seg=pk.map((p,k)=>({pk:p,T:TT[p],dm:m[bd[k]]-m[bd[k+1]],lo:bd[k],hi:bd[k+1],st:[]}));
+ rates.forEach((o,si)=>{let acc=0,half=sm.steps[si].dm/2,ih=0;for(let i=0;i<NT;i++){acc+=o.s[i]*dT;if(acc>=half){ih=i;break}}const sg=seg.find(g=>ih>=g.lo&&ih<=g.hi)||seg[seg.length-1];if(sg)sg.st.push(si)});
+ const dip=seg.map((g,k)=>k<seg.length-1?tot[g.hi]/Math.min(tot[g.pk],tot[seg[k+1].pk]):0);
+ const gas={};rates.forEach(o=>Object.entries(o.p.g).forEach(([z,w])=>{gas[z]=gas[z]||new Float64Array(NT);o.s.forEach((v,i)=>gas[z][i]+=v*w/(+z))}));
+ return {tot,m,seg,dip,gas,mx,rates}}
+let M={},RR={},ph=0,PLAY=12;function compute(){M=run(S.x,S.a,S.b);RR={};RATES.forEach(b=>RR[b]=b===S.b?M:run(S.x,S.a,b))}
+const W1=1100,H1=440,W2=1100,H2=380;let c1,c2;
+const tC=()=>{const u=Math.min(1,(ph%(PLAY+2))/PLAY);return T0+u*(T1-T0)};const idx=T=>Math.max(0,Math.min(NT-1,Math.round((T-T0)/dT)));
+const gname=z=>LANG==='zh'&&GAS[z].zf?GAS[z].zf:GAS[z].f;
+function stageCol(m){const sm=SM[S.x];let acc=100,k=0;for(;k<sm.steps.length;k++){acc-=sm.steps[k].dm;if(m>acc+sm.steps[k].dm*0.5)break}return sm.col[Math.min(k,sm.col.length-1)]}
+function drawTG(){const x=c1,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';x.clearRect(0,0,W1,H1);x.fillStyle=css('--cv');x.fillRect(0,0,W1,H1);
+ const T=tC(),i=idx(T),m=M.m[i],r=M.tot[i];
+ // furnace schematic
+ const bx=40,by=20;x.fillStyle='#d9d2c0';x.strokeStyle=ink;x.lineWidth=2;rr(x,bx,by,240,58,10);x.fill();x.stroke();fnt(x,13,800);x.fillStyle=ink;x.textAlign='center';x.fillText(en?'microbalance':'微量天平',bx+120,by+24);
+ x.fillStyle='#2b2d42';rr(x,bx+60,by+32,120,20,4);x.fill();fnt(x,13,800);x.fillStyle='#9fe8a0';x.fillText((m/10).toFixed(3)+' mg',bx+120,by+47);
+ const fx=95,fy=110,fw=130,fh=250;const glow=Math.min(1,(T-T0)/900);x.fillStyle=`rgba(231,111,81,${0.08+0.35*glow})`;x.fillRect(fx,fy,fw,fh);x.strokeStyle=ink;x.lineWidth=2;x.strokeRect(fx,fy,fw,fh);
+ x.strokeStyle=`rgb(${200+55*glow|0},${110-40*glow|0},60)`;x.lineWidth=3;for(const side of [fx-8,fx+fw+8]){x.beginPath();for(let k=0;k<=24;k++){const yy=fy+8+k*(fh-16)/24;x.lineTo(side+(k%2?-6:6),yy)}x.stroke()}
+ x.strokeStyle=ink;x.lineWidth=1.5;x.beginPath();x.moveTo(fx+fw/2,by+58);x.lineTo(fx+fw/2,fy+150);x.stroke();
+ const cx=fx+fw/2,cy=fy+190;x.fillStyle='#e8e4dc';x.strokeStyle=ink;x.lineWidth=2;x.beginPath();x.moveTo(cx-34,cy-30);x.lineTo(cx-26,cy+10);x.lineTo(cx+26,cy+10);x.lineTo(cx+34,cy-30);x.closePath();x.fill();x.stroke();
+ x.beginPath();x.moveTo(cx-34,cy-30);x.lineTo(cx,fy+150);x.lineTo(cx+34,cy-30);x.stroke();
+ const hgt=Math.max(1.5,32*Math.max(m,0)/100);x.fillStyle=stageCol(m);x.fillRect(cx-27,cy+8-hgt,54,hgt);x.strokeStyle=ink;x.lineWidth=1;x.strokeRect(cx-27,cy+8-hgt,54,hgt);
+ fnt(x,12,800);x.fillStyle=ink;x.textAlign='center';x.fillText(Math.round(T)+' °C',cx,fy+fh-14);
+ fnt(x,12,700);x.fillStyle=mut;x.textAlign='left';x.fillText((en?'purge ':'吹掃 ')+nm(ATM[S.a])+' →',fx-70,fy+fh+28);x.textAlign='right';x.fillText(en?'→ MS':'→ 質譜',fx+fw+70,fy-10);
+ const zs=Object.keys(M.gas);const gr=zs.map(z=>M.gas[z][i]);const gsum=gr.reduce((a,b)=>a+b,0);const gmax=Math.max(...zs.map(z=>Math.max(...M.gas[z])));
+ const np=Math.round(Math.min(14,14*gsum/gmax));for(let k=0;k<np;k++){const u=((ph*0.9)+k/np)%1;const X=cx+Math.sin(k*2.1)*22+u*(fx+fw+40-cx)*u,Y=cy-20-u*(cy-fy+10);let acc=0,zz=zs[0];const pick=(k*0.618)%1*gsum;for(let j=0;j<zs.length;j++){acc+=gr[j];if(pick<=acc){zz=zs[j];break}}x.beginPath();x.arc(X,Y,6,0,7);x.fillStyle=GAS[zz].c;x.globalAlpha=1-u*0.6;x.fill();x.globalAlpha=1}
+ fnt(x,12,800);x.textAlign='left';let ly=fy+20;zs.forEach((z,j)=>{if(gr[j]>0.05*gmax){x.fillStyle=GAS[z].c;x.fillText(gname(z),fx+fw+16,ly);ly+=18}});
+ // plot
+ const G={x:430,y:30,w:590,h:330};const ymx=Math.max(0.05,M.mx*1.15);
+ x.strokeStyle=ink;x.lineWidth=1.5;x.beginPath();x.moveTo(G.x,G.y);x.lineTo(G.x,G.y+G.h);x.lineTo(G.x+G.w,G.y+G.h);x.lineTo(G.x+G.w,G.y);x.stroke();
+ const X=T=>G.x+(T-T0)/(T1-T0)*G.w,Ym=v=>G.y+G.h-v/100*G.h,Yr=v=>G.y+G.h-v/ymx*G.h;
+ fnt(x,11,600);x.fillStyle=mut;x.textAlign='center';for(let t=100;t<=1000;t+=100)x.fillText(t,X(t),G.y+G.h+18);x.fillText(en?'furnace temperature (°C)':'爐溫（°C）',G.x+G.w/2,G.y+G.h+38);
+ x.textAlign='right';for(let v=0;v<=100;v+=20)x.fillText(v,G.x-8,Ym(v)+4);x.textAlign='left';const st=ymx>1?0.5:ymx>0.4?0.1:0.05;for(let v=0;v<=ymx;v+=st)x.fillText(+v.toFixed(2),G.x+G.w+8,Yr(v)+4);
+ x.save();x.translate(G.x-40,G.y+G.h/2);x.rotate(-Math.PI/2);x.textAlign='center';x.fillStyle=ink;x.fillText(en?'mass (%)':'質量（%）',0,0);x.restore();
+ x.save();x.translate(G.x+G.w+52,G.y+G.h/2);x.rotate(Math.PI/2);x.textAlign='center';x.fillStyle=PAL.coral;x.fillText(en?'DTG, −dm/dT (%/°C)':'DTG，−dm/dT（%/°C）',0,0);x.restore();
+ x.strokeStyle='rgba(120,120,120,.18)';x.lineWidth=1;for(let v=20;v<100;v+=20){x.beginPath();x.moveTo(G.x,Ym(v));x.lineTo(G.x+G.w,Ym(v));x.stroke()}
+ x.strokeStyle=PAL.coral;x.lineWidth=2.5;x.beginPath();for(let j=0;j<=i;j+=2){j?x.lineTo(X(TT[j]),Yr(M.tot[j])):x.moveTo(X(TT[j]),Yr(M.tot[j]))}x.stroke();
+ x.strokeStyle=ink;x.lineWidth=3.5;x.beginPath();for(let j=0;j<=i;j+=2){j?x.lineTo(X(TT[j]),Ym(M.m[j])):x.moveTo(X(TT[j]),Ym(M.m[j]))}x.stroke();
+ M.seg.forEach((g,k)=>{if(g.pk>i)return;const xx=X(g.T);x.setLineDash([4,4]);x.strokeStyle='rgba(231,111,81,.6)';x.lineWidth=1;x.beginPath();x.moveTo(xx,Yr(M.tot[g.pk]));x.lineTo(xx,G.y+G.h);x.stroke();x.setLineDash([]);
+  fnt(x,12,800);x.fillStyle=PAL.coral;const close=k>0&&(g.T-M.seg[k-1].T)<35;x.textAlign=close?'left':(k<M.seg.length-1&&M.seg[k+1].T-g.T<35?'right':'center');x.fillText(Math.round(g.T)+'°',xx+(close?4:x.textAlign==='right'?-4:0),Yr(M.tot[g.pk])-8);
+  if(g.hi<=i||k===M.seg.length-1&&i>=NT-2){const ym=(M.m[g.lo]+M.m[g.hi])/2;x.fillStyle=ink;x.textAlign='left';const lab='−'+g.dm.toFixed(1)+'%';const lx=Math.min(G.x+G.w-70,xx+8);fnt(x,13,800);let ly=Ym(ym)-6;const py=Yr(M.tot[g.pk])-8;if(Math.abs(ly-py)<22)ly=py+(ly>py?24:-24);if(Math.abs(ly-py)<22)ly=py+26;x.fillText(lab,lx,ly)}});
+ x.strokeStyle=PAL.gold;x.lineWidth=2;x.beginPath();x.moveTo(X(T),G.y);x.lineTo(X(T),G.y+G.h);x.stroke();x.fillStyle=PAL.gold;x.strokeStyle=ink;x.beginPath();x.arc(X(T),Ym(m),7,0,7);x.fill();x.stroke();
+ fnt(x,13,800);x.fillStyle=ink;x.textAlign='left';x.textAlign='right';x.fillText(`${nm(SM[S.x])} · ${nm(ATM[S.a])} · ${S.b} K/min`,G.x+G.w-12,G.y+18)}
+function drawEG(){const x=c2,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';x.clearRect(0,0,W2,H2);x.fillStyle=css('--cv');x.fillRect(0,0,W2,H2);
+ const G1={x:80,y:30,w:430,h:280},G2={x:610,y:30,w:430,h:280};const X=(G,T)=>G.x+(T-T0)/(T1-T0)*G.w;
+ const ax=(G,yl)=>{x.strokeStyle=ink;x.lineWidth=1.5;x.beginPath();x.moveTo(G.x,G.y);x.lineTo(G.x,G.y+G.h);x.lineTo(G.x+G.w,G.y+G.h);x.stroke();fnt(x,11,600);x.fillStyle=mut;x.textAlign='center';for(let t=200;t<=1000;t+=200)x.fillText(t,X(G,t),G.y+G.h+18);x.fillText(en?'temperature (°C)':'溫度（°C）',G.x+G.w/2,G.y+G.h+38);x.save();x.translate(G.x-24,G.y+G.h/2);x.rotate(-Math.PI/2);x.textAlign='center';x.fillText(yl,0,0);x.restore()};
+ ax(G1,en?'ion current (scaled)':'離子流（相對）');ax(G2,en?'DTG (%/°C)':'DTG（%/°C）');
+ const zs=Object.keys(M.gas);const gm=Math.max(...zs.map(z=>Math.max(...M.gas[z])))*1.1;
+ zs.forEach((z,k)=>{x.strokeStyle=GAS[z].c;x.lineWidth=3;x.beginPath();for(let j=0;j<NT;j+=2){const Y=G1.y+G1.h-M.gas[z][j]/gm*G1.h;j?x.lineTo(X(G1,TT[j]),Y):x.moveTo(X(G1,TT[j]),Y)}x.stroke();fnt(x,12,800);x.fillStyle=GAS[z].c;x.textAlign='left';x.fillText('m/z '+z+'  '+gname(z),G1.x+G1.w-130,G1.y+16+k*18)});
+ const gmx=Math.max(...RATES.map(b=>RR[b].mx))*1.1;const shade=['#9ec9c2','#6fb0a6','#2a9d8f','#d98a6c','#e76f51'];
+ RATES.forEach((b,k)=>{const o=RR[b];x.strokeStyle=shade[k];x.lineWidth=b===S.b?4:2;x.beginPath();for(let j=0;j<NT;j+=2){const Y=G2.y+G2.h-o.tot[j]/gmx*G2.h;j?x.lineTo(X(G2,TT[j]),Y):x.moveTo(X(G2,TT[j]),Y)}x.stroke();fnt(x,12,b===S.b?900:700);x.fillStyle=shade[k];x.textAlign='left';const main=o.seg.reduce((a,g)=>g.dm>a.dm?g:a,o.seg[0]||{T:0,dm:0});x.fillText(`${b} K/min${main?': '+Math.round(main.T)+' °C':''}`,G2.x+G2.w-150,G2.y+16+k*18)});
+ const tc=tC();[G1,G2].forEach(G=>{x.strokeStyle=PAL.gold;x.lineWidth=1.5;x.beginPath();x.moveTo(X(G,tc),G.y);x.lineTo(X(G,tc),G.y+G.h);x.stroke()})}
+function fill(){$('presets').innerHTML=Object.keys(PRE).map(k=>`<button class="btn" type="button" data-p="${k}" aria-pressed="${k===S.pre}">${nm(PRE[k])}</button>`).join('');$('presets').querySelectorAll('button').forEach(b=>b.onclick=()=>set(Object.assign({pre:b.dataset.p},PV[b.dataset.p])));
+ const seg=(id,opts,key)=>{$(id).innerHTML=opts.map(([v,t])=>`<button type="button" data-v="${v}" aria-pressed="${String(S[key])===String(v)}">${t}</button>`).join('');$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>set({[key]:typeof S[key]==='number'?+b.dataset.v:b.dataset.v,pre:null}))};
+ seg('xs',Object.keys(SM).map(k=>[k,nm(SM[k])]),'x');seg('as',Object.keys(ATM).map(k=>[k,nm(ATM[k])]),'a');seg('bs',RATES.map(v=>[v,v]),'b')}
+function stats(){const en=LANG==='en',sm=SM[S.x];const fin=M.m[NT-1];
+ $('sS').textContent=M.seg.length+': '+M.seg.map(g=>g.dm.toFixed(1)).join(' / ')+' %';const merged=M.seg.length<sm.steps.length;$('sS').className='v '+(merged?'warn':'ok');
+ $('sP').textContent=M.seg.map(g=>Math.round(g.T)).join(' / ')+' °C';$('sR').textContent=fin.toFixed(1)+'%'+(sm.res&&fin>1?' ('+sm.res+')':'');
+ const zs=Object.keys(M.gas);$('sG').textContent=zs.map(z=>gname(z)).join(', ');
+ const o=[];M.seg.forEach((g,k)=>{const th=g.st.map(si=>sm.steps[si]);const sum=th.reduce((a,s)=>a+s.dm,0);const lab=th.map(s=>nm(s)).join(' + ');const ov=M.dip[k]>0.5;
+  o.push(en?`Step ${k+1} (DTG peak ${Math.round(g.T)} °C): −${g.dm.toFixed(1)}%. Stoichiometry: ${lab} = ${sum.toFixed(2)}%.${th.length>1?' Two reactions have merged into one step at this heating rate.':''}${ov?' It overlaps the next step, so the plateau between them is not flat.':''}`
+   :`台階 ${k+1}（DTG 峰 ${Math.round(g.T)} °C）：−${g.dm.toFixed(1)}%。化學計量：${lab} = ${sum.toFixed(2)}%。${th.length>1?'在這個升溫速率下，兩個反應合併成一個台階。':''}${ov?'它和下一個台階重疊，中間的平台不平。':''}`)});
+ if(S.x==='oxa'&&S.a==='air')o.push(en?'In air, the CO from step 2 burns to CO₂ (m/z 44 instead of 28). The mass loss is the same, but a DSC would show it as exothermic.':'在空氣中，第 2 步放出的 CO 燒成 CO₂（m/z 44 取代 28）。失重一樣，但 DSC 會看到放熱。');
+ if(S.x==='oxa'&&S.a==='co2')o.push(en?'In CO₂, CaCO₃ → CaO + CO₂ is pushed back by the product gas, so the last step moves to a much higher temperature.':'在 CO₂ 中，CaCO₃ → CaO + CO₂ 被產物氣體往回推，所以最後一步移到高得多的溫度。');
+ if(S.x==='ps')o.push(S.a==='air'?(en?'In air the polymer is oxidized as it breaks down: it starts earlier and leaves as CO₂ and water.':'在空氣中高分子一邊分解一邊被氧化：起始溫度較低，以 CO₂ 與水離開。'):(en?'In nitrogen polystyrene unzips mostly to styrene monomer (m/z 104) and leaves almost no residue.':'在氮氣中聚苯乙烯主要解聚成苯乙烯單體（m/z 104），幾乎不留殘餘。'));
+ $('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${o.map(s=>`<li>${s}</li>`).join('')}</ul>`}
+function set(o){Object.assign(S,o);compute();fill();drawTG();drawEG();stats()}
+function refresh(){c1=setup($('tg'),W1,H1);c2=setup($('eg'),W2,H2);drawTG();drawEG()}
+function applyLang(){applyI18n(TX);fill();refresh();stats()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+function tick(dt){ph+=dt;drawTG();drawEG()}
+let lastT=performance.now();function loop(now){const dt=Math.max(0,Math.min(0.05,(now-lastT)/1000));lastT=now;if(!window.__simManual)tick(dt);requestAnimationFrame(loop)}
+window.__sim={S,set,tick,PRE,PV,refresh,setPlay(s){PLAY=s},setPh(p){ph=p;drawTG();drawEG()},setLang(l){LANG=l;applyLang()},ro(){return {S:$('sS').textContent,P:$('sP').textContent,R:$('sR').textContent,G:$('sG').textContent}}};
+compute();applyLang();addEventListener('resize',refresh);matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);requestAnimationFrame(loop);
+
+})();</script></body></html>

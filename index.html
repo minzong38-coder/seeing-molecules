@@ -9,15 +9,15 @@
    To add a category: append to CATS. To add a simulation: append to SIMS with cat + group. */
 :root{
   --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
-  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --sep:#6a8f3a; --sepchip:#edf3e4; --prep:#8a4f7d; --prepchip:#f3e8f0; --org:#b5651d; --orgchip:#f6ebe0; --ec:#3d6fb0; --ecchip:#e6eef8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --sep:#6a8f3a; --sepchip:#edf3e4; --prep:#8a4f7d; --prepchip:#f3e8f0; --org:#b5651d; --orgchip:#f6ebe0; --ta:#a0522d; --tachip:#f5e9e1; --ec:#3d6fb0; --ecchip:#e6eef8;
   --display:"Fraunces",Georgia,"Noto Sans TC",serif; --body:"Inter","Noto Sans TC",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
-  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --sep:#a6cf72; --sepchip:#26331d; --prep:#d99ac8; --prepchip:#3a2535; --org:#f0b07a; --orgchip:#3a2a1d; --ec:#8fb4e8; --ecchip:#1e2a3a; color-scheme:dark}}
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --sep:#a6cf72; --sepchip:#26331d; --prep:#d99ac8; --prepchip:#3a2535; --org:#f0b07a; --orgchip:#3a2a1d; --ta:#e0a07a; --tachip:#3a261c; --ec:#8fb4e8; --ecchip:#1e2a3a; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
-  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --sep:#a6cf72; --sepchip:#26331d; --prep:#d99ac8; --prepchip:#3a2535; --org:#f0b07a; --orgchip:#3a2a1d; --ec:#8fb4e8; --ecchip:#1e2a3a; color-scheme:dark}
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --sep:#a6cf72; --sepchip:#26331d; --prep:#d99ac8; --prepchip:#3a2535; --org:#f0b07a; --orgchip:#3a2a1d; --ta:#e0a07a; --tachip:#3a261c; --ec:#8fb4e8; --ecchip:#1e2a3a; color-scheme:dark}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font:16px/1.6 var(--body);overflow-x:clip}
 html[lang="zh-Hant"] body{line-height:1.7}
@@ -143,7 +143,12 @@ const CATS = [
     en:{name:"Electroanalysis", text:"How electrodes turn chemistry into volts and amps: potentiometry, voltammetry and sensors."},
     zh:{name:"電化學分析", text:"電極如何把化學變成電壓與電流：電位法、伏安法與感測器。"},
     groups:[
-      {id:"ec", en:"Electrochemical methods", zh:"電化學方法"} ] }
+      {id:"ec", en:"Electrochemical methods", zh:"電化學方法"} ] },
+  { id:"ta", color:"var(--ta)", chip:"var(--tachip)",
+    en:{name:"Thermal Analysis", text:"What happens to a sample as it is heated: mass loss, heat flow and the gases it releases."},
+    zh:{name:"熱分析", text:"樣品加熱時發生什麼事：質量損失、熱流與釋出的氣體。"},
+    groups:[
+      {id:"ta", en:"Thermogravimetry", zh:"熱重分析"} ] }
 ];
 
 // ---- Simulations: add one object per new page. bi:true = page has its own English/Chinese switch. ----
@@ -541,7 +546,10 @@ const SIMS = [
     zh:{name:"血糖感測器", full:"血糖機裡面發生什麼事：安培式生物感測器", text:"切換氧氣、電子媒介與直接電子轉移三種設計；讓感測器缺氧，或加入乙醯胺酚與維生素 C，看讀值相對 ISO 式準確度範圍如何偏移。", tags:["葡萄糖氧化酶","安培法","電子媒介","干擾"]} },
   { cat:"ec", group:"ec", url:A+"esi-electrolysis/", added:"2026-12", bi:true,
     en:{name:"ESI as an Electrolysis Cell", full:"Electrospray Is an Electrochemical Cell", text:"Every positive-mode spray current needs an oxidation at the emitter. Lower the flow, change the emitter metal or the buffer, and see how much acid, iron or oxidized analyte the source makes.", tags:["electrospray","electrolysis","pH change","analyte oxidation"]},
-    zh:{name:"ESI 電解池", full:"電灑其實是一個電解池", text:"正離子模式的每一份噴灑電流，都需要噴針上的氧化反應來平衡。降低流速、更換噴針金屬或緩衝液，看離子源產生多少酸、鐵離子或被氧化的分析物。", tags:["電灑","電解","pH 變化","分析物氧化"]} }
+    zh:{name:"ESI 電解池", full:"電灑其實是一個電解池", text:"正離子模式的每一份噴灑電流，都需要噴針上的氧化反應來平衡。降低流速、更換噴針金屬或緩衝液，看離子源產生多少酸、鐵離子或被氧化的分析物。", tags:["電灑","電解","pH 變化","分析物氧化"]} },
+  { cat:"ta", group:"ta", url:A+"tga/", added:"2026-12", bi:true,
+    en:{name:"Thermogravimetry (TGA)", full:"Thermogravimetry: Reading Mass-Loss Steps", text:"Heat calcium oxalate, copper sulfate or polystyrene on a thermobalance. Change atmosphere and heating rate, read each mass-loss step, its DTG peak and the gas it releases.", tags:["TGA","DTG","evolved gas","calcium oxalate"]},
+    zh:{name:"熱重分析 TGA", full:"熱重分析：讀懂失重台階", text:"在熱天平上加熱草酸鈣、硫酸銅或聚苯乙烯。改變氣氛與升溫速率，讀出每個失重台階、DTG 峰與釋出的氣體。", tags:["熱重分析","DTG","逸出氣體","草酸鈣"]} }
 ];
 
 const UI = {
