@@ -1,0 +1,247 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kinetics from heating rate: Kissinger and isoconversional analysis | Seeing Molecules</title>
+<meta name="description" content="Interactive simulation: run a decomposition at several heating rates, watch the DTG peak shift, and extract the activation energy with a Kissinger plot. Then see when a single number fails and isoconversional analysis is needed.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+#kp,#ei{min-width:760px}
+.stat .v.warn{color:#e76f51}.stat .v.ok{color:#2a9d8f}
+
+</style></head><body>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · Thermal analysis</span>
+      <h1 data-i="h1">Activation Energy from Heating Rate</h1>
+      <p class="lede" data-i="lede">Heat faster and a decomposition finishes at a higher temperature. How much higher depends on the activation energy. Run the same sample at several heating rates, follow the peak, and the shift gives you E without knowing the reaction mechanism in advance.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card" id="sec1">
+    <div class="card-h"><h2 data-i="cH">1 · Peaks move, the plot is straight</h2><span class="sub" data-i="cS">Left: DTG curves of the same sample at each heating rate; dots mark the peak temperature Tp. Right: the Kissinger plot, ln(β/Tp²) against 1000/Tp. The slope is −E/R.</span></div>
+    <div class="controls first"><div class="ctl presets" id="presets"></div></div>
+    <div class="controls">
+      <div class="ctl"><label data-i="lE">True activation energy (kJ/mol)</label><div class="seg" id="es"></div></div>
+      <div class="ctl"><label data-i="lK">Process</label><div class="seg" id="ks"></div></div>
+      <div class="ctl"><label data-i="lR">Heating rates</label><div class="seg" id="rs"></div></div>
+      <div class="ctl"><label data-i="lN">Error in reading Tp</label><div class="seg" id="ns"></div></div>
+    </div>
+    <div class="cv-scroll"><canvas id="kp" aria-label="DTG curves and Kissinger plot"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="kT">Peak shift (slowest → fastest)</span><span class="v" id="sT"></span></div>
+      <div class="stat"><span class="k" data-i="kE">Kissinger E</span><span class="v" id="sE"></span></div>
+      <div class="stat"><span class="k" data-i="kD">Error vs true E</span><span class="v" id="sD"></span></div>
+      <div class="stat"><span class="k" data-i="kI">Isoconversional E range</span><span class="v" id="sI"></span></div>
+    </div>
+  </section>
+
+  <section class="card" id="sec2">
+    <div class="card-h"><h2 data-i="c2H">2 · One number, or a curve?</h2><span class="sub" data-i="c2S">Isoconversional (Friedman) analysis repeats the Kissinger idea at every degree of conversion α: compare the rates at the same α across heating rates. A flat line means one activation energy describes the whole process; a sloping line means it does not.</span></div>
+    <div class="cv-scroll"><canvas id="ei" aria-label="Activation energy versus conversion"></canvas></div>
+  </section>
+
+  <section class="detail">
+    <div class="card notes" id="notes"></div>
+    <section class="card formula">
+      <h3 data-i="fH">Numbers behind the picture</h3>
+      <div class="row"><span class="eqb">dα/dT = (A/β) e^(−E/RT) f(α)</span><span class="eqb">ln(β/Tp²) = ln(AR/E) − E/(R·Tp)</span><span class="eqb">ln(dα/dt)α = ln[A f(α)] − Eα/(R·Tα)</span></div>
+      <p data-i="fP">Single step: first order, f(α) = 1 − α, A chosen so that Tp = 500 °C at 10 K/min. Two-step process: two parallel first-order reactions, each half of the mass, with E = 0.75 and 1.25 times the selected value and peaks 40 K apart at 10 K/min, so they overlap into one broad peak. Tp is read from the simulated DTG; the error option is a worst case: the slowest rate reads x K high, falling steadily to x K low at the fastest rate. The Kissinger equation is exact for a first-order reaction and approximate otherwise.</p>
+    </section>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">Why peaks move</h3><p data-i="e1">At a faster heating rate the sample spends less time at each temperature, so it must reach a higher temperature before the reaction runs at its fastest. A high activation energy makes the rate rise steeply with temperature, so the peak moves less.</p></div>
+    <div class="card"><h3 data-i="e2H">Kissinger, 1957</h3><p data-i="e2">Kissinger showed that ln(β/Tp²) against 1/Tp is a straight line with slope −E/R. It needs only peak temperatures, no assumed mechanism, which is why it is still one of the most used methods in thermal analysis.</p></div>
+    <div class="card"><h3 data-i="e3H">Spread the heating rates</h3><p data-i="e3">The whole result rests on a few kelvin of peak shift. A one-kelvin error in Tp matters much more when the rates span only a factor of four than when they span a factor of fifty. Use a wide range and read Tp carefully.</p></div>
+    <div class="card"><h3 data-i="e4H">When one E is not enough</h3><p data-i="e4">Many real processes are several overlapping reactions. Kissinger still returns one number, but it describes neither step. The ICTAC Kinetics Committee recommends isoconversional methods, which show E changing with conversion (Vyazovkin et al., 2011).</p></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">Temperature gradients and thermal lag are ignored; in real runs they bias Tp most at high heating rates.</li>
+      <li data-i="sm2">The two-step process is two independent reactions; consecutive or competing reactions give other E(α) shapes.</li>
+      <li data-i="sm3">Isoconversional values here use exact simulated rates; real data need smoothing and a careful baseline.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol id="refs">
+      <li>Kissinger, H. E. Reaction kinetics in differential thermal analysis. Anal. Chem. 1957, 29, 1702–1706. doi:10.1021/ac60131a045</li>
+      <li>Vyazovkin, S.; Burnham, A. K.; Criado, J. M.; Pérez-Maqueda, L. A.; Popescu, C.; Sbirrazzuoli, N. ICTAC Kinetics Committee recommendations for performing kinetic computations on thermal analysis data. Thermochim. Acta 2011, 520, 1–19. doi:10.1016/j.tca.2011.03.034</li>
+      <li>Peterson, J. D.; Vyazovkin, S.; Wight, C. A. Kinetics of the thermal and thermo-oxidative degradation of polystyrene, polyethylene and poly(propylene). Macromol. Chem. Phys. 2001, 202, 775–784. doi:10.1002/1521-3935(20010301)202:6&lt;775::AID-MACP775&gt;3.0.CO;2-G</li>
+    </ol>
+  </footer>
+</div>
+
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · 熱分析',h1:'用升溫速率求活化能',
+lede:'升溫越快，分解反應就在越高的溫度才完成。高多少取決於活化能。用幾種升溫速率跑同一個樣品、追蹤峰的位置，這個位移就能給出 E，不必先知道反應機構。',
+cH:'1 · 峰在移動，圖是直線',cS:'左：同一個樣品在各升溫速率下的 DTG 曲線；圓點標出峰溫 Tp。右：Kissinger 圖，ln(β/Tp²) 對 1000/Tp。斜率是 −E/R。',
+lE:'真實活化能（kJ/mol）',lK:'反應過程',lR:'升溫速率組合',lN:'讀 Tp 的誤差',kT:'峰的位移（最慢 → 最快）',kE:'Kissinger E',kD:'與真實 E 的誤差',kI:'等轉化率 E 範圍',
+c2H:'2 · 一個數字，還是一條曲線？',c2S:'等轉化率（Friedman）分析在每個轉化率 α 重複 Kissinger 的想法：比較各升溫速率在同一個 α 的反應速率。水平線代表一個活化能就能描述整個過程；斜線代表不行。',
+fH:'圖背後的數字',fP:'單步反應：一級反應，f(α) = 1 − α，A 的選法讓 10 K/min 時 Tp = 500 °C。兩步過程：兩個平行的一級反應，各占一半質量，E 分別為所選值的 0.75 與 1.25 倍，10 K/min 時兩峰相距 40 K，重疊成一個寬峰。Tp 從模擬的 DTG 讀出；誤差選項是最壞情況：最慢速率讀高 x K，依序遞減到最快速率讀低 x K。Kissinger 方程式對一級反應是精確的，其他情況是近似。',
+e1H:'為什麼峰會移動',e1:'升溫越快，樣品在每個溫度停留的時間越短，所以要到更高溫，反應才跑到最快。活化能高的反應，速率隨溫度上升得很陡，所以峰移動得比較少。',
+e2H:'Kissinger，1957',e2:'Kissinger 證明 ln(β/Tp²) 對 1/Tp 是一條直線，斜率是 −E/R。它只需要峰溫，不必假設反應機構，所以至今仍是熱分析最常用的方法之一。',
+e3H:'升溫速率要拉開',e3:'整個結果建立在幾 K 的峰位移上。升溫速率只差四倍時，1 K 的 Tp 誤差影響遠大於差五十倍時。用寬的範圍，並仔細讀 Tp。',
+e4H:'一個 E 不夠時',e4:'許多真實過程是好幾個重疊的反應。Kissinger 仍會給出一個數字，但它不代表任何一步。ICTAC 動力學委員會建議用等轉化率法，它會顯示 E 隨轉化率改變（Vyazovkin 等，2011）。',
+smH:'這個模型簡化了什麼',sm1:'忽略溫度梯度與熱延遲；真實實驗中它們在高升溫速率時對 Tp 的偏差最大。',sm2:'兩步過程是兩個獨立反應；連續或競爭反應會給出其他形狀的 E(α)。',sm3:'這裡的等轉化率數值用精確的模擬速率；真實數據需要平滑與小心的基線。',
+hub:'看見分子全部互動模擬',ai:'本頁以 AI 輔助製作。'}};
+const S={E:150,k:'one',r:'wide',n:0,pre:'one'};const nm=o=>LANG==='en'?o.en:o.zh;const R=8.314;
+const RS={narrow:{en:'5–20 K/min',zh:'5–20 K/min',b:[5,7.5,10,15,20]},wide:{en:'1–50 K/min',zh:'1–50 K/min',b:[1,2,5,10,20,50]}};
+const KS={one:{en:'single step',zh:'單一步驟'},two:{en:'two overlapping steps',zh:'兩個重疊步驟'}};
+const PRE={one:{en:'Single step, 150 kJ/mol',zh:'單一步驟，150 kJ/mol'},low:{en:'Low E, 100 kJ/mol',zh:'低 E，100 kJ/mol'},noisy:{en:'±2 K error, narrow rates',zh:'±2 K 誤差，窄範圍'},noisyw:{en:'±2 K error, wide rates',zh:'±2 K 誤差，寬範圍'},two:{en:'Two overlapping steps',zh:'兩個重疊步驟'}};
+const PV={one:{E:150,k:'one',r:'wide',n:0},low:{E:100,k:'one',r:'wide',n:0},noisy:{E:150,k:'one',r:'narrow',n:2},noisyw:{E:150,k:'one',r:'wide',n:2},two:{E:150,k:'two',r:'wide',n:0}};
+const T0=200,T1=800,dT=0.25,NT=Math.round((T1-T0)/dT)+1;const TT=Array.from({length:NT},(_,i)=>T0+i*dT);
+const AofTp=(E,Tp)=>10*E/(R*Tp*Tp)*Math.exp(E/(R*Tp));
+function steps(){const E=S.E*1e3;if(S.k==='one')return [{w:1,E,A:AofTp(E,773.15)}];return [{w:0.5,E:0.75*E,A:AofTp(0.75*E,753.15)},{w:0.5,E:1.25*E,A:AofTp(1.25*E,793.15)}]}
+function run(b,st){const al=st.map(()=>0);const r=new Float64Array(NT),a=new Float64Array(NT);let tot=0;for(let i=1;i<NT;i++){const T=TT[i]-dT/2+273.15;let d=0;st.forEach((s,k)=>{const kk=s.A/b*Math.exp(-s.E/(R*T));const n=1-(1-al[k])*Math.exp(-kk*dT);d+=s.w*(n-al[k]);al[k]=n});r[i]=d/dT;tot+=d;a[i]=tot}
+ let im=0;for(let i=0;i<NT;i++)if(r[i]>r[im])im=i;let Tp=TT[im];if(im>0&&im<NT-1){const y0=r[im-1],y1=r[im],y2=r[im+1];Tp+=dT*0.5*(y0-y2)/(y0-2*y1+y2)}return {r,a,Tp,b}}
+const errAt=(k,n)=>n<2?0:1-2*k/(n-1);
+function fit(xs,ys){const n=xs.length,mx=xs.reduce((p,q)=>p+q)/n,my=ys.reduce((p,q)=>p+q)/n;let sxy=0,sxx=0;xs.forEach((x,i)=>{sxy+=(x-mx)*(ys[i]-my);sxx+=(x-mx)**2});const m=sxy/sxx;return {m,c:my-m*mx}}
+let M={},ph=0,PLAY=8;
+function compute(){const st=steps();const bs=RS[S.r].b;const runs=bs.map(b=>run(b,st));runs.forEach((o,k)=>{o.Tr=o.Tp+S.n*errAt(k,runs.length)});
+ const xs=runs.map(o=>1000/(o.Tr+273.15)),ys=runs.map(o=>Math.log(o.b/((o.Tr+273.15)**2)));const f=fit(xs,ys);const Ek=-f.m*R*1000;
+ const Ea=[];for(let al=0.05;al<=0.951;al+=0.05){const px=[],py=[];runs.forEach(o=>{let j=1;while(j<NT&&o.a[j]<al)j++;if(j>=NT)return;const T=TT[j]+273.15;px.push(1/T);py.push(Math.log(o.r[j]*o.b/60))});if(px.length>2){const g=fit(px,py);Ea.push([al,-g.m*R/1000])}}
+ const Ev=Ea.map(e=>e[1]);M={runs,xs,ys,f,Ek,Ea,Emin:Math.min(...Ev),Emax:Math.max(...Ev),st}}
+const W1=1100,H1=420,W2=1100,H2=340;let c1,c2;
+const shade=k=>['#a9d3cc','#7fbcb2','#2a9d8f','#d98a6c','#e76f51','#b5462c'][k];
+function drawKP(){const x=c1,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';x.clearRect(0,0,W1,H1);x.fillStyle=css('--cv');x.fillRect(0,0,W1,H1);
+ const u=Math.min(1,(ph%(PLAY+2))/PLAY);const G={x:70,y:30,w:460,h:320};const lo=380,hi=640;const X=t=>G.x+(t-lo)/(hi-lo)*G.w;let mx=0;M.runs.forEach(o=>{for(let i=0;i<NT;i++)mx=Math.max(mx,o.r[i])});mx*=1.1;const Y=v=>G.y+G.h-v/mx*G.h;
+ x.strokeStyle=ink;x.lineWidth=1.5;x.beginPath();x.moveTo(G.x,G.y);x.lineTo(G.x,G.y+G.h);x.lineTo(G.x+G.w,G.y+G.h);x.stroke();fnt(x,11,600);x.fillStyle=mut;x.textAlign='center';for(let t=400;t<=640;t+=50)x.fillText(t,X(t),G.y+G.h+18);x.fillText(en?'temperature (°C)':'溫度（°C）',G.x+G.w/2,G.y+G.h+38);x.save();x.translate(G.x-24,G.y+G.h/2);x.rotate(-Math.PI/2);x.fillText('DTG, dα/dT',0,0);x.restore();
+ const tm=lo+u*(hi-lo);M.runs.forEach((o,k)=>{x.strokeStyle=shade(k);x.lineWidth=2.5;x.beginPath();let f=true;for(let i=0;i<NT;i+=2){const t=TT[i];if(t<lo||t>tm)continue;f?x.moveTo(X(t),Y(o.r[i])):x.lineTo(X(t),Y(o.r[i]));f=false}x.stroke();if(tm>o.Tp){const i=Math.round((o.Tp-T0)/dT);x.beginPath();x.arc(X(o.Tr),Y(o.r[i]),5,0,7);x.fillStyle=shade(k);x.fill();x.strokeStyle=ink;x.lineWidth=1;x.stroke()}
+  fnt(x,11,800);x.fillStyle=shade(k);x.textAlign='right';x.fillText(`${o.b} K/min · ${o.Tr.toFixed(1)} °C`,G.x+G.w-4,G.y+14+k*15)});
+ // Kissinger plot
+ const K={x:650,y:30,w:410,h:320};const xs=M.xs,ys=M.ys;let x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);const px=(x1-x0)*0.15+0.002,py=(y1-y0)*0.15+0.05;x0-=px;x1+=px;y0-=py;y1+=py;const KX=v=>K.x+(v-x0)/(x1-x0)*K.w,KY=v=>K.y+K.h-(v-y0)/(y1-y0)*K.h;
+ x.strokeStyle=ink;x.lineWidth=1.5;x.beginPath();x.moveTo(K.x,K.y);x.lineTo(K.x,K.y+K.h);x.lineTo(K.x+K.w,K.y+K.h);x.stroke();fnt(x,11,600);x.fillStyle=mut;x.textAlign='center';for(let i=0;i<=4;i++){const v=x0+(x1-x0)*i/4;x.fillText(v.toFixed(3),KX(v),K.y+K.h+18)}x.fillText('1000 / Tp (K⁻¹)',K.x+K.w/2,K.y+K.h+38);x.textAlign='right';for(let i=0;i<=4;i++){const v=y0+(y1-y0)*i/4;x.fillText(v.toFixed(1),K.x-6,KY(v)+4)}x.save();x.translate(K.x-46,K.y+K.h/2);x.rotate(-Math.PI/2);x.textAlign='center';x.fillText('ln(β / Tp²)',0,0);x.restore();
+ const shown=M.runs.filter(o=>tm>o.Tp).length;if(shown>=2){x.strokeStyle=PAL.coral;x.lineWidth=2.5;x.beginPath();x.moveTo(KX(x0),KY(M.f.m*x0+M.f.c));x.lineTo(KX(x1),KY(M.f.m*x1+M.f.c));x.stroke()}
+ M.runs.forEach((o,k)=>{if(tm<=o.Tp)return;x.beginPath();x.arc(KX(xs[k]),KY(ys[k]),6,0,7);x.fillStyle=shade(k);x.fill();x.strokeStyle=ink;x.lineWidth=1;x.stroke()});
+ if(shown>=2){fnt(x,13,800);x.fillStyle=ink;x.textAlign='left';x.fillText(`E = −slope × R = ${M.Ek/1000|0} kJ/mol`,K.x+12,K.y+K.h-14)}}
+function drawEI(){const x=c2,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';x.clearRect(0,0,W2,H2);x.fillStyle=css('--cv');x.fillRect(0,0,W2,H2);
+ const G={x:90,y:30,w:700,h:250};const e0=Math.min(60,S.E*0.6),e1=S.E*1.45;const X=a=>G.x+a*G.w,Y=e=>G.y+G.h-(e-e0)/(e1-e0)*G.h;
+ x.strokeStyle=ink;x.lineWidth=1.5;x.beginPath();x.moveTo(G.x,G.y);x.lineTo(G.x,G.y+G.h);x.lineTo(G.x+G.w,G.y+G.h);x.stroke();fnt(x,11,600);x.fillStyle=mut;x.textAlign='center';[0,0.2,0.4,0.6,0.8,1].forEach(a=>x.fillText(a,X(a),G.y+G.h+18));x.fillText(en?'conversion α':'轉化率 α',G.x+G.w/2,G.y+G.h+38);x.textAlign='right';const st=e1-e0>150?50:25;for(let e=Math.ceil(e0/st)*st;e<=e1;e+=st)x.fillText(e,G.x-8,Y(e)+4);x.save();x.translate(G.x-50,G.y+G.h/2);x.rotate(-Math.PI/2);x.textAlign='center';x.fillText(en?'Eα (kJ/mol)':'Eα（kJ/mol）',0,0);x.restore();
+ x.setLineDash([6,5]);x.strokeStyle=mut;x.lineWidth=1.5;M.st.forEach(s=>{x.beginPath();x.moveTo(G.x,Y(s.E/1000));x.lineTo(G.x+G.w,Y(s.E/1000));x.stroke()});x.setLineDash([]);fnt(x,11,700);x.fillStyle=mut;x.textAlign='left';M.st.forEach((s,k)=>x.fillText((en?'true E':'真實 E')+(M.st.length>1?' '+(k+1):'')+': '+(s.E/1000).toFixed(0),G.x+G.w+8,Y(s.E/1000)+4));
+ x.strokeStyle=PAL.coral;x.lineWidth=2;x.beginPath();x.moveTo(G.x,Y(M.Ek/1000));x.lineTo(G.x+G.w,Y(M.Ek/1000));x.stroke();x.fillStyle=PAL.coral;fnt(x,12,800);x.fillText('Kissinger: '+(M.Ek/1000).toFixed(0),G.x+G.w+8,Y(M.Ek/1000)+18);
+ x.strokeStyle=PAL.teal;x.lineWidth=3;x.beginPath();M.Ea.forEach(([a,e],i)=>{i?x.lineTo(X(a),Y(e)):x.moveTo(X(a),Y(e))});x.stroke();M.Ea.forEach(([a,e])=>{x.beginPath();x.arc(X(a),Y(e),4.5,0,7);x.fillStyle=PAL.teal;x.fill()});fnt(x,12,800);x.fillStyle=PAL.teal;x.textAlign='left';x.fillText(en?'isoconversional (Friedman)':'等轉化率（Friedman）',G.x+10,G.y+14)}
+function fill(){$('presets').innerHTML=Object.keys(PRE).map(k=>`<button class="btn" type="button" data-p="${k}" aria-pressed="${k===S.pre}">${nm(PRE[k])}</button>`).join('');$('presets').querySelectorAll('button').forEach(b=>b.onclick=()=>set(Object.assign({pre:b.dataset.p},PV[b.dataset.p])));
+ const seg=(id,opts,key)=>{$(id).innerHTML=opts.map(([v,t])=>`<button type="button" data-v="${v}" aria-pressed="${String(S[key])===String(v)}">${t}</button>`).join('');$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>set({[key]:typeof S[key]==='number'?+b.dataset.v:b.dataset.v,pre:null}))};
+ seg('es',[100,150,200].map(v=>[v,v]),'E');seg('ks',Object.keys(KS).map(k=>[k,nm(KS[k])]),'k');seg('rs',Object.keys(RS).map(k=>[k,nm(RS[k])]),'r');seg('ns',[0,1,2].map(v=>[v,v?'±'+v+' K':(LANG==='en'?'none':'無')]),'n')}
+function stats(){const en=LANG==='en';const r=M.runs,a=r[0],z=r[r.length-1];$('sT').textContent=`${a.Tp.toFixed(0)} → ${z.Tp.toFixed(0)} °C (${(z.Tp-a.Tp).toFixed(0)} K)`;$('sE').textContent=(M.Ek/1000).toFixed(1)+' kJ/mol';const err=(M.Ek/1000-S.E)/S.E*100;$('sD').textContent=(err>=0?'+':'')+err.toFixed(1)+'%';$('sD').className='v '+(Math.abs(err)>5?'warn':'ok');
+ $('sI').textContent=`${M.Emin.toFixed(0)}–${M.Emax.toFixed(0)} kJ/mol`;$('sI').className='v '+(M.Emax-M.Emin>0.2*S.E?'warn':'ok');
+ const o=[];o.push(en?`Heating ${z.b/a.b} times faster moves the peak by ${(z.Tp-a.Tp).toFixed(0)} K, from ${a.Tp.toFixed(0)} to ${z.Tp.toFixed(0)} °C.`:`升溫快 ${z.b/a.b} 倍，峰移動 ${(z.Tp-a.Tp).toFixed(0)} K，從 ${a.Tp.toFixed(0)} 到 ${z.Tp.toFixed(0)} °C。`);
+ if(S.k==='one')o.push(S.n?(en?`With a ±${S.n} K error in reading Tp, Kissinger gives ${(M.Ek/1000).toFixed(0)} kJ/mol, ${Math.abs(err).toFixed(0)}% off.${S.r==='narrow'?' The narrow range of rates makes the fit sensitive.':' The wide range of rates keeps the error small.'}`:`讀 Tp 有 ±${S.n} K 誤差時，Kissinger 得到 ${(M.Ek/1000).toFixed(0)} kJ/mol，偏差 ${Math.abs(err).toFixed(0)}%。${S.r==='narrow'?'升溫速率範圍窄，擬合很敏感。':'升溫速率範圍寬，誤差保持很小。'}`):(en?`Kissinger recovers ${(M.Ek/1000).toFixed(1)} kJ/mol for a true ${S.E}; the isoconversional line is flat.`:`真實值 ${S.E} 時，Kissinger 得到 ${(M.Ek/1000).toFixed(1)} kJ/mol；等轉化率曲線是平的。`));
+ else o.push(en?`Two reactions (E = ${(0.75*S.E).toFixed(0)} and ${(1.25*S.E).toFixed(0)}) overlap. Kissinger still returns one value, ${(M.Ek/1000).toFixed(0)} kJ/mol, while the isoconversional analysis rises from ${M.Emin.toFixed(0)} to ${M.Emax.toFixed(0)}: the process has no single activation energy.`:`兩個反應（E = ${(0.75*S.E).toFixed(0)} 與 ${(1.25*S.E).toFixed(0)}）重疊。Kissinger 仍給出一個值 ${(M.Ek/1000).toFixed(0)} kJ/mol，等轉化率分析則從 ${M.Emin.toFixed(0)} 升到 ${M.Emax.toFixed(0)}：這個過程沒有單一的活化能。`);
+ $('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${o.map(s=>`<li>${s}</li>`).join('')}</ul>`}
+function set(o){Object.assign(S,o);compute();fill();drawKP();drawEI();stats()}
+function refresh(){c1=setup($('kp'),W1,H1);c2=setup($('ei'),W2,H2);drawKP();drawEI()}
+function applyLang(){applyI18n(TX);fill();refresh();stats()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+function tick(dt){ph+=dt;drawKP()}
+let lastT=performance.now();function loop(now){const dt=Math.max(0,Math.min(0.05,(now-lastT)/1000));lastT=now;if(!window.__simManual)tick(dt);requestAnimationFrame(loop)}
+window.__sim={S,set,tick,PRE,PV,refresh,setPlay(s){PLAY=s},setPh(p){ph=p;drawKP()},setLang(l){LANG=l;applyLang()},ro(){return {T:$('sT').textContent,E:$('sE').textContent,D:$('sD').textContent,I:$('sI').textContent}}};
+compute();applyLang();addEventListener('resize',refresh);matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);requestAnimationFrame(loop);
+
+})();</script></body></html>
