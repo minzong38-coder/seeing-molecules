@@ -1,0 +1,313 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>CID vs ETD: Where Is the Phosphate? | Seeing Molecules</title>
+<meta name="description" content="Interactive simulation: fragment the same phosphopeptide by CID, ETD or EThcD, change the precursor charge, and see when the phosphorylation site can be localized.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+#lad{min-width:760px}#gsp{min-width:760px}
+#seq{font-family:var(--mono);font-size:16px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;width:260px;background:var(--panel);color:var(--ink)}
+table.ions{border-collapse:collapse;font-family:var(--mono);font-size:13px;width:100%}
+table.ions td,table.ions th{border-bottom:1px solid var(--line);padding:3px 6px;text-align:right}
+table.ions th{color:var(--muted);font-weight:600}
+table.ions td.aa{text-align:center;font-weight:700}
+table.ions td.ph{color:#e76f51}
+table.ions tr.site td{background:rgba(233,196,106,.18)}
+.tbl{overflow-x:auto;padding:0 18px 16px}
+#gres{font-family:var(--mono);font-size:15px;min-height:24px}
+.ok{color:#2a9d8f;font-weight:700}.bad{color:#e76f51;font-weight:700}
+#sites button,#gSites button{font-family:var(--mono)}
+
+</style></head><body>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · Tandem MS</span>
+      <h1 data-i="h1">CID vs ETD: Where Is the Phosphate?</h1>
+      <p class="lede" data-i="lede">Collisional activation heats a peptide slowly, so the weakest bond breaks first. For a phosphopeptide that is often the phosphoester, and the spectrum is dominated by a loss of 98 Da (H₃PO₄). Electron transfer dissociation cuts the N–Cα bond of the backbone instead, giving c and z• ions that keep the phosphate in place. Fragment the same peptide both ways and see when the site can be pinned down.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card" id="sec1">
+    <div class="card-h"><h2 data-i="cH">1 · Fragment the phosphopeptide</h2><span class="sub" data-i="cS">Top: the peptide, the bonds each method cuts and the phosphate (P). Bottom: the product-ion spectrum. Fragment m/z values are calculated from monoisotopic masses; intensities and ETD efficiencies are illustrative trends, not predictions.</span></div>
+    <div class="controls first"><div class="ctl presets" id="presets"></div></div>
+    <div class="controls">
+      <div class="ctl"><label data-i="lMeth">Activation</label><div class="seg" id="meths"></div></div>
+      <div class="ctl"><label data-i="lZ">Precursor charge</label><div class="seg" id="zs"></div></div>
+      <div class="ctl"><label data-i="lSite">Phosphate on</label><div class="seg" id="sites"></div></div>
+    </div>
+    <div class="controls">
+      <div class="ctl"><label for="seq" data-i="lSeq">Sequence (unmodified)</label><input id="seq" maxlength="24" spellcheck="false" autocomplete="off"></div>
+    </div>
+    <div class="cv-scroll"><canvas id="lad" aria-label="Phosphopeptide fragmentation by CID or ETD"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="kMz">Precursor m/z</span><span class="v" id="sMz"></span></div>
+      <div class="stat"><span class="k" data-i="kNL">−H₃PO₄ peak</span><span class="v" id="sNL"></span></div>
+      <div class="stat"><span class="k" data-i="kFr">Backbone fragmentation</span><span class="v" id="sFr"></span></div>
+      <div class="stat"><span class="k" data-i="kSd">Site-determining ions seen</span><span class="v" id="sSd"></span></div>
+      <div class="stat"><span class="k" data-i="kVer">Site call</span><span class="v" id="sVer"></span></div>
+    </div>
+    <div class="tbl" id="tbl"></div>
+  </section>
+
+  <section class="card" id="sec2">
+    <div class="card-h"><h2 data-i="gH">2 · Find the phosphorylated residue</h2><span class="sub" data-i="gS">An ETD spectrum (3+ precursor) of a practice phosphopeptide. Every Ser, Thr or Tyr is a candidate. Follow the c ladder: the gap that is 80 Da heavier than the plain residue marks the phosphate. Click the residue you think carries it.</span></div>
+    <div class="controls first">
+      <div class="ctl"><button class="btn" type="button" id="gNew" data-i="gNew">New peptide</button></div>
+      <div class="ctl"><label data-i="lPick">Your answer</label><div class="seg" id="gSites"></div></div>
+      <div class="ctl"><button class="btn" type="button" id="gShow" data-i="gShow">Show answer</button></div>
+    </div>
+    <div class="cv-scroll"><canvas id="gsp" aria-label="ETD spectrum of a practice phosphopeptide"></canvas></div>
+    <div class="status"><div class="stat" style="flex:3"><span class="k" data-i="kRes">Result</span><span class="v" id="gres"></span></div><div class="stat"><span class="k" data-i="kScore">Score</span><span class="v" id="gScore"></span></div></div>
+  </section>
+
+  <section class="detail">
+    <div class="card notes" id="notes" data-off="120"></div>
+    <section class="card formula">
+      <h3 data-i="fH">Numbers behind the picture</h3>
+      <div class="row"><span class="eqb">c_i = Σ residues(1…i) + 17.02655 + 1.00728</span><span class="eqb">z•_j = y_j − 16.01872</span><span class="eqb">phospho: +79.96633 · −H₃PO₄: −97.97690</span></div>
+      <p data-i="fP">Residue masses are monoisotopic; a phosphorylated Ser, Thr or Tyr adds HPO₃ (79.96633). b and y ions follow the previous episode; c ions are b + NH₃ and z• ions are y − NH₂ (y − 16.01872). The precursor m/z is (M + z × 1.00728)/z and the neutral-loss peak is (M − 97.9769 + z × 1.00728)/z. ECD was introduced by Zubarev et al. (1998) and ETD by Syka et al. (2004); the labile-modification argument is reviewed by Sleno and Volmer (2004).</p>
+    </section>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">Slow heating</h3><p data-i="e1">CID and HCD add energy in many small collisions. The energy spreads over the whole ion before it breaks, so the lowest-energy channel wins, and for pSer and pThr that is often the loss of H₃PO₄.</p></div>
+    <div class="card"><h3 data-i="e2H">Electron capture or transfer</h3><p data-i="e2">In ECD a free electron, and in ETD an electron from a radical anion such as fluoranthene, neutralises one proton. The radical cleaves an N–Cα bond quickly, so labile groups such as phosphate and glycans usually stay attached.</p></div>
+    <div class="card"><h3 data-i="e3H">Charge matters</h3><p data-i="e3">The precursor needs at least two charges, because one is used up by the electron. Doubly charged peptides often capture the electron without falling apart (ETnoD); 3+ and higher fragment much better.</p></div>
+    <div class="card"><h3 data-i="e4H">Site-determining ions</h3><p data-i="e4">To tell pS3 from pT9 you need a fragment that contains one candidate but not the other. Only ions that break between the two candidates, and keep the phosphate, can do that.</p></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">Intensities, the CID neutral-loss share and the ETD fragmentation efficiency per charge state are illustrative trends. Real values depend on sequence, basic residues, reagent dose and the instrument.</li>
+      <li data-i="sm2">Fragments are drawn singly charged. Doubly charged c and z• ions, z+1 ions, hydrogen-transfer satellites, and b/y ions from supplemental activation in ETD are left out (EThcD adds b and y only).</li>
+      <li data-i="sm3">The site call counts site-determining ions above an intensity threshold. Real software (for example Ascore or ptmRS) uses probability scoring.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol id="refs">
+      <li>Zubarev, R. A.; Kelleher, N. L.; McLafferty, F. W. Electron capture dissociation of multiply charged protein cations. A nonergodic process. J. Am. Chem. Soc. 1998, 120, 3265–3266. doi:10.1021/ja973478k</li>
+      <li>Syka, J. E. P.; Coon, J. J.; Schroeder, M. J.; Shabanowitz, J.; Hunt, D. F. Peptide and protein sequence analysis by electron transfer dissociation mass spectrometry. Proc. Natl. Acad. Sci. U.S.A. 2004, 101, 9528–9533. doi:10.1073/pnas.0402700101</li>
+      <li>Sleno, L.; Volmer, D. A. Ion activation methods for tandem mass spectrometry. J. Mass Spectrom. 2004, 39, 1091–1112. doi:10.1002/jms.703</li>
+    </ol>
+  </footer>
+</div>
+
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · 串聯質譜',h1:'CID 與 ETD：磷酸在哪裡？',
+lede:'碰撞活化是慢慢加熱胜肽，最弱的鍵先斷。對磷酸化胜肽來說，最弱的常是磷酸酯鍵，所以譜圖被少了 98 Da（H₃PO₄）的峰佔滿。電子轉移解離改切骨架上的 N–Cα 鍵，產生 c 與 z• 離子，磷酸留在原位。用兩種方法打同一條胜肽，看什麼時候能確定位置。',
+cH:'1 · 打碎磷酸化胜肽',cS:'上：胜肽、各方法切斷的鍵與磷酸（P）。下：產物離子譜。碎片 m/z 由單一同位素質量計算；強度與 ETD 效率是示意趨勢，不是預測值。',
+lMeth:'活化方式',lZ:'前驅離子電荷',lSite:'磷酸位置',lSeq:'序列（未修飾）',kMz:'前驅離子 m/z',kNL:'−H₃PO₄ 峰',kFr:'骨架斷裂程度',kSd:'看到的定位離子',kVer:'位置判定',
+gH:'2 · 找出被磷酸化的殘基',gS:'這是一條練習用磷酸化胜肽的 ETD 譜（3+ 前驅離子）。每個 Ser、Thr、Tyr 都是候選。沿著 c 梯子走：比原本殘基重 80 Da 的那一段，就是磷酸所在。點選你認為帶磷酸的殘基。',
+gNew:'換一題',lPick:'你的答案',gShow:'看答案',kRes:'結果',kScore:'得分',
+fH:'圖背後的數字',fP:'殘基質量為單一同位素質量；磷酸化的 Ser、Thr、Tyr 多了 HPO₃（79.96633）。b、y 離子同上一集；c 離子 = b + NH₃，z• 離子 = y − NH₂（y − 16.01872）。前驅離子 m/z = (M + z × 1.00728)/z，中性丟失峰 = (M − 97.9769 + z × 1.00728)/z。ECD 由 Zubarev 等人（1998）提出，ETD 由 Syka 等人（2004）提出；不穩定修飾的論點見 Sleno 與 Volmer（2004）的回顧。',
+e1H:'慢慢加熱',e1:'CID 與 HCD 透過很多次小碰撞累積能量，能量先散布到整顆離子才斷鍵，所以最低能量的通道勝出；對 pSer、pThr 來說，常常就是丟掉 H₃PO₄。',
+e2H:'捕獲或轉移電子',e2:'ECD 用自由電子，ETD 用自由基陰離子（例如螢蒽）把電子交給胜肽，中和一個質子。產生的自由基很快切斷 N–Cα 鍵，所以磷酸、醣基這類不穩定基團通常留著。',
+e3H:'電荷很重要',e3:'前驅離子至少要兩個電荷，因為一個會被電子用掉。二價胜肽常常收下電子卻沒有斷開（ETnoD）；三價以上斷得好很多。',
+e4H:'定位離子',e4:'要分辨 pS3 和 pT9，需要一個只含其中一個候選位置的碎片。只有在兩個候選之間斷開、並保住磷酸資訊的離子能做到。',
+smH:'這個模型簡化了什麼',sm1:'強度、CID 中性丟失的比例、各電荷的 ETD 斷裂效率都是示意趨勢。實際數值取決於序列、鹼性殘基、試劑量與儀器。',sm2:'碎片都畫成一價。二價 c、z• 離子、z+1 離子、氫轉移衛星峰都省略；ETD 補充活化產生的 b、y 只在 EThcD 顯示。',sm3:'位置判定只數強度超過門檻的定位離子。實際軟體（例如 Ascore、ptmRS）用機率評分。',
+hub:'看見分子全部互動模擬',ai:'本頁由 AI 輔助製作。'}};
+const RM={G:57.02146,A:71.03711,S:87.03203,P:97.05276,V:99.06841,T:101.04768,C:103.00919,L:113.08406,I:113.08406,N:114.04293,D:115.02694,Q:128.05858,K:128.09496,E:129.04259,M:131.04049,H:137.05891,F:147.06841,R:156.10111,Y:163.06333,W:186.07931};
+const AAN={S:'Ser',T:'Thr',Y:'Tyr'};
+const HP=1.007276,H2O=18.010565,NH3=17.026549,ZD=16.018724,PH=79.966331,NL=97.976896,THR=0.08;
+const PRE={cas:{seq:'FQSEEQQQTEDELQDK',site:2,en:'FQpSEEQQQTEDELQDK (β-casein)',zh:'FQpSEEQQQTEDELQDK（β-酪蛋白）'},two:{seq:'VSSTGEPK',site:2,en:'VSpSTGEPK (practice)',zh:'VSpSTGEPK（練習用）'}};
+const GAME=[['GSTSALDK',3],['ASDTSYEK',3],['LTSAESGR',2],['VSSTGEPK',1],['FSDSTLGK',4],['NYSELTK',2],['TPSGAYEK',5],['DLSTGEAK',3]];
+const MET={cid:{en:'CID',zh:'CID'},etd:{en:'ETD',zh:'ETD'},ethcd:{en:'EThcD',zh:'EThcD'}};
+const S={seq:'FQSEEQQQTEDELQDK',site:2,z:2,m:'cid',pre:'cas',gi:0,pick:null,reveal:false,score:0,res:''};
+const nm=o=>o[LANG]||o.en;const clean=s=>s.toUpperCase().replace(/[^GASPVTCLINDQKEMHFRYW]/g,'');
+const cands=sq=>sq.split('').map((a,i)=>/[STY]/.test(a)?i:-1).filter(i=>i>=0);
+function base(seq,i,k){return 0.35+0.45*Math.sin(i*1.9+k*0.7+seq.length)**2}
+const EFF={etd:{2:.2,3:.65,4:.85},ethcd:{2:.7,3:.8,4:.85}};
+function calc(seq,site,z,m){const r=seq.split('').map(a=>RM[a]),n=r.length;const M=r.reduce((a,b)=>a+b,0)+H2O+(site>=0?PH:0);const pk=[];
+ const nterm=i=>{let s=HP;for(let k=0;k<i;k++)s+=r[k];return s+(site>=0&&site<i?PH:0)};const cterm=j=>{let s=H2O+HP;for(let k=n-j;k<n;k++)s+=r[k];return s+(site>=n-j?PH:0)};
+ const hasN=i=>site>=0&&site<i,hasC=j=>site>=n-j;
+ if(m==='cid'){const fs=z>=4?0.2:z>=3?0.11:0.09;
+  for(let i=2;i<n;i++){const v=base(seq,i,1)*fs*0.8;if(hasN(i)){pk.push({t:'b',k:i,m:nterm(i),v:v*0.35,p:1});pk.push({t:'b',k:i,m:nterm(i)-NL,v:v*0.9,nl:1})}else pk.push({t:'b',k:i,m:nterm(i),v})}
+  for(let j=1;j<n;j++){const v=base(seq,j,2)*fs;if(hasC(j)){pk.push({t:'y',k:j,m:cterm(j),v:v*0.35,p:1});pk.push({t:'y',k:j,m:cterm(j)-NL,v:v*0.9,nl:1})}else pk.push({t:'y',k:j,m:cterm(j),v})}}
+ else{const f=EFF[m][z];
+  for(let i=1;i<n;i++){if(seq[i]==='P')continue;pk.push({t:'c',k:i,m:nterm(i)+NH3,v:base(seq,i,3)*f*0.75,p:hasN(i)?1:0})}
+  for(let j=1;j<n;j++){if(seq[n-j]==='P')continue;pk.push({t:'z',k:j,m:cterm(j)-ZD,v:base(seq,j,4)*f*0.55,p:hasC(j)?1:0})}
+  if(m==='ethcd'){for(let i=2;i<n;i++)pk.push({t:'b',k:i,m:nterm(i),v:base(seq,i,1)*0.22,p:hasN(i)?1:0});for(let j=1;j<n;j++)pk.push({t:'y',k:j,m:cterm(j),v:base(seq,j,2)*0.28,p:hasC(j)?1:0})}}
+ const pre=(M+z*HP)/z,nlp=(M-NL+z*HP)/z;let frac=m==='cid'?(z>=3?0.3:0.2):EFF[m][z];
+ // site-determining
+ const alts=cands(seq).filter(a=>a!==site);let worst=null,wa=null;const sd=new Set();
+ alts.forEach(a=>{const lo=Math.min(site,a),hi=Math.max(site,a);let c=0;pk.forEach((q,ix)=>{if(q.nl||q.v<THR)return;const N=q.t==='b'||q.t==='c';const ok=N?(q.k>=lo+1&&q.k<=hi):(q.k>=n-hi&&q.k<=n-lo-1);if(ok){c++;sd.add(ix)}});if(worst===null||c<worst){worst=c;wa=a}});
+ return {n,r,M,pk,pre,nlp,frac,alts,worst,wa,sd,nterm,cterm}}
+let D;
+function verdict(){const en=LANG==='en';if(S.site<0)return en?'no phosphate':'未磷酸化';if(!D.alts.length)return en?'only one Ser/Thr/Tyr':'只有一個候選';
+ const lab=`${S.seq[D.wa]}${D.wa+1}`;if(D.worst>=3)return `<span class="ok">${en?'localized':'可定位'}</span>`;if(D.worst>=1)return en?`tentative (vs ${lab})`:`勉強（對 ${lab}）`;return `<span class="bad">${en?'ambiguous vs ':'無法區分 '}${lab}</span>`}
+function upd(){S.seq=clean(S.seq)||'GSK';const C=cands(S.seq);if(!C.includes(S.site))S.site=C.length?C[0]:-1;D=calc(S.seq,S.site,S.z,S.m);const en=LANG==='en';$('seq').value=S.seq;
+ $('sMz').textContent=D.pre.toFixed(3)+` (${S.z}+)`;$('sNL').textContent=S.site<0?'—':D.nlp.toFixed(3)+(S.m==='cid'?(en?' · base peak':' · 基峰'):(en?' · minor':' · 很小'));
+ $('sFr').textContent=Math.round(D.frac*100)+'%'+(S.m==='etd'&&S.z===2?(en?' · much ETnoD':' · 多為 ETnoD'):'');$('sSd').textContent=S.site<0||!D.alts.length?'—':D.sd.size;$('sVer').innerHTML=verdict();
+ const g=(t,k,ph)=>{const q=D.pk.find(p=>p.t===t&&p.k===k&&!p.nl);return q?`<td class="${q.p?'ph':''}">${q.m.toFixed(3)}</td>`:'<td>—</td>'};const n=D.n;
+ let h=`<table class="ions"><tr><th>#</th><th>b</th><th>c</th><th>${en?'residue':'殘基'}</th><th>y</th><th>z•</th><th>#</th></tr>`;
+ for(let i=1;i<=n;i++){const j=n-i+1;const bb=i<n?`<td class="${S.site>=0&&S.site<i?'ph':''}">${D.nterm(i).toFixed(3)}</td>`:'<td>—</td>';const cc=i<n&&S.seq[i]!=='P'?`<td class="${S.site>=0&&S.site<i?'ph':''}">${(D.nterm(i)+NH3).toFixed(3)}</td>`:'<td>—</td>';
+  const yy=j<n?`<td class="${S.site>=n-j?'ph':''}">${D.cterm(j).toFixed(3)}</td>`:'<td>—</td>';const zz=j<n&&S.seq[n-j]!=='P'?`<td class="${S.site>=n-j?'ph':''}">${(D.cterm(j)-ZD).toFixed(3)}</td>`:'<td>—</td>';
+  h+=`<tr class="${i-1===S.site?'site':''}"><td>${i}</td>${bb}${cc}<td class="aa">${i-1===S.site?'p':''}${S.seq[i-1]}</td>${yy}${zz}<td>${j}</td></tr>`}
+ $('tbl').innerHTML=h+`</table><p class="sub" style="margin:8px 0 0">${en?'Coral values carry the phosphate. c ions are not formed N-terminal to proline.':'珊瑚色數值含磷酸。脯胺酸 N 端那個鍵不產生 c／z• 離子。'}</p>`;notes()}
+function notes(){const en=LANG==='en',o=[];const lab=S.site>=0?`p${S.seq[S.site]}${S.site+1}`:'';
+ if(S.m==='cid')o.push(en?`CID: the [M+${S.z}H−H₃PO₄] peak at m/z ${D.nlp.toFixed(2)} is the base peak. Most of the ion current went into losing the phosphate, so backbone fragments are weak.`:`CID：m/z ${D.nlp.toFixed(2)} 的 [M+${S.z}H−H₃PO₄] 是基峰。大部分離子流拿去丟磷酸，骨架碎片很弱。`);
+ else o.push(en?`${MET[S.m].en}: c and z• ions keep the phosphate on ${lab}, so mass shifts of +80 appear right after that residue in the ladder.`:`${MET[S.m].en}：c 與 z• 離子把磷酸留在 ${lab}，梯子在那個殘基之後整體多 80。`);
+ if(S.m==='etd'&&S.z===2)o.push(en?'At 2+, many precursors capture the electron but stay intact (charge-reduced 1+•). That is why ETD favours 3+ and higher, or adds supplemental activation (EThcD).':'2+ 時很多前驅離子收下電子卻沒斷（電荷減少成 1+•）。這就是 ETD 偏好 3+ 以上，或加補充活化（EThcD）的原因。');
+ if(S.seq.includes('P')&&S.m!=='cid')o.push(en?'Proline is a ring: cutting its N–Cα bond does not separate the chain, so no c/z• pair appears at the bond before Pro.':'脯胺酸是環狀：切斷它的 N–Cα 不會把鏈分開，所以 Pro 前面那個位置沒有 c／z• 離子。');
+ if(D.alts.length&&S.site>=0)o.push(en?`Other candidates: ${D.alts.map(a=>S.seq[a]+(a+1)).join(', ')}. Only fragments that break between ${lab} and the closest of them can decide.`:`其他候選：${D.alts.map(a=>S.seq[a]+(a+1)).join('、')}。只有在 ${lab} 與最近候選之間斷開的碎片才能判定。`);
+ $('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${o.map(s=>`<li>${s}</li>`).join('')}</ul>`}
+/* ---------- drawing ---------- */
+const LW=1200,LH=560;let lx_,gx_;
+const COL={b:PAL.coral,y:PAL.teal,c:'#d9480f',z:PAL.purple};
+function bead(x,X,Y,r,aa,col,ink){ball(x,X,Y,r,col,ink);fnt(x,Math.round(r*0.9),800);x.fillStyle=ink;x.textAlign='center';x.fillText(aa,X,Y+r*0.34)}
+function specAxes(x,X,Y,W,H,m0,m1,ink,mut){x.strokeStyle=ink;x.lineWidth=2;x.beginPath();x.moveTo(X,Y+H);x.lineTo(X+W,Y+H);x.stroke();const st=m1-m0>1500?400:m1-m0>700?200:100;fnt(x,12,600);x.fillStyle=mut;x.textAlign='center';for(let m=Math.ceil(m0/st)*st;m<=m1;m+=st)x.fillText(m,X+W*(m-m0)/(m1-m0),Y+H+17);fnt(x,13,700);x.fillStyle=ink;x.textAlign='right';x.fillText('m/z',X+W,Y+H+36)}
+function chainDraw(x,seq,site,m,X0,Yb,step,ink,mut,o={}){const n=seq.length,r=Math.min(20,step*0.36);
+ for(let i=1;i<n;i++){const cx=X0+(i-0.5)*step;if(m==='cid'||m==='ethcd'){x.strokeStyle=PAL.coral;x.lineWidth=2;x.setLineDash([4,4]);x.beginPath();x.moveTo(cx-3,Yb-36);x.lineTo(cx-3,Yb+36);x.stroke()}
+  if((m==='etd'||m==='ethcd')&&seq[i]!=='P'){x.strokeStyle=PAL.purple;x.lineWidth=2;x.setLineDash([2,3]);x.beginPath();x.moveTo(cx+6,Yb-36);x.lineTo(cx+6,Yb+36);x.stroke()}x.setLineDash([])}
+ for(let i=0;i<n;i++){const X=X0+i*step;if(i===site){x.strokeStyle=ink;x.lineWidth=1.5;x.beginPath();x.moveTo(X,Yb-r);x.lineTo(X,Yb-r-22);x.stroke();const gone=m==='cid'&&!o.keep;x.globalAlpha=gone?0.45:1;ball(x,X+(gone?14:0),Yb-r-34+(gone?-6:0),14,PAL.coral,ink);fnt(x,13,800);x.fillStyle='#fff';x.textAlign='center';x.fillText('P',X+(gone?14:0),Yb-r-29+(gone?-6:0));x.globalAlpha=1}
+  bead(x,X,Yb,r,seq[i],i===site?PAL.gold:o.cand&&/[STY]/.test(seq[i])?'#f3d9a4':css('--chip'),ink)}
+ if(o.num)for(let i=0;i<n;i++){fnt(x,11,600);x.fillStyle=mut;x.textAlign='center';x.fillText(i+1,X0+i*step,Yb+r+18)}}
+function drawSpec(x,D2,X,Y,W,H,m,z,ink,mut,o={}){const top=Math.max(D2.pre,...D2.pk.map(p=>p.m));const lo=Math.min(...D2.pk.map(p=>p.m));const m0=lo<110?50:100,m1=Math.ceil((top+80)/100)*100;const px=v=>X+W*(v-m0)/(m1-m0);specAxes(x,X,Y,W,H,m0,m1,ink,mut);
+ const f0=D2.frac,mx=Math.max(m==='cid'?0.92:Math.min(0.9,0.75*(1-f0)+0.1),...D2.pk.map(p=>Math.min(0.85,p.v))),sc=0.88/mx;
+ const bar=(v,h,c,l,lc)=>{h*=sc;x.fillStyle=c;x.fillRect(px(v)-2.5,Y+H-H*h,5,H*h);if(l){fnt(x,11,800);x.fillStyle=lc||c;x.textAlign='center';x.fillText(l,px(v),Y+H-H*h-5)}};
+ if(m==='cid'){bar(D2.pre,0.14,'#b9b2a3',`${z}+`,mut);if(o.site!==-1)bar(D2.nlp,0.92,PAL.gold,`−98 (${D2.nlp.toFixed(1)})`,ink)}
+ else{const f=D2.frac;bar(D2.pre,0.18*(1-f)+0.04,'#b9b2a3',`${z}+`,mut);bar((D2.M+z*HP)/(z-1),Math.min(0.9,0.75*(1-f)+0.1),'#cfc6b4',`${z-1}+• ${LANG==='en'?'(ETnoD)':'（ETnoD）'}`,mut);if(o.site!==-1)bar(D2.nlp,0.03,PAL.gold)}
+ D2.pk.forEach((q,ix)=>{const h=Math.min(0.85,q.v);const sd=o.sd&&D2.sd.has(ix);bar(q.m,h,q.nl?'#d8a64a':COL[q.t],(o.lab&&(q.v>0.15||sd))?(q.t==='z'?'z'+q.k+'•':q.t+q.k)+(q.nl?'−98':''):'');if(sd){x.strokeStyle=ink;x.lineWidth=1;x.beginPath();x.arc(px(q.m),Y+H+5,3.5,0,7);x.stroke()}});
+ x.textAlign='left';return px}
+function drawLad(){const x=lx_,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';x.clearRect(0,0,LW,LH);x.fillStyle=css('--cv');x.fillRect(0,0,LW,LH);const n=D.n;
+ const step=Math.min(64,1000/n),X0=600-step*(n-1)/2,Yb=120;chainDraw(x,S.seq,S.site,S.m,X0,Yb,step,ink,mut,{num:1,cand:1});
+ fnt(x,12,700);x.textAlign='left';let lx=40;[['cid',PAL.coral,en?'amide bond (b/y)':'醯胺鍵（b/y）'],['etd',PAL.purple,en?'N–Cα bond (c/z•)':'N–Cα 鍵（c/z•）']].forEach(([k,c,t])=>{const on=k==='cid'?S.m!=='etd':S.m!=='cid';x.globalAlpha=on?1:0.3;x.fillStyle=c;x.fillRect(lx,24,18,4);x.fillStyle=ink;x.fillText(t,lx+24,30);lx+=200;x.globalAlpha=1});
+ if(S.m==='cid'&&S.site>=0){fnt(x,13,800);x.fillStyle=PAL.coral;x.textAlign='center';x.fillText(en?'H₃PO₄ leaves first':'H₃PO₄ 先離開',X0+S.site*step+95,Yb-48)}
+ drawSpec(x,D,60,200,1080,300,S.m,S.z,ink,mut,{lab:1,sd:1,site:S.site});
+ fnt(x,12,700);x.textAlign='left';let kx=60;[['b',en?'b':'b'],['c','c'],['y','y'],['z','z•']].forEach(([t,l])=>{if(S.m==='cid'&&(t==='c'||t==='z'))return;if(S.m==='etd'&&(t==='b'||t==='y'))return;x.fillStyle=COL[t];x.fillRect(kx,LH-22,12,12);x.fillStyle=ink;x.fillText(l,kx+16,LH-12);kx+=50});
+ if(S.m==='cid'){x.fillStyle='#d8a64a';x.fillRect(kx,LH-22,12,12);x.fillStyle=ink;x.fillText(en?'fragment −98':'碎片 −98',kx+16,LH-12);kx+=120}
+ x.fillStyle=mut;x.fillText(en?'○ under a peak = site-determining ion above threshold':'峰下方 ○ = 超過門檻的定位離子',kx+20,LH-12)}
+/* ---------- game ---------- */
+const GW=1200,GH=420;
+function gCur(){return GAME[S.gi%GAME.length]}
+function drawGame(){const x=gx_,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';x.clearRect(0,0,GW,GH);x.fillStyle=css('--cv');x.fillRect(0,0,GW,GH);const [sq,st]=gCur(),n=sq.length;const G=calc(sq,st,3,'etd');
+ const step=60,X0=600-step*(n-1)/2;chainDraw(x,sq,S.reveal?st:-1,'etd',X0,70,step,ink,mut,{num:1,cand:1});
+ const px=drawSpec(x,G,60,150,1080,190,'etd',3,ink,mut,{lab:1,site:st});
+ // c ladder gaps
+ const cs=G.pk.filter(q=>q.t==='c').sort((a,b)=>a.k-b.k);for(let i=0;i<cs.length-1;i++){const a=cs[i],b=cs[i+1];if(b.k-a.k!==1)continue;const d=b.m-a.m;const yy=126+(i%2)*15;const heavy=d>170&&!/[WY]/.test(sq[b.k-1])||d>240;x.strokeStyle=PAL.coral;x.lineWidth=1.5;x.beginPath();x.moveTo(px(a.m),yy);x.lineTo(px(b.m),yy);x.stroke();fnt(x,11,800);x.fillStyle=PAL.coral;x.textAlign='center';x.fillText(d.toFixed(2),(px(a.m)+px(b.m))/2,yy-3)}
+ fnt(x,12,700);x.fillStyle=mut;x.textAlign='left';x.fillText(`[M+3H]3+ = ${G.pre.toFixed(3)}  ·  Ser 87.03 → pSer 167.00  ·  Thr 101.05 → pThr 181.01  ·  Tyr 163.06 → pTyr 243.03`,60,GH-16)}
+function gPick(i){const [sq,st]=gCur(),en=LANG==='en';if(S.reveal)return;S.pick=i;if(i===st){S.score++;S.reveal=true;S.res=`<span class="ok">${en?'Correct':'正確'}: p${sq[i]}${i+1}</span>`}else S.res=`<span class="bad">${sq[i]}${i+1}</span> ${en?'— check where the +80 gap starts.':'：再看 +80 的間距從哪一段開始。'}`.replace(' — ',': ');gUpd()}
+function gUpd(){const [sq]=gCur();$('gSites').innerHTML=cands(sq).map(i=>`<button type="button" data-g="${i}" aria-pressed="${S.pick===i}">${sq[i]}${i+1}</button>`).join('');$('gSites').querySelectorAll('button').forEach(b=>b.onclick=()=>gPick(+b.dataset.g));
+ $('gres').innerHTML=S.res||'—';$('gScore').textContent=S.score;drawGame()}
+/* ---------- controls ---------- */
+function fill(){$('presets').innerHTML=Object.keys(PRE).map(k=>`<button class="btn" type="button" data-p="${k}" aria-pressed="${k===S.pre}">${nm(PRE[k])}</button>`).join('');
+ $('presets').querySelectorAll('button').forEach(b=>b.onclick=()=>{const p=PRE[b.dataset.p];set({seq:p.seq,site:p.site,pre:b.dataset.p})});
+ $('meths').innerHTML=Object.keys(MET).map(k=>`<button type="button" data-m="${k}" aria-pressed="${S.m===k}">${nm(MET[k])}</button>`).join('');$('meths').querySelectorAll('button').forEach(b=>b.onclick=()=>set({m:b.dataset.m}));
+ $('zs').innerHTML=[2,3,4].map(z=>`<button type="button" data-z="${z}" aria-pressed="${S.z===z}">${z}+</button>`).join('');$('zs').querySelectorAll('button').forEach(b=>b.onclick=()=>set({z:+b.dataset.z}));
+ const C=cands(S.seq);$('sites').innerHTML=C.map(i=>`<button type="button" data-s="${i}" aria-pressed="${S.site===i}">p${S.seq[i]}${i+1}</button>`).join('')||'<span class="sub">—</span>';$('sites').querySelectorAll('button').forEach(b=>b.onclick=()=>set({site:+b.dataset.s,pre:null}))}
+function set(o){if('game' in o){S.gi=o.game;S.pick=null;S.reveal=false;S.res='';delete o.game}Object.assign(S,o);upd();fill();drawLad();gUpd()}
+function refresh(){lx_=setup($('lad'),LW,LH);gx_=setup($('gsp'),GW,GH);drawLad();drawGame()}
+function applyLang(){applyI18n(TX);upd();fill();refresh();gUpd()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+$('seq').oninput=e=>{const v=clean(e.target.value);if(v.length>=3){S.seq=v;S.pre=null;upd();fill();drawLad()}};
+$('gNew').onclick=()=>set({game:(S.gi+1+Math.floor(Math.random()*(GAME.length-1)))%GAME.length});$('gShow').onclick=()=>{const [sq,st]=gCur();S.reveal=true;S.pick=st;S.res=`<span class="ok">p${sq[st]}${st+1}</span>`;gUpd()};
+function tick(dt){}
+window.__sim={S,set,tick,PRE,refresh,pick:gPick,reveal(){$('gShow').click()},setLang(l){LANG=l;applyLang()},ro(){return {m:MET[S.m].en,z:S.z+'+',mz:$('sMz').textContent,nl:$('sNL').textContent,fr:$('sFr').textContent,sd:$('sSd').textContent,ver:$('sVer').textContent,res:$('gres').textContent}}};
+applyLang();addEventListener('resize',refresh);matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);
+
+})();</script></body></html>
