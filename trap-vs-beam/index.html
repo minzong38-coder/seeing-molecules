@@ -1,0 +1,301 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Trap CID vs Beam CID vs HCD | Seeing Molecules</title>
+<meta name="description" content="Interactive simulation: resonant ion-trap CID, beam-type CID and HCD, slow versus fast heating and the low-mass cutoff (one-third rule).">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+#cell{min-width:760px}#sp{min-width:760px}
+.ctl input[type=range]{width:180px}
+#modes button{min-width:86px}
+
+</style></head><body>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · Tandem MS</span>
+      <h1 data-i="h1">Trap CID vs Beam CID vs HCD</h1>
+      <p class="lede" data-i="lede">The same precursor gives different product-ion spectra in an ion trap and in a collision cell. The difference is how energy is delivered and which ions receive it. Switch between the three activation modes, move the activation q value and the energy, and watch which fragments appear, which break again, and which never reach the detector.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card" id="sec1">
+    <div class="card-h"><h2 data-i="cH">1 · Where the energy goes</h2><span class="sub" data-i="cS">Left: the activation region. Right: internal energy of the precursor (teal) and of its first fragment (coral) over time. The dashed lines are the dissociation thresholds.</span></div>
+    <div class="controls first"><div class="ctl presets" id="presets"></div></div>
+    <div class="controls">
+      <div class="ctl"><label data-i="lMode">Activation mode</label><div class="seg" id="modes"></div></div>
+      <div class="ctl"><label for="ion" data-i="lIon">Precursor ion</label><select id="ion"></select></div>
+      <div class="ctl" id="qBox"><label for="q"><span data-i="lQ">Activation q (trap only)</span> <span class="val" id="vQ"></span></label><input type="range" id="q" min="0.15" max="0.4" step="0.01"></div>
+      <div class="ctl"><label for="e"><span data-i="lE">Collision energy setting</span> <span class="val" id="vE"></span></label><input type="range" id="e" min="0" max="100" step="1"></div>
+    </div>
+    <div class="cv-scroll"><canvas id="cell" aria-label="Animation of ion activation in a trap or a collision cell"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="kMode">Mode</span><span class="v" id="sMode"></span></div>
+      <div class="stat"><span class="k" data-i="kTime">Activation time</span><span class="v" id="sTime"></span></div>
+      <div class="stat"><span class="k" data-i="kCut">Low-mass cutoff</span><span class="v" id="sCut"></span></div>
+      <div class="stat"><span class="k" data-i="kSeen">Fragments detected</span><span class="v" id="sSeen"></span></div>
+      <div class="stat"><span class="k" data-i="kLow">Lowest m/z seen</span><span class="v" id="sLow"></span></div>
+    </div>
+  </section>
+
+  <section class="card" id="sec2">
+    <div class="card-h"><h2 data-i="bH">2 · Product-ion spectrum</h2><span class="sub" data-i="bS">The grey zone is below the trap's low-mass cutoff. Dashed outlines mark ions that formed but were lost.</span></div>
+    <div class="cv-scroll"><canvas id="sp" aria-label="Product ion spectrum with low-mass cutoff"></canvas></div>
+  </section>
+
+  <section class="detail">
+    <div class="card notes" id="notes" data-off="120"></div>
+    <section class="card formula">
+      <h3 data-i="fH">Numbers behind the picture</h3>
+      <div class="row"><span class="eqb">q = 8zeV / (m Ω² r₀²)</span><span class="eqb">q ∝ 1/(m/z)</span><span class="eqb">cutoff ≈ (q_act / 0.908) × precursor m/z</span></div>
+      <p data-i="fP">In a quadrupole ion trap, q is inversely proportional to m/z, and ions are stable only below q = 0.908. To excite the precursor it is held at q_act ≈ 0.25, so fragments lighter than 0.25/0.908 ≈ 0.28 of the precursor m/z have q above 0.908 and are lost: the one-third rule. For leucine enkephalin at m/z 556 the cutoff is m/z 153. Trap CID heats over tens of milliseconds with helium; beam-type CID and HCD in nitrogen take microseconds and keep the low-mass region (McLuckey 1992; Olsen 2007).</p>
+    </section>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">Resonant excitation</h3><p data-i="e1">A small extra AC voltage at the precursor's secular frequency makes only that m/z swing wider. It collides with helium many times and heats slowly. A fragment has a different m/z, falls out of resonance and cools, so it rarely breaks again.</p></div>
+    <div class="card"><h3 data-i="e2H">Beam-type activation</h3><p data-i="e2">In a collision cell, every ion is accelerated, including the fragments. Precursor and fragments keep colliding, so second- and third-generation fragments and immonium ions form within microseconds.</p></div>
+    <div class="card"><h3 data-i="e3H">HCD</h3><p data-i="e3">Higher-energy collisional dissociation sends ions from the C-trap to a separate gas-filled cell, fragments them beam-style and returns them for Orbitrap detection. It removed the low-mass cutoff, which made reporter ions of isobaric tags (m/z 126 to 135) usable.</p></div>
+    <div class="card"><h3 data-i="e4H">Lowering q</h3><p data-i="e4">A lower activation q lowers the cutoff, but the precursor sits in a shallower well and absorbs energy less efficiently. Pulsed-Q dissociation (PQD) works around this by activating at high q and then dropping q before the fragments are lost.</p></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">Relative intensities are teaching values that reproduce the typical pattern of each mode; they are not measured spectra from a specific instrument.</li>
+      <li data-i="sm2">Leucine enkephalin fragment m/z values are real (538 water loss, b4 425, a4 397, b3 278, b2 221, Y immonium 136, F immonium 120). The tagged peptide is illustrative: its backbone fragments are invented, but the TMT reporter m/z values 126 to 131 are real.</li>
+      <li data-i="sm3">The cutoff uses the ideal stability limit q = 0.908. Real traps lose some ions slightly above the cutoff and trap some ions inefficiently near it.</li>
+      <li data-i="sm4">The energy setting is one shared scale (0 to 100). Real instruments use different units (normalized collision energy, volts, eV), so numbers do not transfer between them.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol id="refs">
+      <li>McLuckey, S. A. Principles of collisional activation in analytical mass spectrometry. J. Am. Soc. Mass Spectrom. 1992, 3, 599–614. doi:10.1016/1044-0305(92)85001-Z</li>
+      <li>Olsen, J. V.; Macek, B.; Lange, O.; Makarov, A.; Horning, S.; Mann, M. Higher-energy C-trap dissociation for peptide modification analysis. Nat. Methods 2007, 4, 709–712. doi:10.1038/nmeth1060</li>
+      <li>Sleno, L.; Volmer, D. A. Ion activation methods for tandem mass spectrometry. J. Mass Spectrom. 2004, 39, 1091–1112. doi:10.1002/jms.703</li>
+    </ol>
+  </footer>
+</div>
+
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · 串聯質譜',h1:'離子阱 CID、射束式 CID 與 HCD 比一比',
+lede:'同一個前驅離子，在離子阱和碰撞室裡會得到不同的產物離子譜，差別在於能量怎麼給、給了哪些離子。切換三種活化模式，調整活化 q 值與能量，看看哪些碎片出現、哪些又被打碎、哪些根本到不了偵測器。',
+cH:'1 · 能量去了哪裡',cS:'左：活化區。右：前驅離子（青綠）與第一個碎片（珊瑚）的內能隨時間變化，虛線是解離門檻。',
+lMode:'活化模式',lIon:'前驅離子',lQ:'活化 q 值（僅離子阱）',lE:'碰撞能量設定',
+kMode:'模式',kTime:'活化時間',kCut:'低質量截止',kSeen:'偵測到的碎片數',kLow:'看得到的最低 m/z',
+bH:'2 · 產物離子譜',bS:'灰色區域低於離子阱的低質量截止點。虛線框表示有生成、但沒被偵測到的離子。',
+fH:'圖背後的數字',fP:'在四極離子阱中，q 與 m/z 成反比，只有 q 小於 0.908 的離子穩定。激發前驅離子時把它放在 q_act ≈ 0.25，所以比前驅離子 m/z 的 0.25/0.908 ≈ 0.28 倍還輕的碎片，q 會超過 0.908 而丟失，這就是三分之一規則。白胺酸腦啡肽 m/z 556 的截止點是 m/z 153。離子阱 CID 用氦氣、花幾十毫秒慢慢加熱；射束式 CID 和 HCD 用氮氣、只要幾微秒，而且保留低質量區（McLuckey 1992；Olsen 2007）。',
+e1H:'共振激發',e1:'在前驅離子的長期頻率（secular frequency）加一個小的交流電壓，只有這個 m/z 會越擺越大，和氦氣撞很多次、慢慢升溫。碎片的 m/z 不同，脫離共振後就冷卻下來，很少再碎。',
+e2H:'射束式活化',e2:'碰撞室裡所有離子都被加速，碎片也一樣。前驅離子和碎片一起持續碰撞，所以幾微秒內就會產生第二代、第三代碎片和亞胺離子。',
+e3H:'HCD',e3:'高能碰撞解離（HCD）把離子從 C-trap 送到另一個充氣的碰撞室，用射束方式打碎，再送回 Orbitrap 偵測。它沒有低質量截止，讓同重標籤的報告離子（m/z 126 到 135）可以使用。',
+e4H:'把 q 調低',e4:'活化 q 值調低可以降低截止點，但前驅離子所在的位能井變淺，吸收能量的效率變差。脈衝 Q 解離（PQD）的做法是先在高 q 激發，再在碎片丟失前把 q 降下來。',
+smH:'這個模型簡化了什麼',sm1:'相對強度是教學用數值，重現各模式的典型樣貌，不是某台儀器的實測譜。',sm2:'白胺酸腦啡肽的碎片 m/z 是真實值（538 失水、b4 425、a4 397、b3 278、b2 221、酪胺酸亞胺離子 136、苯丙胺酸亞胺離子 120）。標籤胜肽是示意用：骨架碎片是虛構的，但 TMT 報告離子 m/z 126 到 131 是真實值。',sm3:'截止點用理想穩定邊界 q = 0.908。實際上略高於截止點的離子也可能部分丟失，接近截止點的離子捕捉效率也較差。',sm4:'能量設定用一個共同刻度（0 到 100）。真實儀器的單位各不相同（標準化碰撞能量、伏特、eV），數字不能直接互換。',
+hub:'看見分子全部互動模擬',ai:'本頁由 AI 輔助製作。'}};
+const MODE={trap:{en:'Ion trap CID',zh:'離子阱 CID',short:{en:'Trap CID',zh:'離子阱 CID'},time:{en:'≈ 30 ms · helium',zh:'約 30 ms · 氦氣'}},
+ beam:{en:'Beam-type CID',zh:'射束式 CID',short:{en:'Beam CID',zh:'射束 CID'},time:{en:'≈ 10 µs · nitrogen',zh:'約 10 µs · 氮氣'}},
+ hcd:{en:'HCD',zh:'HCD',short:{en:'HCD',zh:'HCD'},time:{en:'≈ 10 µs · nitrogen',zh:'約 10 µs · 氮氣'}}};
+// g: generation (1 = directly from precursor, 2 = needs a second activation). wt: trap weight, wb: beam weight
+const ION={lek:{mz:556.28,en:'Leucine enkephalin [M+H]⁺ · m/z 556',zh:'白胺酸腦啡肽 [M+H]⁺ · m/z 556',m1:600,
+  fr:[{mz:538.27,l:'538',n:{en:'538 (−H₂O)',zh:'538（失水）'},g:1,wt:.3,wb:.06,c:PAL.gold},{mz:425.20,l:'b4 425',n:{en:'b4 425',zh:'b4 425'},g:1,wt:1,wb:.6,c:PAL.coral},
+   {mz:397.21,l:'a4',n:{en:'a4 397',zh:'a4 397'},g:1,wt:.28,wb:.55,c:PAL.coral},{mz:278.11,l:'b3',n:{en:'b3 278',zh:'b3 278'},g:2,wt:.12,wb:.5,c:PAL.coral},
+   {mz:221.09,l:'b2',n:{en:'b2 221',zh:'b2 221'},g:2,wt:.05,wb:.32,c:PAL.coral},{mz:136.08,l:'136',n:{en:'Y immonium 136',zh:'酪胺酸亞胺離子 136'},g:2,wt:.04,wb:.42,c:PAL.purple},
+   {mz:120.08,l:'120',n:{en:'F immonium 120',zh:'苯丙胺酸亞胺離子 120'},g:2,wt:.08,wb:1,c:PAL.purple}]},
+ tmt:{mz:750.0,en:'TMT-tagged peptide (illustrative) · m/z 750',zh:'TMT 標籤胜肽（示意）· m/z 750',m1:800,
+  fr:[{mz:732,l:'732',n:{en:'732 (−H₂O)',zh:'732（失水）'},g:1,wt:.35,wb:.05,c:PAL.gold},{mz:648,l:'y5',n:{en:'y5 648',zh:'y5 648'},g:1,wt:1,wb:.55,c:PAL.coral},
+   {mz:521,l:'b4',n:{en:'b4 521',zh:'b4 521'},g:1,wt:.55,wb:.5,c:PAL.coral},{mz:405,l:'y3',n:{en:'y3 405',zh:'y3 405'},g:2,wt:.1,wb:.45,c:PAL.coral},
+   {mz:330,l:'b2',n:{en:'b2 330',zh:'b2 330'},g:2,wt:.06,wb:.35,c:PAL.coral},
+   ...[126,127,128,129,130,131].map((m,i)=>({mz:m+0.13,l:i==2?'126–131':'',n:{en:'reporter '+m,zh:'報告離子 '+m},g:2,wt:[.9,.6,1,.75,.5,.8][i]*.15,wb:[.9,.6,1,.75,.5,.8][i],c:PAL.purple,rep:1}))]}};
+const PRE={t:{mode:'trap',ion:'lek',q:0.25,e:35,en:'Trap CID · q 0.25',zh:'離子阱 CID · q 0.25'},b:{mode:'beam',ion:'lek',q:0.25,e:35,en:'Beam CID',zh:'射束式 CID'},
+ h:{mode:'hcd',ion:'lek',q:0.25,e:35,en:'HCD',zh:'HCD'},lq:{mode:'trap',ion:'lek',q:0.18,e:35,en:'Trap · low q 0.18',zh:'離子阱 · 低 q 0.18'},
+ tt:{mode:'trap',ion:'tmt',q:0.25,e:35,en:'TMT peptide in a trap',zh:'TMT 胜肽在離子阱'},th:{mode:'hcd',ion:'tmt',q:0.25,e:35,en:'TMT peptide by HCD',zh:'TMT 胜肽用 HCD'}};
+const S={mode:'trap',ion:'lek',q:0.25,e:35,pre:'t'};
+const nm=o=>o[LANG]||o.en;const sg=(x,c,w)=>1/(1+Math.exp(-(x-c)/w));const cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+function model(){const io=ION[S.ion],trap=S.mode==='trap';const cut=trap?io.mz*S.q/0.908:0;
+ const eff=trap?cl((S.q-0.1)/0.15,0.15,1):1; // shallow well at low q
+ const e=S.e*eff;const P=1-sg(e,trap?22:26,5); // precursor surviving fraction
+ const sec=trap?0.08:sg(e,34,8); // fraction of first-generation ions that break again
+ let ints=io.fr.map(f=>{const w=trap?f.wt:f.wb;let v=(1-P)*w*(f.g===1?(1-sec*0.6):(trap?1:sec*1.4+0.05));if(S.mode==='hcd'&&f.g===2)v*=1.08;return v});
+ const det=io.fr.map(f=>f.mz>=cut);const pk=[{mz:io.mz,l:io.mz.toFixed(0),c:PAL.teal,v:P*0.9,det:true},...io.fr.map((f,i)=>({mz:f.mz,l:f.l,c:f.c,v:ints[i],det:det[i],rep:f.rep}))];
+ const mx=Math.max(...pk.filter(p=>p.det).map(p=>p.v),1e-6);pk.forEach(p=>p.r=p.v/mx);pk.forEach((p,i)=>{if(!p.det&&i>0)p.r=Math.max(p.r,io.fr[i-1].wb*0.45*Math.min(1,(1-P)*1.6))});
+ const seen=pk.slice(1).filter(p=>p.det&&p.r>0.04);const lost=pk.slice(1).filter(p=>!p.det&&p.r>0.04);
+ return {cut,P,sec,pk,seen,lost,low:seen.length?Math.min(...seen.map(p=>p.mz)):null,eff}}
+let D;function upd(){D=model();const en=LANG==='en';$('vQ').textContent=S.q.toFixed(2);$('vE').textContent=S.e;$('q').value=S.q;$('e').value=S.e;
+ $('qBox').style.opacity=S.mode==='trap'?1:0.45;$('q').disabled=S.mode!=='trap';
+ $('sMode').textContent=nm(MODE[S.mode]);$('sTime').textContent=nm(MODE[S.mode].time);$('sCut').textContent=D.cut?'m/z '+D.cut.toFixed(0):(en?'none':'無');
+ $('sSeen').textContent=D.seen.length+(D.lost.length?(en?` (+${D.lost.length} lost)`:`（另有 ${D.lost.length} 個丟失）`):'');$('sLow').textContent=D.low?'m/z '+D.low.toFixed(0):'—';notes()}
+function notes(){const en=LANG==='en',io=ION[S.ion],o=[];
+ if(S.mode==='trap'){o.push(en?`At q = ${S.q.toFixed(2)} the cutoff is ${(S.q/0.908).toFixed(2)} × ${io.mz.toFixed(0)} = m/z ${D.cut.toFixed(0)}. Anything lighter is ejected while the precursor is being excited.`:`q = ${S.q.toFixed(2)} 時，截止點 = ${(S.q/0.908).toFixed(2)} × ${io.mz.toFixed(0)} = m/z ${D.cut.toFixed(0)}。比它輕的離子，在前驅離子被激發的同時就被甩出去。`);
+  if(D.lost.length)o.push(en?`Formed but lost: ${[...new Set(D.lost.map(p=>p.rep?'126–131':p.l))].join(', ')}.`:`有生成但丟失：${[...new Set(D.lost.map(p=>p.rep?'126–131':p.l))].join('、')}。`);
+  if(S.ion==='tmt')o.push(en?'The TMT reporter ions (126 to 131) are far below the cutoff, so trap CID cannot be used for reporter-ion quantitation.':'TMT 報告離子（126 到 131）遠低於截止點，所以離子阱 CID 無法用來做報告離子定量。');
+  if(D.eff<0.7)o.push(en?'Low q lowers the cutoff, but the precursor sits in a shallow well and absorbs energy poorly: more precursor survives at the same energy setting.':'q 調低可以降低截止點，但前驅離子的位能井變淺、吸收能量變差：同樣的能量設定下，剩下的前驅離子變多。');
+  else o.push(en?'Fragments fall out of resonance and cool, so the spectrum is dominated by first-generation ions such as '+(S.ion==='tmt'?'y5':'b4')+' and the water loss.':'碎片脫離共振後就冷卻，所以譜圖以第一代離子為主，例如 '+(S.ion==='tmt'?'y5':'b4')+' 和失水峰。')}
+ else{o.push(en?'Every ion in the cell is accelerated, fragments included, so they keep colliding and break again within microseconds.':'碰撞室裡每個離子都被加速，碎片也一樣，所以會繼續碰撞，幾微秒內再碎一次。');
+  o.push(en?`No low-mass cutoff: the lowest ion seen is m/z ${D.low?D.low.toFixed(0):'—'}.`:`沒有低質量截止：看得到的最低離子是 m/z ${D.low?D.low.toFixed(0):'—'}。`);
+  if(S.ion==='tmt')o.push(en?'Reporter ions 126 to 131 are kept, which is why HCD (or beam CID) is used for TMT quantitation.':'報告離子 126 到 131 都保留下來，所以 TMT 定量要用 HCD（或射束式 CID）。');
+  if(S.mode==='hcd')o.push(en?'HCD fragments in a separate cell and sends the ions back for high-resolution Orbitrap detection (Olsen 2007).':'HCD 在另一個碰撞室打碎，再把離子送回 Orbitrap 做高解析度偵測（Olsen 2007）。')}
+ if(D.P>0.85)o.push(en?'Energy too low: the precursor barely fragments.':'能量太低：前驅離子幾乎沒碎。');
+ $('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${o.map(s=>`<li>${s}</li>`).join('')}</ul>`}
+/* ---------- activation animation ---------- */
+const CW=1200,CH=410;let cx_,sx_;let ph=0;
+function trapShape(x,cx,cy,s,ink){x.save();x.lineWidth=2.5;x.strokeStyle=ink;
+ [-1,1].forEach(sg_=>{x.beginPath();for(let i=-30;i<=30;i++){const X=i*6*s,Y=sg_*Math.sqrt(40*40*s*s+0.5*X*X);i==-30?x.moveTo(cx+X,cy+Y):x.lineTo(cx+X,cy+Y)}x.lineTo(cx+180*s,cy+sg_*150*s);x.lineTo(cx-180*s,cy+sg_*150*s);x.closePath();x.fillStyle=css('--colwall');x.fill();x.stroke()});
+ [-1,1].forEach(sg_=>{x.beginPath();for(let i=-30;i<=30;i++){const Y=i*4*s,X=sg_*Math.sqrt(32*32*s*s+2*Y*Y);i==-30?x.moveTo(cx+X,cy+Y):x.lineTo(cx+X,cy+Y)}x.lineTo(cx+sg_*240*s,cy+120*s);x.lineTo(cx+sg_*240*s,cy-120*s);x.closePath();x.fillStyle=css('--chip');x.fill();x.stroke()});x.restore()}
+function drawCell(){const x=cx_,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';x.clearRect(0,0,CW,CH);x.fillStyle=css('--cv');x.fillRect(0,0,CW,CH);
+ const L=4,u=(ph%L)/L,io=ION[S.ion];const trap=S.mode==='trap';const fragAt=0.55+0.3*D.P;
+ if(trap){const cx=290,cy=205;trapShape(x,cx,cy,0.9,ink);fnt(x,14,700);x.fillStyle=mut;x.textAlign='center';x.fillText(en?'ion trap · helium · tens of ms':'離子阱 · 氦氣 · 數十毫秒',cx,CH-14);
+  // helium atoms
+  for(let i=0;i<22;i++){const a=i*2.4+ph*0.6,r=30+((i*37)%60);ball(x,cx+Math.cos(a)*r*1.6,cy+Math.sin(a)*r*0.7,4,'#e3dcf2',ink)}
+  if(u<fragAt){const A=10+120*(u/fragAt);const px=cx+A*Math.sin(ph*14);ball(x,px,cy,13,PAL.teal,ink);fnt(x,12,800);x.fillStyle=ink;x.fillText('+',px,cy+4);
+   if(Math.abs(Math.sin(ph*14))>0.97){x.strokeStyle=PAL.gold;x.lineWidth=2;for(let q=0;q<6;q++){const a=q*Math.PI/3;x.beginPath();x.moveTo(px+Math.cos(a)*16,cy+Math.sin(a)*16);x.lineTo(px+Math.cos(a)*24,cy+Math.sin(a)*24);x.stroke()}}
+   fnt(x,13,700);x.fillStyle=ink;x.fillText(en?'only the precursor swings':'只有前驅離子在擺動',cx,40)}
+  else{const k=(u-fragAt)/(1-fragAt);D.pk.slice(1).filter(p=>p.r>0.04).forEach((p,i)=>{const an=i*2.1;if(p.det){const r=12+6*Math.sin(ph*3+i);ball(x,cx+Math.cos(an)*r*(1+i*0.4),cy+Math.sin(an)*r*0.6,7,p.c,ink)}
+    else if(k<0.7){const d=k*190;x.globalAlpha=1-k/0.7;ball(x,cx+Math.cos(an)*10,cy+(i%2?-1:1)*(20+d),6,p.c,ink);x.globalAlpha=1}});
+   fnt(x,13,700);x.fillStyle=ink;x.fillText(en?'fragments cool at the centre':'碎片在中心冷卻',cx,40);if(D.lost.length){x.fillStyle=PAL.coral;x.fillText(en?'light ions ejected ↕':'輕離子被甩出 ↕',cx,CH-38)}}
+  x.textAlign='left'}
+ else{const X0=60,X1=520,cy=190;x.fillStyle=css('--panel');rr(x,X0,90,X1-X0,200,18);x.fill();x.strokeStyle=ink;x.lineWidth=2;x.stroke();
+  for(let i=0;i<40;i++){const gx=X0+20+((i*53)%(X1-X0-40)),gy=110+((i*29)%160);ball(x,gx+3*Math.sin(ph*2+i),gy,6,'#b9c2cb',ink)}
+  fnt(x,14,700);x.fillStyle=mut;x.textAlign='center';x.fillText(S.mode==='hcd'?(en?'HCD cell · nitrogen · µs':'HCD 碰撞室 · 氮氣 · 微秒'):(en?'collision cell · nitrogen · µs':'碰撞室 · 氮氣 · 微秒'),(X0+X1)/2,CH-14);
+  const xi=X0+20+(X1-X0-50)*u;if(u<0.35)ball(x,xi,cy,13,PAL.teal,ink);else{const k=(u-0.35)/0.65;const fr=D.pk.slice(1).filter(p=>p.r>0.04);fr.forEach((p,i)=>{const dy=(i-(fr.length-1)/2)*16*Math.min(1,k*3);ball(x,xi+((i*13)%20),cy+dy,p.mz<200?5:8,p.c,ink)})}
+  fnt(x,13,700);x.fillStyle=ink;x.fillText(en?'precursor and fragments all keep colliding':'前驅離子和碎片都持續碰撞',(X0+X1)/2,60);x.textAlign='left'}
+ // energy-time graph
+ const GX=640,GY=50,GW=520,GH=260;x.strokeStyle=ink;x.lineWidth=2;x.beginPath();x.moveTo(GX,GY);x.lineTo(GX,GY+GH);x.lineTo(GX+GW,GY+GH);x.stroke();
+ fnt(x,13,700);x.fillStyle=ink;x.textAlign='center';x.fillText(trap?(en?'time (0 to ~30 ms)':'時間（0 到約 30 ms）'):(en?'time (0 to ~10 µs)':'時間（0 到約 10 µs）'),GX+GW/2,GY+GH+26);
+ x.save();x.translate(GX-18,GY+GH/2);x.rotate(-Math.PI/2);x.fillText(en?'internal energy':'內能',0,0);x.restore();
+ const th1=GY+GH*0.45,th2=GY+GH*0.2;x.setLineDash([6,5]);x.strokeStyle=mut;x.lineWidth=1.5;[th1,th2].forEach(y=>{x.beginPath();x.moveTo(GX,y);x.lineTo(GX+GW,y);x.stroke()});x.setLineDash([]);
+ fnt(x,12,700);x.fillStyle=mut;x.textAlign='right';x.fillText(en?'precursor breaks':'前驅離子斷裂',GX+GW,th1-6);x.fillText(en?'fragment breaks again':'碎片再斷裂',GX+GW,th2-6);x.textAlign='left';
+ const tf=trap?0.55:0.3;const N=120,uu=Math.min(1,u*1.05);
+ x.textAlign='left';const ep=t=>trap?(GY+GH-(GY+GH-th1)*Math.pow(t/tf,1.4)):(GY+GH-(GY+GH-th1)*(1-Math.exp(-3.2*t/tf))/(1-Math.exp(-3.2)));
+ x.strokeStyle=PAL.teal;x.lineWidth=3.5;x.beginPath();for(let i=0;i<=N;i++){const t=tf*i/N;if(t>uu)break;const y=ep(t);i?x.lineTo(GX+GW*t,y):x.moveTo(GX+GW*t,y)}x.stroke();
+ if(uu>tf){let brk=null;x.strokeStyle=PAL.coral;x.beginPath();const y0=th1+30;for(let i=0;i<=N;i++){const t=tf+(1-tf)*i/N;if(t>uu)break;const tt=(t-tf)/(1-tf);let y=trap?y0+(GY+GH-20-y0)*(1-Math.exp(-3*tt)):y0-(y0-th2+20)*Math.min(1,tt*1.6);if(!trap&&y<=th2){y=th2;x.lineTo(GX+GW*t,y);x.stroke();brk=[GX+GW*t,y];break}i?x.lineTo(GX+GW*t,y):x.moveTo(GX+GW*t,y)}x.stroke();if(brk){x.strokeStyle=PAL.gold;x.lineWidth=3;for(let q=0;q<8;q++){const an=q*Math.PI/4;x.beginPath();x.moveTo(brk[0]+Math.cos(an)*6,brk[1]+Math.sin(an)*6);x.lineTo(brk[0]+Math.cos(an)*16,brk[1]+Math.sin(an)*16);x.stroke()}}
+  fnt(x,13,700);x.fillStyle=PAL.coral;x.fillText(trap?(en?'fragment off resonance: cools':'碎片脫離共振：冷卻'):(en?'fragment keeps heating':'碎片繼續升溫'),GX+GW*tf+14,trap?GY+GH-30:th1+70)}
+ x.fillStyle=ink;fnt(x,13,700);x.fillText(nm(MODE[S.mode]),GX+10,GY+14)}
+/* ---------- spectrum ---------- */
+const SW_=1200,SH_=360;
+function drawSp(){const x=sx_,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';x.clearRect(0,0,SW_,SH_);x.fillStyle=css('--cv');x.fillRect(0,0,SW_,SH_);const io=ION[S.ion];
+ const X=70,Y=50,W=1080,H=240,m0=80,m1=io.m1;const px=m=>X+W*(m-m0)/(m1-m0);
+ if(D.cut){x.fillStyle='rgba(141,132,115,.22)';x.fillRect(X,Y,px(D.cut)-X,H);x.strokeStyle=PAL.coral;x.lineWidth=2;x.setLineDash([6,4]);x.beginPath();x.moveTo(px(D.cut),Y-10);x.lineTo(px(D.cut),Y+H);x.stroke();x.setLineDash([]);
+  fnt(x,13,800);x.fillStyle=PAL.coral;x.textAlign='left';x.fillText((en?'cutoff m/z ':'截止 m/z ')+D.cut.toFixed(0),px(D.cut)+6,Y-2);fnt(x,13,700);x.fillStyle=mut;x.textAlign='center';x.fillText(en?'lost':'丟失',(X+px(D.cut))/2,Y+18)}
+ x.strokeStyle=ink;x.lineWidth=2;x.beginPath();x.moveTo(X,Y+H);x.lineTo(X+W,Y+H);x.stroke();fnt(x,12,600);x.fillStyle=mut;x.textAlign='center';for(let m=100;m<=m1;m+=100)x.fillText(m,px(m),Y+H+18);fnt(x,13,700);x.fillStyle=ink;x.fillText('m/z',X+W/2,Y+H+42);
+ D.pk.forEach(p=>{if(p.r<0.01)return;const h=H*0.88*Math.min(1,p.r);const bx=px(p.mz);const bw=p.rep?4:8;if(p.det){x.fillStyle=p.c;x.fillRect(bx-bw/2,Y+H-h,bw,h)}else{x.strokeStyle=p.c;x.lineWidth=1.5;x.setLineDash([4,3]);x.strokeRect(bx-bw/2,Y+H-h,bw,h);x.setLineDash([])}
+  if(p.l&&p.r>0.04){fnt(x,12,700);x.fillStyle=p.det?ink:mut;x.fillText(p.l,bx,Y+H-h-6)}});
+ fnt(x,13,700);x.fillStyle=ink;x.textAlign='left';x.fillText(nm(MODE[S.mode])+' · '+nm(io),X,22)}
+/* ---------- controls ---------- */
+function fill(){$('presets').innerHTML=Object.keys(PRE).map(k=>`<button class="btn" type="button" data-p="${k}" aria-pressed="${k===S.pre}">${nm(PRE[k])}</button>`).join('');
+ $('presets').querySelectorAll('button').forEach(b=>b.onclick=()=>{const p=PRE[b.dataset.p];set({mode:p.mode,ion:p.ion,q:p.q,e:p.e,pre:b.dataset.p})});
+ $('modes').innerHTML=Object.keys(MODE).map(k=>`<button type="button" data-m="${k}" aria-pressed="${k===S.mode}">${nm(MODE[k].short)}</button>`).join('');$('modes').querySelectorAll('button').forEach(b=>b.onclick=()=>set({mode:b.dataset.m,pre:null}));
+ $('ion').innerHTML=Object.keys(ION).map(k=>`<option value="${k}"${k===S.ion?' selected':''}>${nm(ION[k])}</option>`).join('')}
+function set(o){Object.assign(S,o);fill();upd();drawCell();drawSp()}
+function refresh(){cx_=setup($('cell'),CW,CH);sx_=setup($('sp'),SW_,SH_);drawCell();drawSp()}
+function applyLang(){applyI18n(TX);fill();upd();refresh()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+$('ion').onchange=e=>set({ion:e.target.value,pre:null});$('q').oninput=e=>set({q:+e.target.value,pre:null});$('e').oninput=e=>set({e:+e.target.value,pre:null});
+function tick(dt){ph+=dt;drawCell()}
+let lastT=performance.now();function loop(now){const dt=Math.min(0.05,(now-lastT)/1000);lastT=now;if(!window.__simManual)tick(dt);requestAnimationFrame(loop)}
+window.__sim={S,set,tick,PRE,refresh,setLang(l){LANG=l;applyLang()},ro(){return {mode:$('sMode').textContent,time:$('sTime').textContent,cut:$('sCut').textContent,seen:$('sSeen').textContent,low:$('sLow').textContent}}};
+applyLang();requestAnimationFrame(loop);addEventListener('resize',refresh);
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);
+
+})();</script></body></html>
