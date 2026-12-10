@@ -400,14 +400,14 @@ function drawEnergy(){const x=ge,W=CW,H=280,I=info(),en=LANG==='en',r=rad();x.cl
  fnt(x,12,600);x.fillStyle='#8a7a66';x.textAlign='left';x.fillText(en?'alkene + reagent':'烯類＋試劑',L+12,Y(r0)+20);x.fillText(en?'products':'產物',L+540,Y(pr)-10);
  fnt(x,12,600);x.textAlign='right';x.fillText(en?'levels show order only, not measured values':'高低只表示順序，不是實測值',Rr,T+4)}
 let mp=0;
-function drawMech(){const x=gm;x.clearRect(0,0,CW,420);x.fillStyle='#fbf6ea';x.fillRect(0,0,CW,420);const I=info(),en=LANG==='en';
+function drawMech(){const x=gm;x.clearRect(0,0,CW,470);x.fillStyle='#fbf6ea';x.fillRect(0,0,CW,470);const I=info(),en=LANG==='en';
  const M=mechFor();const n=M.ar.length;const useRR=I.re&&I.R==='hbr';const tot=useRR?1+MS.rr.ar.length:n;const ph=Math.min(tot,mp);
  x.save();x.translate(60,0);x.scale(1,1);
- if(useRR&&ph>=1){mAt(x,MS.rr,Math.min(1,(ph-1)/MS.rr.ar.length))}
- else{const lim=useRR?1:n;const p=Math.min(lim,ph)/n;mAt(x,M,p)}
+ if(useRR&&ph>=1){mAt(x,MS.rr,ph-1)}
+ else{const lim=useRR?1:n;mAt(x,M,Math.min(lim,ph))}
  x.restore();
  const stepN=Math.min(tot,Math.floor(ph)+1);fnt(x,15,700);x.fillStyle='#8a7a66';x.textAlign='left';x.fillText((en?'step ':'第 ')+stepN+(en?' of ':' 步，共 ')+tot+(en?'':' 步'),18,28);
- const cap=stepCap(I,Math.min(tot-1,Math.floor(ph)),useRR);fnt(x,16,600);x.fillStyle='#2b2d42';x.fillText(cap,18,404)}
+ const cap=stepCap(I,Math.min(tot-1,Math.floor(ph)),useRR);fnt(x,16,600);x.fillStyle='#2b2d42';x.fillText(cap,18,456)}
 function stepCap(I,i,useRR){const en=LANG==='en';
  if(I.R==='roor')return en?'Br• adds to the CH₂ end with fish-hook arrows: the more stable radical forms. It then takes H from HBr (not shown).':'Br• 用魚鉤箭頭加到 CH₂ 末端，形成較穩定的自由基；之後再從 HBr 拿走 H（未畫出）。';
  if(useRR)return [en?'π electrons take the proton; Br–H electrons go to Br.':'π 電子拿走質子，H–Br 鍵電子回到 Br。',en?'1,2-hydride shift: the 2° cation becomes 3°.':'1,2-氫化物位移：二級陽離子變成三級。',en?'Bromide attacks the 3° cation: rearranged product.':'溴離子攻擊三級陽離子，得到重排產物。'][i];
@@ -429,7 +429,7 @@ function upd(){const I=info(),en=LANG==='en';$('sInt').textContent=I.intA;$('sRu
 function fill(){const lab=(id,k)=>`<span class="lbl" data-i="${k}">${tr(TX,k)}</span>`;
  $('alks').innerHTML=lab('alks','lA')+AL.map((a,i)=>`<button class="btn" type="button">${LANG==='en'?a.en:a.zh}</button>`).join('');$('alks').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{S.a=i;upd()});
  $('rgs').innerHTML=lab('rgs','lR')+RG.map((a,i)=>`<button class="btn" type="button">${LANG==='en'?a.en:a.zh}</button>`).join('');$('rgs').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{S.r=i;upd()})}
-function refresh(){gp=setup($('paths'),CW,CH);ge=setup($('en'),CW,280);gm=setup($('mech'),CW,420);upd()}
+function refresh(){gp=setup($('paths'),CW,CH);ge=setup($('en'),CW,280);gm=setup($('mech'),CW,470);upd()}
 function applyLang(){applyI18n(TX);fill();refresh()}
 $('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
 $('bPlay').onclick=()=>{mp=0;S.run=true;drawMech()};$('bPause').onclick=()=>{S.run=!S.run};
