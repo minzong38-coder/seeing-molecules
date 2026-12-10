@@ -1,0 +1,387 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Elimination Selector | Seeing Molecules</title>
+<meta name="description" content="Interactive: choose substrate, base and temperature; see SN2/E2/SN1/E1 shares, Zaitsev versus Hofmann alkenes, the E2 mechanism and the trans-diaxial requirement in cyclohexane.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+
+#smp .btn[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.lbl{font-size:13px;font-weight:600;color:var(--muted);margin-right:6px;align-self:center}
+.slider{display:flex;align-items:center;gap:12px;padding:6px 16px;flex-wrap:wrap}.slider input{flex:1;min-width:220px}.slider .val{font-family:var(--mono);font-weight:600;min-width:70px}
+#mech,#en{background:#fbf6ea;min-width:720px}
+#sub .btn[aria-pressed="true"],#nuc .btn[aria-pressed="true"],#lgp .btn[aria-pressed="true"],#sol .btn[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.steps{display:flex;gap:10px;padding:6px 16px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;padding:8px 16px 16px}
+.pc{border:2px solid var(--line,#cbbfa8);border-radius:14px;padding:12px 14px;background:#fffaf0}
+.pc.ok{border-color:#2a9d8f}.pc.poor{opacity:.6;border-style:dashed}
+.pc .h{font-size:13px;font-weight:700;color:var(--muted)}.pc .f{font-family:var(--mono);font-size:15px;font-weight:600;margin:6px 0;word-break:break-word}
+.pc .t{font-size:13px;margin-top:4px}.pc .t b{color:#e76f51}.tagok{color:#2a9d8f;font-weight:700}.tagno{color:#8a7a66;font-weight:700}
+
+</style></head><body>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · Organic mechanisms</span>
+      <h1 data-i="h1">Elimination Selector</h1>
+      <p class="lede" data-i="lede">Choose a substrate, a base and a temperature. See how the product splits between substitution (SN2, SN1) and elimination (E2, E1), which alkene wins, and why a cyclohexane needs a trans-diaxial hydrogen.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card" id="sec1">
+    <div class="card-h"><h2 data-i="cH">1 · Choose the conditions</h2><span class="sub" data-i="cS">Product shares are rounded textbook-style values in ethanol-type solvents, not data for one experiment.</span></div>
+    <div class="controls first"><div class="ctl presets" id="sub"></div></div>
+    <div class="controls"><div class="ctl presets" id="bas"></div></div>
+    <div class="controls"><div class="ctl presets" id="tmp"></div></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="kM">Main pathway</span><span class="v" id="sM"></span></div>
+      <div class="stat"><span class="k" data-i="kA">Main alkene</span><span class="v" id="sA"></span></div>
+      <div class="stat"><span class="k" data-i="kE">Elimination share</span><span class="v" id="sE"></span></div>
+    </div>
+    <div class="cv-scroll"><canvas id="en" aria-label="Product shares and alkene ratio"></canvas></div>
+  </section>
+
+  <section class="card" id="sec2">
+    <div class="card-h"><h2 data-i="mH">2 · Watch the main elimination</h2><span class="sub" data-i="mS">Drag the progress bar or press play.</span></div>
+    <div class="slider" id="stp"><button class="btn" type="button" id="play" data-i="bPlay">▶ Play</button><span class="lbl" data-i="lX">Reaction progress</span><input type="range" id="x" min="0" max="1" step="0.005" value="0" aria-label="Reaction progress"><span class="val" id="xv"></span></div>
+    <div class="cv-scroll"><canvas id="mech" aria-label="Elimination mechanism"></canvas></div>
+  </section>
+
+  <section class="card" id="sec3">
+    <div class="card-h"><h2 data-i="ch">3 · Cyclohexane: find the anti hydrogen</h2><span class="sub" data-i="chS">Bromocyclohexane. Flip the chair and see when Br and a neighbouring H are both axial.</span></div>
+    <div class="steps"><button class="btn" type="button" id="flip" data-i="bFlip">⟲ Ring flip</button><span class="val" id="cv"></span></div>
+    <div class="cv-scroll"><canvas id="chair" aria-label="Cyclohexane chair with axial and equatorial positions"></canvas></div>
+  </section>
+
+  <section class="detail">
+    <div class="card notes" id="notes" data-off="120"></div>
+    <section class="card formula">
+      <h3 data-i="fH">Rate laws</h3>
+      <div class="row"><span class="eqb">E2: rate = k [RX][base]</span><span class="eqb">E1: rate = k [RX]</span></div>
+      <p data-i="fP">Hughes, Ingold and coworkers (1948) worked out how structure decides between E1 and E2 and which alkene forms. Bartsch and Závada (1980) reviewed how base size and stereochemistry steer E2 toward Zaitsev or Hofmann products.</p>
+    </section>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">E2</h3><p data-i="e1">One step: the base removes a β-hydrogen while the leaving group departs. The H and the leaving group must be anti-periplanar.</p></div>
+    <div class="card"><h3 data-i="e2H">E1</h3><p data-i="e2">Two steps through a carbocation, so it competes with SN1 and needs 3° (or stabilized) substrates and weak bases.</p></div>
+    <div class="card"><h3 data-i="e3H">Zaitsev vs Hofmann</h3><p data-i="e3">Small bases give mostly the more substituted alkene. Bulky bases such as t-BuO⁻ pick the more accessible H and give more of the less substituted alkene.</p></div>
+    <div class="card"><h3 data-i="e4H">Temperature</h3><p data-i="e4">Elimination makes more molecules than substitution, so its entropy gain grows in importance at higher temperature.</p></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this selector simplifies</h3>
+    <ul>
+      <li data-i="sm1">Shares are rounded teaching values; real ratios depend on solvent, concentration and the exact base.</li>
+      <li data-i="sm2">Heating is modelled as tripling the odds of elimination; cis/trans alkenes are not separated.</li>
+      <li data-i="sm3">Rearrangements of carbocations are not included.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol id="refs">
+      <li>Dhar, M. L.; Hughes, E. D.; Ingold, C. K.; Mandour, A. M. M.; Maw, G. A.; Woolf, L. I. Mechanism of Elimination Reactions. Part XVI. Constitutional Influences in Elimination. A General Discussion. J. Chem. Soc. 1948, 2093–2119. doi:10.1039/JR9480002093</li>
+      <li>Bartsch, R. A.; Závada, J. Stereochemical and Base Species Dichotomies in Olefin-Forming E2 Eliminations. Chem. Rev. 1980, 80, 453–494. doi:10.1021/cr60328a001</li>
+    </ol>
+  </footer>
+</div>
+
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+// Mechanism drawing engine (ORG series): atoms, bonds, lone pairs, charges, curved arrows, state morphs.
+// Works on any 2D context g. Shared by video scenes and web pages.
+var MF=(typeof MF!=='undefined')?MF:'Inter, "Noto Sans TC", "WenQuanYi Zen Hei", sans-serif';
+const MEL={C:{r:27,f:'#4b4f63',t:'#ffffff'},H:{r:18,f:'#fffaf0',t:'#2b2d42'},O:{r:27,f:'#e76f51',t:'#ffffff'},N:{r:27,f:'#4a7fb5',t:'#ffffff'},
+ Br:{r:31,f:'#9c4a3c',t:'#ffffff'},Cl:{r:29,f:'#5a9e4b',t:'#ffffff'},I:{r:33,f:'#7a5cc4',t:'#ffffff'},S:{r:30,f:'#d9a514',t:'#2b2d42'},B:{r:26,f:'#e8a87c',t:'#2b2d42'},
+ P:{r:30,f:'#f28c28',t:'#ffffff'},Na:{r:28,f:'#9aa3ad',t:'#2b2d42'},Mg:{r:28,f:'#9aa3ad',t:'#2b2d42'},Li:{r:26,f:'#9aa3ad',t:'#2b2d42'}};
+const MCOL={ink:'#2b2d42',arrow:'#d1495b',half:'#2a9d8f',pos:'#e76f51',neg:'#2a9d8f',sub:'#8a7a66',group:'#e9c46a',tag:'#e9c46a'};
+function mR(a){if(a.el==='G'){return a.r||Math.max(26,(a.lab||'').length*11+8)}return (MEL[a.el]||MEL.C).r*(a.s||1)}
+function mDot(g,x,y,r,fill,al){g.save();g.globalAlpha*=al;g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=fill;g.fill();g.lineWidth=2.5;g.strokeStyle=MCOL.ink;g.stroke();
+ g.beginPath();g.arc(x-r*.32,y-r*.32,r*.28,0,7);g.fillStyle='rgba(255,255,255,.42)';g.fill();g.restore()}
+function mAtom(g,a,al){if(al<=0.01)return;const r=mR(a);g.save();g.globalAlpha*=al;
+ if(a.hl){g.beginPath();g.arc(a.x,a.y,r+12,0,7);g.fillStyle=a.hl;g.globalAlpha*=0.45;g.fill();g.globalAlpha/=0.45}
+ if(a.el==='G'){const lab=a.lab||'R';g.font=`700 26px ${MF}`;const w=Math.max(54,g.measureText(lab).width+26),h=48;g.beginPath();const X=a.x-w/2,Y=a.y-h/2,rr=h/2;
+  g.moveTo(X+rr,Y);g.arcTo(X+w,Y,X+w,Y+h,rr);g.arcTo(X+w,Y+h,X,Y+h,rr);g.arcTo(X,Y+h,X,Y,rr);g.arcTo(X,Y,X+w,Y,rr);g.closePath();g.fillStyle=a.f||MCOL.group;g.fill();g.lineWidth=2.5;g.strokeStyle=MCOL.ink;g.stroke();
+  g.fillStyle=MCOL.ink;g.textAlign='center';g.textBaseline='middle';g.fillText(lab,a.x,a.y+1)}
+ else{const E=MEL[a.el]||MEL.C;mDot(g,a.x,a.y,r,a.f||E.f,1);g.fillStyle=E.t;g.font=`800 ${Math.round(r*(a.el.length>1?0.8:0.95))}px ${MF}`;g.textAlign='center';g.textBaseline='middle';g.fillText(a.lab||a.el,a.x,a.y+1)}
+ if(a.iso){g.font=`800 18px ${MF}`;g.fillStyle=MCOL.ink;g.textAlign='right';g.textBaseline='middle';g.fillText(a.iso,a.x-r+2,a.y-r+2)}
+ g.restore()}
+function mLP(g,a,ang,al){if(al<=0.01)return;const r=mR(a)+11,x=a.x+r*Math.cos(ang),y=a.y+r*Math.sin(ang),px=-Math.sin(ang)*7,py=Math.cos(ang)*7;g.save();g.globalAlpha*=al;g.fillStyle=MCOL.ink;
+ [[1],[-1]].forEach(([s])=>{g.beginPath();g.arc(x+px*s,y+py*s,4.6,0,7);g.fill()});g.restore()}
+function mCharge(g,a,q,ang,al){if(al<=0.01||!q)return;const r=mR(a)+(a.el==='G'?4:10),R=q.length>1?19:15;const A=ang??-Math.PI/4;const x=a.x+(a.el==='G'?(mR(a)+6)*Math.cos(A)+10:r*Math.cos(A)),y=a.y+r*Math.sin(A)-(a.el==='G'?10:0);
+ g.save();g.globalAlpha*=al;const pos=/\+/.test(q),col=pos?MCOL.pos:MCOL.neg;
+ if(q[0]==='δ'){g.font=`italic 800 26px ${MF}`;g.fillStyle=col;g.textAlign='center';g.textBaseline='middle';g.fillText(q,x,y);g.restore();return}
+ g.beginPath();g.arc(x,y,R,0,7);g.fillStyle='#fffaf0';g.fill();g.lineWidth=2.5;g.strokeStyle=col;g.stroke();g.fillStyle=col;g.font=`800 ${q.length>1?20:26}px ${MF}`;g.textAlign='center';g.textBaseline='middle';g.fillText(q==='-'?'−':q,x,y+(q==='+'?1:0));g.restore()}
+function mBondLine(g,a,b,off,al,style){const dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,nx=-uy,ny=ux;const ra=mR(a)+3,rb=mR(b)+3;
+ const x1=a.x+ux*ra+nx*off,y1=a.y+uy*ra+ny*off,x2=b.x-ux*rb+nx*off,y2=b.y-uy*rb+ny*off;g.save();g.globalAlpha*=al;g.strokeStyle=MCOL.ink;g.lineCap='round';
+ if(style==='wedge'){g.fillStyle=MCOL.ink;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2+nx*9,y2+ny*9);g.lineTo(x2-nx*9,y2-ny*9);g.closePath();g.fill()}
+ else if(style==='dash'){g.lineWidth=3.5;const n=7;for(let i=0;i<=n;i++){const k=i/n,w=2+7*k,cx=x1+(x2-x1)*k,cy=y1+(y2-y1)*k;g.beginPath();g.moveTo(cx+nx*w,cy+ny*w);g.lineTo(cx-nx*w,cy-ny*w);g.stroke()}}
+ else if(style==='partial'){g.lineWidth=5;g.setLineDash([9,9]);g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke()}
+ else{g.lineWidth=5.5;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke()}g.restore()}
+function mBond(g,A,b,al){const a=A[b[0]],c=A[b[1]];if(!a||!c)return;const o=b[2],st=b[3]||{};const al0=al*(st.al??1);if(al0<=0.01)return;
+ if(st.style&&st.style!=='plain'){mBondLine(g,a,c,0,al0*Math.min(1,o),st.style);return}
+ // order o can be fractional while morphing: first line = min(1,o), second = clamp(o-1), third = clamp(o-2)
+ const o1=Math.min(1,o),o2=Math.max(0,Math.min(1,o-1)),o3=Math.max(0,Math.min(1,o-2));const side=st.side||0;
+ if(o3>0){mBondLine(g,a,c,0,al0*o1);mBondLine(g,a,c,9,al0*o2);mBondLine(g,a,c,-9,al0*o3);return}
+ if(o2>0){if(side){mBondLine(g,a,c,0,al0*o1);mBondLine(g,a,c,10*side,al0*o2)}else{const s=4.5+1.5*o2;mBondLine(g,a,c,-s*o2,al0*o1);mBondLine(g,a,c,s,al0*o2)}return}
+ mBondLine(g,a,c,0,al0*o1)}
+function mKey(b){return b[0]<b[1]?b[0]+'|'+b[1]:b[1]+'|'+b[0]}
+// state: {A:{id:{x,y,el,lab,q,qa,lp:[angles],hl,iso,al}}, B:[[a,b,order,{style,side,al}]], L:[{x,y,t,...}] labels}
+function mDraw(g,S,al=1){if(al<=0)return;const A=S.A;
+ (S.B||[]).forEach(b=>mBond(g,A,b,al*(b[4]??1)));
+ for(const id in A){const a=A[id];const aa=al*(a.al??1);mAtom(g,a,aa);(a.lp||[]).forEach((an,i)=>mLP(g,a,an,aa*((a.lpa&&a.lpa[i]!=null)?a.lpa[i]:1)));
+  (a.rad||[]).forEach(an=>{const r=mR(a)+11;g.save();g.globalAlpha*=aa;g.fillStyle=MCOL.ink;g.beginPath();g.arc(a.x+r*Math.cos(an),a.y+r*Math.sin(an),5.5,0,7);g.fill();g.restore()});
+  if(a.q)mCharge(g,a,a.q,a.qa,aa*(a.qal??1));if(a.q2)mCharge(g,a,a.q2,a.qa2??a.qa,aa*(a.q2al??1))}
+ (S.L||[]).forEach(l=>mText(g,l.x,l.y,l.t,al*(l.al??1),l))}
+function mText(g,x,y,t,al,o={}){if(al<=0.01)return;g.save();g.globalAlpha*=al;g.font=`${o.w||'700'} ${o.sz||26}px ${MF}`;g.fillStyle=o.col||MCOL.sub;g.textAlign=o.align||'center';g.textBaseline='middle';g.fillText(t,x,y);g.restore()}
+const mlerp=(a,b,k)=>a+(b-a)*k;
+function angLerp(a,b,k){let d=b-a;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return a+d*k}
+function mMorph(S0,S1,k){const e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;const A={};const ids=new Set([...Object.keys(S0.A),...Object.keys(S1.A)]);
+ for(const id of ids){const a=S0.A[id],b=S1.A[id];
+  if(a&&b){const n={...b,x:mlerp(a.x,b.x,e),y:mlerp(a.y,b.y,e),al:mlerp(a.al??1,b.al??1,e)};const la=a.lp||[],lb=b.lp||[],n2=Math.max(la.length,lb.length);n.lp=[];n.lpa=[];
+    for(let i=0;i<n2;i++){if(i<la.length&&i<lb.length){n.lp.push(angLerp(la[i],lb[i],e));n.lpa.push(1)}else if(i<la.length){n.lp.push(la[i]);n.lpa.push(1-e)}else{n.lp.push(lb[i]);n.lpa.push(e)}}
+    if(a.q===b.q){n.q=b.q;n.qa=angLerp(a.qa??-Math.PI/4,b.qa??-Math.PI/4,e)}else{n.q=a.q;n.qal=1-e;n.qa=a.qa;n.q2=b.q;n.q2al=e;n.qa2=b.qa}
+    n.hl=e<0.5?a.hl:b.hl;A[id]=n}
+  else if(a){A[id]={...a,al:(a.al??1)*(1-e)}}else{A[id]={...b,al:(b.al??1)*e}}}
+ const m0={},m1={};(S0.B||[]).forEach(b=>m0[mKey(b)]=b);(S1.B||[]).forEach(b=>m1[mKey(b)]=b);const B=[];
+ for(const k of new Set([...Object.keys(m0),...Object.keys(m1)])){const a=m0[k],b=m1[k];
+  if(a&&b){const sa=a[3]||{},sb=b[3]||{};if((sa.style||'')!==(sb.style||'')){B.push([a[0],a[1],a[2],sa,1-e]);B.push([b[0],b[1],b[2],sb,e])}else B.push([b[0],b[1],mlerp(a[2],b[2],e),{...sb,side:sb.side??sa.side},1])}
+  else if(a){B.push([a[0],a[1],a[2],a[3]||{},1-e])}else{B.push([b[0],b[1],b[2],b[3]||{},e])}}
+ const L=[...(S0.L||[]).map(l=>({...l,al:(l.al??1)*(1-e)})),...(S1.L||[]).map(l=>({...l,al:(l.al??1)*e}))];
+ return {A,B,L}}
+// curved arrow endpoints. spec: ['b',a,b,off] bond (off shifts across bond), ['l',a,ang] lone pair, ['a',a] atom, ['m',a,b] new-bond midpoint, ['p',x,y] point
+function mPt(S,sp,end){const A=S.A;
+ if(sp[0]==='b'){const a=A[sp[1]],b=A[sp[2]];const dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy)||1;const f=sp[4]??0.5;return {x:a.x+dx*f+(-dy/L)*(sp[3]||0),y:a.y+dy*f+(dx/L)*(sp[3]||0)}}
+ if(sp[0]==='l'){const a=A[sp[1]];const r=mR(a)+12;return {x:a.x+r*Math.cos(sp[2]),y:a.y+r*Math.sin(sp[2])}}
+ if(sp[0]==='a'){const a=A[sp[1]];return {x:a.x,y:a.y,r:mR(a)+10}}
+ if(sp[0]==='m'){const a=A[sp[1]],b=A[sp[2]];const f=sp[3]??0.5;return {x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f}}
+ return {x:sp[1],y:sp[2]}}
+function qb(p0,c,p1,u){const v=1-u;return {x:v*v*p0.x+2*v*u*c.x+u*u*p1.x,y:v*v*p0.y+2*v*u*c.y+u*u*p1.y}}
+// arrow {f:spec,t:spec,b:bend px (+ = left of travel), half:true for fishhook}
+function mArrow(g,S,ar,k,al=1){if(k<=0||al<=0)return;const p0=mPt(S,ar.f),p1r=mPt(S,ar.t);const dx=p1r.x-p0.x,dy=p1r.y-p0.y,L=Math.hypot(dx,dy)||1;const bend=ar.b??-60;
+ const c={x:(p0.x+p1r.x)/2+(-dy/L)*bend,y:(p0.y+p1r.y)/2+(dx/L)*bend};let p1=p1r;
+ if(p1r.r){const vx=c.x-p1r.x,vy=c.y-p1r.y,vl=Math.hypot(vx,vy)||1;p1={x:p1r.x+vx/vl*p1r.r,y:p1r.y+vy/vl*p1r.r}}
+ const kk=Math.min(1,k),n=Math.max(3,Math.round(40*kk));const pts=[];for(let i=0;i<=n;i++)pts.push(qb(p0,c,p1,i/n*kk));
+ const col=ar.col||(ar.half?MCOL.half:MCOL.arrow);g.save();g.globalAlpha*=al;g.lineCap='round';g.lineJoin='round';
+ g.strokeStyle='rgba(255,250,240,.85)';g.lineWidth=11;g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y));g.stroke();
+ g.strokeStyle=col;g.lineWidth=5.5;g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y));g.stroke();
+ const tip=pts[pts.length-1],pr=pts[Math.max(0,pts.length-3)];const ang=Math.atan2(tip.y-pr.y,tip.x-pr.x);const h=22;
+ g.fillStyle=col;g.beginPath();g.moveTo(tip.x+4*Math.cos(ang),tip.y+4*Math.sin(ang));
+ if(ar.half){g.lineTo(tip.x-h*Math.cos(ang-0.5),tip.y-h*Math.sin(ang-0.5));g.lineTo(tip.x-h*0.55*Math.cos(ang),tip.y-h*0.55*Math.sin(ang))}
+ else{g.lineTo(tip.x-h*Math.cos(ang-0.45),tip.y-h*Math.sin(ang-0.45));g.lineTo(tip.x-h*0.6*Math.cos(ang),tip.y-h*0.6*Math.sin(ang));g.lineTo(tip.x-h*Math.cos(ang+0.45),tip.y-h*Math.sin(ang+0.45))}
+ g.closePath();g.fill();g.restore()}
+// play a mechanism M={st:[S0..Sn], ar:[[arrows for step 0], ...]} at continuous position p (0..n).
+// within step i: frac f: 0-0.5 arrows grow (staggered), 0.5-0.62 hold, 0.62-1 morph to next state while arrows fade
+function mAt(g,M,p,al=1){const n=M.st.length-1;p=Math.max(0,Math.min(n,p));const i=Math.min(n,Math.floor(p)),f=p-i;
+ if(i>=n||f<=0){mDraw(g,M.st[i],al);return}
+ const ars=M.ar[i]||[];const grow=ars.length?0.5:0.0;
+ if(f<0.62&&ars.length){mDraw(g,M.st[i],al);const m=ars.length;ars.forEach((a,j)=>{const s=j*grow/(m+0.6),k=Math.min(1,Math.max(0,(f-s)/(grow*1.6/(m+0.6))));mArrow(g,M.st[i],a,k,al)});return}
+ const k=ars.length?(f-0.62)/0.38:Math.min(1,f/0.9);const S=mMorph(M.st[i],M.st[i+1],k);mDraw(g,S,al);ars.forEach(a=>mArrow(g,M.st[i],a,1,al*(1-Math.min(1,k*2.2))))}
+// map scene time to mechanism position: starts[i] = time step i begins, dur = step duration
+function mSeq(t,starts,dur){let p=0;for(let i=0;i<starts.length;i++){if(t>=starts[i])p=i+Math.min(1,(t-starts[i])/dur)}return p}
+// helpers to build states
+function mS(A,B,L){return {A,B:B||[],L:L||[]}}
+function mClone(S,ch={},B,L){const A={};for(const id in S.A)A[id]={...S.A[id]};for(const id in ch){if(ch[id]===null)delete A[id];else A[id]={...(A[id]||{}),...ch[id]}}return {A,B:B||S.B.map(b=>[...b]),L:L||[]}}
+const D2R=Math.PI/180;
+// ORG-04 E2 / E1
+const d=D2R;const MS={};
+function grp(lab,x,y,o={}){return lab==='H'?{x,y,el:'H',...o}:{x,y,el:'G',lab,...o}}
+// o.b: base 'EtO'|'tBuO'|'OH'; o.cb:[b1,b2] groups on Cbeta; o.ca:[a1,a2] groups on Calpha
+function E2(o={}){const cb=o.cb||['H','H'],ca=o.ca||['CH₃','H'],bl=o.b==='tBuO'?'(CH₃)₃C':'CH₃CH₂';
+ const A0={Cb:{x:430,y:360,el:'C'},Ca:{x:590,y:360,el:'C'},Hb:{x:430,y:225,el:'H'},B1:grp(cb[0],330,330),B2:grp(cb[1],360,460),Br:{x:590,y:500,el:'Br',lp:[0,90*d,180*d]},A1:grp(ca[0],700,320),A2:grp(ca[1],660,450),
+  O:{x:250,y:150,el:'O',q:'-',qa:-120*d,lp:[20*d,70*d,-60*d]},R:grp(bl,130,95)};
+ const B0=[['Cb','Ca',1],['Cb','Hb',1],['Cb','B1',1,{style:'dash'}],['Cb','B2',1,{style:'wedge'}],['Ca','Br',1],['Ca','A1',1,{style:'wedge'}],['Ca','A2',1,{style:'dash'}],['O','R',1]];
+ const s0=mS(A0,B0);
+ const A1={Cb:{x:440,y:360,el:'C'},Ca:{x:580,y:360,el:'C'},Hb:{x:350,y:175,el:'H'},B1:grp(cb[0],350,280),B2:grp(cb[1],350,440),Br:{x:640,y:600,el:'Br',q:'-',qa:-40*d,lp:[0,90*d,180*d,-90*d]},A1:grp(ca[0],670,280),A2:grp(ca[1],670,440),
+  O:{x:260,y:150,el:'O',lp:[90*d,-60*d]},R:grp(bl,140,95)};
+ const s1=mS(A1,[['Cb','Ca',2],['Cb','B1',1],['Cb','B2',1],['Ca','A1',1],['Ca','A2',1],['O','R',1],['O','Hb',1]]);
+ return {st:[s0,s1],ar:[[{f:['l','O',0],t:['a','Hb'],b:-30},{f:['b','Cb','Hb'],t:['m','Cb','Ca'],b:40},{f:['b','Ca','Br'],t:['a','Br'],b:-40}]]}}
+// E1: carbocation + water -> alkene + H3O+
+(function(){const A0={Cb:{x:430,y:360,el:'C'},Ca:{x:590,y:360,el:'C',q:'+',qa:-60*d},Hb:{x:430,y:225,el:'H'},B1:grp('H',330,330),B2:grp('H',360,460),A1:grp('CH₃',690,290),A2:grp('CH₃',690,430),
+  O:{x:250,y:150,el:'O',lp:[20*d,70*d]},Hw1:{x:190,y:110,el:'H'},Hw2:{x:200,y:210,el:'H'}};
+ const s0=mS(A0,[['Cb','Ca',1],['Cb','Hb',1],['Cb','B1',1,{style:'dash'}],['Cb','B2',1,{style:'wedge'}],['Ca','A1',1],['Ca','A2',1],['O','Hw1',1],['O','Hw2',1]]);
+ const A1={Cb:{x:440,y:360,el:'C'},Ca:{x:580,y:360,el:'C'},Hb:{x:350,y:175,el:'H'},B1:grp('H',350,280),B2:grp('H',350,440),A1:grp('CH₃',670,280),A2:grp('CH₃',670,440),
+  O:{x:260,y:150,el:'O',q:'+',qa:-90*d,lp:[60*d]},Hw1:{x:200,y:110,el:'H'},Hw2:{x:210,y:210,el:'H'}};
+ const s1=mS(A1,[['Cb','Ca',2],['Cb','B1',1],['Cb','B2',1],['Ca','A1',1],['Ca','A2',1],['O','Hw1',1],['O','Hw2',1],['O','Hb',1]]);
+ MS.e1={st:[s0,s1],ar:[[{f:['l','O',0],t:['a','Hb'],b:-30},{f:['b','Cb','Hb'],t:['m','Cb','Ca'],b:40}]]}})();
+// chair cyclohexane geometry (puckered hexagon) for anti-diaxial drawings
+function chairPts(cx,cy){const V=[[-200,25],[-110,-30],[80,0],[200,-25],[110,30],[-80,0]];return V.map(([x,y])=>({x:cx+x*1.05,y:cy+y*1.6}))}
+MF=css('--body')||MF;
+const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · 有機反應機構',h1:'脫去反應選擇器',
+lede:'選受質、鹼和溫度。看產物在取代（SN2、SN1）與脫去（E2、E1）之間怎麼分配、哪個烯類勝出，以及環己烷為什麼需要反式雙直立的氫。',
+cH:'1 · 選擇條件',cS:'產物比例是取整的教科書式數值（乙醇類溶劑），不是單一實驗數據。',kM:'主要路徑',kA:'主要烯類',kE:'脫去比例',
+mH:'2 · 看主要的脫去反應',mS:'拖動進度或按播放。',bPlay:'▶ 播放',lX:'反應進度',
+ch:'3 · 環己烷：找反式的氫',chS:'溴環己烷。翻轉椅式，看溴和鄰近的氫什麼時候同時是直立鍵。',bFlip:'⟲ 環翻轉',
+fH:'速率式',fP:'Hughes、Ingold 等人（1948）整理出結構如何決定 E1 或 E2、以及生成哪個烯類。Bartsch 與 Závada（1980）回顧鹼的大小與立體化學如何把 E2 導向 Zaitsev 或 Hofmann 產物。',
+e1H:'E2',e1:'一步完成：鹼拿走 β-氫，同時離去基離開。氫和離去基必須反式共平面。',e2H:'E1',e2:'經過碳陽離子的兩步，所以和 SN1 競爭，需要三級（或被穩定的）受質與弱鹼。',
+e3H:'Zaitsev 與 Hofmann',e3:'小的鹼主要給取代較多的烯類；t-BuO⁻ 這類大體積鹼挑比較容易拿到的氫，給出較多取代較少的烯類。',e4H:'溫度',e4:'脫去比取代多產生分子，所以溫度越高，亂度增加的影響越大。',
+smH:'這個選擇器簡化了什麼',sm1:'比例是取整的教學數值；真實比例取決於溶劑、濃度與實際用的鹼。',sm2:'加熱以「脫去勝算乘 3」表示；不區分順反烯類。',sm3:'沒有納入碳陽離子重排。',
+hub:'看見分子全部互動模擬',ai:'本頁由 AI 輔助製作。'}};
+const SUB=[{en:'1° 1-bromobutane',zh:'一級 1-溴丁烷',z:{en:'1-butene',zh:'1-丁烯'},h:null,gz:[['H','C₂H₅'],['H','H']]},
+ {en:'2° 2-bromobutane',zh:'二級 2-溴丁烷',z:{en:'2-butene',zh:'2-丁烯'},h:{en:'1-butene',zh:'1-丁烯'},gz:[['CH₃','H'],['CH₃','H']],gh:[['H','H'],['C₂H₅','H']]},
+ {en:'3° 2-bromo-2-methylbutane',zh:'三級 2-溴-2-甲基丁烷',z:{en:'2-methyl-2-butene',zh:'2-甲基-2-丁烯'},h:{en:'2-methyl-1-butene',zh:'2-甲基-1-丁烯'},gz:[['CH₃','H'],['CH₃','CH₃']],gh:[['H','H'],['CH₃','C₂H₅']]}];
+const BAS=[{l:'EtO⁻',k:'EtO',en:'small, strong base',zh:'小的強鹼'},{l:'t-BuO⁻',k:'tBuO',en:'bulky, strong base',zh:'大體積強鹼'},{l:'HO⁻',k:'OH',en:'small, strong base',zh:'小的強鹼'},{l:'I⁻',k:'I',en:'good nucleophile, very weak base',zh:'好的親核基、極弱的鹼'},{l:'EtOH',k:'EtOH',en:'weak base and nucleophile (solvolysis)',zh:'弱鹼、弱親核基（溶劑解）'}];
+// [SN2,E2,SN1,E1] at 25 °C, rounded teaching values
+const D=[[[90,10,0,0],[15,85,0,0],[90,10,0,0],[100,0,0,0],[100,0,0,0]],[[20,80,0,0],[5,95,0,0],[30,70,0,0],[100,0,0,0],[0,0,80,20]],[[0,97,2,1],[0,100,0,0],[0,95,3,2],[0,0,80,20],[0,0,80,20]]];
+// Zaitsev fraction of the alkene for E2 by base (EtO,tBuO,OH) and for E1
+const ZF=[[1,1,1],[0.8,0.47,0.8],[0.7,0.28,0.7]],ZE1=0.8;
+const S={s:1,b:0,t:0,x:0,flip:0,play:false};let gm,ge,gc,RS=null,MM=null;
+function shares(){const d=D[S.s][S.b].slice();if(S.t){d[1]*=3;d[3]*=3}const sum=d.reduce((a,b)=>a+b,0);return d.map(v=>v/sum)}
+function zfrac(){const sb=SUB[S.s];if(!sb.h)return 1;const sh=RS,e2=sh[1],e1=sh[3];if(e2+e1<1e-9)return null;const zb=S.b<3?ZF[S.s][S.b]:ZF[S.s][0];return (e2*zb+e1*ZE1)/(e2+e1)}
+function build(){RS=shares();const sb=SUB[S.s],e2=RS[1],e1=RS[3];if(e2+e1<0.005){MM=null;return}
+ if(e1>e2){MM={t:'E1',M:MS.e1}}else{const z=zfrac();const g=(z>=0.5||!sb.gh)?sb.gz:sb.gh;MM={t:'E2',z:z>=0.5,M:E2({cb:g[0],ca:g[1],b:BAS[S.b].k})}}}
+function drawEn(){const x=ge,W=1000,H=300,en=LANG==='en';x.clearRect(0,0,W,H);x.fillStyle='#fbf6ea';x.fillRect(0,0,W,H);
+ const cols=['#2a9d8f','#e76f51','#8ab17d','#e9c46a'],labs=['SN2','E2','SN1','E1'];const L=40,BW=540,Y=70;fnt(x,14,700);x.fillStyle='#2b2d42';x.textAlign='left';x.fillText(en?'product share':'產物比例',L,45);
+ let cx=L;RS.forEach((v,i)=>{const w=BW*v;if(w>0.5){x.fillStyle=cols[i];x.fillRect(cx,Y,w,46)}cx+=w});x.strokeStyle='#2b2d42';x.lineWidth=2;x.strokeRect(L,Y,BW,46);
+ RS.forEach((v,i)=>{const lx=L+i*140;x.fillStyle=cols[i];x.fillRect(lx,Y+66,18,18);fnt(x,14,800);x.fillStyle='#2b2d42';x.fillText(labs[i]+' '+Math.round(v*100)+'%',lx+26,Y+81)});
+ fnt(x,12,600);x.fillStyle='#8a7a66';x.fillText((S.t?(en?'80 °C: elimination odds ×3':'80 °C：脫去勝算 ×3'):(en?'25 °C':'25 °C'))+(S.b===4?(en?' · solvolysis is slow':' · 溶劑解很慢'):''),L,Y+116);
+ // alkene ratio
+ const sb=SUB[S.s],z=zfrac();const X0=640,XW=320;fnt(x,14,700);x.fillStyle='#2b2d42';x.fillText(en?'alkene products':'烯類產物',X0,45);
+ if(z===null){fnt(x,13,700);x.fillStyle='#8a7a66';x.fillText(en?'no elimination':'沒有脫去',X0,Y+30)}
+ else if(!sb.h){x.fillStyle='#2a9d8f';x.fillRect(X0,Y,XW,46);fnt(x,13,800);x.fillStyle='#2b2d42';x.fillText((en?sb.z.en:sb.z.zh)+(en?' (only one possible)':'（只有一種）'),X0,Y+76)}
+ else{x.fillStyle='#2a9d8f';x.fillRect(X0,Y,XW*z,46);x.fillStyle='#e76f51';x.fillRect(X0+XW*z,Y,XW*(1-z),46);x.strokeStyle='#2b2d42';x.strokeRect(X0,Y,XW,46);fnt(x,13,800);x.fillStyle='#2a9d8f';x.fillText('Zaitsev '+Math.round(z*100)+'%',X0,Y+72);x.fillStyle='#2b2d42';fnt(x,12,600);x.fillText(en?sb.z.en:sb.z.zh,X0,Y+92);
+  x.textAlign='right';fnt(x,13,800);x.fillStyle='#e76f51';x.fillText('Hofmann '+Math.round((1-z)*100)+'%',X0+XW,Y+72);x.fillStyle='#2b2d42';fnt(x,12,600);x.fillText(en?sb.h.en:sb.h.zh,X0+XW,Y+92);x.textAlign='left'}
+ fnt(x,12,600);x.fillStyle='#8a7a66';x.fillText(en?'share of the alkene fraction (approximate)':'只看烯類部分的比例（近似值）',X0,Y+126);
+ // base card
+ const bs=BAS[S.b];fnt(x,15,800);x.fillStyle='#2b2d42';x.fillText((en?'base: ':'鹼：')+bs.l,L,Y+170);fnt(x,13,600);x.fillStyle='#8a7a66';x.fillText(en?bs.en:bs.zh,L+(en?130:120),Y+170);
+ fnt(x,15,800);x.fillStyle='#2b2d42';x.fillText((en?'substrate: ':'受質：')+(en?sb.en:sb.zh),L,Y+200)}
+function drawMech(){const x=gm,W=1000,H=440,en=LANG==='en';x.clearRect(0,0,W,H);x.fillStyle='#fbf6ea';x.fillRect(0,0,W,H);
+ if(!MM){fnt(x,18,800);x.fillStyle='#e76f51';x.textAlign='center';x.fillText(en?'Substitution wins here: no elimination to show.':'這裡取代勝出：沒有脫去反應可顯示。',W/2,H/2);return}
+ x.save();x.translate(200,-50);x.scale(0.72,0.72);mAt(x,MM.M,S.x,1);x.restore();fnt(x,14,700);x.fillStyle='#2b2d42';x.textAlign='left';
+ x.fillText(MM.t==='E1'?(en?'E1 step 2: a weak base removes a β-H from the carbocation (step 1, ionization, not shown)':'E1 第二步：弱鹼從碳陽離子拿走 β-H（第一步游離未畫出）'):(en?'E2: base removes H, π bond forms, Br⁻ leaves, all at once':'E2：鹼拿走 H、形成 π 鍵、Br⁻ 離開，同時發生')+(MM.z===false?(en?' · bulky base: Hofmann H':' · 大體積鹼：拿 Hofmann 的 H'):''),20,H-18)}
+function drawChair(){const x=gc,W=1000,H=360,en=LANG==='en';x.clearRect(0,0,W,H);x.fillStyle='#fbf6ea';x.fillRect(0,0,W,H);const ax=S.flip===0;const cx=270,cy=180,R=175,T=0.16,Z=36;const P=[];
+ for(let i=0;i<6;i++){const th=Math.PI+i*Math.PI/3;const up=(i%2===1)!==(S.flip===1);P.push({x:cx+R*Math.cos(th)*(S.flip?-1:1),y:cy+R*T*Math.sin(th)+(up?-Z:Z),th,up})}
+ x.strokeStyle='#2b2d42';x.lineWidth=5;x.lineJoin='round';x.beginPath();P.forEach((p,i)=>i?x.lineTo(p.x,p.y):x.moveTo(p.x,p.y));x.closePath();x.stroke();
+ const at=(X,Y,t,col,r)=>{x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=2;x.strokeStyle='#2b2d42';x.stroke();fnt(x,r>16?15:11,800);x.fillStyle=col==='#fff'?'#2b2d42':'#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(t,X,Y+1);x.textBaseline='alphabetic'};
+ P.forEach((p,i)=>{const a={x:p.x,y:p.y+(p.up?-70:70)};const e={x:p.x+70*Math.cos(p.th)*(S.flip?-1:1),y:p.y+80*T*Math.sin(p.th)+(p.up?22:-22)};const isBr=i===0;const hot=ax&&(isBr||i===1);
+  x.strokeStyle=hot?'#e76f51':'#2b2d42';x.lineWidth=hot?5:3;x.beginPath();x.moveTo(p.x,p.y);x.lineTo(a.x,a.y);x.stroke();x.strokeStyle='#2b2d42';x.lineWidth=3;x.beginPath();x.moveTo(p.x,p.y);x.lineTo(e.x,e.y);x.stroke();
+  if(isBr){if(ax){at(a.x,a.y,'Br','#e76f51',20);at(e.x,e.y,'H','#fff',11)}else{at(e.x,e.y,'Br','#e76f51',20);at(a.x,a.y,'H','#fff',11)}}else{at(a.x,a.y,'H',hot?'#2a9d8f':'#fff',11);at(e.x,e.y,'H','#fff',11)}});
+ fnt(x,17,800);x.textAlign='left';x.fillStyle=ax?'#2a9d8f':'#e76f51';const L1=ax?(en?['Br axial: the neighbouring axial H','is anti → E2 possible']:['Br 直立：鄰近的直立 H','是反式 → 可以 E2']):(en?['Br equatorial: no anti H next door','→ no E2 until the ring flips']:['Br 平伏：鄰近碳上沒有反式 H','→ 要等環翻轉才能 E2']);L1.forEach((t,i)=>x.fillText(t,560,130+i*26));
+ fnt(x,14,600);x.fillStyle='#8a7a66';x.fillText(en?'Bromocyclohexane prefers Br equatorial,':'溴環己烷偏好 Br 在平伏位置，',560,210);x.fillText(en?'so E2 waits for the minor axial conformer.':'所以 E2 要等少數的直立構形。',560,234)}
+function texts(){const en=LANG==='en',sb=SUB[S.s];const i=RS.indexOf(Math.max(...RS));const main=['SN2','E2','SN1','E1'][i];const z=zfrac();
+ const alk=z===null?'—':(!sb.h?(en?sb.z.en:sb.z.zh):(z>=0.5?(en?sb.z.en+' (Zaitsev)':sb.z.zh+'（Zaitsev）'):(en?sb.h.en+' (Hofmann)':sb.h.zh+'（Hofmann）')));return {main,alk,e:Math.round((RS[1]+RS[3])*100)+'%'}}
+function upd(){[['sub',S.s],['bas',S.b],['tmp',S.t]].forEach(([id,v])=>$(id).querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===v))));
+ const T=texts();$('sM').textContent=T.main;$('sA').textContent=T.alk;$('sE').textContent=T.e;$('xv').textContent=Math.round(S.x*100)+'%';$('x').value=S.x;$('cv').textContent=S.flip?(LANG==='en'?'Br equatorial':'Br 平伏'):(LANG==='en'?'Br axial':'Br 直立');notes();drawEn();drawMech();drawChair()}
+function notes(){const en=LANG==='en',li=[];const sb=SUB[S.s],b=BAS[S.b];
+ if(S.b===3)li.push(en?'Iodide is an excellent nucleophile but almost no base, so it substitutes instead of eliminating.':'碘離子是很好的親核基，但幾乎不是鹼，所以只取代不脫去。');
+ else if(S.b===4)li.push(en?'Ethanol is a weak base and a weak nucleophile. Only substrates that ionize (3°, partly 2°) react at a useful rate, through a carbocation: SN1 and E1.':'乙醇是弱鹼也是弱親核基。只有會游離的受質（三級、部分二級）能以可觀速率反應，經過碳陽離子：SN1 與 E1。');
+ else if(S.b===1)li.push(en?'t-BuO⁻ is too crowded to attack carbon well, so it acts as a base, and it reaches the outer CH₃ hydrogens most easily.':'t-BuO⁻ 太擁擠，很難進攻碳，所以主要當鹼，而且最容易拿到外側 CH₃ 的氫。');
+ else li.push(en?`${b.l} is a strong base and a good nucleophile, so SN2 and E2 compete; the more crowded the carbon, the more E2.`:`${b.l} 是強鹼也是好的親核基，所以 SN2 與 E2 競爭；碳越擁擠，E2 越多。`);
+ if(S.s===0&&S.b!==1)li.push(en?'Primary carbon: the back side is open, so SN2 usually wins.':'一級碳：背面空曠，通常 SN2 勝出。');
+ if(S.s===2&&S.b<3)li.push(en?'Tertiary carbon: SN2 is blocked, and a strong base gives almost only E2.':'三級碳：SN2 被擋住，強鹼幾乎只給 E2。');
+ if(S.t)li.push(en?'Heating favours elimination: one molecule becomes three, so TΔS matters more.':'加熱有利脫去：一個分子變成三個，TΔS 的影響變大。');
+ $('notes').innerHTML=`<h2>${en?'Why':'為什麼'}</h2><ul>${li.map(s=>'<li>'+s+'</li>').join('')}</ul>`}
+function fill(){const en=LANG==='en';const mk=(id,lab,arr,f,key)=>{$(id).innerHTML=`<span class="lbl">${lab}</span>`+arr.map(c=>`<button class="btn" type="button">${f(c)}</button>`).join('');$(id).querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{S[key]=i;S.x=0;build();upd()})};
+ mk('sub',en?'Substrate':'受質',SUB,c=>en?c.en:c.zh,'s');mk('bas',en?'Base':'鹼',BAS,c=>c.l,'b');mk('tmp',en?'Temperature':'溫度',[{l:'25 °C'},{l:'80 °C'}],c=>c.l,'t')}
+function refresh(){ge=setup($('en'),1000,300);gm=setup($('mech'),1000,440);gc=setup($('chair'),1000,360);upd()}
+function applyLang(){applyI18n(TX);fill();refresh()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+$('x').oninput=e=>{S.play=false;S.x=+e.target.value;upd()};$('flip').onclick=()=>{S.flip=1-S.flip;upd()};
+let t0=0;$('play').onclick=()=>{S.x=0;S.play=true;t0=performance.now();if(!window.__simManual)requestAnimationFrame(loop)};
+function loop(now){if(!S.play)return;S.x=Math.min(1,(now-t0)/2500);upd();if(S.x<1)requestAnimationFrame(loop);else S.play=false}
+function tick(dt){if(S.tgt!=null){const d=S.tgt-S.x,st=dt*0.4;S.x=Math.abs(d)<=st?S.tgt:S.x+Math.sign(d)*st;if(S.x===S.tgt)S.tgt=null;upd();return}if(S.play){S.x=Math.min(1,S.x+dt*0.4);if(S.x>=1)S.play=false;upd()}}
+window.__sim={S,ro(){const T=texts();return {m:T.main,a:T.alk,e:T.e,sh:RS.map(v=>Math.round(v*100))}},set(o){if(o.lang){LANG=o.lang;applyLang()}['s','b','t','x','flip','play','tgt'].forEach(k=>{if(k in o)S[k]=o[k]});build();upd()},tick,refresh};
+build();applyLang();addEventListener('resize',refresh);
+
+})();</script></body></html>
