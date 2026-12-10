@@ -224,7 +224,7 @@ function drawAnim(){const x=ax_,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LAN
   fnt(x,12,700);x.fillStyle='#1f7a70';x.fillText(en?'solvent film: analyte dissolves':'溶劑膜：分析物溶進來',P.x-90,P.y+48)}
  // inlet
  x.save();x.translate(INL.x,INL.y);x.rotate(-COL);x.fillStyle='#c9ccd1';x.fillRect(0,-12,260,24);x.strokeStyle=ink;x.lineWidth=2.5;x.strokeRect(0,-12,260,24);x.fillStyle=css('--cv');x.fillRect(0,-5,250,10);x.restore();
- fnt(x,13,700);x.fillStyle=ink;x.fillText(en?'MS inlet (heated capillary)':'質譜入口（加熱毛細管）',INL.x+20,INL.y-30);
+ fnt(x,13,700);x.fillStyle=ink;x.fillText(en?'MS inlet (heated capillary)':'質譜入口（加熱毛細管）',INL.x+20,INL.y-80);
  // collection angle arc
  x.strokeStyle=mut;x.setLineDash([4,4]);x.lineWidth=1.5;x.beginPath();x.moveTo(P.x,P.y-1);x.lineTo(P.x+210,P.y-1);x.stroke();x.setLineDash([]);
  x.strokeStyle='#e76f51';x.lineWidth=2;x.beginPath();x.arc(P.x,P.y,120,-COL,0);x.stroke();fnt(x,12,700);x.fillStyle='#e76f51';x.fillText(en?'collection 10°':'收集角 10°',P.x+130,P.y-30);
