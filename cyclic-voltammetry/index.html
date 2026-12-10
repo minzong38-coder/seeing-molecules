@@ -127,7 +127,7 @@ footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(
   </section>
 
   <section class="card" id="sec2">
-    <div class="card-h"><h2 data-i="c2H">2 · The scan-rate test</h2><span class="sub" data-i="c2S">The same couple run at seven scan rates from 0.01 to 1 V/s. Left: peak current versus √v; the dashed line is the Randles–Ševčík equation for a reversible couple. Right: peak separation versus scan rate; 59 mV is the reversible limit for one electron.</span></div>
+    <div class="card-h"><h2 data-i="c2H">2 · The scan-rate test</h2><span class="sub" data-i="c2S">The same couple run at seven scan rates from 0.01 to 1 V/s. Left: peak current versus √v; the dashed line is the Randles–Ševčík equation for a reversible couple. Right: peak separation versus scan rate; 57 mV is the reversible limit for one electron (often rounded to 59 mV).</span></div>
     <div class="cv-scroll"><canvas id="rs" aria-label="Scan rate test"></canvas></div>
     <div class="status">
       <div class="stat"><span class="k" data-i="kL">ip ∝ √v ?</span><span class="v" id="sL"></span></div>
@@ -139,8 +139,8 @@ footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(
     <div class="card notes" id="notes"></div>
     <section class="card formula">
       <h3 data-i="fH">Numbers behind the picture</h3>
-      <div class="row"><span class="eqb">i<sub>p</sub> = 2.69×10⁵ n<sup>3/2</sup> A D<sup>1/2</sup> C v<sup>1/2</sup></span><span class="eqb">ΔE<sub>p</sub> ≈ 59/n mV (reversible, 25 °C)</span><span class="eqb">i = nFA·k⁰[e<sup>(1−α)f(E−E°′)</sup>C<sub>R</sub> − e<sup>−αf(E−E°′)</sup>C<sub>O</sub>]</span></div>
-      <p data-i="fP">One-electron couple R ⇌ O + e⁻ with E°′ = 0 V, only R present at the start, D = 2.4×10⁻⁵ cm²/s for both forms (similar to ferrocene in acetonitrile), 3 mm disk (A = 0.0707 cm²), α = 0.5, 25 °C. The sweep runs from −0.6 to +0.6 V and back. Diffusion is solved by finite differences with Butler–Volmer kinetics at the surface; the simulated reversible peak agrees with Randles–Ševčík within about 2%. No charging current, no solution resistance.</p>
+      <div class="row"><span class="eqb">i<sub>p</sub> = 2.69×10⁵ n<sup>3/2</sup> A D<sup>1/2</sup> C v<sup>1/2</sup></span><span class="eqb">ΔE<sub>p</sub> ≈ 57/n mV (reversible, 25 °C)</span><span class="eqb">i = nFA·k⁰[e<sup>(1−α)f(E−E°′)</sup>C<sub>R</sub> − e<sup>−αf(E−E°′)</sup>C<sub>O</sub>]</span></div>
+      <p data-i="fP">One-electron couple R ⇌ O + e⁻ with E°′ = 0 V, only R present at the start, D = 2.4×10⁻⁵ cm²/s for both forms (similar to ferrocene in acetonitrile), 3 mm disk (A = 0.0707 cm²), α = 0.5, 25 °C. The sweep runs from −0.6 to +0.6 V and back. Diffusion is solved by finite differences with Butler–Volmer kinetics at the surface; the simulated reversible peak current is within about 2% of Randles–Ševčík, and the reversible ΔEp is about 60 mV, slightly above the theoretical 57 mV because of the finite grid. No charging current, no solution resistance.</p>
     </section>
   </section>
 
@@ -184,7 +184,7 @@ function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';
  if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
 
 function cvsim(v,k0,Cm,N,snaps){const D=2.4e-5,C=Cm*1e-6,A=0.0707,F=96485,f=38.92,al=0.5;const Es=-0.6,Ew=0.6;const tt=2*(Ew-Es)/v;const L=Math.sqrt(D*tt);const xm=3.2*L,dx=xm/N;const dt=0.45*dx*dx/D;const steps=Math.ceil(tt/dt);const lam=D*dt/(dx*dx);
- let R=new Float64Array(N+1).fill(C),O=new Float64Array(N+1),R2=new Float64Array(N+1),O2=new Float64Array(N+1);const h=dx/D;const E=[],I=[],P=[];const every=Math.max(1,Math.floor(steps/1000)),pe=snaps?Math.max(1,Math.floor(steps/snaps)):0,sub=Math.max(1,Math.floor(N/80));
+ let R=new Float64Array(N+1).fill(C),O=new Float64Array(N+1),R2=new Float64Array(N+1),O2=new Float64Array(N+1);const h=dx/D;const E=[],I=[],P=[];const every=Math.max(1,Math.floor(steps/3000)),pe=snaps?Math.max(1,Math.floor(steps/snaps)):0,sub=Math.max(1,Math.floor(N/80));
  for(let s=0;s<steps;s++){const t=(s+1)*dt;const Ep=t<tt/2?Es+v*t:Ew-v*(t-tt/2);for(let i=1;i<N;i++){R2[i]=R[i]+lam*(R[i+1]-2*R[i]+R[i-1]);O2[i]=O[i]+lam*(O[i+1]-2*O[i]+O[i-1])}R2[N]=C;O2[N]=0;
   const ko=k0*Math.exp((1-al)*f*Ep),kr=k0*Math.exp(-al*f*Ep);const J=(ko*R2[1]-kr*O2[1])/(1+(ko+kr)*h);R2[0]=R2[1]-J*h;O2[0]=O2[1]+J*h;let tmp=R;R=R2;R2=tmp;tmp=O;O=O2;O2=tmp;
   if(s%every===0){E.push(Ep);I.push(F*A*J*1e6)}
@@ -195,9 +195,9 @@ const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · 電化學分析',h1
 lede:'把電極電位往上掃再掃回來，同時記錄電流。表面的分子被氧化時電流上升；接著電流下降，因為下一批分子得從更遠處擴散過來。所以伏安圖會有峰，而峰的高度與間距告訴你擴散與電子轉移的快慢。',
 cH:'1 · 一個循環，逐格看',cS:'左：伏安圖（陽極電流為正）。右上：外加電位隨時間變化。右下：還原態 R（青綠）與氧化態 O（珊瑚）的濃度對離電極距離作圖。',
 lV:'掃描速率（V/s）',lK:'電子轉移 k⁰（cm/s）',lC:'濃度（mM）',lP:'動畫',bR:'重播',kA:'陽極峰電流',kR:'Randles–Ševčík 預測',kD:'峰電位差 ΔEp',kH:'中點電位 E½',
-c2H:'2 · 掃描速率測試',c2S:'同一對氧化還原物種，用 0.01 到 1 V/s 七種掃描速率。左：峰電流對 √v；虛線是可逆系統的 Randles–Ševčík 方程式。右：峰電位差對掃描速率；單電子的可逆極限是 59 mV。',
+c2H:'2 · 掃描速率測試',c2S:'同一對氧化還原物種，用 0.01 到 1 V/s 七種掃描速率。左：峰電流對 √v；虛線是可逆系統的 Randles–Ševčík 方程式。右：峰電位差對掃描速率；單電子的可逆極限是 57 mV（常簡寫為 59 mV）。',
 kL:'ip 與 √v 成正比？',kX:'0.01 到 1 V/s 的 ΔEp',
-fH:'圖背後的數字',fP:'單電子反應 R ⇌ O + e⁻，E°′ = 0 V，一開始只有 R；兩種型態 D 都是 2.4×10⁻⁵ cm²/s（接近二茂鐵在乙腈中）；3 mm 圓盤電極（A = 0.0707 cm²）；α = 0.5；25 °C。從 −0.6 V 掃到 +0.6 V 再掃回。擴散用有限差分求解，表面用 Butler–Volmer 動力學；模擬的可逆峰與 Randles–Ševčík 相差約 2% 以內。不含充電電流與溶液電阻。',
+fH:'圖背後的數字',fP:'單電子反應 R ⇌ O + e⁻，E°′ = 0 V，一開始只有 R；兩種型態 D 都是 2.4×10⁻⁵ cm²/s（接近二茂鐵在乙腈中）；3 mm 圓盤電極（A = 0.0707 cm²）；α = 0.5；25 °C。從 −0.6 V 掃到 +0.6 V 再掃回。擴散用有限差分求解，表面用 Butler–Volmer 動力學；模擬的可逆峰電流與 Randles–Ševčík 相差約 2%，可逆 ΔEp 約 60 mV，因網格有限而略高於理論的 57 mV。不含充電電流與溶液電阻。',
 e1H:'為什麼是峰而不是平台',e1:'電位經過 E°′ 時，表面的 R 轉成 O。電流取決於新的 R 擴散進來有多快。耗乏層一直變厚，濃度梯度變緩，電流又降下來。',
 e2H:'回掃',e2:'回掃時，堆在電極旁的 O 又被還原成 R，形成陰極峰。如果 O 不穩定、會反應掉，這個峰就會變小甚至消失。',
 e3H:'掃描速率',e3:'掃得越快，留給擴散的時間越少，耗乏層越薄、梯度越陡。自由擴散的物種，峰電流與 √v 成正比（Randles–Ševčík）。若電流與 v 成正比，則指向吸附物種。',
@@ -251,7 +251,7 @@ function drawRS(){const x=c2,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==
  const H={x:620,y:30,w:420,h:260};const dm=Math.max(150,...D.map(d=>d.d))*1.15;const hx=v=>H.x+(Math.log10(v)+2)/2*H.w,hy=d=>H.y+H.h-d/dm*H.h;
  x.strokeStyle=ink;x.lineWidth=1.5;x.beginPath();x.moveTo(H.x,H.y);x.lineTo(H.x,H.y+H.h);x.lineTo(H.x+H.w,H.y+H.h);x.stroke();fnt(x,11,600);x.fillStyle=mut;x.textAlign='center';[0.01,0.1,1].forEach(v=>x.fillText(v,hx(v),H.y+H.h+18));x.fillText(en?'scan rate (V/s, log scale)':'掃描速率（V/s，對數座標）',H.x+H.w/2,H.y+H.h+38);
  x.textAlign='right';const s2=dm>500?200:dm>250?100:50;for(let d=0;d<=dm;d+=s2)x.fillText(d,H.x-8,hy(d)+4);x.save();x.translate(H.x-48,H.y+H.h/2);x.rotate(-Math.PI/2);x.textAlign='center';x.fillText('ΔEp (mV)',0,0);x.restore();
- x.setLineDash([6,5]);x.strokeStyle=PAL.teal;x.lineWidth=2;x.beginPath();x.moveTo(H.x,hy(59));x.lineTo(H.x+H.w,hy(59));x.stroke();x.setLineDash([]);fnt(x,12,800);x.fillStyle=PAL.teal;x.textAlign='left';x.fillText(en?'59 mV reversible limit':'59 mV 可逆極限',H.x+8,hy(59)-8);
+ x.setLineDash([6,5]);x.strokeStyle=PAL.teal;x.lineWidth=2;x.beginPath();x.moveTo(H.x,hy(57));x.lineTo(H.x+H.w,hy(57));x.stroke();x.setLineDash([]);fnt(x,12,800);x.fillStyle=PAL.teal;x.textAlign='left';x.fillText(en?'57 mV reversible limit':'57 mV 可逆極限',H.x+8,hy(57)-8);
  x.strokeStyle=PAL.coral;x.lineWidth=2.5;x.beginPath();D.forEach((d,i)=>{i?x.lineTo(hx(d.v),hy(d.d)):x.moveTo(hx(d.v),hy(d.d))});x.stroke();D.forEach(d=>{const on=Math.abs(d.v-S.v)<1e-9;x.fillStyle=on?PAL.gold:PAL.coral;x.strokeStyle=ink;x.lineWidth=on?2.5:1.5;x.beginPath();x.arc(hx(d.v),hy(d.d),on?8:6,0,7);x.fill();x.stroke()})}
 function fill(){$('presets').innerHTML=Object.keys(PRE).map(k=>`<button class="btn" type="button" data-p="${k}" aria-pressed="${k===S.pre}">${nm(PRE[k])}</button>`).join('');$('presets').querySelectorAll('button').forEach(b=>b.onclick=()=>set(Object.assign({pre:b.dataset.p},PV[b.dataset.p])));
  const seg=(id,opts,key)=>{$(id).innerHTML=opts.map(([v,t])=>`<button type="button" data-v="${v}" aria-pressed="${String(S[key])===String(v)}">${t}</button>`).join('');$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>set({[key]:+b.dataset.v,pre:null}))};
@@ -261,7 +261,7 @@ function stats(){const en=LANG==='en';const D=RS[S.k+'|'+S.c];$('sA').textConten
  $('sX').textContent=D[0].d.toFixed(0)+' → '+D[D.length-1].d.toFixed(0)+' mV';$('sX').className='v '+(D[D.length-1].d-D[0].d<10?'ok':'warn');
  const o=[];const rev=R.dEp<70;
  o.push(en?`Anodic peak ${fmtI(R.ia)} at ${(R.ea*1000).toFixed(0)} mV; cathodic peak at ${(R.ec*1000).toFixed(0)} mV. ΔEp = ${R.dEp.toFixed(0)} mV.`:`陽極峰 ${fmtI(R.ia)}，位於 ${(R.ea*1000).toFixed(0)} mV；陰極峰位於 ${(R.ec*1000).toFixed(0)} mV。ΔEp = ${R.dEp.toFixed(0)} mV。`);
- o.push(rev?(en?`ΔEp is close to 59 mV and does not change with scan rate: electron transfer keeps up, so the couple behaves reversibly. The peak current is ${(R.ia/R.rs*100).toFixed(0)}% of the Randles–Ševčík value.`:`ΔEp 接近 59 mV 且不隨掃描速率改變：電子轉移跟得上，系統表現為可逆。峰電流是 Randles–Ševčík 值的 ${(R.ia/R.rs*100).toFixed(0)}%。`)
+ o.push(rev?(en?`ΔEp is close to the reversible value (57 mV in theory; about 60 mV on this simulation grid) and does not change with scan rate: electron transfer keeps up, so the couple behaves reversibly. The peak current is ${(R.ia/R.rs*100).toFixed(0)}% of the Randles–Ševčík value.`:`ΔEp 接近可逆值（理論 57 mV；這個模擬網格約 60 mV），且不隨掃描速率改變：電子轉移跟得上，系統表現為可逆。峰電流是 Randles–Ševčík 值的 ${(R.ia/R.rs*100).toFixed(0)}%。`)
   :(en?`ΔEp is ${R.dEp.toFixed(0)} mV and grows from ${D[0].d.toFixed(0)} to ${D[D.length-1].d.toFixed(0)} mV between 0.01 and 1 V/s: electron transfer is too slow to stay at equilibrium. The peaks are also lower, ${(R.ia/R.rs*100).toFixed(0)}% of the reversible value.`:`ΔEp 為 ${R.dEp.toFixed(0)} mV，且從 0.01 到 1 V/s 由 ${D[0].d.toFixed(0)} 增加到 ${D[D.length-1].d.toFixed(0)} mV：電子轉移太慢，無法維持平衡。峰也較低，只有可逆值的 ${(R.ia/R.rs*100).toFixed(0)}%。`));
  if(!rev)o.push(en?'The peak current still grows with √v (diffusion control), but with a smaller slope than the reversible line in panel 2.':'峰電流仍與 √v 成正比（擴散控制），只是斜率比第 2 區的可逆直線小。');
  o.push(en?'E½, the midpoint of the two peaks, stays at about 0 mV, so it estimates E°′ even when the peaks are far apart (α = 0.5 here).':'E½（兩峰中點）維持在約 0 mV，所以即使兩峰拉開仍可估計 E°′（這裡 α = 0.5）。');
