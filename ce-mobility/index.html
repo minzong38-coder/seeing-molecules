@@ -1,0 +1,250 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Capillary electrophoresis: electrophoretic mobility, electroosmotic flow and migration order | Seeing Molecules</title>
+<meta name="description" content="Interactive simulation: change voltage, buffer pH and capillary coating, watch cations, a neutral marker and anions move through a fused-silica capillary, and see how electrophoretic mobility and electroosmotic flow add up to set the migration order in the electropherogram.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+#cap,#eph{min-width:760px}
+.stat .v.warn{color:#e76f51}.stat .v.ok{color:#2a9d8f}
+
+</style></head><body>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · Capillary electrophoresis</span>
+      <h1 data-i="h1">What Moves Ions in a Capillary?</h1>
+      <p class="lede" data-i="lede">A fused-silica capillary filled with buffer sits between two electrodes. Each ion is pulled by the field toward the electrode of opposite charge: that is electrophoresis. At the same time the charged silica wall drags the whole liquid toward the cathode: that is electroosmotic flow (EOF). What the detector sees is the sum of the two.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card" id="sec1">
+    <div class="card-h"><h2 data-i="cH">1 · Seven species, one capillary</h2><span class="sub" data-i="cS">Inlet at the anode (+), detector window 50 cm along a 60 cm capillary, outlet at the cathode (−). Top: where each species is right now. Middle: its mobility arrows. Bottom: the electropherogram the detector records.</span></div>
+    <div class="controls first"><div class="ctl presets" id="presets"></div></div>
+    <div class="controls">
+      <div class="ctl"><label for="V"><span data-i="lV">Voltage</span> <span class="val" id="vV"></span></label><input type="range" id="V" min="5" max="30" step="0.5"></div>
+      <div class="ctl"><label for="pH"><span data-i="lpH">Buffer pH</span> <span class="val" id="vpH"></span></label><input type="range" id="pH" min="2" max="11" step="0.1"></div>
+      <div class="ctl"><label data-i="lW">Capillary wall</label><div class="seg" id="ws"></div></div>
+    </div>
+    <div class="cv-scroll"><canvas id="cap" aria-label="Ions moving in the capillary and their mobility arrows"></canvas></div>
+    <div class="cv-scroll"><canvas id="eph" aria-label="Electropherogram"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="kE">EOF mobility μ_eo</span><span class="v" id="sE"></span></div>
+      <div class="stat"><span class="k" data-i="kT">Neutral marker arrives</span><span class="v" id="sT"></span></div>
+      <div class="stat"><span class="k" data-i="kD">Species detected</span><span class="v" id="sD"></span></div>
+      <div class="stat"><span class="k" data-i="kN">Plates N (neutral marker)</span><span class="v" id="sN"></span></div>
+    </div>
+  </section>
+
+  <section class="detail">
+    <div class="card notes" id="notes"></div>
+    <section class="card formula">
+      <h3 data-i="fH">Numbers behind the picture</h3>
+      <div class="row"><span class="eqb">μ_app = μ_ep + μ_eo</span><span class="eqb">v = μ_app · V / L_tot</span><span class="eqb">t = L_det · L_tot / (μ_app · V)</span><span class="eqb">N = L_det² / (2Dt + l_inj²/12)</span></div>
+      <p data-i="fP">L_tot = 60 cm, L_det = 50 cm. Electrophoretic mobilities are limiting values in water at 25 °C (K⁺ 7.6, Na⁺ 5.2, Bu₄N⁺ 2.0, Cl⁻ −7.9, benzoate −3.4, acetate −4.2, in 10⁻⁴ cm²/(V·s)); weak acids carry their charge only above their pKa (benzoic 4.2, acetic 4.8). Real buffers lower all mobilities by roughly a quarter. The EOF of bare silica rises with pH as the silanol groups ionize, to 6 × 10⁻⁴ cm²/(V·s) here. D = 1 × 10⁻⁵ cm²/s, injection plug 2 mm. A species with zero or negative apparent mobility never reaches the detector.</p>
+    </section>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">Electrophoresis</h3><p data-i="e1">The field pulls each ion; friction with the solvent holds it back. Small, highly charged ions move fastest: μ_ep ≈ q / (6πηr).</p></div>
+    <div class="card"><h3 data-i="e2H">Electroosmotic flow</h3><p data-i="e2">Ionized silanol groups make the wall negative. Cations gather next to it, and the field drags that layer, and with it the whole liquid, toward the cathode.</p></div>
+    <div class="card"><h3 data-i="e3H">Migration order</h3><p data-i="e3">With a strong EOF, everything travels toward the cathode: cations first, then all neutrals together, then anions. Neutrals are not separated from each other.</p></div>
+    <div class="card"><h3 data-i="e4H">Voltage and plates</h3><p data-i="e4">A higher voltage makes every zone faster, so there is less time to diffuse: the plate number grows with voltage (Jorgenson and Lukacs 1981), until heating sets a limit.</p></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">Mobilities are limiting values; ionic strength, temperature and viscosity in a real buffer change them.</li>
+      <li data-i="sm2">The EOF–pH curve is a smooth illustrative curve; real values depend on the buffer, the capillary history and its conditioning.</li>
+      <li data-i="sm3">Joule heating, wall adsorption and detector width are ignored, and peaks are drawn wider than their true width so that you can see them.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol id="refs">
+      <li>Jorgenson, J. W.; Lukacs, K. D. Zone electrophoresis in open-tubular glass capillaries. Anal. Chem. 1981, 53, 1298–1302. doi:10.1021/ac00231a037</li>
+      <li>Jorgenson, J. W.; Lukacs, K. D. Capillary zone electrophoresis. Science 1983, 222, 266–272. doi:10.1126/science.6623076</li>
+    </ol>
+  </footer>
+</div>
+
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · 毛細管電泳',h1:'毛細管裡什麼在推動離子？',
+lede:'一根裝滿緩衝液的熔融石英毛細管架在兩個電極之間。電場把每個離子拉向電荷相反的電極，這是電泳。同時，帶電的石英管壁把整管液體拖向陰極，這是電滲流（EOF）。偵測器看到的是兩者相加的結果。',
+cH:'1 · 七種物質，一根毛細管',cS:'進樣端接陽極（+），偵測窗在 60 cm 毛細管的 50 cm 處，出口接陰極（−）。上：每種物質現在的位置。中：遷移率箭頭。下：偵測器記錄的電泳圖。',
+lV:'電壓',lpH:'緩衝液 pH',lW:'毛細管內壁',kE:'電滲遷移率 μ_eo',kT:'中性標記到達',kD:'偵測到的物質',kN:'板數 N（中性標記）',
+fH:'圖背後的數字',fP:'L_tot = 60 cm，L_det = 50 cm。電泳遷移率用 25 °C 水中的極限值（K⁺ 7.6、Na⁺ 5.2、Bu₄N⁺ 2.0、Cl⁻ −7.9、苯甲酸根 −3.4、乙酸根 −4.2，單位 10⁻⁴ cm²/(V·s)）；弱酸只有在 pH 高於 pKa 時才帶電（苯甲酸 4.2、乙酸 4.8）。真實緩衝液會讓遷移率降低約四分之一。裸石英的電滲流隨 pH 上升而增加（矽醇基解離），這裡最高 6 × 10⁻⁴ cm²/(V·s)。D = 1 × 10⁻⁵ cm²/s，進樣區帶 2 mm。表觀遷移率為零或負值的物質永遠到不了偵測器。',
+e1H:'電泳',e1:'電場拉離子，溶劑的摩擦力把它拖住。體積小、電荷多的離子跑得最快：μ_ep ≈ q / (6πηr)。',
+e2H:'電滲流',e2:'矽醇基解離讓管壁帶負電，陽離子聚集在管壁旁，電場拖動這層陽離子，連帶整管液體流向陰極。',
+e3H:'出峰順序',e3:'電滲流夠強時，所有東西都往陰極走：先是陽離子，接著所有中性分子一起出來，最後是陰離子。中性分子彼此分不開。',
+e4H:'電壓與板數',e4:'電壓越高，每個區帶越快到達，擴散的時間越少，所以板數隨電壓增加（Jorgenson 與 Lukacs 1981），直到發熱成為限制。',
+smH:'這個模型簡化了什麼',sm1:'遷移率用極限值；真實緩衝液的離子強度、溫度與黏度都會改變它。',sm2:'電滲流對 pH 的曲線是示意的平滑曲線；實際數值取決於緩衝液、毛細管的使用歷史與活化方式。',sm3:'忽略焦耳熱、管壁吸附與偵測窗寬度；峰畫得比真實寬度寬，方便看見。',
+hub:'看見分子全部互動模擬',ai:'本頁以 AI 輔助製作。'}};
+const S={V:25,pH:9,wall:'bare',pre:'std'};
+const nm=o=>LANG==='en'?o.en:o.zh;
+const PRE={std:{en:'pH 9, 25 kV',zh:'pH 9，25 kV'},acid:{en:'pH 3',zh:'pH 3'},mid:{en:'pH 4.5',zh:'pH 4.5'},coat:{en:'Coated wall (no EOF)',zh:'塗層管壁（無電滲流）'},low:{en:'10 kV',zh:'10 kV'}};
+const PV={std:{V:25,pH:9,wall:'bare'},acid:{V:25,pH:3,wall:'bare'},mid:{V:25,pH:4.5,wall:'bare'},coat:{V:25,pH:9,wall:'coated'},low:{V:10,pH:9,wall:'bare'}};
+const LT=60,LD=50,DIF=1e-5,LINJ=0.2,EOFMAX=6.0;
+const SP=[{id:'K',en:'K⁺',zh:'K⁺',mu:7.62,col:PAL.coral},{id:'Na',en:'Na⁺',zh:'Na⁺',mu:5.19,col:'#c2410c'},{id:'TBA',en:'Bu₄N⁺',zh:'Bu₄N⁺',mu:2.02,col:PAL.gold},
+ {id:'N',en:'neutral',zh:'中性',mu:0,col:PAL.gray},{id:'Bz',en:'benzoate',zh:'苯甲酸根',mu:-3.36,pka:4.20,col:PAL.blue},{id:'Ac',en:'acetate',zh:'乙酸根',mu:-4.24,pka:4.76,col:PAL.teal},{id:'Cl',en:'Cl⁻',zh:'Cl⁻',mu:-7.91,col:PAL.purple}];
+let R=[],M={};
+function compute(){const eo=S.wall==='bare'?EOFMAX/(1+Math.pow(10,0.6*(5.0-S.pH))):0;const V=S.V*1000;
+ R=SP.map(s=>{const a=s.pka?1/(1+Math.pow(10,s.pka-S.pH)):1;const ep=s.mu*a,app=ep+eo;const v=app*1e-4*V/LT;const t=v>0?LD/v:Infinity;const sx2=2*DIF*(isFinite(t)?t:0)+LINJ*LINJ/12;
+  return Object.assign({},s,{a,ep,app,v,t,ok:isFinite(t)&&t<1800,sx:Math.sqrt(sx2),st:isFinite(t)?Math.sqrt(sx2)/v:0,N:isFinite(t)?LD*LD/sx2:0})});
+ const det=R.filter(r=>r.ok);const tl=det.length?Math.max(...det.map(r=>r.t)):60;M={eo,det,tmax:Math.max(120,tl*1.15),tn:R[3].t,N:R[3].ok?R[3].N:0}}
+const W1=1100,H1=480,W2=1100,H2=260;let c1,c2,clk=0;
+const JIT=(()=>{let s=3;const r=()=>(s=(s*16807)%2147483647)/2147483647;return Array.from({length:14},()=>[r()-0.5,r()])})();
+const fmt=t=>t<120?t.toFixed(0)+' s':(t/60).toFixed(1)+' min';
+function drawCap(){const x=c1,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';x.clearRect(0,0,W1,H1);x.fillStyle=css('--cv');x.fillRect(0,0,W1,H1);
+ const X0=120,X1=1000,Y0=46,Hh=86,px=d=>X0+(X1-X0)*d/LT;
+ x.fillStyle='rgba(74,127,181,.08)';rr(x,X0,Y0,X1-X0,Hh,Hh/2);x.fill();x.strokeStyle=ink;x.lineWidth=2;x.stroke();
+ if(S.wall==='bare'&&M.eo>0.2){fnt(x,11,800);x.fillStyle=mut;x.textAlign='center';for(let i=0;i<26;i++){const xx=X0+30+(X1-X0-60)*i/25;x.fillText('−',xx,Y0+11);x.fillText('−',xx,Y0+Hh-3)}}
+ else if(S.wall==='coated'){x.strokeStyle=PAL.green;x.lineWidth=4;x.beginPath();x.moveTo(X0+30,Y0+2);x.lineTo(X1-30,Y0+2);x.moveTo(X0+30,Y0+Hh-2);x.lineTo(X1-30,Y0+Hh-2);x.stroke()}
+ // electrodes
+ [[X0-40,'+',PAL.coral,en?'anode (inlet)':'陽極（進樣端）'],[X1+40,'−',PAL.teal,en?'cathode (outlet)':'陰極（出口）']].forEach(([cx,s,col,lab])=>{x.fillStyle=col;x.beginPath();x.arc(cx,Y0+Hh/2,26,0,7);x.fill();fnt(x,28,800);x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(s,cx,Y0+Hh/2+1);x.textBaseline='alphabetic';fnt(x,12,700);x.fillStyle=mut;x.fillText(lab,cx,Y0+Hh+30)});
+ const xd=px(LD);x.fillStyle='rgba(233,196,106,.35)';x.fillRect(xd-6,Y0-10,12,Hh+20);fnt(x,12,800);x.fillStyle=mut;x.textAlign='center';x.fillText(en?'detector':'偵測窗',xd,Y0-16);
+ // EOF arrow
+ if(M.eo>0.05){x.strokeStyle=mut;x.lineWidth=2;x.setLineDash([6,5]);x.beginPath();x.moveTo(X0+60,Y0-18);x.lineTo(X0+300,Y0-18);x.stroke();x.setLineDash([]);x.fillStyle=mut;x.beginPath();x.moveTo(X0+300,Y0-18);x.lineTo(X0+290,Y0-24);x.lineTo(X0+290,Y0-12);x.fill();fnt(x,12,700);x.textAlign='left';x.fillText(en?'EOF':'電滲流',X0+310,Y0-14)}
+ // species dots
+ const T=clk*M.tmax;R.forEach((r,i)=>{let d=r.v*T;const yy=Y0+12+(Hh-24)*(i+0.5)/R.length;if(d<-2)return;if(d>LT+2)return;const sxp=(X1-X0)*Math.max(r.sx,0.15)/LT;
+  JIT.forEach(([g,v])=>{const xx=px(d)+g*2*sxp;if(xx<X0+4||xx>X1-4)return;x.fillStyle=r.col;x.globalAlpha=0.85;x.beginPath();x.arc(xx,yy+(v-0.5)*4,5,0,7);x.fill()});x.globalAlpha=1});
+ fnt(x,12,600);x.fillStyle=mut;x.textAlign='left';x.fillText((en?'clock: ':'時間：')+fmt(T),X0,Y0+Hh+52);
+ // mobility arrows
+ const Y2=Y0+Hh+80,rowH=34,cx=520,sc=18;fnt(x,12,700);x.fillStyle=mut;x.textAlign='left';x.fillText(en?'mobility (10⁻⁴ cm²/V·s): thin = electrophoresis, dashed = EOF, thick = sum':'遷移率（10⁻⁴ cm²/V·s）：細 = 電泳、虛線 = 電滲流、粗 = 合成',X0,Y2-12);
+ x.strokeStyle=css('--cv-grid');x.lineWidth=1;x.beginPath();x.moveTo(cx,Y2);x.lineTo(cx,Y2+rowH*R.length);x.stroke();
+ const arr=(x0,x1,y,col,lw,dash)=>{if(Math.abs(x1-x0)<2)return;x.strokeStyle=col;x.fillStyle=col;x.lineWidth=lw;x.setLineDash(dash?[5,4]:[]);x.beginPath();x.moveTo(x0,y);x.lineTo(x1-(x1>x0?8:-8),y);x.stroke();x.setLineDash([]);const s=x1>x0?1:-1;x.beginPath();x.moveTo(x1,y);x.lineTo(x1-s*10,y-5);x.lineTo(x1-s*10,y+5);x.fill()};
+ R.forEach((r,i)=>{const y=Y2+rowH*i+rowH/2;fnt(x,13,800);x.fillStyle=r.col;x.textAlign='right';x.fillText(nm(r),cx-165,y+4);
+  arr(cx,cx+r.ep*sc,y-7,r.col,2);arr(cx+r.ep*sc,cx+r.ep*sc+M.eo*sc,y-7,mut,2,true);arr(cx,cx+r.app*sc,y+7,ink,4);
+  fnt(x,12,700);x.textAlign='left';x.fillStyle=r.ok?ink:PAL.coral;x.fillText(r.ok?(en?'arrives ':'到達 ')+fmt(r.t):(en?'never reaches detector':'到不了偵測器'),cx+275,y+5)})}
+function drawEph(){const x=c2,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';x.clearRect(0,0,W2,H2);x.fillStyle=css('--cv');x.fillRect(0,0,W2,H2);
+ const X0=70,Y0=34,W=980,H=170,tm=M.tmax,pt=t=>X0+W*t/tm;x.strokeStyle=ink;x.lineWidth=1.5;x.beginPath();x.moveTo(X0,Y0+H);x.lineTo(X0+W,Y0+H);x.stroke();
+ const T=clk*tm;const st=[30,60,120,300,600].find(s=>tm/s<=10);fnt(x,11,600);x.fillStyle=mut;x.textAlign='center';for(let t=0;t<=tm;t+=st)x.fillText(st>=60?(t/60).toFixed(t%60?1:0):t,pt(t),Y0+H+16);x.fillText(st>=60?(en?'migration time (min)':'遷移時間（min）'):(en?'migration time (s)':'遷移時間（s）'),X0+W/2,Y0+H+34);
+ const sd=r=>Math.max(r.st,tm/350),hmin=Math.min(...M.det.map(sd).concat([99])),sig=t=>{let s=0;M.det.forEach(r=>{s+=hmin/sd(r)*Math.exp(-0.5*((t-r.t)/sd(r))**2)});return s};x.strokeStyle=ink;x.lineWidth=2;x.beginPath();const n=2200;for(let i=0;i<=n;i++){const t=tm*i/n;if(t>T)break;const y=Y0+H-H*0.85*Math.min(1.1,sig(t));i?x.lineTo(pt(t),y):x.moveTo(pt(t),y)}x.stroke();
+ fnt(x,12,800);x.textAlign='center';M.det.forEach(r=>{if(T<r.t)return;x.fillStyle=r.col;x.fillText(nm(r),pt(r.t),Y0+H-H*0.85*Math.min(1.1,sig(r.t))-8)});
+ x.textAlign='left';fnt(x,12,700);x.fillStyle=mut;x.fillText(en?'electropherogram (UV signal at the detector window)':'電泳圖（偵測窗的 UV 訊號）',X0,Y0-12)}
+function fill(){$('presets').innerHTML=Object.keys(PRE).map(k=>`<button class="btn" type="button" data-p="${k}" aria-pressed="${k===S.pre}">${nm(PRE[k])}</button>`).join('');$('presets').querySelectorAll('button').forEach(b=>b.onclick=()=>set(Object.assign({pre:b.dataset.p},PV[b.dataset.p])));
+ $('ws').innerHTML=[['bare',LANG==='en'?'bare silica':'裸石英'],['coated',LANG==='en'?'coated':'塗層']].map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${S.wall===v}">${l}</button>`).join('');$('ws').querySelectorAll('button').forEach(b=>b.onclick=()=>set({wall:b.dataset.v,pre:null}))}
+function stats(){const en=LANG==='en';$('vV').textContent=S.V+' kV';$('vpH').textContent=S.pH.toFixed(1);$('V').value=S.V;$('pH').value=S.pH;
+ $('sE').textContent=M.eo.toFixed(2)+' × 10⁻⁴';$('sT').textContent=isFinite(M.tn)&&M.tn<1800?fmt(M.tn):(en?'never':'到不了');$('sT').className='v '+(isFinite(M.tn)&&M.tn<1800?'ok':'warn');
+ $('sD').textContent=M.det.length+' / 7';$('sD').className='v '+(M.det.length==7?'ok':'warn');$('sN').textContent=M.N?Math.round(M.N/1000)*1000>0?(Math.round(M.N/1000)).toLocaleString('en')+',000':'—':'—';
+ const o=[],miss=R.filter(r=>!r.ok);
+ o.push(S.wall==='coated'?(en?'The coated wall carries no charge, so there is no EOF: only cations move toward the detector, and neutrals stay at the inlet.':'塗層管壁不帶電，沒有電滲流：只有陽離子往偵測器走，中性分子留在進樣端。'):(en?`At pH ${S.pH.toFixed(1)} the EOF mobility is ${M.eo.toFixed(2)} × 10⁻⁴ cm²/(V·s).`:`在 pH ${S.pH.toFixed(1)}，電滲遷移率為 ${M.eo.toFixed(2)} × 10⁻⁴ cm²/(V·s)。`));
+ if(M.det.length){const ord=M.det.slice().sort((a,b)=>a.t-b.t).map(r=>nm(r)).join(' → ');o.push((en?'Order at the detector: ':'到達偵測器的順序：')+ord+'.')}
+ if(miss.length)o.push(en?`${miss.map(r=>nm(r)).join(', ')} never reach${miss.length>1?'':'es'} the detector: the pull toward the anode is stronger than the EOF, or there is no flow to carry them.`:`${miss.map(r=>nm(r)).join('、')} 到不了偵測器：被拉向陽極的力量比電滲流強，或沒有電滲流帶著走。`);
+ const bz=R[4];if(bz.a<0.9&&bz.a>0.05)o.push(en?`At pH ${S.pH.toFixed(1)} only ${(bz.a*100).toFixed(0)}% of benzoic acid and ${(R[5].a*100).toFixed(0)}% of acetic acid are ionized, so their electrophoretic mobility is smaller.`:`在 pH ${S.pH.toFixed(1)}，苯甲酸只有 ${(bz.a*100).toFixed(0)}%、乙酸只有 ${(R[5].a*100).toFixed(0)}% 解離，所以電泳遷移率變小。`);
+ if(M.N)o.push(en?`The neutral marker gives about ${Math.round(M.N/1000)},000 plates at ${S.V} kV. Raise the voltage and watch N grow.`:`中性標記在 ${S.V} kV 下約有 ${Math.round(M.N/1000)},000 板。提高電壓，看 N 增加。`);
+ $('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${o.map(s=>`<li>${s}</li>`).join('')}</ul>`}
+function set(o){Object.assign(S,o);if('V' in o||'pH' in o||'wall' in o)clk=0;fill();compute();drawCap();drawEph();stats()}
+function refresh(){c1=setup($('cap'),W1,H1);c2=setup($('eph'),W2,H2);drawCap();drawEph()}
+function applyLang(){applyI18n(TX);fill();refresh();stats()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+let deb=null;['V','pH'].forEach(k=>$(k).oninput=e=>{S[k]=+e.target.value;S.pre=null;clearTimeout(deb);deb=setTimeout(()=>set({[k]:S[k]}),30)});
+function tick(dt){clk+=dt/12;if(clk>1.08)clk=1.08;drawCap();drawEph()}
+let lastT=performance.now(),hold=0;function loop(now){const dt=Math.min(0.05,(now-lastT)/1000);lastT=now;if(!window.__simManual){if(clk>=1.08){hold+=dt;if(hold>3){clk=0;hold=0}}tick(dt)}requestAnimationFrame(loop)}
+window.__sim={S,set,tick,PRE,PV,refresh,setLang(l){LANG=l;applyLang()},setClock(v){clk=v;drawCap();drawEph()},ro(){return {eof:M.eo.toFixed(1)+' ×10⁻⁴',tn:$('sT').textContent,det:M.det.length+' / 7',N:$('sN').textContent}}};
+compute();applyLang();requestAnimationFrame(loop);addEventListener('resize',refresh);matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);
+
+})();</script></body></html>
