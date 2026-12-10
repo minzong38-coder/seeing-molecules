@@ -93,7 +93,7 @@ footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);paddin
 footer a{color:var(--accent)}
 footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
 
-#cap,#eph{min-width:760px}
+#capv,#eph{min-width:760px}
 .stat .v.warn{color:#e76f51}.stat .v.ok{color:#2a9d8f}
 
 </style></head><body>
@@ -115,7 +115,7 @@ footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(
       <div class="ctl"><label for="pH"><span data-i="lpH">Buffer pH</span> <span class="val" id="vpH"></span></label><input type="range" id="pH" min="2" max="11" step="0.1"></div>
       <div class="ctl"><label data-i="lW">Capillary wall</label><div class="seg" id="ws"></div></div>
     </div>
-    <div class="cv-scroll"><canvas id="cap" aria-label="Ions moving in the capillary and their mobility arrows"></canvas></div>
+    <div class="cv-scroll"><canvas id="capv" aria-label="Ions moving in the capillary and their mobility arrows"></canvas></div>
     <div class="cv-scroll"><canvas id="eph" aria-label="Electropherogram"></canvas></div>
     <div class="status">
       <div class="stat"><span class="k" data-i="kE">EOF mobility μ_eo</span><span class="v" id="sE"></span></div>
@@ -238,7 +238,7 @@ function stats(){const en=LANG==='en';$('vV').textContent=S.V+' kV';$('vpH').tex
  if(M.N)o.push(en?`The neutral marker gives about ${Math.round(M.N/1000)},000 plates at ${S.V} kV. Raise the voltage and watch N grow.`:`中性標記在 ${S.V} kV 下約有 ${Math.round(M.N/1000)},000 板。提高電壓，看 N 增加。`);
  $('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${o.map(s=>`<li>${s}</li>`).join('')}</ul>`}
 function set(o){Object.assign(S,o);if('V' in o||'pH' in o||'wall' in o)clk=0;fill();compute();drawCap();drawEph();stats()}
-function refresh(){c1=setup($('cap'),W1,H1);c2=setup($('eph'),W2,H2);drawCap();drawEph()}
+function refresh(){c1=setup($('capv'),W1,H1);c2=setup($('eph'),W2,H2);drawCap();drawEph()}
 function applyLang(){applyI18n(TX);fill();refresh();stats()}
 $('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
 let deb=null;['V','pH'].forEach(k=>$(k).oninput=e=>{S[k]=+e.target.value;S.pre=null;clearTimeout(deb);deb=setTimeout(()=>set({[k]:S[k]}),30)});
