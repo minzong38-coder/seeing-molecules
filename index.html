@@ -9,15 +9,15 @@
    To add a category: append to CATS. To add a simulation: append to SIMS with cat + group. */
 :root{
   --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
-  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --sep:#6a8f3a; --sepchip:#edf3e4; --prep:#8a4f7d; --prepchip:#f3e8f0; --org:#b5651d; --orgchip:#f6ebe0;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --sep:#6a8f3a; --sepchip:#edf3e4; --prep:#8a4f7d; --prepchip:#f3e8f0; --org:#b5651d; --orgchip:#f6ebe0; --ec:#3d6fb0; --ecchip:#e6eef8;
   --display:"Fraunces",Georgia,"Noto Sans TC",serif; --body:"Inter","Noto Sans TC",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
-  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --sep:#a6cf72; --sepchip:#26331d; --prep:#d99ac8; --prepchip:#3a2535; --org:#f0b07a; --orgchip:#3a2a1d; color-scheme:dark}}
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --sep:#a6cf72; --sepchip:#26331d; --prep:#d99ac8; --prepchip:#3a2535; --org:#f0b07a; --orgchip:#3a2a1d; --ec:#8fb4e8; --ecchip:#1e2a3a; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
-  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --sep:#a6cf72; --sepchip:#26331d; --prep:#d99ac8; --prepchip:#3a2535; --org:#f0b07a; --orgchip:#3a2a1d; color-scheme:dark}
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --sep:#a6cf72; --sepchip:#26331d; --prep:#d99ac8; --prepchip:#3a2535; --org:#f0b07a; --orgchip:#3a2a1d; --ec:#8fb4e8; --ecchip:#1e2a3a; color-scheme:dark}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font:16px/1.6 var(--body);overflow-x:clip}
 html[lang="zh-Hant"] body{line-height:1.7}
@@ -138,7 +138,12 @@ const CATS = [
     en:{name:"Organic Chemistry", text:"How electrons move in organic reactions: curved arrows, substitution, addition, condensation and more."},
     zh:{name:"有機化學", text:"有機反應中電子怎麼移動：彎箭頭、取代、加成、縮合等反應機構。"},
     groups:[
-      {id:"mech", en:"Reaction mechanisms", zh:"反應機構"} ] }
+      {id:"mech", en:"Reaction mechanisms", zh:"反應機構"} ] },
+  { id:"ec", color:"var(--ec)", chip:"var(--ecchip)",
+    en:{name:"Electroanalysis", text:"How electrodes turn chemistry into volts and amps: potentiometry, voltammetry and sensors."},
+    zh:{name:"電化學分析", text:"電極如何把化學變成電壓與電流：電位法、伏安法與感測器。"},
+    groups:[
+      {id:"ec", en:"Electrochemical methods", zh:"電化學方法"} ] }
 ];
 
 // ---- Simulations: add one object per new page. bi:true = page has its own English/Chinese switch. ----
@@ -518,7 +523,10 @@ const SIMS = [
     zh:{name:"階梯光柵與選線", full:"ICP-OES：階梯光柵、選線與觀測方向", text:"在階梯光譜圖上找譜線，檢查 Fe、Cu、As 基質中附近的干擾線，改變解析能力，並比較軸向與徑向觀測。", tags:["階梯光柵","光譜干擾","選線","軸向與徑向"]} },
   { cat:"spec", group:"oes", url:A+"element-technique/", added:"2026-12", bi:true,
     en:{name:"Matrix Effects & Technique Chooser", full:"ICP-OES: Matrix Effects and Choosing AAS, ICP-OES or ICP-MS", text:"Add sodium or carbon, make the plasma robust, check Mg II/Mg I and an internal standard; then choose between flame AAS, graphite furnace AAS, ICP-OES and ICP-MS for your elements, levels, salt content and sample load.", tags:["matrix effect","robust plasma","internal standard","AAS vs ICP-OES vs ICP-MS"]},
-    zh:{name:"基質效應與技術選擇", full:"ICP-OES：基質效應，以及 AAS、ICP-OES、ICP-MS 怎麼選", text:"加入鈉或碳、調成穩健電漿，檢查 Mg II/Mg I 與內標；再依元素、濃度、鹽分與樣品量，在火焰 AAS、石墨爐 AAS、ICP-OES、ICP-MS 之間選擇。", tags:["基質效應","穩健電漿","內標","AAS、ICP-OES、ICP-MS 比較"]} }
+    zh:{name:"基質效應與技術選擇", full:"ICP-OES：基質效應，以及 AAS、ICP-OES、ICP-MS 怎麼選", text:"加入鈉或碳、調成穩健電漿，檢查 Mg II/Mg I 與內標；再依元素、濃度、鹽分與樣品量，在火焰 AAS、石墨爐 AAS、ICP-OES、ICP-MS 之間選擇。", tags:["基質效應","穩健電漿","內標","AAS、ICP-OES、ICP-MS 比較"]} },
+  { cat:"ec", group:"ec", url:A+"nernst/", added:"2026-12", bi:true,
+    en:{name:"Nernst & Reference Electrodes", full:"Electrode Potential: Nernst Equation and Reference Electrodes", text:"Change activity, n and temperature to see the Nernst slope; switch the reference electrode and watch the reading shift while the indicator electrode stays the same.", tags:["Nernst equation","59 mV per decade","reference electrode","Ag/AgCl, SCE"]},
+    zh:{name:"Nernst 與參考電極", full:"電極電位：Nernst 方程式與參考電極", text:"改變活性、電子數與溫度，看 Nernst 斜率；切換參考電極，看讀數平移，而指示電極本身不變。", tags:["Nernst 方程式","每十倍 59 mV","參考電極","Ag/AgCl、SCE"]} }
 ];
 
 const UI = {
