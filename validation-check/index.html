@@ -1,0 +1,290 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Method Validation Check: six questions every LC-MS/MS method must answer | Seeing Molecules</title>
+<meta name="description" content="Interactive simulation: inspect a simulated batch of LC-MS/MS bioanalytical validation data (selectivity, calibration, accuracy and precision, carryover, dilution integrity, stability), decide whether each check passes the ICH M10 criteria, and see why.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+#val{min-width:760px}
+.verd{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0 18px 16px}
+@media(max-width:760px){.verd{grid-template-columns:1fr 1fr}}
+.vc{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--panel);display:flex;flex-direction:column;gap:6px}
+.vc h4{margin:0;font-size:14px}.vc .bt{display:flex;gap:6px}.vc .why{font-size:13px;color:var(--muted);line-height:1.4}
+.vc .res{font-weight:700;font-size:14px}.vc .res.ok{color:#2a9d8f}.vc .res.bad{color:#e76f51}
+.stat .v.warn{color:#e76f51}.stat .v.ok{color:#2a9d8f}
+
+</style></head><body>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · MS quantitation</span>
+      <h1 data-i="h1">Method Validation Check</h1>
+      <p class="lede" data-i="lede">A simulated LC-MS/MS method for a drug in plasma (LLOQ 1 ng/mL, ULOQ 1000 ng/mL) has just been validated. Look at each of the six data sets, decide whether it passes the ICH M10 acceptance criteria, then check your answer. Change the hidden problems with the sliders or pick a preset.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card" id="sec1">
+    <div class="card-h"><h2 data-i="cH">1 · Six questions, one batch of data</h2><span class="sub" data-i="cS">Shaded bands are the acceptance limits. Coral marks a point outside them.</span></div>
+    <div class="controls first"><div class="ctl presets" id="presets"></div></div>
+    <div class="controls">
+      <div class="ctl"><label for="bl"><span data-i="lBl">Blank interference (% of LLOQ)</span> <span class="val" id="vBl"></span></label><input type="range" id="bl" min="0" max="60" step="1"></div>
+      <div class="ctl"><label for="sat"><span data-i="lSat">Detector saturation at ULOQ</span> <span class="val" id="vSat"></span></label><input type="range" id="sat" min="0" max="40" step="1"></div>
+      <div class="ctl"><label for="cv"><span data-i="lCv">Noise at the LLOQ (CV)</span> <span class="val" id="vCv"></span></label><input type="range" id="cv" min="2" max="40" step="1"></div>
+      <div class="ctl"><label for="co"><span data-i="lCo">Carryover (% of LLOQ)</span> <span class="val" id="vCo"></span></label><input type="range" id="co" min="0" max="80" step="1"></div>
+      <div class="ctl"><label for="dil"><span data-i="lDil">Dilution bias</span> <span class="val" id="vDil"></span></label><input type="range" id="dil" min="-40" max="20" step="1"></div>
+      <div class="ctl"><label for="ft"><span data-i="lFt">Loss after 3 freeze–thaw cycles</span> <span class="val" id="vFt"></span></label><input type="range" id="ft" min="0" max="40" step="1"></div>
+    </div>
+    <div class="controls">
+      <div class="ctl toggles"><button class="btn" type="button" id="newb" data-i="bNew">New batch</button><button class="btn" type="button" id="showall" data-i="bShow">Show all answers</button><button class="btn" type="button" id="hideall" data-i="bHide">Hide answers (quiz)</button></div>
+    </div>
+    <div class="cv-scroll"><canvas id="val" aria-label="Six validation data sets with acceptance bands"></canvas></div>
+    <div class="verd" id="verd"></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="kPass">Checks passed</span><span class="v" id="sPass"></span></div>
+      <div class="stat"><span class="k" data-i="kLloq">LLOQ accuracy / CV</span><span class="v" id="sLloq"></span></div>
+      <div class="stat"><span class="k" data-i="kCal">Calibrators within limits</span><span class="v" id="sCal"></span></div>
+      <div class="stat"><span class="k" data-i="kScore">Your score</span><span class="v" id="sScore"></span></div>
+    </div>
+  </section>
+
+  <section class="detail">
+    <div class="card notes" id="notes"></div>
+    <section class="card formula">
+      <h3 data-i="fH">The acceptance criteria used here (ICH M10, chromatography)</h3>
+      <div class="row"><span class="eqb">blank ≤ 20% of LLOQ response</span><span class="eqb">calibrators ±15% (LLOQ ±20%), ≥ 75% pass</span><span class="eqb">QC accuracy ±15%, CV ≤ 15% (LLOQ 20%)</span><span class="eqb">carryover ≤ 20% of LLOQ</span><span class="eqb">dilution ±15%, CV ≤ 15%</span><span class="eqb">stability mean within ±15%</span></div>
+      <p data-i="fP">Selectivity uses six blank plasma lots. The calibration curve has eight levels, fitted linearly with 1/x² weighting. Accuracy and precision use four QC levels (1, 3, 400 and 800 ng/mL), five replicates in each of three runs. Carryover is a blank injected right after the ULOQ. Dilution integrity uses a 5000 ng/mL sample diluted ten-fold, five replicates. Stability compares low and high QCs after three freeze–thaw cycles with their nominal values. All data are simulated teaching values; the internal-standard criteria (5%) are not shown.</p>
+    </section>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">Why the LLOQ gets ±20%</h3><p data-i="e1">At the lowest level, ion counting noise is largest, so the guideline allows a wider band there, and only there.</p></div>
+    <div class="card"><h3 data-i="e2H">Curvature hides in the middle</h3><p data-i="e2">A saturating detector bends the top of the curve. The fit still looks fine, but the high calibrators and the high QC read low.</p></div>
+    <div class="card"><h3 data-i="e3H">Carryover is about the next sample</h3><p data-i="e3">A small leftover after a ULOQ injection can be larger than the whole signal of an LLOQ sample that follows.</p></div>
+    <div class="card"><h3 data-i="e4H">Pass is not “good enough forever”</h3><p data-i="e4">Validation shows the method works under the tested conditions. Each study run still needs its own calibrators and QCs.</p></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">Each hidden problem affects only its own check; in real methods one cause (for example, a matrix effect) can show up in several.</li>
+      <li data-i="sm2">One calibration curve is used for all three runs.</li>
+      <li data-i="sm3">Matrix effect, specificity, reinjection and long-term stability are part of a full validation but are not simulated here.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol id="refs">
+      <li>International Council for Harmonisation. ICH M10: Bioanalytical method validation and study sample analysis, 2022 (guideline, not a journal article).</li>
+      <li>González, O.; Blanco, M. E.; Iriarte, G.; Bartolomé, L.; Maguregui, M. I.; Alonso, R. M. Bioanalytical chromatographic method validation according to current regulations, with a special focus on the non-well defined parameters limit of quantification, robustness and matrix effect. J. Chromatogr. A 2014, 1353, 10–27. doi:10.1016/j.chroma.2014.03.077</li>
+      <li>Kruve, A.; Rebane, R.; Kipper, K.; et al. Tutorial review on validation of liquid chromatography–mass spectrometry methods: Part I. Anal. Chim. Acta 2015, 870, 29–44. doi:10.1016/j.aca.2015.02.017</li>
+    </ol>
+  </footer>
+</div>
+
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · 質譜定量',h1:'方法確效檢查',
+lede:'一個血漿中藥物的 LC-MS/MS 模擬方法（LLOQ 1 ng/mL、ULOQ 1000 ng/mL）剛做完確效。看六組數據，判斷每一項是否符合 ICH M10 的允收標準，再核對答案。可以用滑桿改變隱藏的問題，或選一個預設情境。',
+cH:'1 · 六個問題，一批數據',cS:'陰影帶是允收範圍，珊瑚色的點落在範圍外。',
+lBl:'空白干擾（LLOQ 的 %）',lSat:'ULOQ 處偵測器飽和',lCv:'LLOQ 的雜訊（CV）',lCo:'殘留（LLOQ 的 %）',lDil:'稀釋偏差',lFt:'3 次凍融後的損失',
+bNew:'換一批數據',bShow:'顯示全部答案',bHide:'隱藏答案（測驗）',
+kPass:'通過項目',kLloq:'LLOQ 準確度 / CV',kCal:'檢量點在範圍內',kScore:'你的得分',
+fH:'這裡用的允收標準（ICH M10，層析法）',fP:'選擇性用六個空白血漿批次。檢量線八個濃度，以 1/x² 加權線性迴歸。準確度與精密度用四個 QC 濃度（1、3、400、800 ng/mL），三個分析批、每批五重複。殘留是在 ULOQ 之後立刻注射一個空白。稀釋完整性用 5000 ng/mL 的樣品稀釋十倍，五重複。穩定性比較低、高濃度 QC 經三次凍融後與標示值的差。所有數據都是教學用的模擬值；內標的標準（5%）沒有畫出。',
+e1H:'為什麼 LLOQ 允許 ±20%',e1:'最低濃度的離子計數雜訊最大，所以指引只在這一點放寬範圍。',
+e2H:'彎曲藏在中間看不到',e2:'偵測器飽和讓檢量線頂端彎下來。迴歸看起來還好，但高濃度檢量點和高濃度 QC 都偏低。',
+e3H:'殘留影響的是下一個樣品',e3:'ULOQ 之後殘留的一點點訊號，可能比緊接著的 LLOQ 樣品整個訊號還大。',
+e4H:'通過不代表永遠可靠',e4:'確效只證明方法在測試的條件下可行。每個研究分析批仍要有自己的檢量點和 QC。',
+smH:'這個模型簡化了什麼',sm1:'每個隱藏問題只影響自己那一項；真實方法中同一個原因（例如基質效應）可能出現在好幾項。',sm2:'三個分析批共用一條檢量線。',sm3:'基質效應、專一性、重複注射與長期穩定性也是完整確效的一部分，這裡沒有模擬。',
+hub:'看見分子全部互動模擬',ai:'本頁以 AI 輔助製作。'}};
+const S={bl:6,sat:3,cv:8,co:5,dil:-3,ft:4,seed:1,quiz:true,pre:'good'};
+const nm=o=>LANG==='en'?o.en:o.zh;
+const PRE={good:{en:'A good method',zh:'合格的方法'},interf:{en:'Interfering blank',zh:'空白有干擾'},sat:{en:'Saturated detector',zh:'偵測器飽和'},lloq:{en:'LLOQ set too low',zh:'LLOQ 定太低'},carry:{en:'Carryover',zh:'殘留'},dil:{en:'Dilution bias',zh:'稀釋偏差'},unst:{en:'Unstable analyte',zh:'分析物不穩定'}};
+const BASE={bl:6,sat:3,cv:8,co:5,dil:-3,ft:4,seed:1};
+const PV={good:{},interf:{bl:30},sat:{sat:40},lloq:{cv:32},carry:{co:45},dil:{dil:-24},unst:{ft:25}};
+Object.keys(PV).forEach(k=>PV[k]=Object.assign({},BASE,PV[k]));
+const KEYS=['sel','cal','ap','co','dil','st'];
+const NAME={sel:{en:'Selectivity',zh:'選擇性'},cal:{en:'Calibration curve',zh:'檢量線'},ap:{en:'Accuracy & precision',zh:'準確度與精密度'},co:{en:'Carryover',zh:'殘留'},dil:{en:'Dilution integrity',zh:'稀釋完整性'},st:{en:'Freeze–thaw stability',zh:'凍融穩定性'}};
+const LV=[1,2,5,20,100,400,800,1000],QC=[1,3,400,800];
+let ANS={},R={};
+function mul(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function gn(r){return Math.sqrt(-2*Math.log(r()+1e-12))*Math.cos(6.283185*r())}
+const cvAt=c=>Math.sqrt(9+S.cv*S.cv/c)/100; // relative SD
+const resp=c=>c*(1-S.sat/100*(c/1000));
+const mean=a=>a.reduce((p,q)=>p+q,0)/a.length,sdv=a=>{const m=mean(a);return Math.sqrt(a.reduce((p,q)=>p+(q-m)**2,0)/(a.length-1))};
+function compute(){const r=mul(S.seed*7919+11);
+ // selectivity
+ const sel=[];for(let i=0;i<6;i++)sel.push(Math.max(0,S.bl*(1+0.35*gn(r))));
+ // calibration
+ const y=LV.map(c=>resp(c)*(1+cvAt(c)*gn(r)));let sw=0,sx=0,sy=0,sxx=0,sxy=0;LV.forEach((c,i)=>{const w=1/(c*c);sw+=w;sx+=w*c;sy+=w*y[i];sxx+=w*c*c;sxy+=w*c*y[i]});
+ const b=(sw*sxy-sx*sy)/(sw*sxx-sx*sx),a=(sy-b*sx)/sw,bc=v=>(v-a)/b;
+ const cal=LV.map((c,i)=>100*(bc(y[i])/c-1));const calOk=cal.map((d,i)=>Math.abs(d)<=(i===0?20:15));const nCal=calOk.filter(x=>x).length;
+ // accuracy & precision
+ const ap=QC.map(c=>{const v=[];for(let k=0;k<15;k++)v.push(100*bc(resp(c)*(1+cvAt(c)*gn(r)))/c);return v});
+ const apS=ap.map((v,i)=>{const m=mean(v),cv=100*sdv(v)/m,lim=i===0?20:15;return{m,cv,ok:Math.abs(m-100)<=lim&&cv<=lim}});
+ // carryover
+ const co=Math.max(0,S.co*(1+0.1*gn(r)));
+ // dilution
+ const dl=[];for(let k=0;k<5;k++)dl.push(100+S.dil+4*gn(r));const dM=mean(dl),dCv=100*sdv(dl)/dM;
+ // stability
+ const fresh=[0,1].map(()=>100+2*gn(r)),st=fresh.map(f=>f*(1-S.ft/100)+2*gn(r));
+ R={sel,cal,calOk,nCal,ap,apS,co,dl,dM,dCv,st,fresh,
+  ok:{sel:sel.every(v=>v<=20),cal:nCal>=6,ap:apS.every(s=>s.ok),co:co<=20,dil:Math.abs(dM-100)<=15&&dCv<=15,st:st.every(m=>Math.abs(m-100)<=15)}}}
+function why(k){const en=LANG==='en',o=R.ok[k],f=v=>v.toFixed(0);
+ if(k==='sel'){const mx=Math.max(...R.sel);return en?`Largest blank response: ${f(mx)}% of the LLOQ signal (limit 20%).`+(o?'':' An interference that large would bias every low sample.'):`最大的空白訊號是 LLOQ 的 ${f(mx)}%（上限 20%）。`+(o?'':'干擾這麼大，每個低濃度樣品都會被高估。')}
+ if(k==='cal'){return en?`${R.nCal} of 8 calibrators back-calculate within ±15% (±20% at the LLOQ); at least 6 (75%) are needed.`+(o?(R.calOk[7]?'':' The ULOQ point fails, so the range would be cut back to the next level.'):' The highest points read low: the curve bends.'):`8 個檢量點有 ${R.nCal} 個回算在 ±15%（LLOQ ±20%）內；至少要 6 個（75%），`+(o?(R.calOk[7]?'':'ULOQ 這一點不通過，定量範圍要退到下一個濃度。'):'最高的幾點偏低：檢量線彎了。')}
+ if(k==='ap'){const bad=R.apS.map((s,i)=>s.ok?null:QC[i]).filter(x=>x!==null);const s0=R.apS[0];return (en?`LLOQ: mean ${f(s0.m)}%, CV ${s0.cv.toFixed(1)}% (limits ±20%, 20%). Other QCs: ±15%, CV 15%.`:`LLOQ：平均 ${f(s0.m)}%，CV ${s0.cv.toFixed(1)}%（上限 ±20%、20%）。其他 QC：±15%、CV 15%。`)+(o?'':(en?` Fails at ${bad.join(', ')} ng/mL.`:` 在 ${bad.join('、')} ng/mL 不通過。`))}
+ if(k==='co')return en?`Blank after the ULOQ: ${f(R.co)}% of the LLOQ signal (limit 20%).`+(o?'':' The next low sample would read high.'):`ULOQ 後的空白：LLOQ 訊號的 ${f(R.co)}%（上限 20%）。`+(o?'':'下一個低濃度樣品會被高估。');
+ if(k==='dil')return en?`Diluted 5000 ng/mL sample: mean ${f(R.dM)}% of nominal, CV ${R.dCv.toFixed(1)}% (limits ±15%, 15%).`:`稀釋後的 5000 ng/mL 樣品：平均為標示值的 ${f(R.dM)}%，CV ${R.dCv.toFixed(1)}%（上限 ±15%、15%）。`;
+ if(k==='st')return en?`After 3 freeze–thaw cycles: low QC ${f(R.st[0])}%, high QC ${f(R.st[1])}% of nominal (limit ±15%).`:`三次凍融後：低濃度 QC ${f(R.st[0])}%、高濃度 QC ${f(R.st[1])}%（範圍 ±15%）。`}
+const VW=1100,VH=600;let vx;
+function band(x,X,Y,W,H,lo,hi,y0,y1){const py=v=>Y+H-H*(v-y0)/(y1-y0);x.fillStyle='rgba(42,157,143,.14)';x.fillRect(X,py(hi),W,py(lo)-py(hi));return py}
+function panel(x,i,k){const col=i%3,row=Math.floor(i/3),X=20+col*360,Y=14+row*292,W=340,H=272,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';
+ x.fillStyle=css('--cv');x.strokeStyle=css('--cv-grid')||'#ddd';x.lineWidth=1;rr(x,X,Y,W,H,10);x.fill();x.stroke();
+ fnt(x,14,700);x.fillStyle=ink;x.textAlign='left';x.fillText((i+1)+'. '+nm(NAME[k]),X+12,Y+22);
+ const show=!S.quiz||ANS[k]!==undefined;if(show){const o=R.ok[k];fnt(x,12,800);const t=o?(en?'PASS':'通過'):(en?'FAIL':'不通過');const tw=x.measureText(t).width+16;x.fillStyle=o?PAL.teal:PAL.coral;rr(x,X+W-tw-10,Y+8,tw,20,10);x.fill();x.fillStyle='#fff';x.textAlign='center';x.fillText(t,X+W-tw/2-10,Y+22)}
+ const PX=X+44,PY=Y+40,PW=W-60,PH=H-80;x.strokeStyle=ink;x.lineWidth=1.2;x.beginPath();x.moveTo(PX,PY);x.lineTo(PX,PY+PH);x.lineTo(PX+PW,PY+PH);x.stroke();
+ fnt(x,10,600);const lab=(t,yy)=>{x.fillStyle=mut;x.textAlign='right';x.fillText(t,PX-5,yy+3)};
+ const dot=(cx,cy,ok,r=4)=>{x.beginPath();x.arc(cx,cy,r,0,7);x.fillStyle=ok?PAL.teal:PAL.coral;x.fill()};
+ if(k==='sel'){const y1=Math.max(40,Math.ceil(Math.max(...R.sel)*1.2/10)*10),py=band(x,PX,PY,PW,PH,0,20,0,y1);[0,20,y1].forEach(v=>lab(v+'%',py(v)));const bw=PW/6;R.sel.forEach((v,j)=>{x.fillStyle=v<=20?PAL.teal:PAL.coral;x.fillRect(PX+j*bw+bw*.2,py(v),bw*.6,py(0)-py(v));fnt(x,10,600);x.fillStyle=mut;x.textAlign='center';x.fillText((en?'lot ':'批 ')+(j+1),PX+j*bw+bw/2,PY+PH+14)});
+  fnt(x,10,600);x.fillStyle=mut;x.textAlign='left';x.fillText(en?'blank response, % of LLOQ':'空白訊號（LLOQ 的 %）',PX,PY+PH+32)}
+ if(k==='cal'){const y0=-40,y1=40,py=v=>PY+PH-PH*(v-y0)/(y1-y0),px=c=>PX+PW*(Math.log10(c)/3);x.fillStyle='rgba(42,157,143,.14)';x.fillRect(PX,py(15),PW,py(-15)-py(15));x.fillRect(PX,py(20),px(1.5)-PX,py(-20)-py(20));
+  [-40,-15,0,15,40].forEach(v=>lab((v>0?'+':'')+v+'%',py(v)));R.cal.forEach((d,j)=>dot(px(LV[j]),py(Math.max(y0,Math.min(y1,d))),R.calOk[j]));fnt(x,10,600);x.fillStyle=mut;x.textAlign='center';[1,10,100,1000].forEach(c=>x.fillText(c,px(c),PY+PH+14));x.textAlign='left';x.fillText(en?'back-calculated error vs ng/mL (log)':'回算誤差 vs ng/mL（對數）',PX,PY+PH+32)}
+ if(k==='ap'){const y0=40,y1=160,py=v=>PY+PH-PH*(Math.max(y0,Math.min(y1,v))-y0)/(y1-y0),bw=PW/4;[40,85,100,115,160].forEach(v=>lab(v+'%',py(v)));
+  QC.forEach((c,j)=>{const lim=j===0?20:15;x.fillStyle='rgba(42,157,143,.14)';x.fillRect(PX+j*bw+4,py(100+lim),bw-8,py(100-lim)-py(100+lim));const s=R.apS[j];R.ap[j].forEach((v,m)=>{const ok=Math.abs(v-100)<=lim;x.globalAlpha=.75;dot(PX+j*bw+bw*(.2+.6*m/14),py(v),ok,3);x.globalAlpha=1});
+   x.strokeStyle=s.ok?ink:PAL.coral;x.lineWidth=2.5;x.beginPath();x.moveTo(PX+j*bw+8,py(s.m));x.lineTo(PX+(j+1)*bw-8,py(s.m));x.stroke();fnt(x,10,600);x.fillStyle=mut;x.textAlign='center';x.fillText(c+' ng/mL',PX+j*bw+bw/2,PY+PH+14);x.fillStyle=s.ok?mut:PAL.coral;x.fillText('CV '+s.cv.toFixed(0)+'%',PX+j*bw+bw/2,PY+PH+28)})}
+ if(k==='co'){const y1=Math.max(120,R.co*1.2),py=v=>PY+PH-PH*v/y1;x.setLineDash([5,4]);x.strokeStyle=PAL.coral;x.beginPath();x.moveTo(PX,py(20));x.lineTo(PX+PW,py(20));x.stroke();x.setLineDash([]);[0,20,100].forEach(v=>lab(v+'%',py(v)));
+  const bars=[[en?'LLOQ':'LLOQ',100,PAL.gray],[en?'ULOQ':'ULOQ',y1,PAL.gray],[en?'blank after':'之後的空白',R.co,R.co<=20?PAL.teal:PAL.coral]];const bw=PW/3;bars.forEach((b_,j)=>{x.fillStyle=b_[2];x.globalAlpha=j===1?.35:1;x.fillRect(PX+j*bw+bw*.2,py(b_[1]),bw*.6,py(0)-py(b_[1]));x.globalAlpha=1;fnt(x,10,600);x.fillStyle=mut;x.textAlign='center';x.fillText(b_[0],PX+j*bw+bw/2,PY+PH+14)});
+  fnt(x,10,600);x.fillStyle=mut;x.textAlign='center';x.fillText(en?'(off scale)':'（超出刻度）',PX+bw*1.5,PY+14);x.textAlign='left';x.fillText(en?'response, % of LLOQ':'訊號（LLOQ 的 %）',PX,PY+PH+32)}
+ if(k==='dil'||k==='st'){const y0=40,y1=140,py=v=>PY+PH-PH*(Math.max(y0,Math.min(y1,v))-y0)/(y1-y0);band(x,PX,PY,PW,PH,85,115,y0,y1);[40,85,100,115,140].forEach(v=>lab(v+'%',py(v)));
+  if(k==='dil'){R.dl.forEach((v,j)=>dot(PX+PW*(.15+.7*j/4),py(v),Math.abs(v-100)<=15,5));x.strokeStyle=R.ok.dil?ink:PAL.coral;x.lineWidth=2.5;x.beginPath();x.moveTo(PX+PW*.08,py(R.dM));x.lineTo(PX+PW*.92,py(R.dM));x.stroke();fnt(x,10,600);x.fillStyle=mut;x.textAlign='left';x.fillText(en?'5000 ng/mL diluted 1:10, % of nominal':'5000 ng/mL 稀釋 10 倍（標示值的 %）',PX,PY+PH+16)}
+  else{const bw=PW/2;[0,1].forEach(j=>{const ok=Math.abs(R.st[j]-100)<=15;x.fillStyle=PAL.gray;x.globalAlpha=.45;x.fillRect(PX+j*bw+bw*.12,py(R.fresh[j]),bw*.3,py(y0)-py(R.fresh[j]));x.globalAlpha=1;x.fillStyle=ok?PAL.teal:PAL.coral;x.fillRect(PX+j*bw+bw*.52,py(R.st[j]),bw*.3,py(y0)-py(R.st[j]));fnt(x,10,600);x.fillStyle=mut;x.textAlign='center';x.fillText((j?(en?'high QC':'高 QC'):(en?'low QC':'低 QC')),PX+j*bw+bw/2,PY+PH+14)});
+   fnt(x,10,600);x.fillStyle=mut;x.textAlign='left';x.fillText(en?'grey: fresh · colour: after 3 freeze–thaw cycles':'灰：新鮮 · 彩色：三次凍融後',PX,PY+PH+30)}}}
+function draw(){const x=vx;x.clearRect(0,0,VW,VH);KEYS.forEach((k,i)=>panel(x,i,k))}
+function fill(){$('presets').innerHTML=Object.keys(PRE).map(k=>`<button class="btn" type="button" data-p="${k}" aria-pressed="${k===S.pre}">${nm(PRE[k])}</button>`).join('');$('presets').querySelectorAll('button').forEach(b=>b.onclick=()=>set(Object.assign({pre:b.dataset.p},PV[b.dataset.p])));
+ const en=LANG==='en';$('verd').innerHTML=KEYS.map((k,i)=>{const g=ANS[k],show=!S.quiz||g!==undefined,o=R.ok[k];let res='';if(show){res=g===undefined?`<span class="res ${o?'ok':'bad'}">${o?(en?'Passes':'通過'):(en?'Fails':'不通過')}</span>`:`<span class="res ${g===o?'ok':'bad'}">${g===o?(en?'Correct: ':'答對：'):(en?'Not quite: ':'答錯：')}${o?(en?'it passes':'它通過'):(en?'it fails':'它不通過')}</span>`}
+  return `<div class="vc"><h4>${i+1}. ${nm(NAME[k])}</h4><div class="bt"><button class="btn" type="button" data-k="${k}" data-g="1" aria-pressed="${g===true}">${en?'Pass':'通過'}</button><button class="btn" type="button" data-k="${k}" data-g="0" aria-pressed="${g===false}">${en?'Fail':'不通過'}</button></div>${res}${show?`<div class="why">${why(k)}</div>`:''}</div>`}).join('');
+ $('verd').querySelectorAll('button').forEach(b=>b.onclick=()=>{ANS[b.dataset.k]=b.dataset.g==='1';fill();draw();stats()})}
+function stats(){const en=LANG==='en';const vals={bl:S.bl+'%',sat:S.sat+'%',cv:S.cv+'%',co:S.co+'%',dil:(S.dil>0?'+':'')+S.dil+'%',ft:S.ft+'%'};
+ [['bl','vBl'],['sat','vSat'],['cv','vCv'],['co','vCo'],['dil','vDil'],['ft','vFt']].forEach(([k,id])=>{$(id).textContent=vals[k];$(k).value=S[k]});
+ const np=KEYS.filter(k=>R.ok[k]).length;const reveal=!S.quiz;$('sPass').textContent=reveal||Object.keys(ANS).length===6?np+' / 6':'?';$('sPass').className='v '+(np===6?'ok':'warn');
+ const s0=R.apS[0];$('sLloq').textContent=`${s0.m.toFixed(0)}% / ${s0.cv.toFixed(0)}%`;$('sLloq').className='v '+(s0.ok?'ok':'warn');$('sCal').textContent=R.nCal+' / 8';$('sCal').className='v '+(R.ok.cal?'ok':'warn');
+ const ga=Object.keys(ANS),sc=ga.filter(k=>ANS[k]===R.ok[k]).length;$('sScore').textContent=ga.length?`${sc} / ${ga.length}`:'–';$('sScore').className='v '+(ga.length&&sc===ga.length?'ok':'');
+ const fails=KEYS.filter(k=>!R.ok[k]);const o=[];
+ if(S.quiz&&ga.length<6)o.push(en?'Decide Pass or Fail for each panel, then read the explanation that appears. “Show all answers” reveals everything.':'為每個圖選「通過」或「不通過」，再看出現的解釋。「顯示全部答案」會一次揭曉。');
+ else{o.push(fails.length?(en?`This batch fails ${fails.length} check(s): ${fails.map(k=>nm(NAME[k])).join(', ')}. The method is not validated until the cause is fixed and the failed experiments are repeated.`:`這批數據有 ${fails.length} 項不通過：${fails.map(k=>nm(NAME[k])).join('、')}。找出原因、修正並重做失敗的實驗之前，方法不算確效完成。`):(en?'All six checks pass: the method can be used for study samples, each run with its own calibrators and QCs.':'六項全部通過：方法可以用來分析研究樣品，每個分析批仍要有自己的檢量點與 QC。'));
+  if((!R.ok.cal||!R.ok.ap)&&S.sat>15)o.push(en?'A curved response drags the high QC low, so accuracy can fail at 800 ng/mL even when enough calibrators pass. A quadratic fit or a lower ULOQ would be the fix.':'彎曲的響應把高濃度 QC 拉低，即使檢量點夠多通過，800 ng/mL 的準確度仍可能不通過。改用二次迴歸或降低 ULOQ 可以解決。');
+  if(!R.apS[0].ok)o.push(en?'At this noise level the LLOQ cannot meet ±20% / 20%. Raise the LLOQ (for example to 2 or 5 ng/mL) or improve the sensitivity.':'在這個雜訊下，LLOQ 達不到 ±20% / 20%。把 LLOQ 提高（例如 2 或 5 ng/mL）或提升靈敏度。')}
+ o.push(en?'Press “New batch” to draw new random replicates: borderline methods sometimes pass and sometimes fail.':'按「換一批數據」重新抽樣：處在邊緣的方法有時通過、有時不通過。');
+ $('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${o.map(s=>`<li>${s}</li>`).join('')}</ul>`}
+function set(o){const keep=Object.keys(o).every(k=>k==='quiz');Object.assign(S,o);if(!keep)ANS={};compute();fill();draw();stats()}
+function refresh(){vx=setup($('val'),VW,VH);draw()}
+function applyLang(){applyI18n(TX);fill();refresh();stats()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+$('newb').onclick=()=>set({seed:S.seed+1});$('showall').onclick=()=>set({quiz:false});$('hideall').onclick=()=>set({quiz:true});
+let deb=null;['bl','sat','cv','co','dil','ft'].forEach(k=>$(k).oninput=e=>{S[k]=+e.target.value;S.pre=null;clearTimeout(deb);deb=setTimeout(()=>set({}),40)});
+function tick(dt){}
+window.__sim={S,set,tick,PRE,PV,refresh,setLang(l){LANG=l;applyLang()},ro(){const np=KEYS.filter(k=>R.ok[k]).length,f=KEYS.filter(k=>!R.ok[k]);return {pass:np+' / 6',fail:f.length?f.map(k=>nm(NAME[k])).join(', '):'none',lloq:$('sLloq').textContent,cal:R.nCal+' / 8',ok:JSON.stringify(R.ok),fs:f.length?f.map(k=>({sel:'selectivity',cal:'curve',ap:'accuracy',co:'carryover',dil:'dilution',st:'stability'})[k]).join(', '):'none'}}};
+compute();applyLang();addEventListener('resize',refresh);matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);
+
+})();</script></body></html>
