@@ -1,0 +1,268 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>XRD: Bragg's law, interference from crystal planes and a powder pattern | Seeing Molecules</title>
+<meta name="description" content="Interactive simulation: change the angle, plane spacing and X-ray wavelength, watch two reflected waves add or cancel, see peaks sharpen with more planes, and read a NaCl, KCl or Si powder pattern with or without a Ni Kβ filter.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+#sp,#sg{min-width:760px}
+.stat .v.warn{color:#e76f51}.stat .v.ok{color:#2a9d8f}
+.ctl .v{font-family:var(--mono);font-weight:600;min-width:56px}
+
+</style></head><body>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · X-ray methods</span>
+      <h1 data-i="h1">Bragg's Law: When Do Crystal Planes Reflect X-rays?</h1>
+      <p class="lede" data-i="lede">X-rays scattered by neighbouring planes of atoms travel slightly different distances. When the extra distance 2d sin θ is a whole number of wavelengths, the waves add up and the crystal "reflects". Tilt the beam, change the spacing and the wavelength, and watch the reflections switch on.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card" id="sec1">
+    <div class="card-h"><h2 data-i="cH">1 · Two rays, one extra path</h2><span class="sub" data-i="cS">Left: X-rays reflecting from parallel planes of atoms; the coral segments are the extra path of the lower ray. Right: the waves leaving the top and second planes, and their sum. Bottom: the intensity from N planes as the angle changes.</span></div>
+    <div class="controls first"><div class="ctl presets" id="presets"></div></div>
+    <div class="controls">
+      <div class="ctl"><label data-i="lT">Angle θ</label><input type="range" id="th" min="5" max="80" step="0.05"><span class="val" id="vT"></span></div>
+      <div class="ctl"><label data-i="lD">Plane spacing d</label><input type="range" id="d" min="1" max="4" step="0.005"><span class="val" id="vD"></span></div>
+      <div class="ctl"><label data-i="lL">X-ray wavelength</label><div class="seg" id="ls"></div></div>
+      <div class="ctl"><label data-i="lN">Planes</label><div class="seg" id="ns"></div></div>
+    </div>
+    <div class="cv-scroll"><canvas id="sp" aria-label="Bragg geometry"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="kP">Extra path 2d sin θ</span><span class="v" id="sP"></span></div>
+      <div class="stat"><span class="k" data-i="kW">In wavelengths</span><span class="v" id="sW"></span></div>
+      <div class="stat"><span class="k" data-i="kB">Bragg angle (n = 1)</span><span class="v" id="sB"></span></div>
+      <div class="stat"><span class="k" data-i="kI">Reflected intensity</span><span class="v" id="sI"></span></div>
+    </div>
+  </section>
+
+  <section class="card" id="sec2">
+    <div class="card-h"><h2 data-i="c2H">2 · A powder pattern</h2><span class="sub" data-i="c2S">A powder contains crystals in every orientation, so every set of planes reflects at its own 2θ. Peaks are labelled with Miller indices (hkl) and d. Without a filter, each strong peak has a Kβ partner at lower angle.</span></div>
+    <div class="controls first">
+      <div class="ctl"><label data-i="lS">Sample</label><div class="seg" id="ss"></div></div>
+      <div class="ctl"><label data-i="lF">Kβ filter</label><div class="seg" id="fs"></div></div>
+    </div>
+    <div class="cv-scroll"><canvas id="sg" aria-label="Powder pattern"></canvas></div>
+  </section>
+
+  <section class="detail">
+    <div class="card notes" id="notes"></div>
+    <section class="card formula">
+      <h3 data-i="fH">Numbers behind the picture</h3>
+      <div class="row"><span class="eqb">nλ = 2d sin θ</span><span class="eqb">d<sub>hkl</sub> = a / √(h² + k² + l²)</span><span class="eqb">I<sub>N</sub> ∝ sin²(Nφ/2) / sin²(φ/2), φ = 2π·2d sin θ/λ</span></div>
+      <p data-i="fP">Wavelengths: Cu Kα 1.5406 Å, Cu Kβ 1.3922 Å, Co Kα 1.7890 Å, Mo Kα 0.7093 Å. Peak positions and relative intensities for NaCl (a = 5.640 Å), KCl (6.292 Å) and Si (5.431 Å) were calculated from the crystal structures with pymatgen for Cu Kα; for other wavelengths only the positions are recalculated. Kβ peaks are drawn at 18% of Kα without a filter and 1% with a Ni filter, illustrative values.</p>
+    </section>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">Not really a mirror</h3><p data-i="e1">Every atom scatters a little in all directions. Only at the Bragg angle do the scattered waves from millions of planes arrive in step. That is why the reflection is so sharp and why it appears only at certain angles.</p></div>
+    <div class="card"><h3 data-i="e2H">Why plot 2θ?</h3><p data-i="e2">The reflected beam is turned by 2θ from the incoming beam, and that angle is what a diffractometer measures between source and detector.</p></div>
+    <div class="card"><h3 data-i="e3H">Wavelength matters</h3><p data-i="e3">A shorter wavelength squeezes the pattern to lower angles and reaches more reflections. Cu Kα is the standard for powders; Mo Kα is common for single crystals.</p></div>
+    <div class="card"><h3 data-i="e4H">Same lattice, different intensities</h3><p data-i="e4">NaCl and KCl have the same structure, but KCl's (111) peak almost disappears because K⁺ and Cl⁻ have the same number of electrons and their scattering cancels. Intensities carry information about which atoms sit where.</p></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">The ray picture treats planes as partial mirrors; the full theory sums scattering from every atom (structure factor).</li>
+      <li data-i="sm2">Peak widths in the powder pattern are fixed; real widths depend on the instrument and on crystallite size (see XRD 3).</li>
+      <li data-i="sm3">Kα1 and Kα2 are drawn as one line.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol id="refs">
+      <li>Bragg, W. H.; Bragg, W. L. The Reflection of X-rays by Crystals. Proc. R. Soc. London, Ser. A 1913, 88, 428–438. doi:10.1098/rspa.1913.0040</li>
+      <li>Ong, S. P. et al. Python Materials Genomics (pymatgen): A Robust, Open-Source Python Library for Materials Analysis. Comput. Mater. Sci. 2013, 68, 314–319. doi:10.1016/j.commatsci.2012.10.028</li>
+    </ol>
+  </footer>
+</div>
+
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+const XD={"NaCl":{"a":5.6402,"pk":[[3.2564,8.1,[1,1,1]],[2.8201,100.0,[2,0,0]],[1.9941,65.6,[2,2,0]],[1.7006,1.9,[3,1,1]],[1.6282,21.2,[2,2,2]],[1.4101,9.3,[4,0,0]],[1.294,0.9,[3,3,1]],[1.2612,24.7,[4,2,0]],[1.1513,18.2,[4,2,2]],[1.0855,1.1,[5,1,1]],[0.9971,6.5,[4,4,0]],[0.9534,1.9,[5,3,1]],[0.94,15.6,[6,0,0]],[0.8918,13.0,[6,2,0]]]},"Si":{"a":5.4309,"pk":[[3.1355,100.0,[1,1,1]],[1.9201,66.7,[2,2,0]],[1.6375,39.6,[3,1,1]],[1.3577,10.7,[4,0,0]],[1.2459,16.3,[3,3,1]],[1.1086,23.5,[4,2,2]],[1.0452,13.7,[5,1,1]],[0.9601,9.2,[4,4,0]],[0.918,18.2,[5,3,1]]]},"KCl":{"a":6.2917,"pk":[[3.6325,0.6,[1,1,1]],[3.1458,100.0,[2,0,0]],[2.2245,67.5,[2,2,0]],[1.8163,22.2,[2,2,2]],[1.5729,9.8,[4,0,0]],[1.4069,26.1,[4,2,0]],[1.2843,18.8,[4,2,2]],[1.1122,6.1,[4,4,0]],[1.0486,13.3,[6,0,0]],[0.9948,10.0,[6,2,0]],[0.9485,9.8,[6,2,2]],[0.9081,3.4,[4,4,4]]]}};
+const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · X 射線方法',h1:'Bragg 定律：晶面什麼時候會反射 X 射線？',
+lede:'被相鄰原子平面散射的 X 射線，走的距離略有不同。當多出來的距離 2d sin θ 剛好是波長的整數倍，波就會疊加，晶體就「反射」。傾斜光束、改變間距和波長，看反射怎麼出現。',
+cH:'1 · 兩道光，一段多出的路徑',cS:'左：X 射線在平行原子面上反射；珊瑚色線段是下方光線多走的路。右：從第一、第二層平面出來的波與它們的和。下方：N 層平面的強度隨角度的變化。',
+lT:'角度 θ',lD:'晶面間距 d',lL:'X 射線波長',lN:'平面數',kP:'多出的路徑 2d sin θ',kW:'等於幾個波長',kB:'Bragg 角（n = 1）',kI:'反射強度',
+c2H:'2 · 粉末繞射圖',c2S:'粉末裡的晶粒朝向各方向都有，所以每一組晶面都在自己的 2θ 反射。峰上標出米勒指數 (hkl) 與 d。沒有濾片時，每個強峰在較低角度都有一個 Kβ 伴峰。',
+lS:'樣品',lF:'Kβ 濾片',
+fH:'圖背後的數字',fP:'波長：Cu Kα 1.5406 Å、Cu Kβ 1.3922 Å、Co Kα 1.7890 Å、Mo Kα 0.7093 Å。NaCl（a = 5.640 Å）、KCl（6.292 Å）與 Si（5.431 Å）的峰位與相對強度由晶體結構以 pymatgen 依 Cu Kα 計算；換波長時只重算峰位。Kβ 峰在無濾片時畫成 Kα 的 18%，有鎳濾片時 1%，為示意值。',
+e1H:'不是真的鏡子',e1:'每個原子都往四面八方散射一點點。只有在 Bragg 角，來自上百萬層平面的散射波才會同步抵達。所以反射非常尖銳，而且只在特定角度出現。',
+e2H:'為什麼畫 2θ？',e2:'反射光束相對於入射光束轉了 2θ，而繞射儀量的正是光源和偵測器之間的這個角度。',
+e3H:'波長很重要',e3:'波長越短，繞射圖被壓到越低的角度，能看到的反射也越多。Cu Kα 是粉末繞射的標準；單晶常用 Mo Kα。',
+e4H:'同樣的晶格，不同的強度',e4:'NaCl 和 KCl 結構相同，但 KCl 的 (111) 峰幾乎消失，因為 K⁺ 和 Cl⁻ 的電子數相同，散射互相抵消。強度透露了哪些原子坐在哪裡。',
+smH:'這個模型簡化了什麼',sm1:'光線圖把晶面當成半透鏡；完整理論要把每個原子的散射加起來（結構因子）。',sm2:'粉末圖的峰寬固定；真實峰寬取決於儀器與晶粒大小（見 XRD 3）。',sm3:'Kα1 與 Kα2 畫成一條線。',
+hub:'看見分子全部互動模擬',ai:'本頁以 AI 輔助製作。'}};
+const LAM={cu:{n:'Cu Kα',l:1.5406,b:1.3922},co:{n:'Co Kα',l:1.7890,b:1.6208},mo:{n:'Mo Kα',l:0.7093,b:0.6323}};
+const PRE={on:{en:'NaCl (200), on the Bragg angle',zh:'NaCl (200)，在 Bragg 角',v:{th:15.85,d:2.8201,lam:'cu',N:5}},off:{en:'Half a wavelength off',zh:'差半個波長',v:{th:24.19,d:2.8201,lam:'cu',N:5}},mo:{en:'Same planes, Mo Kα',zh:'同一組晶面，Mo Kα',v:{th:7.23,d:2.8201,lam:'mo',N:5}},sharp:{en:'20 planes: a sharp peak',zh:'20 層：尖銳的峰',v:{th:15.85,d:2.8201,lam:'cu',N:20}}};
+const S={th:15.85,d:2.8201,lam:'cu',N:5,pre:'on',smp:'NaCl',filt:true};const nm=o=>LANG==='en'?o.en:o.zh;
+const rad=Math.PI/180;
+function IN(th,d,lam,N){const ph=2*Math.PI*2*d*Math.sin(th*rad)/lam;const s=Math.sin(ph/2);if(Math.abs(s)<1e-6)return 1;return Math.pow(Math.sin(N*ph/2)/s,2)/(N*N)}
+let M={},ph=0;
+function compute(){const l=LAM[S.lam].l;const P=2*S.d*Math.sin(S.th*rad);const nW=P/l;const sb=l/(2*S.d);const tb=sb<=1?Math.asin(sb)/rad:null;M={l,P,nW,tb,I:IN(S.th,S.d,l,S.N)}}
+const W1=1040,H1=560,W2=1040,H2=360;let c1,c2;
+function drawSP(){const x=c1,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';if(!x)return;x.clearRect(0,0,W1,H1);x.fillStyle=css('--cv');x.fillRect(0,0,W1,H1);
+ // lattice: planes spacing px
+ const dpx=26*S.d,cx=270,y0=180;const th=S.th*rad;
+ for(let p=0;p<4;p++){const y=y0+p*dpx;x.strokeStyle='rgba(43,45,66,.18)';x.lineWidth=1.5;x.beginPath();x.moveTo(40,y);x.lineTo(500,y);x.stroke();for(let k=-8;k<=8;k++){const ax=cx+k*28+(p%2)*14;if(ax<45||ax>495)continue;ball(x,ax,y,6,p%2?PAL.teal:PAL.purple,ink)}}
+ // rays hitting atom at cx on plane 0 and plane 1 (same x)
+ const L=210;const col=PAL.coral;const ray=(yy,c,w)=>{x.strokeStyle=c;x.lineWidth=w;x.beginPath();x.moveTo(cx-L*Math.cos(th),yy-L*Math.sin(th));x.lineTo(cx,yy);x.lineTo(cx+L*Math.cos(th),yy-L*Math.sin(th));x.stroke()};
+ ray(y0,PAL.blue,3);ray(y0+dpx,PAL.blue,3);
+ // extra path segments: from foot of perpendicular
+ const s=dpx*Math.sin(th);const ax1=cx-s*Math.cos(th),ay1=y0+dpx-s*Math.sin(th);const bx1=cx+s*Math.cos(th),by1=ay1;
+ x.strokeStyle=col;x.lineWidth=5;x.beginPath();x.moveTo(ax1,ay1);x.lineTo(cx,y0+dpx);x.lineTo(bx1,by1);x.stroke();
+ x.setLineDash([4,4]);x.strokeStyle=mut;x.lineWidth=1.2;x.beginPath();x.moveTo(cx,y0);x.lineTo(ax1,ay1);x.moveTo(cx,y0);x.lineTo(bx1,by1);x.stroke();x.setLineDash([]);
+ // d marker
+ x.strokeStyle=ink;x.lineWidth=1.5;x.beginPath();x.moveTo(470,y0);x.lineTo(470,y0+dpx);x.stroke();fnt(x,13,800);x.fillStyle=ink;x.textAlign='left';x.fillText('d = '+S.d.toFixed(3)+' Å',476,y0+dpx/2+4);
+ // theta arc
+ x.beginPath();x.arc(cx,y0,50,Math.PI,Math.PI+th);x.strokeStyle=ink;x.lineWidth=1.5;x.stroke();fnt(x,14,800);x.textAlign='right';x.fillText('θ',cx-56,y0-6);
+ fnt(x,12,800);x.fillStyle=col;x.textAlign='center';x.fillText(en?'extra path = 2d sin θ':'多出路徑 = 2d sin θ',cx,y0+4*dpx+30);
+ x.fillStyle=mut;fnt(x,11,700);x.fillText((en?'incoming ':'入射 ')+LAM[S.lam].n,cx-L*Math.cos(th)+10,y0-L*Math.sin(th)-10);x.fillText(en?'reflected (2θ from the beam)':'反射（與入射差 2θ）',cx+L*Math.cos(th)-10,y0-L*Math.sin(th)-10);
+ // waves panel
+ const G={x:560,y:40,w:450,h:220};const amp=26;const k=2*Math.PI/90;const shift=M.nW*2*Math.PI;
+ const wv=(yc,sh,c,a)=>{x.strokeStyle=c;x.lineWidth=2.5;x.beginPath();for(let i=0;i<=G.w;i+=2){const v=a*Math.sin(k*i-ph*4+sh);i?x.lineTo(G.x+i,yc+v):x.moveTo(G.x+i,yc+v)}x.stroke()};
+ fnt(x,12,800);x.textAlign='left';x.fillStyle=mut;x.fillText(en?'from plane 1':'第 1 層',G.x,G.y);wv(G.y+30,0,PAL.blue,amp*0.7);x.fillStyle=mut;x.fillText(en?'from plane 2':'第 2 層',G.x,G.y+70);wv(G.y+100,-shift,PAL.blue,amp*0.7);
+ const sum=Math.abs(2*Math.cos(shift/2));x.fillStyle=ink;x.fillText(en?'sum':'相加',G.x,G.y+140);x.strokeStyle=sum>1.6?PAL.teal:sum<0.4?PAL.coral:PAL.gold;x.lineWidth=3.5;x.beginPath();for(let i=0;i<=G.w;i+=2){const v=amp*0.7*(Math.sin(k*i-ph*4)+Math.sin(k*i-ph*4-shift));i?x.lineTo(G.x+i,G.y+185+v):x.moveTo(G.x+i,G.y+185+v)}x.stroke();
+ // intensity vs 2theta
+ const H={x:600,y:330,w:410,h:150};const X=t2=>H.x+(t2-10)/150*H.w;x.strokeStyle=ink;x.lineWidth=1.5;x.beginPath();x.moveTo(H.x,H.y);x.lineTo(H.x,H.y+H.h);x.lineTo(H.x+H.w,H.y+H.h);x.stroke();
+ fnt(x,11,600);x.fillStyle=mut;x.textAlign='center';[20,40,60,80,100,120,140,160].forEach(t=>x.fillText(t,X(t),H.y+H.h+14));x.fillText('2θ (°)',H.x+H.w/2,H.y+H.h+30);
+ x.beginPath();for(let i=0;i<=820;i++){const t2=10+150*i/820;const v=IN(t2/2,S.d,M.l,S.N);const px=X(t2),py=H.y+H.h-v*H.h*0.95;i?x.lineTo(px,py):x.moveTo(px,py)}x.strokeStyle=PAL.teal;x.lineWidth=2;x.stroke();
+ ball(x,X(2*S.th),H.y+H.h-M.I*H.h*0.95,7,PAL.coral,ink);fnt(x,12,800);x.fillStyle=ink;x.textAlign='left';x.fillText((en?'intensity, ':'強度，')+S.N+(en?' planes':' 層'),H.x+6,H.y-8);
+ // big verdict
+ const frac=M.nW-Math.round(M.nW);const v=Math.abs(frac)<0.03?'on':Math.abs(Math.abs(frac)-0.5)<0.06?'off':'mid';fnt(x,16,800);x.textAlign='center';x.fillStyle=v==='on'?PAL.teal:v==='off'?PAL.coral:PAL.gold;
+ x.fillText(v==='on'?(en?'in step → reflection (n = '+Math.round(M.nW)+')':'同相 → 反射（n = '+Math.round(M.nW)+'）'):v==='off'?(en?'half a wavelength off → cancel':'差半個波長 → 抵消'):(en?'partly out of step':'部分不同相'),G.x+G.w/2,G.y+250)}
+function drawSG(){const x=c2,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';if(!x)return;x.clearRect(0,0,W2,H2);x.fillStyle=css('--cv');x.fillRect(0,0,W2,H2);
+ const G={x:50,y:40,w:960,h:250};const X=t=>G.x+(t-10)/(110-10)*G.w;const Y=v=>G.y+G.h-v/115*G.h;
+ x.strokeStyle=css('--cv-grid');x.lineWidth=1;fnt(x,11,600);x.fillStyle=mut;x.textAlign='center';for(let t=10;t<=110;t+=10){x.beginPath();x.moveTo(X(t),G.y);x.lineTo(X(t),G.y+G.h);x.stroke();x.fillText(t,X(t),G.y+G.h+16)}x.fillText('2θ (°), '+LAM[S.lam].n,G.x+G.w/2,G.y+G.h+34);
+ const pk=XD[S.smp].pk;const lam=LAM[S.lam];const peaks=[];pk.forEach(([d,I,hkl])=>{[[lam.l,I,'a'],[lam.b,I*(S.filt?0.01:0.18),'b']].forEach(([l,ii,t])=>{const s=l/(2*d);if(s<1){const t2=2*Math.asin(s)/rad;if(t2>=10&&t2<=110)peaks.push({t2,I:ii,hkl,d,t})}})});
+ const sg=0.22;x.beginPath();for(let i=0;i<=1600;i++){const t=10+100*i/1600;let v=1.5+30/(t);peaks.forEach(p=>v+=p.I*Math.exp(-Math.pow(t-p.t2,2)/(2*sg*sg)));i?x.lineTo(X(t),Y(v)):x.moveTo(X(t),Y(v))}x.strokeStyle=ink;x.lineWidth=1.8;x.stroke();
+ const used=[];peaks.filter(p=>p.t==='a'&&p.I>=5).forEach(p=>{let y=Y(p.I+2)-8;while(used.some(u=>Math.abs(u[0]-X(p.t2))<46&&Math.abs(u[1]-y)<26))y-=26;used.push([X(p.t2),y]);fnt(x,11,800);x.fillStyle=PAL.teal;x.textAlign='center';x.fillText('('+p.hkl.join('')+')',X(p.t2),Math.max(G.y+10,y-12));fnt(x,10,600);x.fillStyle=mut;x.fillText(p.d.toFixed(3)+' Å',X(p.t2),Math.max(G.y+22,y))});
+ if(!S.filt)peaks.filter(p=>p.t==='b'&&p.I>=8).forEach(p=>{fnt(x,10,800);x.fillStyle=PAL.coral;x.textAlign='center';x.fillText('Kβ',X(p.t2),Y(p.I)-6)});
+ // current bragg marker from sec1 d
+ if(M.tb!==null&&2*M.tb>=10&&2*M.tb<=110){x.setLineDash([4,4]);x.strokeStyle=PAL.coral;x.beginPath();x.moveTo(X(2*M.tb),G.y);x.lineTo(X(2*M.tb),G.y+G.h);x.stroke();x.setLineDash([]);fnt(x,10,700);x.fillStyle=PAL.coral;x.textAlign='left';x.fillText((en?'d from card 1: ':'卡片 1 的 d：')+S.d.toFixed(3)+' Å',X(2*M.tb)+4,G.y+G.h-6)}
+ fnt(x,12,800);x.fillStyle=ink;x.textAlign='left';x.fillText(S.smp+' · a = '+XD[S.smp].a.toFixed(3)+' Å',G.x+4,G.y-14)}
+function fill(){$('presets').innerHTML=Object.keys(PRE).map(k=>`<button class="btn" type="button" data-p="${k}" aria-pressed="${k===S.pre}">${nm(PRE[k])}</button>`).join('');$('presets').querySelectorAll('button').forEach(b=>b.onclick=()=>set(Object.assign({pre:b.dataset.p},PRE[b.dataset.p].v)));
+ const seg=(id,opts,key)=>{$(id).innerHTML=opts.map(([v,t])=>`<button type="button" data-v="${v}" aria-pressed="${String(S[key])===String(v)}">${t}</button>`).join('');$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{let v=b.dataset.v;if(key==='N')v=+v;if(key==='filt')v=v==='true';set({[key]:v,pre:key==='smp'||key==='filt'?S.pre:null})})};
+ seg('ls',Object.keys(LAM).map(k=>[k,LAM[k].n]),'lam');seg('ns',[[2,'2'],[5,'5'],[20,'20']],'N');seg('ss',Object.keys(XD).map(k=>[k,k]),'smp');seg('fs',[['false',LANG==='en'?'none':'無'],['true',LANG==='en'?'Ni filter':'鎳濾片']],'filt');
+ $('th').value=S.th;$('vT').textContent=S.th.toFixed(2)+'° (2θ '+(2*S.th).toFixed(2)+'°)';$('d').value=S.d;$('vD').textContent=S.d.toFixed(3)+' Å'}
+function stats(){const en=LANG==='en';$('sP').textContent=M.P.toFixed(3)+' Å';$('sW').textContent=M.nW.toFixed(2)+' λ';$('sB').textContent=M.tb===null?(en?'none (λ > 2d)':'無（λ > 2d）'):M.tb.toFixed(2)+'° (2θ '+(2*M.tb).toFixed(2)+'°)';$('sI').textContent=(M.I*100).toFixed(M.I<0.1?1:0)+' %';$('sI').className='v '+(M.I>0.8?'ok':M.I<0.1?'warn':'');
+ const o=[];o.push(en?`At θ = ${S.th.toFixed(2)}°, the lower ray travels 2 × ${S.d.toFixed(3)} × sin ${S.th.toFixed(2)}° = ${M.P.toFixed(3)} Å further, which is ${M.nW.toFixed(2)} wavelengths of ${LAM[S.lam].n} (${M.l} Å).`:`在 θ = ${S.th.toFixed(2)}°，下方光線多走 2 × ${S.d.toFixed(3)} × sin ${S.th.toFixed(2)}° = ${M.P.toFixed(3)} Å，等於 ${M.nW.toFixed(2)} 個 ${LAM[S.lam].n} 波長（${M.l} Å）。`);
+ o.push(M.tb===null?(en?'The wavelength is longer than 2d, so these planes can never reflect it.':'波長比 2d 長，這組晶面永遠無法反射它。'):(en?`First-order reflection needs θ = ${M.tb.toFixed(2)}°, so the detector sits at 2θ = ${(2*M.tb).toFixed(2)}°.`:`一階反射需要 θ = ${M.tb.toFixed(2)}°，所以偵測器在 2θ = ${(2*M.tb).toFixed(2)}°。`));
+ o.push(en?`With ${S.N} planes, the reflected intensity here is ${(M.I*100).toFixed(M.I<0.1?1:0)}% of the maximum. More planes make the peak narrower.`:`有 ${S.N} 層平面時，這裡的反射強度是最大值的 ${(M.I*100).toFixed(M.I<0.1?1:0)}%。平面越多，峰越窄。`);
+ if(S.smp==='KCl')o.push(en?'KCl (111) is almost missing: K⁺ and Cl⁻ both have 18 electrons, so their contributions cancel for odd hkl.':'KCl 的 (111) 幾乎消失：K⁺ 和 Cl⁻ 都有 18 個電子，奇數 hkl 的貢獻互相抵消。');
+ if(!S.filt)o.push(en?'Without a filter, Cu Kβ (1.3922 Å) gives a weaker copy of every strong peak at lower 2θ. A thin Ni foil absorbs Kβ, because its K edge lies between Kβ and Kα.':'沒有濾片時，Cu Kβ（1.3922 Å）會在每個強峰的較低 2θ 處產生一個較弱的副本。薄鎳箔會吸收 Kβ，因為鎳的 K 吸收邊落在 Kβ 和 Kα 之間。');
+ $('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${o.map(s=>`<li>${s}</li>`).join('')}</ul>`}
+function set(o){Object.assign(S,o);compute();fill();drawSP();drawSG();stats()}
+function refresh(){c1=setup($('sp'),W1,H1);c2=setup($('sg'),W2,H2);drawSP();drawSG()}
+function applyLang(){applyI18n(TX);fill();refresh();stats()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+let deb=null;['th','d'].forEach(id=>$(id).oninput=e=>{S[id]=+e.target.value;S.pre=null;clearTimeout(deb);deb=setTimeout(()=>set({}),15)});
+function tick(dt){ph+=dt;drawSP()}
+let lastT=performance.now();function loop(now){const dt=Math.max(0,Math.min(0.05,(now-lastT)/1000));lastT=now;if(!window.__simManual)tick(dt);requestAnimationFrame(loop)}
+window.__sim={S,set,PRE,refresh,tick,M:()=>M,setLang(l){LANG=l;applyLang()},ro(){return {P:$('sP').textContent,W:$('sW').textContent,B:$('sB').textContent,I:$('sI').textContent}}};
+compute();applyLang();addEventListener('resize',refresh);matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);requestAnimationFrame(loop);
+
+})();</script></body></html>
