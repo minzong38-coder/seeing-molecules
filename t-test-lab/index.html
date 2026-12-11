@@ -1,0 +1,310 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Is the difference real? t-tests and the F-test | Seeing Molecules</title>
+<meta name="description" content="Interactive simulation: test a caffeine result against a certified reference value, compare two methods with paired and unpaired t-tests, and compare precision with the F-test. Repeat the experiment 100 times to see how often a real bias is detected.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+#tt,#pd,#ft{min-width:760px}
+.stat .v.warn{color:#e76f51}.stat .v.ok{color:#2a9d8f}
+.btn.go{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+
+</style></head><body>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · Data &amp; validation</span>
+      <h1 data-i="h1">Is the Difference Real?</h1>
+      <p class="lede" data-i="lede">A certified reference material contains 96.0 mg/L of caffeine. Your method gives a slightly different mean. Is that a real bias or just chance? Run a t-test, compare two methods on the same drinks, compare their precision with an F-test, and repeat the experiment 100 times to see how often a real bias is actually caught.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card" id="sec1">
+    <div class="card-h"><h2 data-i="cH">1 · Your mean against a reference value</h2><span class="sub" data-i="cS">Left: your results (purple), their mean with its 95% interval (teal) and the certified value (gold). Right: the t distribution if there were no bias; coral tails are the rejection region, the marker is your t. Bottom: 100 repeated experiments; filled squares detected the bias.</span></div>
+    <div class="controls first"><div class="ctl presets" id="presets"></div></div>
+    <div class="controls">
+      <div class="ctl"><label data-i="lB">True bias (mg/L)</label><div class="seg" id="bs"></div></div>
+      <div class="ctl"><label data-i="lN">Results n</label><div class="seg" id="ns"></div></div>
+      <div class="ctl"><label data-i="lS">Method σ (mg/L)</label><div class="seg" id="ss"></div></div>
+      <div class="ctl"><label data-i="lA">&nbsp;</label><button class="btn go" type="button" id="again" data-i="again">New experiment</button></div>
+    </div>
+    <div class="cv-scroll"><canvas id="tt" aria-label="One-sample t-test"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="kM">Mean and s</span><span class="v" id="sM"></span></div>
+      <div class="stat"><span class="k" data-i="kT">t and critical t</span><span class="v" id="sT"></span></div>
+      <div class="stat"><span class="k" data-i="kP">p and decision</span><span class="v" id="sP"></span></div>
+      <div class="stat"><span class="k" data-i="kW">100 repeats: bias detected</span><span class="v" id="sW"></span></div>
+    </div>
+  </section>
+
+  <section class="card" id="sec2">
+    <div class="card-h"><h2 data-i="c2H">2 · Two methods, the same six drinks</h2><span class="sub" data-i="c2S">Left: HPLC (teal) and UV (coral) results for six drinks. Right: the UV minus HPLC difference for each drink, with its mean and 95% interval. The unpaired test compares the two columns; the paired test looks only at the differences.</span></div>
+    <div class="controls">
+      <div class="ctl"><label data-i="lD">Data set</label><div class="seg" id="ds"></div></div>
+      <div class="ctl"><label data-i="lK">Test</label><div class="seg" id="ks"></div></div>
+    </div>
+    <div class="cv-scroll"><canvas id="pd" aria-label="Paired and unpaired comparison"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="kU">Unpaired t-test</span><span class="v" id="sU"></span></div>
+      <div class="stat"><span class="k" data-i="kQ">Paired t-test</span><span class="v" id="sQ"></span></div>
+    </div>
+  </section>
+
+  <section class="card" id="sec3">
+    <div class="card-h"><h2 data-i="c3H">3 · Is one method less precise? The F-test</h2><span class="sub" data-i="c3S">Method A has s = 1.2 mg/L. Choose s for method B and the number of replicates for each. F = s²(larger) / s²(smaller) is compared with the two-tailed 95% critical value.</span></div>
+    <div class="controls">
+      <div class="ctl"><label data-i="lSB">s of method B</label><div class="seg" id="sbs"></div></div>
+      <div class="ctl"><label data-i="lNF">Replicates each</label><div class="seg" id="nfs"></div></div>
+    </div>
+    <div class="cv-scroll"><canvas id="ft" aria-label="F-test"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="kF">F and critical F</span><span class="v" id="sF"></span></div>
+      <div class="stat"><span class="k" data-i="kFD">Decision</span><span class="v" id="sFD"></span></div>
+    </div>
+  </section>
+
+  <section class="detail">
+    <div class="card notes" id="notes"></div>
+    <section class="card formula">
+      <h3 data-i="fH">Numbers behind the picture</h3>
+      <div class="row"><span class="eqb">t = |x̄ − μ₀| / (s/√n)</span><span class="eqb">t = d̄ / (s_d/√n)</span><span class="eqb">F = s₁² / s₂²</span></div>
+      <p data-i="fP">Results are drawn from a normal distribution centred on 96.0 mg/L plus the chosen bias (illustrative). Two-tailed tests at the 5% level; ν = n − 1 for one-sample and paired tests, 2n − 2 for the pooled unpaired test. The preset "CRM, 5 results" uses 93.2, 94.2, 94.8, 95.4 and 96.4 mg/L. The six drinks are illustrative.</p>
+    </section>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">Null hypothesis</h3><p data-i="e1">Assume there is no difference, then ask how often chance alone would give a gap at least this large. If that is rarer than 5%, call the difference significant.</p></div>
+    <div class="card"><h3 data-i="e2H">Not significant ≠ no difference</h3><p data-i="e2">With few results a real bias is often missed. A non-significant result means "not enough evidence", not "the same".</p></div>
+    <div class="card"><h3 data-i="e3H">Paired when the samples are shared</h3><p data-i="e3">If both methods measured the same samples, test the differences. Otherwise the large spread between samples hides a small but consistent difference.</p></div>
+    <div class="card"><h3 data-i="e4H">What p is not</h3><p data-i="e4">p is not the probability that the hypothesis is true, and a small p does not say the difference is large or important (Wasserstein &amp; Lazar, 2016).</p></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">Results are independent and normally distributed; real data may contain outliers or drift.</li>
+      <li data-i="sm2">The unpaired test pools the two variances; when they differ clearly, Welch's version is safer.</li>
+      <li data-i="sm3">The uncertainty of the certified value itself is ignored.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol id="refs">
+      <li>Student. The probable error of a mean. Biometrika 1908, 6, 1–25. doi:10.1093/biomet/6.1.1</li>
+      <li>Thompson, M.; Ellison, S. L. R.; Wood, R. Harmonized guidelines for single-laboratory validation of methods of analysis (IUPAC Technical Report). Pure Appl. Chem. 2002, 74, 835–855. doi:10.1351/pac200274050835</li>
+      <li>Wasserstein, R. L.; Lazar, N. A. The ASA statement on p-values: context, process, and purpose. Am. Stat. 2016, 70, 129–133. doi:10.1080/00031305.2016.1154108</li>
+    </ol>
+  </footer>
+</div>
+
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+// t distribution helpers
+function lgam(x){const c=[76.18009172947146,-86.50532032941677,24.01409824083091,-1.231739572450155,0.1208650973866179e-2,-0.5395239384953e-5];let y=x,t=x+5.5;t-=(x+0.5)*Math.log(t);let s=1.000000000190015;for(let j=0;j<6;j++)s+=c[j]/++y;return -t+Math.log(2.5066282746310005*s/x)}
+function betacf(a,b,x){let qab=a+b,qap=a+1,qam=a-1,c=1,d=1-qab*x/qap;if(Math.abs(d)<1e-30)d=1e-30;d=1/d;let h=d;for(let m=1;m<=200;m++){const m2=2*m;let aa=m*(b-m)*x/((qam+m2)*(a+m2));d=1+aa*d;if(Math.abs(d)<1e-30)d=1e-30;c=1+aa/c;if(Math.abs(c)<1e-30)c=1e-30;d=1/d;h*=d*c;aa=-(a+m)*(qab+m)*x/((a+m2)*(qap+m2));d=1+aa*d;if(Math.abs(d)<1e-30)d=1e-30;c=1+aa/c;if(Math.abs(c)<1e-30)c=1e-30;d=1/d;const del=d*c;h*=del;if(Math.abs(del-1)<3e-12)break}return h}
+function ibeta(a,b,x){if(x<=0)return 0;if(x>=1)return 1;const bt=Math.exp(lgam(a+b)-lgam(a)-lgam(b)+a*Math.log(x)+b*Math.log(1-x));return x<(a+1)/(a+b+2)?bt*betacf(a,b,x)/a:1-bt*betacf(b,a,1-x)/b}
+function tcdf(t,df){const x=df/(df+t*t);const p=0.5*ibeta(df/2,0.5,x);return t>0?1-p:p}
+function tinv(p,df){let lo=-1e3,hi=1e3;for(let i=0;i<200;i++){const m=(lo+hi)/2;tcdf(m,df)<p?lo=m:hi=m}return (lo+hi)/2}
+function fcdf(F,d1,d2){return ibeta(d1/2,d2/2,d1*F/(d1*F+d2))}
+function finv(p,d1,d2){let lo=0,hi=1e4;for(let i=0;i<200;i++){const m=(lo+hi)/2;fcdf(m,d1,d2)<p?lo=m:hi=m}return (lo+hi)/2}
+function ncdf(z){return 0.5*(1+erf(z/Math.SQRT2))}
+function erf(x){const s=Math.sign(x);x=Math.abs(x);const t=1/(1+0.3275911*x);const y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x);return s*y}
+const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · 數據與確效',h1:'差異是真的嗎？',
+lede:'有證標準物質含咖啡因 96.0 mg/L，你的方法得到的平均略有不同。這是真的偏差，還是碰巧？做 t 檢定、用同樣的飲料比較兩個方法、用 F 檢定比較精密度，再把實驗重複 100 次，看看真正的偏差有多常被抓到。',
+cH:'1 · 你的平均值對參考值',cS:'左：你的結果（紫）、平均及其 95% 區間（青綠）與標示值（金）。右：假設沒有偏差時的 t 分布；珊瑚色尾巴是拒絕區，標記是你的 t。下方：重複 100 次實驗，實心方塊代表抓到偏差。',
+lB:'真實偏差（mg/L）',lN:'結果數 n',lS:'方法 σ（mg/L）',again:'新的一次實驗',kM:'平均與 s',kT:'t 與臨界 t',kP:'p 與判定',kW:'重複 100 次：抓到偏差',
+c2H:'2 · 兩個方法，同樣六瓶飲料',c2S:'左：六瓶飲料的 HPLC（青綠）與 UV（珊瑚）結果。右：每瓶 UV 減 HPLC 的差值，以及差值平均與 95% 區間。非成對檢定比較兩欄數字；成對檢定只看差值。',
+lD:'數據組',lK:'檢定',kU:'非成對 t 檢定',kQ:'成對 t 檢定',
+c3H:'3 · 某個方法比較不精密嗎？F 檢定',c3S:'方法 A 的 s = 1.2 mg/L。選方法 B 的 s 和兩者各自的重複次數。F = 較大 s² / 較小 s²，與雙尾 95% 臨界值比較。',
+lSB:'方法 B 的 s',lNF:'各重複次數',kF:'F 與臨界 F',kFD:'判定',
+fH:'圖背後的數字',fP:'結果取自以 96.0 mg/L 加上所選偏差為中心的常態分布（示意）。雙尾檢定、顯著水準 5%；單樣本與成對檢定 ν = n − 1，合併變異的非成對檢定 ν = 2n − 2。預設「CRM，5 個結果」為 93.2、94.2、94.8、95.4、96.4 mg/L。六瓶飲料為示意數據。',
+e1H:'虛無假設',e1:'先假設沒有差異，再問：只靠機運，出現至少這麼大差距的機率有多高？如果低於 5%，就說差異顯著。',
+e2H:'不顯著 ≠ 沒有差異',e2:'結果很少時，真正的偏差常被漏掉。不顯著的意思是「證據不足」，不是「一樣」。',
+e3H:'樣品相同就用成對',e3:'如果兩個方法測的是同一批樣品，就檢定差值。否則樣品之間的大差距會掩蓋小而一致的差異。',
+e4H:'p 不是什麼',e4:'p 不是假設為真的機率，p 很小也不代表差異很大或很重要（Wasserstein 與 Lazar，2016）。',
+smH:'這個模型簡化了什麼',sm1:'結果彼此獨立且呈常態；真實數據可能有離群值或漂移。',sm2:'非成對檢定合併了兩組變異數；兩者明顯不同時，Welch 版本較安全。',sm3:'忽略了標準物質標示值本身的不確定度。',
+hub:'看見分子全部互動模擬',ai:'本頁由 AI 輔助製作。'}};
+const nm=o=>LANG==='en'?o.en:o.zh;const MU=96.0;const FIX5=[93.2,94.2,94.8,95.4,96.4],FIX10=[93.2,93.4,94.2,94.4,94.8,94.8,95.2,95.4,96.2,96.4];
+const HP=[32.1,47.5,80.2,96.3,145.0,210.4],DS={sys:[1.8,2.4,1.5,2.9,2.2,1.6],none:[0.6,-0.9,0.3,-0.4,1.0,-0.5]};
+const PRE={crm:{en:'CRM, 5 results',zh:'CRM，5 個結果'},crm10:{en:'Same, 10 results',zh:'同樣，10 個結果'},none:{en:'No bias',zh:'沒有偏差'},small:{en:'Small bias, n = 5',zh:'小偏差，n = 5'},paired:{en:'Two methods: paired',zh:'兩方法：成對'},unpaired:{en:'Two methods: unpaired',zh:'兩方法：非成對'},ftest:{en:'F-test, s 2.6 vs 1.2',zh:'F 檢定，s 2.6 對 1.2'}};
+const PV={crm:{fix:5,b:-1.2,n:5,s:1.2,seed:1},crm10:{fix:10,b:-1.2,n:10,s:1.2,seed:1},none:{fix:0,b:0,n:5,s:1.2,seed:2},small:{fix:0,b:-0.5,n:5,s:1.2,seed:3},paired:{d:'sys',k:'p'},unpaired:{d:'sys',k:'u'},ftest:{sb:2.6,nf:6}};
+const S={pre:'crm',fix:5,b:-1.2,n:5,s:1.2,seed:1,d:'sys',k:'p',sb:2.6,nf:6};let M={};
+const W1=1100,H1=400,W2=1100,H2=340,W3=1100,H3=250;let c1,c2,c3;
+function mul(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function gauss(R){let u=0;while(u===0)u=R();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*R())}
+function stat(x){const n=x.length,m=x.reduce((a,b)=>a+b,0)/n,v=x.reduce((a,b)=>a+(b-m)**2,0)/(n-1);return {n,m,s:Math.sqrt(v),v}}
+const p2=(t,df)=>2*(1-tcdf(Math.abs(t),df));
+function compute(){const R=mul(S.seed*97+S.n*13+Math.round(S.b*10));
+ const x=S.fix===5&&S.n===5?FIX5.slice():S.fix===10&&S.n===10?FIX10.slice():Array.from({length:S.n},()=>MU+S.b+S.s*gauss(R));const st=stat(x);
+ const df=S.n-1,tc=tinv(0.975,df),t=(st.m-MU)/(st.s/Math.sqrt(S.n)),p=p2(t,df);
+ const R2=mul(S.seed*131+S.n*7+Math.round(S.s*10));const reps=[];for(let i=0;i<100;i++){const y=Array.from({length:S.n},()=>MU+S.b+S.s*gauss(R2));const q=stat(y);reps.push(Math.abs((q.m-MU)/(q.s/Math.sqrt(S.n)))>tc)}
+ const UV=HP.map((a,i)=>a+DS[S.d][i]);const d=DS[S.d],sd=stat(d),tp=sd.m/(sd.s/Math.sqrt(6)),pp=p2(tp,5),tcp=tinv(0.975,5);
+ const sa=stat(HP),sb=stat(UV),spool=Math.sqrt((sa.v+sb.v)/2),tu=(sb.m-sa.m)/(spool*Math.sqrt(2/6)),pu=p2(tu,10),tcu=tinv(0.975,10);
+ const F=Math.max(S.sb,1.2)**2/Math.min(S.sb,1.2)**2,Fc=finv(0.975,S.nf-1,S.nf-1),pF=Math.min(1,2*(1-fcdf(F,S.nf-1,S.nf-1)));
+ M={x,st,df,tc,t,p,reps,det:reps.filter(Boolean).length,UV,sd,tp,pp,tcp,sa,sb,spool,tu,pu,tcu,F,Fc,pF}}
+const fp=p=>p<0.001?'< 0.001':p.toFixed(3);
+function drawTT(){const x=c1,ink=css('--cv-ink'),mut=css('--cv-muted'),grid=css('--cv-grid'),en=LANG==='en';x.clearRect(0,0,W1,H1);x.fillStyle=css('--cv');x.fillRect(0,0,W1,H1);
+ const G={x:40,y:40,w:470,h:200};const lo=91,hi=99,X=v=>G.x+(v-lo)/(hi-lo)*G.w;
+ x.strokeStyle=grid;x.lineWidth=1;for(let v=91;v<=99;v++){x.beginPath();x.moveTo(X(v),G.y);x.lineTo(X(v),G.y+G.h);x.stroke();fnt(x,11,500,true);x.fillStyle=mut;x.textAlign='center';x.fillText(v,X(v),G.y+G.h+16)}
+ fnt(x,12,600);x.fillText(en?'caffeine (mg/L)':'咖啡因（mg/L）',G.x+G.w/2,G.y+G.h+34);
+ x.setLineDash([7,5]);x.strokeStyle=PAL.gold;x.lineWidth=3;x.beginPath();x.moveTo(X(MU),G.y);x.lineTo(X(MU),G.y+G.h);x.stroke();x.setLineDash([]);fnt(x,12,800);x.fillStyle='#b8860b';x.fillText(en?'certified 96.0':'標示值 96.0',X(MU),G.y-10);
+ M.x.forEach((v,i)=>{const xx=Math.max(lo,Math.min(hi,v));x.beginPath();x.arc(X(xx),G.y+40+(i%5)*14,M.x.length>12?4:6,0,7);x.fillStyle=PAL.purple;x.fill();x.lineWidth=1.2;x.strokeStyle=ink;x.stroke()});
+ const h=M.tc*M.st.s/Math.sqrt(S.n),y=G.y+160;const a=Math.max(lo,M.st.m-h),b=Math.min(hi,M.st.m+h);x.strokeStyle=PAL.teal;x.lineWidth=7;x.beginPath();x.moveTo(X(a),y);x.lineTo(X(b),y);x.stroke();x.beginPath();x.arc(X(M.st.m),y,7,0,7);x.fillStyle=PAL.teal;x.fill();
+ fnt(x,12,800);x.fillStyle=PAL.teal;x.textAlign='center';x.fillText((en?'mean ':'平均 ')+M.st.m.toFixed(2),X(M.st.m),y+24);
+ // t panel
+ const P={x:590,y:40,w:470,h:200},df=M.df,pt=v=>Math.exp(lgam((df+1)/2)-lgam(df/2))/Math.sqrt(df*Math.PI)*Math.pow(1+v*v/df,-(df+1)/2),L=7,PX=v=>P.x+(v+L)/(2*L)*P.w,PY=v=>P.y+P.h-v/0.42*P.h;
+ x.strokeStyle=grid;x.lineWidth=1;x.beginPath();x.moveTo(P.x,P.y+P.h);x.lineTo(P.x+P.w,P.y+P.h);x.stroke();
+ x.fillStyle='rgba(231,111,81,.35)';[[-L,-M.tc],[M.tc,L]].forEach(([u,w])=>{x.beginPath();x.moveTo(PX(u),PY(0));for(let v=u;v<=w;v+=0.05)x.lineTo(PX(v),PY(pt(v)));x.lineTo(PX(w),PY(0));x.closePath();x.fill()});
+ x.strokeStyle=PAL.teal;x.lineWidth=3.5;x.beginPath();for(let v=-L;v<=L;v+=0.05){v<=-L?x.moveTo(PX(v),PY(pt(v))):x.lineTo(PX(v),PY(pt(v)))}x.stroke();
+ fnt(x,11,500,true);x.fillStyle=mut;x.textAlign='center';[-6,-4,-2,0,2,4,6].forEach(v=>x.fillText(v,PX(v),P.y+P.h+16));
+ fnt(x,12,700);x.fillStyle=PAL.coral;x.fillText('±'+M.tc.toFixed(2),PX(M.tc),P.y+P.h-60);x.fillText('±'+M.tc.toFixed(2),PX(-M.tc),P.y+P.h-60);
+ const tv=Math.max(-L+.2,Math.min(L-.2,M.t)),sig=Math.abs(M.t)>M.tc;x.strokeStyle=sig?PAL.coral:ink;x.lineWidth=3;x.beginPath();x.moveTo(PX(tv),P.y+10);x.lineTo(PX(tv),P.y+P.h);x.stroke();x.beginPath();x.moveTo(PX(tv),P.y+10);x.lineTo(PX(tv)-8,P.y-2);x.lineTo(PX(tv)+8,P.y-2);x.closePath();x.fillStyle=sig?PAL.coral:ink;x.fill();
+ fnt(x,13,800);x.fillText(`t = ${M.t.toFixed(2)}`,PX(tv),P.y-10);fnt(x,12,600);x.fillStyle=mut;x.fillText(en?`t distribution, ν = ${df} (no bias)`:`t 分布，ν = ${df}（無偏差時）`,P.x+P.w/2,P.y+P.h+34);
+ // waffle
+ const y0=320;fnt(x,13,800);x.fillStyle=ink;x.textAlign='left';x.fillText(en?`Same method repeated 100 times: bias detected in ${M.det} of 100`:`同一方法重複 100 次：有 ${M.det} 次抓到偏差`,40,y0-14);
+ M.reps.forEach((r,i)=>{const xx=40+i*10.2;x.fillStyle=r?PAL.coral:'rgba(0,0,0,0)';x.strokeStyle=r?PAL.coral:mut;x.lineWidth=1.2;x.fillRect(xx,y0,8,26);x.strokeRect(xx,y0,8,26)});
+ fnt(x,11,600);x.fillStyle=mut;x.fillText(S.b===0?(en?'no real bias: every filled square is a false alarm':'沒有真實偏差：每個實心方塊都是誤報'):(en?'empty squares: a real bias was missed':'空心方塊：真實偏差被漏掉'),40,y0+46);x.textAlign='left'}
+function drawPD(){const x=c2,ink=css('--cv-ink'),mut=css('--cv-muted'),grid=css('--cv-grid'),en=LANG==='en';x.clearRect(0,0,W2,H2);x.fillStyle=css('--cv');x.fillRect(0,0,W2,H2);
+ const G={x:60,y:30,w:500,h:240},Y=v=>G.y+G.h-v/230*G.h;x.strokeStyle=grid;x.lineWidth=1;fnt(x,11,500,true);x.fillStyle=mut;x.textAlign='right';for(let v=0;v<=200;v+=50){x.beginPath();x.moveTo(G.x,Y(v));x.lineTo(G.x+G.w,Y(v));x.stroke();x.fillText(v,G.x-6,Y(v)+4)}
+ const dim=S.k==='p'?0.35:1;HP.forEach((a,i)=>{const cx=G.x+40+i*80;x.globalAlpha=dim;x.fillStyle=PAL.teal;x.fillRect(cx-22,Y(a),20,Y(0)-Y(a));x.fillStyle=PAL.coral;x.fillRect(cx+2,Y(M.UV[i]),20,Y(0)-Y(M.UV[i]));x.globalAlpha=1;fnt(x,11,600);x.fillStyle=mut;x.textAlign='center';x.fillText((en?'drink ':'飲料 ')+(i+1),cx,G.y+G.h+16)});
+ fnt(x,12,800);x.textAlign='left';x.fillStyle=PAL.teal;x.fillText('HPLC',G.x+10,G.y-8);x.fillStyle=PAL.coral;x.fillText('UV',G.x+70,G.y-8);
+ const P={x:640,y:30,w:420,h:240},lo=-2,hi=4,PY=v=>P.y+P.h-(v-lo)/(hi-lo)*P.h,dimp=S.k==='u'?0.35:1;
+ x.strokeStyle=grid;fnt(x,11,500,true);x.fillStyle=mut;x.textAlign='right';for(let v=lo;v<=hi;v++){x.beginPath();x.moveTo(P.x,PY(v));x.lineTo(P.x+P.w,PY(v));x.stroke();x.fillText(v,P.x-6,PY(v)+4)}
+ x.strokeStyle=ink;x.lineWidth=2;x.beginPath();x.moveTo(P.x,PY(0));x.lineTo(P.x+P.w,PY(0));x.stroke();
+ x.globalAlpha=dimp;const d=DS[S.d];d.forEach((v,i)=>{x.beginPath();x.arc(P.x+40+i*48,PY(v),7,0,7);x.fillStyle=PAL.purple;x.fill();x.strokeStyle=ink;x.lineWidth=1.2;x.stroke()});
+ const h=M.tcp*M.sd.s/Math.sqrt(6),bx=P.x+360;x.strokeStyle=PAL.teal;x.lineWidth=7;x.beginPath();x.moveTo(bx,PY(M.sd.m-h));x.lineTo(bx,PY(M.sd.m+h));x.stroke();x.beginPath();x.arc(bx,PY(M.sd.m),8,0,7);x.fillStyle=PAL.teal;x.fill();x.globalAlpha=1;
+ fnt(x,12,800);x.fillStyle=ink;x.textAlign='center';x.fillText(en?'UV − HPLC (mg/L)':'UV − HPLC（mg/L）',P.x+P.w/2,P.y-8);fnt(x,11,700);x.fillStyle=PAL.teal;x.fillText(en?'mean ± 95%':'平均 ± 95%',bx,P.y+P.h+16);x.textAlign='left'}
+function drawFT(){const x=c3,ink=css('--cv-ink'),mut=css('--cv-muted'),grid=css('--cv-grid'),en=LANG==='en';x.clearRect(0,0,W3,H3);x.fillStyle=css('--cv');x.fillRect(0,0,W3,H3);
+ const G={x:40,y:20,w:480,h:170},X=v=>G.x+(v+9)/18*G.w,g=(v,s)=>Math.exp(-v*v/(2*s*s))/s;x.strokeStyle=grid;x.beginPath();x.moveTo(G.x,G.y+G.h);x.lineTo(G.x+G.w,G.y+G.h);x.stroke();
+ [[1.2,PAL.teal,'A'],[S.sb,PAL.coral,'B']].forEach(([s,c,l])=>{x.strokeStyle=c;x.lineWidth=3.5;x.beginPath();for(let v=-9;v<=9;v+=0.1){const yy=G.y+G.h-g(v,s)/(1/0.9)*G.h*0.95;v<=-9?x.moveTo(X(v),yy):x.lineTo(X(v),yy)}x.stroke()});
+ fnt(x,12,800);x.fillStyle=PAL.teal;x.fillText('A: s = 1.2',G.x,G.y+G.h+22);x.fillStyle=PAL.coral;x.fillText(`B: s = ${S.sb.toFixed(1)}`,G.x+130,G.y+G.h+22);
+ const P={x:600,y:60,w:460,h:60},fmax=Math.max(16,M.Fc*1.3,M.F*1.1),FX=v=>P.x+v/fmax*P.w;
+ x.fillStyle='rgba(42,157,143,.18)';x.fillRect(P.x,P.y,FX(M.Fc)-P.x,P.h);x.fillStyle='rgba(231,111,81,.25)';x.fillRect(FX(M.Fc),P.y,P.x+P.w-FX(M.Fc),P.h);x.strokeStyle=ink;x.lineWidth=1.5;x.strokeRect(P.x,P.y,P.w,P.h);
+ fnt(x,11,500,true);x.fillStyle=mut;x.textAlign='center';for(let v=0;v<=fmax;v+=fmax>20?5:2)x.fillText(v,FX(v),P.y+P.h+16);
+ x.strokeStyle=PAL.coral;x.lineWidth=2.5;x.setLineDash([6,4]);x.beginPath();x.moveTo(FX(M.Fc),P.y-6);x.lineTo(FX(M.Fc),P.y+P.h+4);x.stroke();x.setLineDash([]);fnt(x,12,800);x.fillStyle=PAL.coral;x.fillText((en?'critical ':'臨界 ')+M.Fc.toFixed(2),FX(M.Fc),P.y-12);
+ const sig=M.F>M.Fc;x.fillStyle=sig?PAL.coral:ink;x.beginPath();x.arc(FX(Math.min(M.F,fmax)),P.y+P.h/2,10,0,7);x.fill();fnt(x,13,800);x.fillText('F = '+M.F.toFixed(2),FX(Math.min(M.F,fmax)),P.y+P.h+40);
+ fnt(x,12,600);x.fillStyle=mut;x.fillText(en?'not significant':'不顯著',P.x+(FX(M.Fc)-P.x)/2,P.y+16);x.fillText(en?'significant':'顯著',(FX(M.Fc)+P.x+P.w)/2,P.y+16);x.textAlign='left'}
+function fill(){$('presets').innerHTML=Object.keys(PRE).map(k=>`<button class="btn" type="button" data-p="${k}" aria-pressed="${k===S.pre}">${nm(PRE[k])}</button>`).join('');$('presets').querySelectorAll('button').forEach(b=>b.onclick=()=>set(Object.assign({pre:b.dataset.p},PV[b.dataset.p])));
+ const seg=(id,opts,key,ex)=>{$(id).innerHTML=opts.map(([v,t])=>`<button type="button" data-v="${v}" aria-pressed="${String(S[key])===String(v)}">${t}</button>`).join('');$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>set(Object.assign({[key]:typeof S[key]==='number'?+b.dataset.v:b.dataset.v,pre:null},ex||{})))};
+ const en=LANG==='en';seg('bs',[[0,'0'],[-0.5,'−0.5'],[-1.2,'−1.2'],[-2.4,'−2.4']],'b',{fix:0});seg('ns',[[3,'3'],[5,'5'],[10,'10'],[20,'20']],'n',{fix:0});seg('ss',[[0.6,'0.6'],[1.2,'1.2'],[2.4,'2.4']],'s',{fix:0});
+ seg('ds',[['sys',en?'UV reads ~2 high':'UV 約高 2'],['none',en?'no real difference':'沒有真實差異']],'d');seg('ks',[['u',en?'unpaired':'非成對'],['p',en?'paired':'成對']],'k');
+ seg('sbs',[[1.2,'1.2'],[1.8,'1.8'],[2.6,'2.6'],[4,'4.0']],'sb');seg('nfs',[[4,'4'],[6,'6'],[10,'10'],[20,'20']],'nf')}
+function stats(){const en=LANG==='en';const sig=Math.abs(M.t)>M.tc;$('sM').textContent=`${M.st.m.toFixed(2)} · s ${M.st.s.toFixed(2)}`;$('sT').textContent=`|t| ${Math.abs(M.t).toFixed(2)} · ${M.tc.toFixed(2)}`;
+ $('sP').textContent=`p ${fp(M.p)} · `+(sig?(en?'significant':'顯著'):(en?'not significant':'不顯著'));$('sP').className='v '+(sig?'warn':'ok');$('sW').textContent=`${M.det} / 100`;
+ const us=Math.abs(M.tu)>M.tcu,ps=Math.abs(M.tp)>M.tcp;$('sU').textContent=`t ${Math.abs(M.tu).toFixed(2)} · p ${fp(M.pu)} · `+(us?(en?'significant':'顯著'):(en?'not significant':'不顯著'));$('sQ').textContent=`t ${Math.abs(M.tp).toFixed(2)} · p ${fp(M.pp)} · `+(ps?(en?'significant':'顯著'):(en?'not significant':'不顯著'));
+ $('sU').className='v '+(us?'warn':'ok');$('sQ').className='v '+(ps?'warn':'ok');
+ const fs=M.F>M.Fc;$('sF').textContent=`${M.F.toFixed(2)} · ${M.Fc.toFixed(2)}`;$('sFD').textContent=(fs?(en?'precision differs':'精密度不同'):(en?'no evidence of a difference':'沒有證據顯示不同'))+` (p ${fp(M.pF)})`;$('sFD').className='v '+(fs?'warn':'ok');
+ const o=[];o.push(sig?(en?`|t| = ${Math.abs(M.t).toFixed(2)} exceeds ${M.tc.toFixed(2)}: chance alone would give a gap this large less than 5% of the time, so the bias is significant.`:`|t| = ${Math.abs(M.t).toFixed(2)} 超過 ${M.tc.toFixed(2)}：只靠機運出現這麼大差距的機率不到 5%，所以偏差顯著。`):(en?`|t| = ${Math.abs(M.t).toFixed(2)} is below ${M.tc.toFixed(2)}: not enough evidence of a bias. That is not proof that there is none.`:`|t| = ${Math.abs(M.t).toFixed(2)} 低於 ${M.tc.toFixed(2)}：證據不足以說有偏差。這不等於證明沒有偏差。`));
+ o.push(S.b===0?(en?`There is no real bias here, yet ${M.det} of 100 experiments flagged one: the 5% false-alarm rate.`:`這裡沒有真實偏差，但 100 次實驗有 ${M.det} 次判定有偏差：這就是 5% 的誤報率。`):(en?`A real bias of ${Math.abs(S.b)} mg/L was detected in ${M.det} of 100 repeated experiments with n = ${S.n}.`:`真實偏差 ${Math.abs(S.b)} mg/L，在 n = ${S.n} 的 100 次重複實驗中被抓到 ${M.det} 次。`));
+ o.push(en?`Two methods: the unpaired test gives p ${fp(M.pu)}, the paired test p ${fp(M.pp)}. The drinks differ by up to 180 mg/L, which swamps a ${M.sd.m.toFixed(1)} mg/L difference unless you pair.`:`兩個方法：非成對檢定 p ${fp(M.pu)}，成對檢定 p ${fp(M.pp)}。飲料之間相差可達 180 mg/L，不配對的話會淹沒 ${M.sd.m.toFixed(1)} mg/L 的差異。`);
+ $('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${o.map(s=>`<li>${s}</li>`).join('')}</ul>`}
+function set(o){Object.assign(S,o);compute();fill();drawTT();drawPD();drawFT();stats()}
+function refresh(){c1=setup($('tt'),W1,H1);c2=setup($('pd'),W2,H2);c3=setup($('ft'),W3,H3);drawTT();drawPD();drawFT()}
+function applyLang(){applyI18n(TX);fill();refresh();stats()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+$('again').onclick=()=>{S.seed++;set({fix:0,pre:null})};
+window.__tt={S,set,PRE,PV,refresh,again(){$('again').onclick()},setLang(l){LANG=l;applyLang()},ro(){return {M:$('sM').textContent,T:$('sT').textContent,P:$('sP').textContent,W:$('sW').textContent,U:$('sU').textContent,Q:$('sQ').textContent,F:$('sF').textContent,FD:$('sFD').textContent}}};
+compute();applyLang();addEventListener('resize',refresh);matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);
+
+})();</script></body></html>
