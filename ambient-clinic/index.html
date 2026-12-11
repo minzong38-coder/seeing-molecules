@@ -241,7 +241,7 @@ function fillCtl(){$('presets').innerHTML=Object.keys(PRE).map(k=>`<button class
  $('pr').innerHTML=Object.keys(PR).map(k=>`<option value="${k}">${PR[k][LANG]}</option>`).join('');$('md').innerHTML=Object.keys(MD).map(k=>`<option value="${k}">${MD[k][LANG]}</option>`).join('');$('pr').value=S.p;$('md').value=S.m;$('th').value=S.th}
 function grid(){const q=[];for(let j=1.5;j<GH-1;j+=2)for(let i=1.5;i<GW-1;i+=2)q.push([i+(Math.floor(j)%4?1:0),j]);return q}
 function scanAll(){spots=[];seed=11;scanQ=grid();scanAcc=0}
-function set(o){const keep=spots.length>0&&!scanQ.length;Object.assign(S,o);fillCtl();if(o.p!==undefined||o.m!==undefined){scanAll()}upd();notes();refresh()}
+function set(o){const ch=(o.p!==undefined&&o.p!==S.p)||(o.m!==undefined&&o.m!==S.m);Object.assign(S,o);fillCtl();if(ch){scanAll()}upd();notes();refresh()}
 function refresh(){ax_=setup($('anim'),AW,AH);dx_=setup($('dist'),DW,DH);drawAnim();drawDist()}
 function applyLang(){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{const v=t(el.dataset.i);if(typeof v==='string')el.textContent=v});
  $('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh');fillCtl();upd();notes();refresh()}
