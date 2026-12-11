@@ -1,0 +1,294 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Source Geometry Bench | Seeing Molecules</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+#anim{min-width:760px}
+</style></head><body>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · Ion source design</span>
+      <h1 data-i="h1">Source Geometry Bench: Aiming at the Inlet</h1>
+      <p class="lede" data-i="lede">Making ions is only half the job; they also have to get into the mass spectrometer. Move the emitter, tilt it, choose the flow regime and the inlet, and see how much of the spray is captured, whether it arrives dry, and how much solvent and droplets come along.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card">
+    <div class="card-h"><h2 data-i="aH">1 · Place the emitter</h2><span class="sub" data-i="aS">Top view, not to scale. Orange = ions, which follow the electric field toward the inlet; teal = charged droplets, which keep going straight. The shaded cone is the spray plume; the dashed circle is the region the inlet can draw from.</span></div>
+    <div class="controls first"><div class="ctl presets" id="presets"></div></div>
+    <div class="controls">
+      <div class="ctl"><label for="fl" data-i="lblF">Flow regime</label><select id="fl"></select></div>
+      <div class="ctl"><label for="cg" data-i="lblC">Curtain (counter-flow) gas</label><select id="cg"></select></div>
+      <div class="ctl"><label for="il" data-i="lblI">Inlet capillary</label><select id="il"></select></div>
+    </div>
+    <div class="controls">
+      <div class="ctl"><label for="vd" data-i="lblD">Distance to the inlet</label><input type="range" id="vd" min="0.5" max="50" step="0.5"><span class="val" id="vD"></span></div>
+      <div class="ctl"><label for="vy" data-i="lblY">Off-axis offset</label><input type="range" id="vy" min="0" max="15" step="0.5"><span class="val" id="vY"></span></div>
+      <div class="ctl"><label for="va" data-i="lblA">Spray angle to the inlet axis</label><input type="range" id="va" min="0" max="90" step="5"><span class="val" id="vA"></span></div>
+    </div>
+    <div class="cv-scroll"><canvas id="anim" aria-label="Animated electrospray plume being sampled by a mass spectrometer inlet"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="stC">Plume captured by the inlet</span><span class="v" id="sC"></span></div>
+      <div class="stat"><span class="k" data-i="stD">Dry on arrival</span><span class="v" id="sD"></span></div>
+      <div class="stat"><span class="k" data-i="stT">Transmission through the inlet</span><span class="v" id="sT"></span></div>
+      <div class="stat"><span class="k" data-i="stE">Overall sampling efficiency</span><span class="v" id="sE"></span></div>
+      <div class="stat"><span class="k" data-i="stQ">Usable signal after suppression</span><span class="v" id="sQ"></span></div>
+      <div class="stat"><span class="k" data-i="stN">Droplets and solvent entering</span><span class="v" id="sN"></span></div>
+    </div>
+  </section>
+
+  <section class="detail">
+    <div class="card notes" id="notes"></div>
+    <section class="card">
+      <div class="card-h"><h2 data-i="bH">2 · Where the ions are lost</h2><span class="sub" data-i="bS">Sampling efficiency is a product: every factor multiplies.</span></div>
+      <div id="cmp" style="padding:12px 16px 16px;font-size:13.5px;overflow-x:auto"></div>
+    </section>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">Efficiency is a product</h3><p data-i="e1">Overall sampling efficiency is ionization efficiency times transfer efficiency into the inlet. A high-flow source can lose about a hundredfold compared with nanospray, which can approach 80 % (Covey 2009).</p></div>
+    <div class="card"><h3 data-i="e2H">Close, but dry</h3><p data-i="e2">With an emitter 1 mm from the inlet, over 90 % of the spray current can enter, yet at 1 µL/min more than 80 % of the analyte was lost after the inlet because the droplets were not dry yet (Page 2007).</p></div>
+    <div class="card"><h3 data-i="e3H">Off-axis keeps it clean</h3><p data-i="e3">Ions follow the field; droplets follow their momentum. Spraying off-axis or at an angle lets the inlet take the ions while big droplets fly past. On-axis spraying gave more cluster ions and suppressed analyte signal (Bruins 1987).</p></div>
+    <div class="card"><h3 data-i="e4H">The inlet itself filters</h3><p data-i="e4">Ions are also lost inside the inlet capillary, mostly by space charge: a 6.4 cm inlet transmitted about a tenth of the current of a 1.3 cm inlet, and the loss depended on ion mobility (Page 2009).</p></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">The plume is a cone with a Gaussian cross section; ions are drawn toward the inlet by the field, droplets travel in straight lines.</li>
+      <li data-i="sm2">Drying lengths, plume angles and the inlet's acceptance region are illustrative values for each flow regime, not measurements.</li>
+      <li data-i="sm3">Ionization efficiency itself is not modelled; the efficiency shown is the fraction of the spray that reaches the vacuum as dry ions.</li>
+      <li data-i="sm4">Real sources also depend on voltage, gas temperatures, solvent and the specific instrument.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol id="refs">
+      <li>Covey, T. R.; Thomson, B. A.; Schneider, B. B. Atmospheric pressure ion sources. Mass Spectrom. Rev. 2009, 28, 870–897. doi:10.1002/mas.20246</li>
+      <li>Page, J. S.; Kelly, R. T.; Tang, K.; Smith, R. D. Ionization and transmission efficiency in an electrospray ionization–mass spectrometry interface. J. Am. Soc. Mass Spectrom. 2007, 18, 1582–1590. doi:10.1016/j.jasms.2007.05.018</li>
+      <li>Page, J. S.; Marginean, I.; Baker, E. S.; Kelly, R. T.; Tang, K.; Smith, R. D. Biases in ion transmission through an electrospray ionization–mass spectrometry capillary inlet. J. Am. Soc. Mass Spectrom. 2009, 20, 2265–2272. doi:10.1016/j.jasms.2009.08.018</li>
+      <li>Bruins, A. P.; Covey, T. R.; Henion, J. D. Ion spray interface for combined liquid chromatography/atmospheric pressure ionization mass spectrometry. Anal. Chem. 1987, 59, 2642–2646. doi:10.1021/ac00149a003</li>
+    </ol>
+  </footer>
+</div>
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const TX={en:{
+ fNano:'nanospray, ≈ 50 nL/min',fLow:'electrospray, 1 µL/min',fMid:'nebulizer, 40 µL/min, no heat',fHigh:'nebulizer + heated gas, 0.5 mL/min',
+ cOff:'off',cOn:'on',iShort:'short heated capillary (1.3 cm)',iLong:'long capillary (6.4 cm)',
+ pNano:'Nanospray, 1 mm',pLow1:'1 µL/min, 1 mm',pLow5:'1 µL/min, 5 mm',pHighOn:'High flow, on-axis',pHighOff:'High flow, off-axis',pHighOrth:'High flow, orthogonal',pBruinsOn:'40 µL/min on-axis',pBruins:'40 µL/min, 7 mm off-axis',pLong:'Nanospray, long inlet',pCurtain:'On-axis + curtain gas',
+ lo:'low',mod:'moderate',hi:'high',
+ inlet:'MS inlet',emit:'emitter',accept:'inlet draws from here',cap:'capture',dry:'dry',trans:'transmission',eff:'overall',curtain:'curtain gas',
+ notesH:'Reading your geometry',thS:'Step',thL:'What limits it',thF:'Fix',
+ t1:'capture into the inlet',t2:'drying before the inlet',t3:'transmission through the inlet',t4:'clean signal',
+ l1:'plume wider than the region the inlet draws from',l2:'emitter so close that droplets are still wet',l3:'space charge and walls inside a long capillary',l4:'droplets and clusters flying straight in',
+ x1:'lower flow, move closer, focus',x2:'heat, curtain gas, a little more distance',x3:'short, heated inlet',x4:'off-axis or angled spray, curtain gas',
+ n_nano:'A nanospray plume is narrow, so almost all of it fits into the region the inlet draws from, and the tiny droplets are dry within a fraction of a millimetre.',
+ n_wide:'The plume is much wider than the inlet can draw from, so most ions never enter. This is the main reason high-flow sources sample far less efficiently than nanospray.',
+ n_wet:'The emitter is so close that the droplets are still wet at the inlet; much of the analyte is lost after the inlet because desolvation is incomplete.',
+ n_axis:'The spray points straight at the inlet: droplets and solvent clusters fly in with the ions, adding noise and suppressing the analyte signal.',
+ n_off:'Ions bend toward the inlet along the field, while the droplets keep going straight and miss it. That is why off-axis or angled sprayers stay cleaner.',
+ n_long:'A long inlet capillary loses most of the ions to its walls through space charge, and the loss depends on ion mobility.',
+ n_cur:'The curtain gas flows out of the inlet region against the spray, pushing back droplets and neutrals while the field still pulls ions through.'
+},zh:{
+ eyebrow:'看見分子 · 互動模擬 · 游離源設計',h1:'游離源幾何調校台：對準入口',
+ lede:'產生離子只完成一半，離子還得進入質譜儀。移動噴頭、調整角度、選擇流速範圍與入口，看噴霧有多少被入口捕獲、到達時乾不乾，以及有多少溶劑和液滴跟著進去。',
+ aH:'1 · 擺放噴頭',aS:'俯視圖，非實際比例。橘色＝離子，沿電場被拉向入口；青綠色＝帶電液滴，維持直線前進。陰影錐是噴霧羽流；虛線圓是入口能吸入的區域。',
+ lblF:'流速範圍',lblC:'簾氣（逆向氣流）',lblI:'入口毛細管',lblD:'到入口的距離',lblY:'偏離軸線',lblA:'噴霧與入口軸的夾角',
+ stC:'被入口捕獲的羽流',stD:'到達時已乾燥',stT:'通過入口的傳輸率',stE:'整體取樣效率',stN:'進入的液滴與溶劑',stQ:'扣除訊號壓抑後的可用訊號',
+ bH:'2 · 離子在哪裡損失',bS:'取樣效率是乘積：每一項都相乘。',
+ e1H:'效率是乘積',e1:'整體取樣效率等於游離效率乘上進入入口的傳輸效率。高流速游離源比奈電灑可能少約一百倍，奈電灑則可接近 80 %（Covey 2009）。',
+ e2H:'要近，也要乾',e2:'噴頭離入口 1 mm 時，超過 90 % 的噴霧電流可以進入；但在每分鐘 1 µL 時，入口之後損失了超過 80 % 的分析物，因為液滴還沒乾（Page 2007）。',
+ e3H:'偏軸比較乾淨',e3:'離子跟著電場走，液滴跟著動量走。偏軸或斜角噴霧讓入口收進離子，大液滴則飛過去。正對入口噴時，團簇離子變多，分析物訊號被壓抑（Bruins 1987）。',
+ e4H:'入口本身也會篩選',e4:'離子在入口毛細管內也會損失，主要是空間電荷：6.4 cm 的入口傳過的電流約只有 1.3 cm 入口的十分之一，而且損失和離子遷移率有關（Page 2009）。',
+ smH:'這個模型簡化了什麼',sm1:'羽流是截面呈高斯分布的錐體；離子被電場拉向入口，液滴走直線。',sm2:'乾燥長度、羽流角度與入口吸入範圍都是各流速範圍的示意值，不是量測值。',sm3:'沒有模擬游離效率本身；顯示的效率是噴霧以乾燥離子形式進入真空的比例。',sm4:'實際游離源還取決於電壓、氣體溫度、溶劑與儀器本身。',
+ hub:'看見分子所有互動模擬',ai:'本頁由 AI 輔助製作。',
+ fNano:'奈電灑，約 50 nL/min',fLow:'電灑，1 µL/min',fMid:'霧化氣，40 µL/min，不加熱',fHigh:'霧化氣＋加熱氣體，0.5 mL/min',
+ cOff:'關',cOn:'開',iShort:'短的加熱毛細管（1.3 cm）',iLong:'長的毛細管（6.4 cm）',
+ pNano:'奈電灑，1 mm',pLow1:'1 µL/min，1 mm',pLow5:'1 µL/min，5 mm',pHighOn:'高流速，正對',pHighOff:'高流速，偏軸',pHighOrth:'高流速，正交',pBruinsOn:'40 µL/min 正對',pBruins:'40 µL/min，偏軸 7 mm',pLong:'奈電灑，長入口',pCurtain:'正對＋簾氣',
+ lo:'低',mod:'中',hi:'高',
+ inlet:'質譜入口',emit:'噴頭',accept:'入口從這裡吸入',cap:'捕獲',dry:'乾燥',trans:'傳輸',eff:'整體',curtain:'簾氣',
+ notesH:'解讀你的幾何配置',thS:'步驟',thL:'限制來自',thF:'對策',
+ t1:'被入口捕獲',t2:'到入口前乾燥',t3:'通過入口',t4:'乾淨的訊號',
+ l1:'羽流比入口能吸入的範圍寬',l2:'噴頭太近，液滴還是濕的',l3:'長毛細管內的空間電荷與管壁',l4:'液滴與團簇直線飛入',
+ x1:'降低流速、靠近、聚焦',x2:'加熱、簾氣、稍微拉開距離',x3:'短的加熱入口',x4:'偏軸或斜角噴霧、簾氣',
+ n_nano:'奈電灑羽流很窄，幾乎全部落在入口能吸入的範圍內，極小液滴不到一毫米就乾了。',
+ n_wide:'羽流比入口能吸入的範圍寬得多，大部分離子進不去。這是高流速游離源取樣效率遠低於奈電灑的主因。',
+ n_wet:'噴頭太近，液滴到入口時還是濕的；去溶劑不完全，大量分析物在入口之後損失。',
+ n_axis:'噴霧正對入口：液滴與溶劑團簇跟著離子飛進去，增加雜訊並壓抑分析物訊號。',
+ n_off:'離子沿電場彎向入口，液滴維持直線而錯過入口。這就是偏軸或斜角噴頭比較乾淨的原因。',
+ n_long:'長入口毛細管因空間電荷讓大部分離子損失在管壁上，而且損失和離子遷移率有關。',
+ n_cur:'簾氣從入口區逆著噴霧流出，把液滴與中性分子推回去，電場仍把離子拉進去。'
+}};
+let LANG=/zh/.test(location.hash)?'zh':'en';const t=k=>TX[LANG][k]??TX.en[k];const cap=s=>s[0].toUpperCase()+s.slice(1);
+const FL={nano:{al:8,dd:0.3,drop:0.05,r0:0.05},low:{al:15,dd:5,drop:0.3,r0:0.05},mid:{al:22,dd:30,drop:0.8,r0:0.2},high:{al:35,dd:12,drop:1,r0:0.3}};
+const A=0.6;const cl=x=>Math.max(0,Math.min(1,x));
+function model(s){const f=FL[s.fl];const th=s.ang*Math.PI/180;const tn=Math.min(Math.tan(th),3);
+ const sig=Math.max(0.05,(f.r0+s.d*Math.tan(f.al*Math.PI/180))/2);const yl=s.y-s.d*tn;const yi=0.3*Math.abs(yl);
+ let capt=Math.exp(-yi*yi/(2*sig*sig+A*A))*(1-Math.exp(-A*A/(2*sig*sig)));if(s.cg==='on')capt*=0.8;
+ const bonus=(s.il==='short'?0.5:1)+(s.cg==='on'?1:0);const w=cl(1-(s.d+bonus)/f.dd);const D=1-w;const T=s.il==='short'?0.85:0.2;
+ const m=s.ang>=89?99:Math.abs(s.y-s.d*Math.tan(th));const sd=sig*0.7+A;const L=Math.exp(-m*m/(2*sd*sd));
+ let N=(f.drop*L*cl(1-s.d/(f.dd*2))+capt*w)*(s.cg==='on'?0.2:1);
+ const E=capt*D*T;const sup=1/(1+3*N);
+ const notes=[];if(s.fl==='nano'&&E>0.3)notes.push('n_nano');if(capt<0.2)notes.push('n_wide');if(w>0.4)notes.push('n_wet');if(N>0.3)notes.push('n_axis');else if((s.y>2||s.ang>20)&&f.drop>0.2)notes.push('n_off');if(s.il==='long')notes.push('n_long');if(s.cg==='on')notes.push('n_cur');
+ return {sig,yi,capt,w,D,T,N,E,sup,m,notes,lvl:N>0.3?'hi':N>0.08?'mod':'lo'}}
+let st={fl:'nano',cg:'off',il:'short',d:1,y:0,ang:0,pre:'Nano'};
+const PRE={Nano:{fl:'nano',cg:'off',il:'short',d:1,y:0,ang:0},Low1:{fl:'low',cg:'off',il:'short',d:1,y:0,ang:0},Low5:{fl:'low',cg:'off',il:'short',d:5,y:0,ang:0},HighOn:{fl:'high',cg:'off',il:'short',d:10,y:0,ang:0},HighOff:{fl:'high',cg:'off',il:'short',d:10,y:6,ang:45},HighOrth:{fl:'high',cg:'off',il:'short',d:6,y:8,ang:90},BruinsOn:{fl:'mid',cg:'off',il:'short',d:35,y:0,ang:0},Bruins:{fl:'mid',cg:'off',il:'short',d:35,y:7,ang:0},Long:{fl:'nano',cg:'off',il:'long',d:1,y:0,ang:0},Curtain:{fl:'high',cg:'on',il:'short',d:10,y:0,ang:0}};
+const PK={};Object.keys(PRE).forEach(k=>PK[k]='p'+k);
+const cv=$('anim');let AW=1200,AH=540,ctx=cv.getContext('2d');
+function refresh(){const dpr=window.devicePixelRatio||1;cv.width=AW*dpr;cv.height=AH*dpr;cv.style.width='100%';cv.style.maxWidth=AW+'px';cv.style.minWidth='760px';ctx.setTransform(dpr,0,0,dpr,0,0);draw()}
+const COL={ion:'#e8892b',teal:'#2a9d8f',coral:'#e76f51'};
+function R_(seed){let s=seed>>>0||1;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
+let T=0,SPD=1;
+function txt(s,x,y,o={}){ctx.save();ctx.fillStyle=o.c||css('--cv-ink');ctx.font=`${o.w||600} ${o.sz||14}px Inter, "Noto Sans TC", sans-serif`;ctx.textAlign=o.al||'center';ctx.textBaseline='middle';ctx.fillText(s,x,y);ctx.restore()}
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+function stroke(w=2.5){ctx.lineWidth=w;ctx.strokeStyle=css('--cv-ink');ctx.stroke()}
+function dot(x,y,r,c,a=1){if(a<=0)return;ctx.save();ctx.globalAlpha*=a;ctx.fillStyle=c;ctx.strokeStyle=css('--cv-ink');ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();ctx.stroke();ctx.restore()}
+function plus(x,y,s,c,a=1){ctx.save();ctx.globalAlpha*=a;ctx.fillStyle=c;ctx.font=`800 ${s}px Inter`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('+',x,y+0.5);ctx.restore()}
+function ion(x,y,a=1){dot(x,y,5,COL.ion,a);plus(x,y,8,css('--cv-ink'),a)}
+function drop(x,y,r,a=1){if(a<=0)return;ctx.save();ctx.globalAlpha*=a;ctx.fillStyle='rgba(42,157,143,.28)';ctx.strokeStyle=COL.teal;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();ctx.stroke();ctx.restore();plus(x,y,8,'#b42318',a)}
+function flow(n,rate,seed,f){const r=R_(seed);for(let i=0;i<n;i++){const ph=r(),j=r()-.5,q=r();const u=((T*rate+ph)%1+1)%1;f(u,j,q,i)}}
+const IX=800,IY=390;
+function draw(){const m=model(st);const f=FL[st.fl];ctx.clearRect(0,0,AW,AH);ctx.fillStyle=css('--cv');ctx.fillRect(0,0,AW,AH);
+ const gr=css('--cv-grid');ctx.strokeStyle=gr;ctx.lineWidth=1;ctx.globalAlpha=0.5;for(let x=0;x<AW;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,AH);ctx.stroke()}for(let y=0;y<AH;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(AW,y);ctx.stroke()}ctx.globalAlpha=1;
+ const SC=Math.min(60,700/st.d,250/Math.max(st.y,0.5));if(!isFinite(SC))return;const ex=IX-st.d*SC,ey=IY-st.y*SC;const th=st.ang*Math.PI/180;const dx=Math.cos(th),dy=Math.sin(th);
+ ctx.save();ctx.strokeStyle=css('--cv-muted');ctx.setLineDash([4,6]);ctx.beginPath();ctx.moveTo(40,IY);ctx.lineTo(IX,IY);ctx.stroke();ctx.restore();
+ // plume cone
+ const al=f.al*Math.PI/180;const Lp=900;ctx.save();ctx.fillStyle='rgba(42,157,143,.10)';ctx.beginPath();ctx.beginPath();ctx.rect(0,0,IX,AH);ctx.clip();ctx.beginPath();ctx.moveTo(ex,ey);ctx.lineTo(ex+Lp*Math.cos(th+al),ey+Lp*Math.sin(th+al));ctx.lineTo(ex+Lp*Math.cos(th-al),ey+Lp*Math.sin(th-al));ctx.closePath();ctx.fill();ctx.restore();
+ // acceptance
+ ctx.save();ctx.strokeStyle='#1f7a5c';ctx.setLineDash([6,5]);ctx.lineWidth=2;ctx.beginPath();ctx.arc(IX,IY,Math.max(14,A*SC),0,7);ctx.stroke();ctx.restore();
+ // inlet + capillary
+ const cl_=st.il==='short'?80:260;ctx.save();ctx.fillStyle='#c9ccd1';ctx.beginPath();ctx.moveTo(IX,IY-10);ctx.lineTo(IX+40,IY-90);ctx.lineTo(IX+40,IY+90);ctx.lineTo(IX,IY+10);ctx.closePath();ctx.fill();stroke(2);ctx.fillStyle=st.il==='short'?'#e7c9a5':'#dfe3e7';rr(IX+40,IY-9,cl_,18,4);ctx.fill();stroke(2);ctx.restore();
+ txt(t('inlet'),IX+30,IY+108,{sz:13,w:800});
+ if(st.cg==='on')flow(8,1.2,13,(u,j)=>{const y=IY+j*120;ctx.save();ctx.globalAlpha=(1-u)*0.8;ctx.strokeStyle='#6aa9d8';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(IX-6-u*120,y);ctx.lineTo(IX-30-u*120,y);ctx.stroke();ctx.beginPath();ctx.moveTo(IX-30-u*120,y);ctx.lineTo(IX-22-u*120,y-5);ctx.moveTo(IX-30-u*120,y);ctx.lineTo(IX-22-u*120,y+5);ctx.stroke();ctx.restore()});
+ // emitter
+ ctx.save();ctx.translate(ex,ey);ctx.rotate(th);ctx.fillStyle='#dfe3e7';rr(-120,-8,120,16,4);ctx.fill();stroke(2);ctx.fillStyle=COL.teal;ctx.beginPath();ctx.moveTo(0,-6);ctx.lineTo(12,0);ctx.lineTo(0,6);ctx.closePath();ctx.fill();ctx.restore();
+ txt(t('emit'),ex-60*Math.cos(th)-30*Math.sin(th),ey-60*Math.sin(th)-24,{sz:12,w:700,c:css('--cv-muted')});
+ // droplets straight
+ const nd=Math.round(4+f.drop*14);flow(nd,0.45,5,(u,j)=>{const s=u*700;const sp=j*Math.tan(al)*s*1.4;const x=ex+dx*s-dy*sp,y=ey+dy*s+dx*sp;const smm=s/SC;const r=Math.max(0,(3+f.drop*8)*(1-smm/f.dd));if(x>IX+4&&Math.abs(y-IY)<12)return;if(x>IX)return;if(r>2)drop(x,y,r,0.9)});
+ // ions curving
+ const ni=Math.round(6+24*Math.min(1,m.capt*1.2+0.1));flow(ni,0.55,9,(u,j,q)=>{const capd=q<m.capt*1.1+0.05;const P0=[ex+dx*14,ey+dy*14],P1=[ex+dx*st.d*SC*0.5+j*m.sig*SC*1.2,ey+dy*st.d*SC*0.5+j*m.sig*SC*1.6];let P2;
+  if(capd)P2=[IX+(u>0.97?40:0),IY+j*8];else P2=[IX-10,IY+(j>0?1:-1)*(A*SC+30+Math.abs(j)*m.sig*SC*2)];const v=1-u;const x=v*v*P0[0]+2*v*u*P1[0]+u*u*P2[0],y=v*v*P0[1]+2*v*u*P1[1]+u*u*P2[1];ion(x,y,capd?1:0.5*(1-u))});
+ txt(t('accept'),IX-Math.max(14,A*SC)-6,IY-Math.max(14,A*SC)-14,{sz:11,w:700,al:'right',c:'#1f7a5c'});
+ txt(`${st.d} mm`,(ex+IX)/2,IY+60,{sz:12,w:700,c:css('--cv-muted')});
+ // bars
+ const BX=900,BY=40;ctx.save();ctx.fillStyle='rgba(255,255,255,.7)';rr(BX-10,BY-20,300,200,10);ctx.fill();stroke(1.5);ctx.restore();
+ [[t('cap'),m.capt,COL.teal],[t('dry'),m.D,'#8fb8de'],[t('trans'),m.T,'#b9c2cb'],[t('eff'),m.E,COL.coral]].forEach(([n,v,c],i)=>{const y=BY+i*42;txt(n,BX+80,y+12,{sz:12,w:700,al:'right'});ctx.save();ctx.fillStyle='rgba(0,0,0,.06)';rr(BX+90,y,150,24,5);ctx.fill();ctx.fillStyle=c;if(v>0.002){rr(BX+90,y,Math.max(4,150*v),24,5);ctx.fill()}ctx.restore();txt(v<0.01?(v*100).toFixed(2)+'%':v<0.1?(v*100).toFixed(1)+'%':Math.round(v*100)+'%',BX+246,y+12,{sz:12,w:800,al:'left'})});
+}
+function cmpTable(){const rows=[['t1','l1','x1'],['t2','l2','x2'],['t3','l3','x3'],['t4','l4','x4']].map(r=>r.map(k=>t(k)));
+ const th=['thS','thL','thF'].map(k=>`<th style="text-align:left;padding:6px 8px;border-bottom:2px solid var(--line,#ccc)">${t(k)}</th>`).join('');
+ $('cmp').innerHTML=`<table style="border-collapse:collapse;width:100%"><tr>${th}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td style="padding:6px 8px;border-bottom:1px solid var(--line,#ddd);vertical-align:top">${c}</td>`).join('')}</tr>`).join('')}</table>`}
+const pc=v=>v<0.01?(v*100).toFixed(2)+' %':v<0.1?(v*100).toFixed(1)+' %':Math.round(v*100)+' %';
+function upd(){const m=model(st);$('vD').textContent=st.d+' mm';$('vY').textContent=st.y+' mm';$('vA').textContent=st.ang+'°';
+ $('sC').textContent=pc(m.capt);$('sD').textContent=pc(m.D);$('sT').textContent=pc(m.T);$('sE').textContent=pc(m.E);$('sQ').textContent=pc(m.E*m.sup);$('sN').textContent=t(m.lvl);$('sN').style.color=m.lvl==='hi'?'#b42318':m.lvl==='mod'?'#b7791f':'#1f7a5c';
+ $('notes').innerHTML=`<h2>${t('notesH')}</h2><ul>${m.notes.map(x=>`<li>${t(x)}</li>`).join('')}</ul>`;cmpTable();
+ $('presets').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',st.pre===b.dataset.p))}
+function fillCtl(){$('fl').innerHTML=Object.keys(FL).map(k=>`<option value="${k}">${t('f'+cap(k))}</option>`).join('');$('fl').value=st.fl;
+ $('cg').innerHTML=['off','on'].map(k=>`<option value="${k}">${t('c'+cap(k))}</option>`).join('');$('cg').value=st.cg;
+ $('il').innerHTML=['short','long'].map(k=>`<option value="${k}">${t('i'+cap(k))}</option>`).join('');$('il').value=st.il;
+ $('vd').value=st.d;$('vy').value=st.y;$('va').value=st.ang;
+ $('presets').innerHTML=Object.keys(PRE).map(k=>`<button type="button" class="btn" data-p="${k}" aria-pressed="${st.pre===k}">${t(PK[k])}</button>`).join('');
+ $('presets').querySelectorAll('button').forEach(b=>b.onclick=()=>set(Object.assign({},PRE[b.dataset.p],{pre:b.dataset.p})))}
+function set(o){Object.assign(st,o);if(!('pre' in o))st.pre=null;fillCtl();upd();draw()}
+function applyLang(){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{const v=t(el.dataset.i);if(typeof v==='string')el.textContent=v});$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh');fillCtl();upd();draw()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+$('fl').onchange=e=>set({fl:e.target.value});$('cg').onchange=e=>set({cg:e.target.value});$('il').onchange=e=>set({il:e.target.value});
+$('vd').oninput=e=>set({d:+e.target.value});$('vy').oninput=e=>set({y:+e.target.value});$('va').oninput=e=>set({ang:+e.target.value});
+function tick(dt){T+=dt*SPD;draw()}
+let lastT=performance.now();function loop(now){const dt=Math.max(0,Math.min(0.05,(now-lastT)/1000));lastT=now;if(!window.__sgManual)tick(dt);requestAnimationFrame(loop)}
+window.__sg={set,tick,PRE,model,get st(){return st},setLang(l){LANG=l;applyLang()},setSpeed(s){SPD=s}};
+document.querySelectorAll('[data-i]').forEach(el=>{const k=el.dataset.i;if(TX.en[k]===undefined)TX.en[k]=el.textContent});
+applyLang();refresh();requestAnimationFrame(loop);
+addEventListener('resize',refresh);
+})();</script></body></html>
