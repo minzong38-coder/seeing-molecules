@@ -130,7 +130,8 @@ const CATS = [
       {id:"aas", en:"Atomic absorption (AAS)", zh:"原子吸收光譜 AAS"},
       {id:"raman", en:"Raman spectroscopy", zh:"拉曼光譜"},
       {id:"oes", en:"ICP-OES", zh:"ICP 光學放射光譜 ICP-OES"},
-      {id:"nmr", en:"NMR", zh:"核磁共振"} ] },
+      {id:"nmr", en:"NMR", zh:"核磁共振"},
+      {id:"xray", en:"X-ray methods", zh:"X 射線方法"} ] },
   { id:"prep", color:"var(--prep)", chip:"var(--prepchip)",
     en:{name:"Sample Preparation", text:"How analytes are pulled out of a messy sample, cleaned up and concentrated before they reach the instrument."},
     zh:{name:"樣品前處理", text:"分析物如何從複雜樣品中被取出、淨化並濃縮，再送進儀器。"},
@@ -598,7 +599,10 @@ const SIMS = [
     zh:{name:"定量 NMR", full:"qNMR：用 NMR 數分子", text:"看弛豫延遲太短如何讓積分偏差，再用內標計算純度。", tags:["NMR","qNMR","純度","內標"]} },
   { cat:"dv", group:"val", url:A+"error-target/", added:"2026-12", bi:true,
     en:{name:"Accuracy vs Precision", full:"Random and Systematic Error", text:"Measure caffeine in a cola again and again. Change the bias and the random error, watch the target and the bell curve, and see why averaging shrinks scatter but never removes bias.", tags:["accuracy","precision","bias","standard deviation"]},
-    zh:{name:"準確度與精密度", full:"隨機誤差與系統誤差", text:"反覆測可樂裡的咖啡因。調整偏差與隨機誤差，看靶圖與鐘形曲線怎麼變，理解為什麼平均可以縮小散布、卻永遠消不掉偏差。", tags:["準確度","精密度","偏差","標準差"]} }
+    zh:{name:"準確度與精密度", full:"隨機誤差與系統誤差", text:"反覆測可樂裡的咖啡因。調整偏差與隨機誤差，看靶圖與鐘形曲線怎麼變，理解為什麼平均可以縮小散布、卻永遠消不掉偏差。", tags:["準確度","精密度","偏差","標準差"]} },
+  { cat:"spec", group:"xray", url:A+"xray-tube/", added:"2026-12", bi:true,
+    en:{name:"X-ray Tube", full:"Where Do X-rays Come From?", text:"Pick an anode and a voltage, watch the continuum stop at the Duane–Hunt limit, see characteristic lines appear above the K edge, and test Moseley's law.", tags:["XRF","X-ray tube","bremsstrahlung","Moseley's law"]},
+    zh:{name:"X 光管", full:"X 射線從哪裡來？", text:"選擇靶材與管電壓，看連續譜在 Duane–Hunt 極限截止、特性譜線在 K 吸收邊以上出現，並驗證 Moseley 定律。", tags:["XRF","X 光管","制動輻射","Moseley 定律"]} }
 ];
 
 const UI = {
