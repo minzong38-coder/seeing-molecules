@@ -1,0 +1,254 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Target-Decoy FDR Simulator: how many of these hits are wrong? | Seeing Molecules</title>
+<meta name="description" content="Interactive simulation: 10,000 spectra searched against a concatenated target plus reversed decoy database. Move the score threshold and compare the decoy-based FDR estimate with the true FDR, try a separate decoy search, re-scoring, and a small data set.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+#dist{min-width:760px}
+.stat .v.warn{color:#e76f51}.stat .v.ok{color:#2a9d8f}
+
+</style></head><body>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · Proteomics</span>
+      <h1 data-i="h1">Target-Decoy FDR Simulator</h1>
+      <p class="lede" data-i="lede">Every spectrum gets a best match, right or wrong. Search a database of real (target) and reversed (decoy) sequences together: wrong matches land on targets and decoys about equally often, so the decoys you see estimate the wrong targets you cannot see.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card" id="sec1">
+    <div class="card-h"><h2 data-i="cH">1 · Score distributions</h2><span class="sub" data-i="cS">Above the axis: matches to target sequences, split (only in a simulation) into correct and incorrect. Below the axis: matches to decoys. Everything right of the dashed line is accepted.</span></div>
+    <div class="controls first"><div class="ctl presets" id="presets"></div></div>
+    <div class="controls">
+      <div class="ctl"><label for="thr"><span data-i="lThr">Score threshold</span> <span class="val" id="vThr"></span></label><input type="range" id="thr" min="1.5" max="4" step="0.01"></div>
+      <div class="ctl"><label data-i="lMode">Decoy search</label><div class="seg" id="modes"></div></div>
+    </div>
+    <div class="controls">
+      <div class="ctl"><label data-i="lScore">Scoring</label><div class="seg" id="scores"></div></div>
+      <div class="ctl"><label data-i="lN">Spectra</label><div class="seg" id="ns"></div></div>
+      <div class="ctl"><label data-i="lFix">Set threshold for</label><div class="seg" id="fixes"></div></div>
+    </div>
+    <div class="cv-scroll"><canvas id="dist" aria-label="Target and decoy score distributions"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="kT">Target hits accepted</span><span class="v" id="sT"></span></div>
+      <div class="stat"><span class="k" data-i="kD">Decoy hits accepted</span><span class="v" id="sD"></span></div>
+      <div class="stat"><span class="k" data-i="kEst">Estimated FDR (decoys / targets)</span><span class="v" id="sEst"></span></div>
+      <div class="stat"><span class="k" data-i="kTrue">True FDR (known only here)</span><span class="v" id="sTrue"></span></div>
+    </div>
+  </section>
+
+  <section class="detail">
+    <div class="card notes" id="notes"></div>
+    <section class="card formula">
+      <h3 data-i="fH">Numbers behind the picture</h3>
+      <div class="row"><span class="eqb">FDR ≈ D / T</span><span class="eqb">false hits among all accepted ≈ 2 × D</span><span class="eqb">q-value: lowest FDR at which a hit is accepted</span></div>
+      <p data-i="fP">The model has 10,000 spectra; 30% come from peptides that are in the database and score high, the rest receive an incorrect best match from a lower score distribution. In the concatenated search, each incorrect match falls on a target or a decoy with equal probability, as Elias and Gygi (2007) describe. In the separate search, every spectrum also gets its own best decoy match from a decoy-only database, so decoy counts are inflated and the FDR is overestimated. Scores are in arbitrary units; distributions are illustrative.</p>
+    </section>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">Why decoys work</h3><p data-i="e1">A reversed protein looks like a real protein to the search engine but cannot be in the sample. A match to it is wrong by construction, and wrong matches are spread evenly over targets and decoys.</p></div>
+    <div class="card"><h3 data-i="e2H">What 1% means</h3><p data-i="e2">A 1% FDR does not mean each identification is 99% certain. It means that among all accepted matches, about 1 in 100 is expected to be wrong. Matches near the threshold are much riskier than those far above it.</p></div>
+    <div class="card"><h3 data-i="e3H">Concatenate, do not separate</h3><p data-i="e3">Searching target and decoy databases separately lets every spectrum score a decoy, even when its correct peptide is in the target database. Elias and Gygi recommend a single concatenated search.</p></div>
+    <div class="card"><h3 data-i="e4H">Better scores, more hits</h3><p data-i="e4">Re-scoring with machine learning, as Percolator does, pulls correct and incorrect matches further apart, so more targets pass at the same FDR.</p></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">Scores come from two smooth distributions; real score distributions depend on charge, peptide length and instrument.</li>
+      <li data-i="sm2">Peptides shared by the target and reversed sequences are ignored; Elias and Gygi found such overlap negligible for peptides longer than about 8 residues.</li>
+      <li data-i="sm3">FDR is shown at the peptide-spectrum-match level only; protein-level FDR is the subject of the next simulation.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol id="refs">
+      <li>Elias, J. E.; Gygi, S. P. Target-decoy search strategy for increased confidence in large-scale protein identifications by mass spectrometry. Nat. Methods 2007, 4, 207–214. doi:10.1038/nmeth1019</li>
+      <li>Käll, L.; Canterbury, J. D.; Weston, J.; Noble, W. S.; MacCoss, M. J. Semi-supervised learning for peptide identification from shotgun proteomics datasets. Nat. Methods 2007, 4, 923–925. doi:10.1038/nmeth1113</li>
+      <li>Beausoleil, S. A.; Villén, J.; Gerber, S. A.; Rush, J.; Gygi, S. P. A probability-based approach for high-throughput protein phosphorylation analysis and site localization. Nat. Biotechnol. 2006, 24, 1285–1292. doi:10.1038/nbt1240</li>
+    </ol>
+  </footer>
+</div>
+
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+// shared proteomics helpers (masses, digestion, fragments, rng)
+const PX={MONO:{G:57.02146,A:71.03711,S:87.03203,P:97.05276,V:99.06841,T:101.04768,C:103.00919,L:113.08406,I:113.08406,N:114.04293,D:115.02694,Q:128.05858,K:128.09496,E:129.04259,M:131.04049,H:137.05891,F:147.06841,R:156.10111,Y:163.06333,W:186.07931},
+H2O:18.01056,PRO:1.00728,CAM:57.02146,OX:15.99491,PHOS:79.96633,
+MB:'GLSDGEWQQVLNVWGKVEADIAGHGQEVLIRLFTGHPETLEKFDKFKHLKTEAEMKASEDLKKHGTVVLTALGGILKKKGHHEAELKPLAQSHATKHKIPIKYLEFISDAIIHVLHSKHPGDFGADAQGAMTKALELFRNDIAAKYKELGFQG',
+MB_AVG:16951.5,
+// UniProt-like amino-acid background frequencies (approx., for simulated sequences only)
+FREQ:{A:8.3,R:5.5,N:4.1,D:5.5,C:1.4,Q:3.9,E:6.7,G:7.1,H:2.3,I:5.9,L:9.7,K:5.8,M:2.4,F:3.9,P:4.7,S:6.6,T:5.4,W:1.1,Y:2.9,V:6.9},
+rng(seed){let s=seed>>>0||1;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}},
+randSeq(r,n){const ks=Object.keys(PX.FREQ),tot=ks.reduce((a,k)=>a+PX.FREQ[k],0);let o='';for(let i=0;i<n;i++){let u=r()*tot;for(const k of ks){u-=PX.FREQ[k];if(u<=0){o+=k;break}}if(o.length<i+1)o+='L'}return o},
+resMass(c,alk=true){return PX.MONO[c]+(c==='C'&&alk?PX.CAM:0)},
+pepMass(p,alk=true,extra=0){let m=PX.H2O+extra;for(const c of p)m+=PX.resMass(c,alk);return m},
+mz(M,z){return (M+z*PX.PRO)/z},
+tryptic(s,mc=0,lo=6,hi=30){const cut=[0];for(let i=0;i<s.length-1;i++)if((s[i]==='K'||s[i]==='R')&&s[i+1]!=='P')cut.push(i+1);cut.push(s.length);const o=[];for(let i=0;i<cut.length-1;i++)for(let m=0;m<=mc;m++){const j=i+1+m;if(j<cut.length){const p=s.slice(cut[i],cut[j]);if(p.length>=lo&&p.length<=hi)o.push({seq:p,a:cut[i],b:cut[j],mc:m})}}return o},
+// b and y singly charged ions; mods: array of added masses per residue index
+frags(p,mods){mods=mods||[];const rm=[...p].map((c,i)=>PX.resMass(c)+(mods[i]||0));const b=[],y=[];let s=0;for(let i=0;i<p.length-1;i++){s+=rm[i];b.push(s+PX.PRO)}s=PX.H2O;for(let i=p.length-1;i>0;i--){s+=rm[i];y.push(s+PX.PRO)}return {b,y}},
+hydro:{A:1.8,R:-4.5,N:-3.5,D:-3.5,C:2.5,Q:-3.5,E:-3.5,G:-0.4,H:-3.2,I:4.5,L:3.8,K:-3.9,M:1.9,F:2.8,P:-1.6,S:-0.8,T:-0.7,W:-0.9,Y:-1.3,V:4.2}
+};
+const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · 蛋白質體學',h1:'目標－誘餌 FDR 模擬器',
+lede:'每一張譜都會得到一個最佳配對，不管對錯。把真實（目標）序列和反轉（誘餌）序列放在同一個資料庫一起搜：錯誤配對落在目標和誘餌的機率差不多，所以你看得到的誘餌數，就能估計你看不到的錯誤目標數。',
+cH:'1 · 分數分布',cS:'軸上方：配到目標序列的結果，（只有模擬中才能）分成正確與錯誤。軸下方：配到誘餌的結果。虛線右邊的都被接受。',lThr:'分數門檻',lMode:'誘餌搜尋方式',lScore:'評分',lN:'譜圖數',lFix:'把門檻設在',
+kT:'接受的目標配對',kD:'接受的誘餌配對',kEst:'估計 FDR（誘餌 / 目標）',kTrue:'真實 FDR（只有模擬知道）',
+fH:'圖背後的數字',fP:'模型有 10,000 張譜；30% 來自資料庫裡有的胜肽、分數較高，其餘拿到一個錯誤的最佳配對，分數來自較低的分布。合併搜尋中，每個錯誤配對落在目標或誘餌的機率相等，如 Elias 與 Gygi（2007）所述。分開搜尋時，每張譜還會在純誘餌資料庫裡得到自己的最佳誘餌配對，誘餌數因此膨脹、FDR 被高估。分數為任意單位，分布為示意。',
+e1H:'誘餌為什麼有效',e1:'反轉的蛋白質對搜尋引擎來說像真的蛋白質，卻不可能在樣品裡。配到它一定是錯的，而錯誤配對會平均分散在目標和誘餌上。',
+e2H:'1% 是什麼意思',e2:'1% FDR 不代表每一個鑑定都有 99% 把握，而是所有被接受的配對中，預期大約每 100 個有 1 個是錯的。靠近門檻的配對，風險比遠高於門檻的大得多。',
+e3H:'要合併，不要分開',e3:'目標和誘餌資料庫分開搜，會讓每張譜都拿到一個誘餌分數，即使它的正確胜肽就在目標資料庫裡。Elias 與 Gygi 建議用單一合併搜尋。',
+e4H:'分數更好，鑑定更多',e4:'用機器學習重新打分（例如 Percolator），把正確與錯誤配對拉得更開，同樣 FDR 下就有更多目標通過。',
+smH:'這個模型簡化了什麼',sm1:'分數來自兩個平滑分布；真實分數分布會隨電荷、胜肽長度與儀器而變。',sm2:'忽略目標與反轉序列共有的胜肽；Elias 與 Gygi 發現長於約 8 個殘基的胜肽幾乎沒有這種重疊。',sm3:'這裡只顯示胜肽－譜圖配對層級的 FDR；蛋白質層級的 FDR 是下一個模擬的主題。',
+hub:'看見分子全部互動模擬',ai:'本頁以 AI 輔助製作。'}};
+const nm=o=>LANG==='en'?o.en:o.zh;
+const S={thr:2.7,mode:'concat',score:'basic',N:10000,pre:'p1'};
+const MODES=[{k:'concat',en:'Concatenated',zh:'合併搜尋'},{k:'sep',en:'Separate',zh:'分開搜尋'}];
+const SCORES=[{k:'basic',en:'Search score',zh:'搜尋分數'},{k:'perc',en:'Re-scored (Percolator-like)',zh:'重新打分（類 Percolator）'}];
+const NS=[{k:10000,en:'10,000',zh:'10,000'},{k:500,en:'500',zh:'500'}];
+const FIXES=[{k:0.05,en:'5% FDR',zh:'5% FDR'},{k:0.01,en:'1% FDR',zh:'1% FDR'},{k:0.001,en:'0.1% FDR',zh:'0.1% FDR'}];
+const PRE={p1:{en:'1% FDR',zh:'1% FDR'},p5:{en:'5% FDR',zh:'5% FDR'},p01:{en:'0.1% FDR',zh:'0.1% FDR'},sep:{en:'Separate decoy search',zh:'分開的誘餌搜尋'},perc:{en:'Re-scored, 1% FDR',zh:'重新打分，1% FDR'},small:{en:'Only 500 spectra',zh:'只有 500 張譜'}};
+const PV={p1:{mode:'concat',score:'basic',N:10000,fix:0.01},p5:{mode:'concat',score:'basic',N:10000,fix:0.05},p01:{mode:'concat',score:'basic',N:10000,fix:0.001},sep:{mode:'sep',score:'basic',N:10000,thr:2.7},perc:{mode:'concat',score:'perc',N:10000,fix:0.01},small:{mode:'concat',score:'basic',N:500,fix:0.01}};
+const rngS=s=>{s=s>>>0||1;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}};
+const CACHE={};
+function gen(N,score){const key=N+score;if(CACHE[key])return CACHE[key];const r=rngS(N===500?29:11);const g=()=>{let u=0;while(!u)u=r();const v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
+ const mT=score==='perc'?3.6:3.4,sT=score==='perc'?0.6:0.8,mF=1.6,sF=score==='perc'?0.4:0.45;const P=[],SD=[];const nT=Math.round(N*0.3);
+ for(let i=0;i<N;i++){const f=mF+sF*g();if(i<nT)P.push({s:mT+sT*g(),k:'T'});else P.push({s:f,k:r()<0.5?'F':'D'});SD.push(mF+sF*g())}
+ return CACHE[key]={P,SD}}
+let G=null;
+function counts(thr){let T=0,F=0,D=0;for(const p of G.P)if(p.s>=thr){if(p.k==='T')T++;else if(p.k==='F')F++;else D++}const Dsep=G.SD.filter(s=>s>=thr).length;const tg=T+F;const DD=S.mode==='sep'?Dsep:D;return {tg,T,F,D:DD,est:tg?DD/tg:0,tru:tg?F/tg:0}}
+function thrFor(q){const ss=G.P.map(p=>p.s).filter(s=>s>1.5).sort((a,b)=>b-a);let best=4;for(const t of ss){if(counts(t).est<=q)best=t;else if(t<best-0.6)break}return Math.ceil(best*100)/100}
+let c1,W1=1100,H1=380;
+function drawDist(){const x=c1,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';x.clearRect(0,0,W1,H1);x.fillStyle=css('--cv');x.fillRect(0,0,W1,H1);
+ const X0=60,w=1000,lo=0,hi=6,NB=60,px=s=>X0+w*(s-lo)/(hi-lo),Y0=200;const bT=new Array(NB).fill(0),bF=new Array(NB).fill(0),bD=new Array(NB).fill(0);const bi=s=>Math.max(0,Math.min(NB-1,Math.floor((s-lo)/(hi-lo)*NB)));
+ G.P.forEach(p=>{const b=bi(p.s);if(p.k==='T')bT[b]++;else if(p.k==='F')bF[b]++;else if(S.mode==='concat')bD[b]++});if(S.mode==='sep')G.SD.forEach(s=>bD[bi(s)]++);
+ const mx=Math.max(...bT.map((v,i)=>v+bF[i]),...bD);const sc=170/mx,bw=w/NB;
+ for(let i=0;i<NB;i++){const X=X0+i*bw;x.fillStyle='rgba(154,163,173,.85)';x.fillRect(X+1,Y0-bF[i]*sc,bw-2,bF[i]*sc);x.fillStyle=PAL.teal;x.fillRect(X+1,Y0-(bF[i]+bT[i])*sc,bw-2,bT[i]*sc);x.fillStyle=PAL.coral;x.fillRect(X+1,Y0,bw-2,bD[i]*sc)}
+ x.strokeStyle=ink;x.lineWidth=1.5;x.beginPath();x.moveTo(X0,Y0);x.lineTo(X0+w,Y0);x.stroke();const T=px(S.thr);x.fillStyle='rgba(233,196,106,.16)';x.fillRect(T,10,X0+w-T,H1-60);x.setLineDash([7,6]);x.strokeStyle=ink;x.lineWidth=2;x.beginPath();x.moveTo(T,10);x.lineTo(T,H1-50);x.stroke();x.setLineDash([]);
+ fnt(x,12,600);x.fillStyle=mut;x.textAlign='center';for(let s=0;s<=6;s++)x.fillText(s,px(s),H1-30);x.fillText(en?'score':'分數',X0+w/2,H1-12);
+ fnt(x,13,700);x.textAlign='left';const lg=[[PAL.teal,en?'target, correct':'目標，正確'],['rgba(154,163,173,.85)',en?'target, incorrect':'目標，錯誤'],[PAL.coral,en?(S.mode==='sep'?'decoy (separate search)':'decoy'):(S.mode==='sep'?'誘餌（分開搜尋）':'誘餌')]];let lx=X0+w-330;lg.forEach(([c,t],i)=>{x.fillStyle=c;x.fillRect(lx,20+i*22,14,14);x.fillStyle=ink;x.fillText(t,lx+22,32+i*22)});
+ fnt(x,12,700);x.fillStyle=mut;x.fillText(en?'targets ↑':'目標 ↑',X0+6,24);x.fillText(en?'decoys ↓':'誘餌 ↓',X0+6,Y0+22)}
+function fill(){$('presets').innerHTML=Object.keys(PRE).map(k=>`<button class="btn" type="button" data-p="${k}" aria-pressed="${k===S.pre}">${nm(PRE[k])}</button>`).join('');$('presets').querySelectorAll('button').forEach(b=>b.onclick=()=>set(Object.assign({pre:b.dataset.p},PV[b.dataset.p])));
+ const seg=(id,arr,key,fn)=>{$(id).innerHTML=arr.map(o=>`<button type="button" data-v="${o.k}" aria-pressed="${key&&String(S[key])===String(o.k)}">${nm(o)}</button>`).join('');$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{const v=isNaN(+b.dataset.v)?b.dataset.v:+b.dataset.v;fn?fn(v):set({[key]:v,pre:null})})};
+ seg('modes',MODES,'mode');seg('scores',SCORES,'score');seg('ns',NS,'N');seg('fixes',FIXES,null,v=>set({fix:v,pre:null}));$('thr').value=S.thr;$('vThr').textContent=S.thr.toFixed(2)}
+const pct=v=>(v*100).toFixed(v<0.01?2:1)+'%';
+function stats(){const en=LANG==='en',a=counts(S.thr);$('sT').textContent=a.tg.toLocaleString('en-US');$('sD').textContent=a.D.toLocaleString('en-US');$('sEst').textContent=pct(a.est);$('sTrue').textContent=pct(a.tru);$('sTrue').className='v '+(Math.abs(a.est-a.tru)>Math.max(0.004,0.5*a.tru)?'warn':'ok');
+ const o=[];o.push(en?`${a.tg.toLocaleString('en-US')} target matches pass the threshold; ${a.F} of them are actually wrong (true FDR ${pct(a.tru)}).`:`有 ${a.tg.toLocaleString('en-US')} 個目標配對通過門檻，其中 ${a.F} 個其實是錯的（真實 FDR ${pct(a.tru)}）。`);
+ if(S.mode==='concat')o.push(en?`${a.D} decoys pass too, so the estimate is ${a.D} / ${a.tg} = ${pct(a.est)}. In total about 2 × ${a.D} = ${2*a.D} of the ${a.tg+a.D} accepted matches are wrong.`:`也有 ${a.D} 個誘餌通過，所以估計值是 ${a.D} / ${a.tg} = ${pct(a.est)}。全部 ${a.tg+a.D} 個被接受的配對中，大約 2 × ${a.D} = ${2*a.D} 個是錯的。`);
+ else o.push(en?`In a separate decoy search every spectrum has a decoy match, so ${a.D} decoys pass and the FDR is overestimated: ${pct(a.est)} instead of ${pct(a.tru)}.`:`分開搜尋時每張譜都有一個誘餌配對，因此有 ${a.D} 個誘餌通過，FDR 被高估：${pct(a.est)}，實際只有 ${pct(a.tru)}。`);
+ if(S.N===500)o.push(en?'With only 500 spectra a handful of decoys decides the estimate; one more or one fewer changes the FDR a lot.':'只有 500 張譜時，估計值只靠幾個誘餌決定；多一個或少一個，FDR 就差很多。');
+ if(S.score==='perc')o.push(en?'Re-scoring separates the two distributions better, so more correct targets pass at the same FDR.':'重新打分讓兩個分布分得更開，同樣 FDR 下有更多正確的目標通過。');
+ $('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${o.map(s=>`<li>${s}</li>`).join('')}</ul>`}
+function set(o){const fix=o.fix;delete o.fix;Object.assign(S,o);G=gen(S.N,S.score);if(fix){const m=S.mode;S.mode='concat';S.thr=thrFor(fix);S.mode=m}fill();drawDist();stats()}
+function refresh(){c1=setup($('dist'),W1,H1);drawDist()}
+function applyLang(){applyI18n(TX);fill();refresh();stats()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+let deb=null;$('thr').oninput=e=>{S.thr=+e.target.value;S.pre=null;$('vThr').textContent=S.thr.toFixed(2);clearTimeout(deb);deb=setTimeout(()=>set({}),20)};
+function tick(dt){}
+window.__sim={S,set,tick,PRE,PV,refresh,setLang(l){LANG=l;applyLang()},ro(){return {t:$('sT').textContent,d:$('sD').textContent,est:$('sEst').textContent,tru:$('sTrue').textContent}}};
+G=gen(S.N,S.score);S.thr=thrFor(0.01);c1=setup($('dist'),W1,H1);applyLang();addEventListener('resize',refresh);matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);
+
+})();</script></body></html>
