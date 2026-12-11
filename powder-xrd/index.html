@@ -1,0 +1,259 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Powder XRD: phase identification, polymorphs and anatase/rutile quantitation | Seeing Molecules</title>
+<meta name="description" content="Interactive simulation: overlay reference cards on measured powder patterns, tell anatase from rutile and calcite from aragonite, identify an unknown by its strongest d spacings, and estimate anatase content with the Spurr–Myers equation.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+#sp,#sg{min-width:760px}
+.stat .v.warn{color:#e76f51}.stat .v.ok{color:#2a9d8f}
+.ctl .v{font-family:var(--mono);font-weight:600;min-width:56px}
+
+</style></head><body>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · X-ray methods</span>
+      <h1 data-i="h1">Powder XRD: A Fingerprint for Crystals</h1>
+      <p class="lede" data-i="lede">Every crystalline compound gives its own set of d spacings and intensities. Lay a reference card over a measured pattern and see whether the peaks line up, tell polymorphs with the same formula apart, identify an unknown, and estimate how much anatase and rutile a TiO₂ powder contains.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card" id="sec1">
+    <div class="card-h"><h2 data-i="cH">1 · Match the fingerprint</h2><span class="sub" data-i="cS">Black: measured pattern (Cu Kα). Coral sticks pointing down: the reference card you choose. Peaks are labelled with d in Å. A phase is identified when all the strong card lines find a measured peak.</span></div>
+    <div class="controls first"><div class="ctl presets" id="presets"></div></div>
+    <div class="controls">
+      <div class="ctl"><label data-i="lS">Sample</label><div class="seg" id="ss"></div></div>
+      <div class="ctl"><label data-i="lC">Reference card</label><div class="seg" id="cs"></div></div>
+      <div class="ctl"><button class="btn" type="button" id="newU" data-i="bN">New unknown</button><button class="btn" type="button" id="rev" data-i="bR">Reveal</button></div>
+    </div>
+    <div class="cv-scroll"><canvas id="sp" aria-label="Powder pattern with reference card"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="kH">Three strongest d (Å)</span><span class="v" id="sH"></span></div>
+      <div class="stat"><span class="k" data-i="kM">Card lines matched</span><span class="v" id="sM"></span></div>
+      <div class="stat"><span class="k" data-i="kV">Verdict</span><span class="v" id="sV"></span></div>
+      <div class="stat"><span class="k" data-i="kF">Elements (what XRF sees)</span><span class="v" id="sF"></span></div>
+    </div>
+  </section>
+
+  <section class="card" id="sec2">
+    <div class="card-h"><h2 data-i="c2H">2 · Two phases in one powder</h2><span class="sub" data-i="c2S">A TiO₂ powder with anatase and rutile. The heights of anatase (101) at 25.3° and rutile (110) at 27.4° give the composition through the Spurr–Myers equation. Teal: anatase; purple: rutile; black: what you measure.</span></div>
+    <div class="controls first">
+      <div class="ctl"><label data-i="lX">Anatase content</label><input type="range" id="xa" min="0" max="100" step="1"><span class="val" id="vX"></span></div>
+    </div>
+    <div class="cv-scroll"><canvas id="sm" aria-label="Anatase and rutile mixture"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="kR">I rutile / I anatase</span><span class="v" id="sR"></span></div>
+      <div class="stat"><span class="k" data-i="kN">Naive peak share</span><span class="v" id="sN"></span></div>
+      <div class="stat"><span class="k" data-i="kQ">Spurr–Myers anatase</span><span class="v" id="sQ"></span></div>
+    </div>
+  </section>
+
+  <section class="detail">
+    <div class="card notes" id="notes"></div>
+    <section class="card formula">
+      <h3 data-i="fH">Numbers behind the picture</h3>
+      <div class="row"><span class="eqb">d = λ / (2 sin θ)</span><span class="eqb">x<sub>A</sub> = 1 / (1 + 1.26 I<sub>R</sub>/I<sub>A</sub>)</span></div>
+      <p data-i="fP">Patterns for anatase, rutile, calcite, aragonite, halite (NaCl) and ceria (CeO₂) were calculated from their crystal structures with pymatgen for Cu Kα1 (1.5406 Å), 10–80° 2θ, lines of at least 2% relative intensity. A card line counts as matched when a measured peak of at least 3% lies within 0.15°. The mixture uses the Spurr–Myers constant 1.26, so the equation returns the true value by construction; real samples add preferred orientation and microabsorption errors.</p>
+    </section>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">Positions and intensities</h3><p data-i="e1">Peak positions come from the unit cell (the d spacings). Relative intensities come from which atoms sit where. Together they form a fingerprint that is different for almost every crystalline compound.</p></div>
+    <div class="card"><h3 data-i="e2H">From Hanawalt to databases</h3><p data-i="e2">Hanawalt, Rinn and Frevel (1938) indexed reference patterns by their three strongest d values. The same idea, with hundreds of thousands of cards, runs inside modern search-match software.</p></div>
+    <div class="card"><h3 data-i="e3H">Same formula, different crystal</h3><p data-i="e3">Anatase and rutile are both TiO₂; calcite and aragonite are both CaCO₃. XRF sees the same elements in each pair. Only diffraction tells them apart.</p></div>
+    <div class="card"><h3 data-i="e4H">Why it matters for drugs</h3><p data-i="e4">A drug can crystallize in more than one form with different solubility. In 1998 a less soluble form of ritonavir appeared and the capsules had to be reformulated (Bauer et al., 2001). XRD is the standard check for polymorphs.</p></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">Peaks are Gaussians of fixed width; no Kα2, background or preferred orientation.</li>
+      <li data-i="sm2">The library has six phases; real databases hold several hundred thousand, and mixtures need full-pattern methods.</li>
+      <li data-i="sm3">The noise is synthetic, for illustration.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol id="refs">
+      <li>Hanawalt, J. D.; Rinn, H. W.; Frevel, L. K. Chemical Analysis by X-Ray Diffraction. Ind. Eng. Chem., Anal. Ed. 1938, 10, 457–512. Reprinted in Powder Diffr. 1986, 1, 2–14. doi:10.1017/S0885715600011490</li>
+      <li>Spurr, R. A.; Myers, H. Quantitative Analysis of Anatase-Rutile Mixtures with an X-Ray Diffractometer. Anal. Chem. 1957, 29, 760–762.</li>
+      <li>Bauer, J. et al. Ritonavir: An Extraordinary Example of Conformational Polymorphism. Pharm. Res. 2001, 18, 859–866.</li>
+      <li>Ong, S. P. et al. Python Materials Genomics (pymatgen). Comput. Mater. Sci. 2013, 68, 314–319. doi:10.1016/j.commatsci.2012.10.028</li>
+    </ol>
+  </footer>
+</div>
+
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+const XD={"anatase":[[25.31,100.0,"101",3.516],[36.95,6.2,"103",2.431],[37.79,20.6,"004",2.379],[38.57,7.0,"112",2.332],[48.04,29.4,"200",1.892],[53.88,19.1,"105",1.7],[55.07,18.6,"211",1.666],[62.11,3.1,"213",1.493],[62.69,14.9,"204",1.481],[68.75,6.7,"116",1.364],[70.3,7.5,"220",1.338],[75.05,11.7,"215",1.265],[76.04,3.1,"301",1.251]],"rutile":[[27.44,100.0,"110",3.248],[36.08,46.0,"101",2.487],[39.19,6.8,"200",2.297],[41.24,19.1,"111",2.187],[44.04,6.8,"210",2.055],[54.32,58.4,"211",1.687],[56.62,17.6,"220",1.624],[62.76,8.4,"002",1.479],[64.05,8.6,"310",1.453],[69.0,21.6,"301",1.36],[69.8,10.7,"112",1.346],[76.54,2.4,"202",1.244]],"calcite":[[23.06,8.3,"102",3.854],[29.4,100.0,"104",3.036],[31.43,2.3,"006",2.844],[35.98,14.1,"2-10",2.494],[39.42,20.9,"2-13",2.284],[43.17,15.7,"202",2.094],[47.13,6.7,"204",1.927],[47.51,21.4,"108",1.912],[48.51,22.9,"2-16",1.875],[56.58,4.3,"3-11",1.625],[57.42,11.5,"3-12",1.604],[60.68,6.5,"3-14",1.525],[61.01,3.0,"208",1.517],[61.38,3.7,"2-19",1.509],[63.07,2.7,"3-15",1.473],[64.68,8.5,"300",1.44],[65.61,4.8,"0012",1.422],[70.25,3.0,"2010",1.339],[72.91,3.7,"3-18",1.296],[77.16,2.7,"2-112",1.235]],"aragonite":[[26.22,100.0,"111",3.396],[27.23,57.7,"021",3.272],[31.13,3.9,"002",2.871],[32.75,9.1,"121",2.732],[33.15,54.7,"012",2.7],[36.12,30.2,"102",2.485],[36.18,18.0,"200",2.481],[37.28,16.4,"031",2.41],[37.9,43.0,"112",2.372],[38.41,29.0,"130",2.342],[38.63,20.4,"022",2.329],[41.2,15.2,"211",2.189],[42.91,22.5,"220",2.106],[45.5,3.7,"040",1.992],[45.86,76.8,"221",1.977],[48.33,33.8,"041",1.882],[48.46,20.5,"202",1.877],[49.88,2.2,"212",1.827],[50.25,32.3,"132",1.814],[51.93,3.9,"141",1.759],[52.48,34.5,"113",1.742],[52.92,8.5,"231",1.729],[53.05,15.6,"023",1.725],[53.96,2.3,"222",1.698],[56.16,3.0,"042",1.636],[56.81,2.0,"310",1.619],[59.24,6.9,"311",1.559],[60.22,2.8,"051",1.535],[61.83,7.1,"241",1.499],[62.91,4.0,"321",1.476],[63.36,8.1,"151",1.467],[66.1,5.0,"014",1.412],[66.21,3.5,"312",1.41],[66.55,3.9,"330",1.404],[68.65,4.4,"242",1.366],[69.09,6.4,"114",1.358],[69.57,2.5,"024",1.35],[70.1,3.7,"152",1.341],[70.91,2.2,"060",1.328],[75.3,9.3,"332",1.261],[76.65,3.7,"204",1.242],[76.78,7.9,"400",1.24],[77.1,12.3,"313",1.236],[78.03,8.6,"134",1.224],[78.71,2.5,"252",1.215],[79.4,10.0,"243",1.206],[79.46,3.9,"062",1.205]],"NaCl":[[27.37,8.1,"111",3.256],[31.7,100.0,"200",2.82],[45.45,65.6,"220",1.994],[56.47,21.2,"222",1.628],[66.22,9.3,"400",1.41],[75.29,24.7,"420",1.261]],"CeO2":[[28.55,100.0,"111",3.124],[33.08,29.1,"200",2.706],[47.49,54.5,"220",1.913],[56.35,44.3,"311",1.631],[59.09,8.4,"222",1.562],[69.42,8.2,"400",1.353],[76.71,17.8,"331",1.241],[79.08,11.5,"420",1.21]]};
+const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · X 射線方法',h1:'粉末 XRD：晶體的指紋',
+lede:'每一種結晶化合物都有自己的一組 d 間距與強度。把參考卡疊到量到的圖上，看峰對不對得上；分辨化學式相同的多晶型、鑑定未知物，再估計一份 TiO₂ 粉末裡銳鈦礦和金紅石各有多少。',
+cH:'1 · 比對指紋',cS:'黑線：量到的繞射圖（Cu Kα）。向下的珊瑚色棒：你選的參考卡。峰上標的是 d（Å）。參考卡的強線都找到對應的峰，才算鑑定成功。',
+lS:'樣品',lC:'參考卡',bN:'換一個未知物',bR:'揭曉',kH:'最強三條 d（Å）',kM:'參考卡線對上',kV:'判定',kF:'元素（XRF 看到的）',
+c2H:'2 · 一份粉末裡有兩個晶相',c2S:'含銳鈦礦與金紅石的 TiO₂ 粉末。用銳鈦礦 (101) 25.3° 與金紅石 (110) 27.4° 的峰高，透過 Spurr–Myers 方程式求組成。青綠：銳鈦礦；紫色：金紅石；黑色：實際量到的。',
+lX:'銳鈦礦含量',kR:'I 金紅石 / I 銳鈦礦',kN:'直接用峰高比例',kQ:'Spurr–Myers 銳鈦礦',
+fH:'圖背後的數字',fP:'銳鈦礦、金紅石、方解石、霰石、岩鹽（NaCl）與二氧化鈰（CeO₂）的繞射圖由晶體結構以 pymatgen 依 Cu Kα1（1.5406 Å）計算，範圍 2θ 10–80°，只取相對強度 2% 以上的線。參考卡的一條線，若在 0.15° 內有強度至少 3% 的實測峰，就算對上。混合物使用 Spurr–Myers 常數 1.26，所以方程式會剛好算回真值；真實樣品還有優選取向與微吸收的誤差。',
+e1H:'位置與強度',e1:'峰的位置來自晶胞（d 間距），相對強度來自哪些原子坐在哪裡。兩者合起來就是一組指紋，幾乎每一種結晶化合物都不一樣。',
+e2H:'從 Hanawalt 到資料庫',e2:'Hanawalt、Rinn 與 Frevel（1938）用最強的三條 d 值來編排參考圖譜。同樣的想法，加上幾十萬張參考卡，就是現在的檢索比對軟體。',
+e3H:'化學式相同，晶體不同',e3:'銳鈦礦與金紅石都是 TiO₂；方解石與霰石都是 CaCO₃。XRF 看到的元素完全一樣，只有繞射能把它們分開。',
+e4H:'為什麼對藥物很重要',e4:'同一個藥物可以結晶成不只一種晶型，溶解度不同。1998 年 ritonavir 出現一種溶解度較低的晶型，膠囊必須重新配方（Bauer 等，2001）。XRD 是檢查多晶型的標準方法。',
+smH:'這個模型簡化了什麼',sm1:'峰是固定寬度的高斯形；沒有 Kα2、背景與優選取向。',sm2:'資料庫只有六個晶相；真實資料庫有幾十萬筆，混合物需要全譜方法。',sm3:'雜訊是人工加的，僅供示意。',
+hub:'看見分子全部互動模擬',ai:'本頁以 AI 輔助製作。'}};
+const PH={anatase:{en:'Anatase',zh:'銳鈦礦',f:'TiO₂',el:'Ti, O'},rutile:{en:'Rutile',zh:'金紅石',f:'TiO₂',el:'Ti, O'},calcite:{en:'Calcite',zh:'方解石',f:'CaCO₃',el:'Ca, C, O'},aragonite:{en:'Aragonite',zh:'霰石',f:'CaCO₃',el:'Ca, C, O'},NaCl:{en:'Halite',zh:'岩鹽',f:'NaCl',el:'Na, Cl'},CeO2:{en:'Ceria',zh:'二氧化鈰',f:'CeO₂',el:'Ce, O'}};
+const UNK=['rutile','aragonite','CeO2','anatase','calcite','NaCl'];
+const PRE={match:{en:'Anatase + anatase card',zh:'銳鈦礦＋銳鈦礦卡',v:{smp:'anatase',card:'anatase'}},poly:{en:'Anatase + rutile card',zh:'銳鈦礦＋金紅石卡',v:{smp:'anatase',card:'rutile'}},caco3:{en:'Calcite + aragonite card',zh:'方解石＋霰石卡',v:{smp:'calcite',card:'aragonite'}},unk:{en:'Identify an unknown',zh:'鑑定未知物',v:{smp:'unk',u:0,card:'none',rev:false}}};
+const S={smp:'anatase',card:'anatase',u:0,rev:false,xa:50,pre:'match'};const nm=o=>LANG==='en'?o.en:o.zh;const pn=k=>LANG==='en'?PH[k].en:PH[k].zh;
+const SG=0.16;
+function prof(L,t,sc=1){let v=0;L.forEach(([t2,I])=>{const z=(t-t2)/SG;if(Math.abs(z)<6)v+=sc*I*Math.exp(-0.5*z*z)});return v}
+function rngS(seed){let s=seed>>>0||1;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
+let M={};
+function realK(){return S.smp==='unk'?UNK[S.u%UNK.length]:S.smp}
+function compute(){const k=realK();const L=XD[k];const top=[...L].sort((a,b)=>b[1]-a[1]).slice(0,3).map(r=>r[3]);
+ let mt=0,tot=0;if(S.card!=='none'){XD[S.card].filter(r=>r[1]>=10).forEach(r=>{tot++;if(L.some(q=>q[1]>=3&&Math.abs(q[0]-r[0])<=0.15))mt++})}
+ const xa=S.xa/100,IA=xa*100,IR=(1-xa)*100/1.26;const ratio=IA>0?IR/IA:Infinity;const sm=IA>0?1/(1+1.26*ratio):0;const nv=(IA+IR)>0?IA/(IA+IR):0;
+ M={k,top,mt,tot,ok:tot>0&&mt===tot,IA,IR,ratio,sm,nv}}
+const W1=1040,H1=440,W2=1040,H2=340;let c1,c2;
+function drawSP(){const x=c1,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';if(!x)return;x.clearRect(0,0,W1,H1);x.fillStyle=css('--cv');x.fillRect(0,0,W1,H1);
+ const G={x:50,y:50,w:960,h:220};const X=t=>G.x+(t-10)/70*G.w;const Y=v=>G.y+G.h-v/112*G.h;const base=G.y+G.h;
+ x.strokeStyle=css('--cv-grid');x.lineWidth=1;fnt(x,11,600);x.fillStyle=mut;x.textAlign='center';for(let t=10;t<=80;t+=10){x.beginPath();x.moveTo(X(t),G.y);x.lineTo(X(t),base+130);x.stroke();x.fillText(t,X(t),base+146)}x.fillText('2θ (°), Cu Kα',G.x+G.w/2,base+164);
+ x.strokeStyle=ink;x.lineWidth=1.2;x.beginPath();x.moveTo(G.x,base);x.lineTo(G.x+G.w,base);x.stroke();
+ const L=XD[M.k];const r=rngS(17+S.u*31+(S.smp==='unk'?0:7));x.beginPath();for(let i=0;i<=1400;i++){const t=10+70*i/1400;const v=2+prof(L,t)+(r()-0.5)*1.6;i?x.lineTo(X(t),Y(v)):x.moveTo(X(t),Y(v))}x.strokeStyle=ink;x.lineWidth=1.6;x.stroke();
+ const used=[];L.filter(p=>p[1]>=8).forEach(p=>{let y=Y(p[1]+2)-6;while(used.some(u=>Math.abs(u[0]-X(p[0]))<40&&Math.abs(u[1]-y)<14))y-=14;used.push([X(p[0]),y]);fnt(x,10,700);x.fillStyle=mut;x.textAlign='center';x.fillText(p[3].toFixed(3),X(p[0]),Math.max(G.y-4,y))});
+ if(S.card!=='none'){const C=XD[S.card];C.forEach(p=>{const hit=L.some(q=>q[1]>=3&&Math.abs(q[0]-p[0])<=0.15);x.strokeStyle=hit?PAL.teal:PAL.coral;x.lineWidth=p[1]>=10?3:1.5;x.beginPath();x.moveTo(X(p[0]),base+2);x.lineTo(X(p[0]),base+2+p[1]*1.1);x.stroke()});
+  fnt(x,12,800);x.fillStyle=PAL.coral;x.textAlign='left';x.fillText((en?'card: ':'參考卡：')+pn(S.card)+' '+PH[S.card].f,G.x+4,base+124)}
+ fnt(x,13,800);x.fillStyle=ink;x.textAlign='left';x.fillText(S.smp==='unk'&&!S.rev?(en?'Unknown #':'未知物 #')+(S.u+1):pn(M.k)+' · '+PH[M.k].f,G.x+4,G.y-26);
+ if(S.card!=='none'){fnt(x,14,800);x.textAlign='right';x.fillStyle=M.ok?PAL.teal:PAL.coral;x.fillText(M.ok?(en?'all strong lines matched':'強線全部對上'):(en?M.mt+' of '+M.tot+' strong lines matched':'強線只對上 '+M.mt+' / '+M.tot),G.x+G.w,G.y-26)}}
+function drawSM(){const x=c2,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';if(!x)return;x.clearRect(0,0,W2,H2);x.fillStyle=css('--cv');x.fillRect(0,0,W2,H2);
+ const G={x:60,y:40,w:940,h:240};const X=t=>G.x+(t-20)/40*G.w;const Y=v=>G.y+G.h-v/112*G.h;
+ x.strokeStyle=css('--cv-grid');x.lineWidth=1;fnt(x,11,600);x.fillStyle=mut;x.textAlign='center';for(let t=20;t<=60;t+=5){x.beginPath();x.moveTo(X(t),G.y);x.lineTo(X(t),G.y+G.h);x.stroke();x.fillText(t,X(t),G.y+G.h+16)}x.fillText('2θ (°), Cu Kα',G.x+G.w/2,G.y+G.h+34);
+ const xa=S.xa/100;const cv=(f,col,w)=>{x.beginPath();for(let i=0;i<=1000;i++){const t=20+40*i/1000;const v=1.5+f(t);i?x.lineTo(X(t),Y(v)):x.moveTo(X(t),Y(v))}x.strokeStyle=col;x.lineWidth=w;x.stroke()};
+ x.setLineDash([5,4]);cv(t=>prof(XD.anatase,t,xa),PAL.teal,1.6);cv(t=>prof(XD.rutile,t,(1-xa)/1.26),PAL.purple,1.6);x.setLineDash([]);cv(t=>prof(XD.anatase,t,xa)+prof(XD.rutile,t,(1-xa)/1.26),ink,2);
+ fnt(x,12,800);x.textAlign='center';x.fillStyle=PAL.teal;x.fillText('A (101)',X(25.31),Math.max(G.y+4,Y(M.IA+1.5)-8));x.fillStyle=PAL.purple;x.fillText('R (110)',X(27.44),Math.max(G.y+18,Y(M.IR+1.5)-8));
+ fnt(x,12,700);x.textAlign='left';x.fillStyle=mut;x.fillText((en?'true: anatase ':'真值：銳鈦礦 ')+S.xa+'%, '+(en?'rutile ':'金紅石 ')+(100-S.xa)+'%',G.x+G.w-260,G.y+10)}
+function fill(){$('presets').innerHTML=Object.keys(PRE).map(k=>`<button class="btn" type="button" data-p="${k}" aria-pressed="${k===S.pre}">${nm(PRE[k])}</button>`).join('');$('presets').querySelectorAll('button').forEach(b=>b.onclick=()=>set(Object.assign({pre:b.dataset.p},PRE[b.dataset.p].v)));
+ const seg=(id,opts,key)=>{$(id).innerHTML=opts.map(([v,t])=>`<button type="button" data-v="${v}" aria-pressed="${String(S[key])===String(v)}">${t}</button>`).join('');$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>set({[key]:b.dataset.v,pre:null}))};
+ seg('ss',Object.keys(PH).map(k=>[k,pn(k)]).concat([['unk',LANG==='en'?'Unknown':'未知物']]),'smp');seg('cs',[['none',LANG==='en'?'none':'無']].concat(Object.keys(PH).map(k=>[k,pn(k)])),'card');
+ $('newU').style.display=S.smp==='unk'?'':'none';$('rev').style.display=S.smp==='unk'?'':'none';$('xa').value=S.xa;$('vX').textContent=S.xa+' %'}
+function stats(){const en=LANG==='en';$('sH').textContent=M.top.map(v=>v.toFixed(2)).join(' / ');$('sM').textContent=S.card==='none'?'–':M.mt+' / '+M.tot;
+ $('sV').textContent=S.card==='none'?(en?'choose a card':'請選參考卡'):M.ok?(en?'match: ':'吻合：')+pn(S.card):(en?'not ':'不是 ')+pn(S.card);$('sV').className='v '+(S.card==='none'?'':M.ok?'ok':'warn');
+ $('sF').textContent=PH[M.k].el;$('sR').textContent=isFinite(M.ratio)?M.ratio.toFixed(2):'∞';$('sN').textContent=(M.nv*100).toFixed(1)+' %';$('sQ').textContent=(M.sm*100).toFixed(1)+' %';
+ const o=[];const k=M.k;
+ if(S.smp==='unk'&&!S.rev)o.push(en?`Unknown #${S.u+1}: its three strongest lines are at d = ${M.top.map(v=>v.toFixed(2)).join(', ')} Å. Try cards until all strong lines match, or press Reveal.`:`未知物 #${S.u+1}：最強三條線在 d = ${M.top.map(v=>v.toFixed(2)).join('、')} Å。換參考卡直到強線全部對上，或按「揭曉」。`);
+ else o.push(en?`${pn(k)} (${PH[k].f}): strongest lines at d = ${M.top.map(v=>v.toFixed(2)).join(', ')} Å.`:`${pn(k)}（${PH[k].f}）：最強三條線在 d = ${M.top.map(v=>v.toFixed(2)).join('、')} Å。`);
+ if(S.card!=='none')o.push(M.ok?(en?`All ${M.tot} strong lines of the ${pn(S.card)} card find a measured peak within 0.15°.`:`${pn(S.card)} 參考卡的 ${M.tot} 條強線，都在 0.15° 內找到實測峰。`):(en?`Only ${M.mt} of ${M.tot} strong ${pn(S.card)} lines find a peak, so this is not ${pn(S.card)}.`:`${pn(S.card)} 的 ${M.tot} 條強線只有 ${M.mt} 條找到峰，所以不是 ${pn(S.card)}。`));
+ if(S.card!=='none'&&S.card!==k&&PH[S.card].f===PH[k].f)o.push(en?`Same formula, ${PH[k].f}, and the same elements for XRF, but a different crystal structure and a different pattern.`:`化學式同樣是 ${PH[k].f}，XRF 看到的元素也一樣，但晶體結構不同，繞射圖也不同。`);
+ o.push(en?`Mixture: ${S.xa}% anatase gives I_R/I_A = ${isFinite(M.ratio)?M.ratio.toFixed(2):'∞'}. Taking the peak share directly says ${(M.nv*100).toFixed(1)}%; Spurr–Myers with 1.26 gives ${(M.sm*100).toFixed(1)}%.`:`混合物：銳鈦礦 ${S.xa}% 時 I_R/I_A = ${isFinite(M.ratio)?M.ratio.toFixed(2):'∞'}。直接用峰高比例會得到 ${(M.nv*100).toFixed(1)}%；用 Spurr–Myers（1.26）得到 ${(M.sm*100).toFixed(1)}%。`);
+ $('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${o.map(s=>`<li>${s}</li>`).join('')}</ul>`}
+function set(o){Object.assign(S,o);compute();fill();drawSP();drawSM();stats()}
+function refresh(){c1=setup($('sp'),W1,H1);c2=setup($('sm'),W2,H2);drawSP();drawSM()}
+function applyLang(){applyI18n(TX);fill();refresh();stats()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+$('newU').onclick=()=>set({u:(S.u+1)%UNK.length,rev:false,card:'none',pre:null});$('rev').onclick=()=>set({rev:true});
+let deb=null;$('xa').oninput=e=>{S.xa=+e.target.value;clearTimeout(deb);deb=setTimeout(()=>set({}),15)};
+function tick(dt){}
+window.__sim={S,set,PRE,refresh,tick,M:()=>M,setLang(l){LANG=l;applyLang()},ro(){return {H:$('sH').textContent,M:$('sM').textContent,V:$('sV').textContent,F:$('sF').textContent,R:$('sR').textContent,N:$('sN').textContent,Q:$('sQ').textContent}}};
+compute();applyLang();addEventListener('resize',refresh);matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);
+
+})();</script></body></html>
