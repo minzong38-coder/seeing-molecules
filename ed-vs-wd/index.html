@@ -1,0 +1,282 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>XRF: energy-dispersive vs wavelength-dispersive spectrometers | Seeing Molecules</title>
+<meta name="description" content="Interactive simulation: compare ED (silicon drift detector) and WD (crystal + Bragg's law) spectra for real overlaps such as S Kα / Mo Lα, Mn Kα / Cr Kβ and As Kα / Pb Lα, plus escape and sum peaks.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+#sp,#sg{min-width:760px}
+.stat .v.warn{color:#e76f51}.stat .v.ok{color:#2a9d8f}
+.ctl .v{font-family:var(--mono);font-weight:600;min-width:56px}
+
+</style></head><body>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · X-ray methods</span>
+      <h1 data-i="h1">Energy or Wavelength? Two Ways to Sort X-rays</h1>
+      <p class="lede" data-i="lede">An energy-dispersive (ED) detector measures every photon's energy at once, but each peak is about 130 eV wide. A wavelength-dispersive (WD) spectrometer uses a crystal and Bragg's law to pick one wavelength at a time, with peaks ten times narrower. Pick a sample and see which overlaps each one can separate.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card" id="sec1">
+    <div class="card-h"><h2 data-i="cH">1 · The same sample, two spectrometers</h2><span class="sub" data-i="cS">Teal fill: ED spectrum (silicon drift detector). Coral line: WD scan with the chosen crystal. Each curve is scaled to its own maximum; thin sticks mark the true line positions.</span></div>
+    <div class="controls first"><div class="ctl presets" id="presets"></div></div>
+    <div class="controls">
+      <div class="ctl"><label data-i="lR">ED resolution at Mn Kα</label><input type="range" id="R" min="125" max="200" step="1"><span class="val" id="vR"></span></div>
+      <div class="ctl"><label data-i="lX">WD crystal</label><div class="seg" id="xs"></div></div>
+      <div class="ctl"><label data-i="lA">ED artifacts</label><div class="seg" id="as"></div></div>
+    </div>
+    <div class="cv-scroll"><canvas id="sp" aria-label="ED and WD spectra"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="kS">Line separation</span><span class="v" id="sS"></span></div>
+      <div class="stat"><span class="k" data-i="kE">ED peak width (FWHM)</span><span class="v" id="sE"></span></div>
+      <div class="stat"><span class="k" data-i="kW">WD peak width (FWHM)</span><span class="v" id="sW"></span></div>
+      <div class="stat"><span class="k" data-i="kV">Resolved? ED / WD</span><span class="v" id="sV"></span></div>
+    </div>
+  </section>
+
+  <section class="card" id="sec2">
+    <div class="card-h"><h2 data-i="c2H">2 · Inside the WD spectrometer</h2><span class="sub" data-i="c2S">Left: the crystal turns to θ and the detector follows at 2θ, so only the wavelength that satisfies nλ = 2d sin θ is reflected. Right: the energy range each crystal can reach (θ from 5° to 72.5°).</span></div>
+    <div class="cv-scroll"><canvas id="sg" aria-label="WD geometry"></canvas></div>
+  </section>
+
+  <section class="detail">
+    <div class="card notes" id="notes"></div>
+    <section class="card formula">
+      <h3 data-i="fH">Numbers behind the picture</h3>
+      <div class="row"><span class="eqb">FWHM<sub>ED</sub> = √(N² + 2.355² F ε E)</span><span class="eqb">nλ = 2d sin θ</span><span class="eqb">ΔE<sub>WD</sub> = E cot θ · Δθ</span></div>
+      <p data-i="fP">ED: Fano factor F = 0.115 and ε = 3.65 eV per electron–hole pair in silicon; the electronic noise N is set from the slider (the Fano term alone gives 117 eV at Mn Kα). WD: angular width Δθ = 0.12°, first order, 2d = 4.027 Å (LiF 200), 6.532 Å (Ge 111), 8.742 Å (PET). Line energies and relative intensities from xraylib. Escape peaks sit 1.74 keV (Si Kα) below each parent; sum peaks appear at the sum of two energies at high count rates.</p>
+    </section>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">Counting electrons (ED)</h3><p data-i="e1">A photon absorbed in silicon makes about one electron–hole pair per 3.65 eV. A 5.9 keV photon gives about 1600 pairs; the random spread of that number (the Fano limit) sets a floor near 120 eV on the peak width.</p></div>
+    <div class="card"><h3 data-i="e2H">Diffracting wavelengths (WD)</h3><p data-i="e2">A flat crystal reflects only the wavelength that satisfies Bragg's law at its angle. Scanning θ scans the spectrum. Peaks are typically 5 to 20 eV wide, so overlaps such as S Kα and Mo Lα (15 eV apart) come apart.</p></div>
+    <div class="card"><h3 data-i="e3H">When nothing helps</h3><p data-i="e3">As Kα (10.544 keV) and Pb Lα (10.551 keV) are only about 8 eV apart, too close even for WD at that energy. Analysts measure arsenic with Kβ (11.73 keV) and lead with Lβ (12.61 keV) instead.</p></div>
+    <div class="card"><h3 data-i="e4H">Speed versus resolution</h3><p data-i="e4">ED sees all elements in seconds, with no moving parts, which is why handheld XRF is ED. WD is slower and larger but gives better resolution, lower backgrounds and better light-element performance.</p></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">Peaks are pure Gaussians on a flat background; real ED peaks have low-energy tails and WD peaks have crystal-specific shapes.</li>
+      <li data-i="sm2">ED and WD intensities are scaled separately. In practice WD collects far fewer photons per second for a given line.</li>
+      <li data-i="sm3">"Resolved" means the separation is larger than the FWHM; partly resolved means larger than 0.6 × FWHM.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol id="refs">
+      <li>Fano, U. Ionization Yield of Radiations. II. The Fluctuations of the Number of Ions. Phys. Rev. 1947, 72, 26–29. doi:10.1103/PhysRev.72.26</li>
+      <li>Gatti, E.; Rehak, P. Semiconductor Drift Chamber: An Application of a Novel Charge Transport Scheme. Nucl. Instrum. Methods Phys. Res. 1984, 225, 608–614. doi:10.1016/0167-5087(84)90113-3</li>
+      <li>Gallhofer, D.; Lottermoser, B. G. The Influence of Spectral Interferences on Critical Element Determination with Portable X-Ray Fluorescence (pXRF). Minerals 2018, 8, 320. doi:10.3390/min8080320</li>
+      <li>Schoonjans, T. et al. The xraylib Library for X-ray–Matter Interactions. Recent Developments. Spectrochim. Acta, Part B 2011, 66, 776–784.</li>
+    </ol>
+  </footer>
+</div>
+
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+const XD={"S":{"Z":16,"sh":"K","lines":[["Kα1",2.3078,0.6257],["Kα2",2.3066,0.3162],["Kβ1",2.464,0.0387],["Kβ3",2.464,0.0195]]},"Mo":{"Z":42,"sh":"L","lines":[["Lα1",2.2932,1.0],["Lα2",2.2899,0.1127],["Lβ1",2.3948,0.4659],["Lβ2",2.5184,0.0338],["Lγ1",2.6233,0.016],["Lℓ",2.0156,0.0423]]},"Mn":{"Z":25,"sh":"K","lines":[["Kα1",5.8987,0.5842],["Kα2",5.8876,0.2978],["Kβ1",6.4904,0.0783],["Kβ3",6.4904,0.0397]]},"Cr":{"Z":24,"sh":"K","lines":[["Kα1",5.4147,0.587],["Kα2",5.4055,0.299],["Kβ1",5.9467,0.0758],["Kβ3",5.9467,0.0382]]},"As":{"Z":33,"sh":"K","lines":[["Kα1",10.5436,0.573],["Kα2",10.5081,0.2953],["Kβ1",11.7262,0.0841],["Kβ3",11.7203,0.043]]},"Pb":{"Z":82,"sh":"L","lines":[["Lα1",10.5512,1.0],["Lα2",10.4496,0.1136],["Lβ1",12.6144,0.6383],["Lβ2",12.6223,0.1924],["Lγ1",14.7648,0.1304],["Lℓ",9.1845,0.0587]]},"Fe":{"Z":26,"sh":"K","lines":[["Kα1",6.4039,0.5836],["Kα2",6.3909,0.298],["Kβ1",7.058,0.0786],["Kβ3",7.058,0.0399]]},"Ni":{"Z":28,"sh":"K","lines":[["Kα1",7.4781,0.5825],["Kα2",7.4609,0.2981],["Kβ1",8.2647,0.0791],["Kβ3",8.2647,0.0403]]},"Ti":{"Z":22,"sh":"K","lines":[["Kα1",4.5109,0.5869],["Kα2",4.5049,0.298],["Kβ1",4.9318,0.0764],["Kβ3",4.9318,0.0387]]},"V":{"Z":23,"sh":"K","lines":[["Kα1",4.9522,0.5858],["Kα2",4.9446,0.2978],["Kβ1",5.4273,0.0773],["Kβ3",5.4273,0.0391]]}};
+const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · X 射線方法',h1:'按能量還是按波長？兩種分開 X 射線的方法',
+lede:'能量分散（ED）偵測器一次量每個光子的能量，但每個峰約 130 eV 寬。波長分散（WD）光譜儀用晶體和 Bragg 定律一次挑一個波長，峰窄十倍。選一個樣品，看看兩者各能分開哪些重疊。',
+cH:'1 · 同一個樣品，兩種光譜儀',cS:'青綠填色：ED 光譜（矽漂移偵測器）。珊瑚色線：用所選晶體做的 WD 掃描。兩條曲線各自以最大值歸一；細線標出譜線的真實位置。',
+lR:'ED 在 Mn Kα 的解析度',lX:'WD 晶體',lA:'ED 假峰',kS:'譜線間距',kE:'ED 峰寬（FWHM）',kW:'WD 峰寬（FWHM）',kV:'分得開嗎？ED／WD',
+c2H:'2 · WD 光譜儀內部',c2S:'左：晶體轉到 θ，偵測器跟著轉到 2θ，只有滿足 nλ = 2d sin θ 的波長會被反射。右：每種晶體能涵蓋的能量範圍（θ 從 5° 到 72.5°）。',
+fH:'圖背後的數字',fP:'ED：矽的 Fano 因子 F = 0.115，每個電子–電洞對 ε = 3.65 eV；電子雜訊 N 由滑桿決定（只算 Fano 項，Mn Kα 是 117 eV）。WD：角寬 Δθ = 0.12°，一階繞射，2d = 4.027 Å（LiF 200）、6.532 Å（Ge 111）、8.742 Å（PET）。譜線能量與相對強度取自 xraylib。逃逸峰在母峰下方 1.74 keV（Si Kα）；計數率高時，兩個能量相加的位置會出現加成峰。',
+e1H:'數電子（ED）',e1:'光子在矽裡被吸收，每 3.65 eV 產生約一個電子–電洞對。5.9 keV 的光子約產生 1600 對；這個數目的隨機起伏（Fano 極限）讓峰寬至少約 120 eV。',
+e2H:'繞射波長（WD）',e2:'平面晶體在某個角度只反射滿足 Bragg 定律的波長。掃描 θ 就是掃描光譜。峰寬通常只有 5 到 20 eV，所以像 S Kα 和 Mo Lα（相差 15 eV）這種重疊就能分開。',
+e3H:'都分不開的時候',e3:'As Kα（10.544 keV）和 Pb Lα（10.551 keV）只差約 8 eV，在這個能量連 WD 也分不開。分析時改用砷的 Kβ（11.73 keV）和鉛的 Lβ（12.61 keV）。',
+e4H:'速度對上解析度',e4:'ED 幾秒內就看到所有元素，沒有活動零件，所以手持式 XRF 都是 ED。WD 比較慢、比較大，但解析度更好、背景更低，測輕元素也更好。',
+smH:'這個模型簡化了什麼',sm1:'峰形是純高斯，背景是平的；真實的 ED 峰有低能拖尾，WD 峰形狀和晶體有關。',sm2:'ED 與 WD 的強度各自縮放。實際上同一條譜線，WD 每秒收到的光子少得多。',sm3:'「分得開」指間距大於 FWHM；「部分分開」指大於 0.6 倍 FWHM。',
+hub:'看見分子全部互動模擬',ai:'本頁以 AI 輔助製作。'}};
+const XS={lif:{n:'LiF(200)',d2:4.027},ge:{n:'Ge(111)',d2:6.532},pet:{n:'PET',d2:8.742}};
+const PRE={sMo:{en:'S + Mo (MoS₂)',zh:'硫 + 鉬（MoS₂）'},mnCr:{en:'Mn in Cr steel',zh:'鉻鋼中的錳'},tiV:{en:'Ti + V',zh:'鈦 + 釩'},asPb:{en:'As + Pb (soil)',zh:'砷 + 鉛（土壤）'},steel:{en:'Stainless steel, artifacts',zh:'不鏽鋼，假峰'}};
+const PV={sMo:{amt:{S:1,Mo:1},rng:[2.0,2.75],x:'pet',pair:[['S','Kα1'],['Mo','Lα1']],art:false},
+ mnCr:{amt:{Cr:1,Mn:0.25},rng:[5.2,6.7],x:'lif',pair:[['Mn','Kα1'],['Cr','Kβ1']],art:false},
+ tiV:{amt:{Ti:1,V:0.5},rng:[4.3,5.6],x:'lif',pair:[['V','Kα1'],['Ti','Kβ1']],art:false},
+ asPb:{amt:{As:1,Pb:1},rng:[9.8,13.2],x:'lif',pair:[['As','Kα1'],['Pb','Lα1']],art:false},
+ steel:{amt:{Cr:0.18,Fe:0.72,Ni:0.1},rng:[3.0,15.5],x:'lif',pair:[['Fe','Kα1'],['Fe','Kα1']],art:true}};
+const S={pre:'sMo',R:130,x:'pet',art:false};const nm=o=>LANG==='en'?o.en:o.zh;
+const FANO=0.115,EPS=3.65,DTH=0.12*Math.PI/180,HC=12.3984;
+function edF(E){const n2=Math.max(0,S.R*S.R-Math.pow(2.355,2)*FANO*EPS*5898.8);return Math.sqrt(n2+Math.pow(2.355,2)*FANO*EPS*E*1000)/1000}
+function wdTheta(E,x){const s=HC/E/XS[x].d2;if(s>=Math.sin(72.5*Math.PI/180)||s<=Math.sin(5*Math.PI/180))return null;return Math.asin(s)}
+function wdF(E,x){const th=wdTheta(E,x);if(th===null)return null;return E*DTH/Math.tan(th)}
+let M={};
+function compute(){const P=PV[S.pre];const [e0,e1]=P.rng;const n=900;const ed=new Float64Array(n+1),wd=new Float64Array(n+1);const sticks=[];
+ const allL=[];Object.entries(P.amt).forEach(([s,a])=>{XD[s].lines.forEach(([lab,E,r])=>{allL.push({s,lab,E,I:a*r})})});
+ allL.forEach(l=>{if(l.E>=e0-0.3&&l.E<=e1+0.3)sticks.push(l)});
+ const add=(arr,E,I,f)=>{if(!f)return;const sg=f/2.355;for(let i=0;i<=n;i++){const x=e0+(e1-e0)*i/n-E;if(Math.abs(x)<5*sg)arr[i]+=I/(sg)*Math.exp(-x*x/(2*sg*sg))}};
+ allL.forEach(l=>{add(ed,l.E,l.I,edF(l.E));add(wd,l.E,l.I,wdF(l.E,S.x))});
+ const arts=[];if(S.art){const top=[...allL].filter(l=>l.lab==='Kα1'||l.lab==='Lα1');top.forEach(l=>{if(l.E>1.84){const fr=0.025*Math.exp(-(l.E-1.84)/5);add(ed,l.E-1.74,l.I*fr,edF(l.E-1.74));arts.push({E:l.E-1.74,t:'esc',s:l.s})}});
+  const big=top.sort((a,b)=>b.I-a.I)[0];if(big){add(ed,2*big.E,big.I*big.I*0.006,edF(2*big.E));arts.push({E:2*big.E,t:'sum',s:big.s})}}
+ let bm=0,wm=0;for(let i=0;i<=n;i++){bm=Math.max(bm,ed[i]);wm=Math.max(wm,wd[i])}
+ const bg=0.012;for(let i=0;i<=n;i++){ed[i]=ed[i]/bm+bg;wd[i]=wm>0?wd[i]/wm+bg*0.3:0}
+ const [p1,p2]=P.pair.map(([s,lab])=>allL.find(l=>l.s===s&&l.lab===lab));const sep=Math.abs(p1.E-p2.E);const Em=(p1.E+p2.E)/2;
+ M={P,e0,e1,n,ed,wd,wm,sticks,arts,p1,p2,sep,fE:edF(Em),fW:wdF(Em,S.x),Em}}
+const W1=1040,H1=470,W2=1040,H2=380;let c1,c2;
+const keV=v=>v<1?(v*1000).toFixed(0)+' eV':v.toFixed(3)+' keV';
+function verdict(sep,f){if(f===null)return 'na';return sep>f?'yes':sep>0.6*f?'part':'no'}
+const VT={yes:{en:'yes',zh:'分得開'},part:{en:'partly',zh:'部分'},no:{en:'no',zh:'分不開'},na:{en:'out of range',zh:'超出範圍'}};
+function drawSP(){const x=c1,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';if(!x)return;x.clearRect(0,0,W1,H1);x.fillStyle=css('--cv');x.fillRect(0,0,W1,H1);
+ const G={x:60,y:40,w:950,h:360};const X=E=>G.x+(E-M.e0)/(M.e1-M.e0)*G.w;const Y=v=>G.y+G.h-v/1.15*G.h;
+ const span=M.e1-M.e0;const st=span>6?1:span>2?0.25:0.1;x.strokeStyle=css('--cv-grid');x.lineWidth=1;fnt(x,11,600);x.fillStyle=mut;x.textAlign='center';
+ for(let e=Math.ceil(M.e0/st)*st;e<=M.e1+1e-9;e+=st){x.beginPath();x.moveTo(X(e),G.y);x.lineTo(X(e),G.y+G.h);x.stroke();x.fillText(e.toFixed(st<1?(st<0.25?1:2):0),X(e),G.y+G.h+16)}
+ x.fillText(en?'photon energy (keV)':'光子能量（keV）',G.x+G.w/2,G.y+G.h+36);
+ x.beginPath();x.moveTo(G.x,G.y+G.h);for(let i=0;i<=M.n;i++)x.lineTo(G.x+G.w*i/M.n,Y(M.ed[i]));x.lineTo(G.x+G.w,G.y+G.h);x.closePath();x.fillStyle='rgba(42,157,143,.28)';x.fill();
+ x.beginPath();for(let i=0;i<=M.n;i++){const px=G.x+G.w*i/M.n,py=Y(M.ed[i]);i?x.lineTo(px,py):x.moveTo(px,py)}x.strokeStyle=PAL.teal;x.lineWidth=2;x.stroke();
+ if(M.wm>0){x.beginPath();for(let i=0;i<=M.n;i++){const px=G.x+G.w*i/M.n,py=Y(M.wd[i]);i?x.lineTo(px,py):x.moveTo(px,py)}x.strokeStyle=PAL.coral;x.lineWidth=2.5;x.stroke()}
+ // sticks
+ const im=Math.max(...M.sticks.map(l=>l.I));const lab={};M.sticks.forEach(l=>{if(l.E<M.e0||l.E>M.e1)return;x.strokeStyle=ink;x.globalAlpha=0.55;x.lineWidth=1.5;x.beginPath();x.moveTo(X(l.E),G.y+G.h);x.lineTo(X(l.E),G.y+G.h-14-26*l.I/im);x.stroke();x.globalAlpha=1;
+  const key=l.s+l.lab.slice(0,2);if(l.I/im>0.12&&!lab[key]){lab[key]=1}});
+ // labels for main lines
+ const used=[];M.sticks.filter(l=>l.E>=M.e0&&l.E<=M.e1&&(l.lab==='Kα1'||l.lab==='Lα1'||l.lab==='Kβ1'||l.lab==='Lβ1')).forEach(l=>{const i=Math.round((l.E-M.e0)/(M.e1-M.e0)*M.n);let yy=Math.min(Y(M.ed[i]),M.wm?Y(M.wd[i]):1e9)-10;while(used.some(u=>Math.abs(u[0]-X(l.E))<70&&Math.abs(u[1]-yy)<16))yy-=17;yy=Math.max(G.y+10,yy);used.push([X(l.E),yy]);fnt(x,12,800);x.fillStyle=ink;x.textAlign='center';x.fillText(l.s+' '+l.lab.replace('1',''),X(l.E),yy)});
+ M.arts.forEach(a=>{if(a.E<M.e0||a.E>M.e1)return;if(a.t==='esc'&&a.s!==(M.arts.find(z=>z.t==='sum')||{}).s)return;const i=Math.round((a.E-M.e0)/(M.e1-M.e0)*M.n);fnt(x,11,800);x.fillStyle=PAL.purple;x.textAlign='center';x.fillText(a.t==='esc'?(en?a.s+' escape':a.s+' 逃逸峰'):(en?a.s+' sum peak':a.s+' 加成峰'),X(a.E),Y(M.ed[i])-12)});
+ x.strokeStyle=ink;x.lineWidth=1.5;x.beginPath();x.moveTo(G.x,G.y);x.lineTo(G.x,G.y+G.h);x.lineTo(G.x+G.w,G.y+G.h);x.stroke();
+ fnt(x,12,800);x.textAlign='right';x.fillStyle=PAL.teal;x.fillText('■ ED (SDD) '+(M.fE*1000).toFixed(0)+' eV',G.x+G.w-8,G.y+16);x.fillStyle=PAL.coral;x.fillText('— WD '+XS[S.x].n+(M.fW?' '+(M.fW*1000).toFixed(1)+' eV':(en?': out of range':'：超出範圍')),G.x+G.w-8,G.y+34)}
+function drawSG(){const x=c2,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';if(!x)return;x.clearRect(0,0,W2,H2);x.fillStyle=css('--cv');x.fillRect(0,0,W2,H2);
+ const E=M.p1.E;const th=wdTheta(E,S.x);const cx=250,cy=250;
+ // crystal
+ const ang=th===null?0.5:th;x.save();x.translate(cx,cy);x.fillStyle=PAL.blue;x.globalAlpha=0.85;x.fillRect(-70,-8,140,16);x.globalAlpha=1;x.strokeStyle=ink;x.lineWidth=1.5;x.strokeRect(-70,-8,140,16);x.restore();
+ fnt(x,12,800);x.fillStyle=ink;x.textAlign='center';x.fillText((en?'crystal ':'晶體 ')+XS[S.x].n,cx,cy+34);
+ // incoming beam from left at angle th
+ const L=200;const ix=cx-L*Math.cos(ang),iy=cy-L*Math.sin(ang);const ox=cx+L*Math.cos(ang),oy=cy-L*Math.sin(ang);
+ x.strokeStyle=PAL.coral;x.lineWidth=3;x.beginPath();x.moveTo(ix,iy);x.lineTo(cx,cy);x.lineTo(ox,oy);x.stroke();
+ ball(x,ix,iy,14,'#cdb894',ink);fnt(x,11,700);x.fillStyle=mut;x.fillText(en?'sample':'樣品',ix,iy-22);
+ x.fillStyle='#9aa3ad';x.save();x.translate(ox,oy);x.rotate(-ang);x.fillRect(-14,-20,40,40);x.strokeStyle=ink;x.strokeRect(-14,-20,40,40);x.restore();x.fillStyle=mut;x.fillText(en?'detector':'偵測器',ox+10,oy-30);
+ x.strokeStyle=mut;x.setLineDash([4,4]);x.lineWidth=1;x.beginPath();x.moveTo(cx-120,cy);x.lineTo(cx+120,cy);x.stroke();x.setLineDash([]);
+ x.beginPath();x.arc(cx,cy,60,Math.PI,Math.PI+ang);x.strokeStyle=ink;x.stroke();fnt(x,13,800);x.fillStyle=ink;x.textAlign='right';x.fillText('θ',cx-66,cy-10);
+ fnt(x,13,800);x.textAlign='left';x.fillStyle=ink;x.fillText(M.p1.s+' '+M.p1.lab.replace('1','')+' '+E.toFixed(3)+' keV  →  λ = '+(HC/E).toFixed(4)+' Å',30,30);
+ x.fillText(th===null?(en?'cannot be reached with ':'無法用 ')+XS[S.x].n+(en?'':' 測到'):'θ = '+(th*180/Math.PI).toFixed(2)+'°,  2θ = '+(2*th*180/Math.PI).toFixed(2)+'°',30,52);
+ // ranges
+ const G={x:560,y:70,w:440,h:230};const lx=E=>G.x+(Math.log10(E)-Math.log10(1))/(Math.log10(40)-Math.log10(1))*G.w;
+ fnt(x,13,800);x.fillStyle=ink;x.textAlign='left';x.fillText(en?'Energy range per crystal':'各晶體的能量範圍',G.x,G.y-30);
+ Object.keys(XS).forEach((k,i)=>{const lo=HC/(XS[k].d2*Math.sin(72.5*Math.PI/180)),hi=HC/(XS[k].d2*Math.sin(5*Math.PI/180));const y=G.y+20+i*60;x.fillStyle=k===S.x?PAL.coral:'rgba(43,45,66,.18)';rr(x,lx(lo),y,lx(Math.min(40,hi))-lx(lo),26,8);x.fill();
+  fnt(x,12,800);x.fillStyle=k===S.x?'#fff':ink;x.textAlign='left';x.fillText(XS[k].n+'  '+lo.toFixed(2)+'–'+(hi>40?'40+':hi.toFixed(0))+' keV',lx(lo)+8,y+18)});
+ fnt(x,11,600);x.fillStyle=mut;x.textAlign='center';[1,2,5,10,20,40].forEach(e=>x.fillText(e,lx(e),G.y+220));x.fillText(en?'energy (keV, log)':'能量（keV，對數）',G.x+G.w/2,G.y+240);
+ [M.p1,M.p2].forEach((p,i)=>{x.strokeStyle=i?PAL.purple:PAL.teal;x.lineWidth=2;x.setLineDash([5,4]);x.beginPath();x.moveTo(lx(p.E),G.y+5);x.lineTo(lx(p.E),G.y+200);x.stroke();x.setLineDash([])})}
+function fill(){$('presets').innerHTML=Object.keys(PRE).map(k=>`<button class="btn" type="button" data-p="${k}" aria-pressed="${k===S.pre}">${nm(PRE[k])}</button>`).join('');$('presets').querySelectorAll('button').forEach(b=>b.onclick=()=>{const P=PV[b.dataset.p];set({pre:b.dataset.p,x:P.x,art:P.art})});
+ $('xs').innerHTML=Object.keys(XS).map(k=>`<button type="button" data-v="${k}" aria-pressed="${k===S.x}">${XS[k].n}</button>`).join('');$('xs').querySelectorAll('button').forEach(b=>b.onclick=()=>set({x:b.dataset.v}));
+ $('as').innerHTML=[['0',LANG==='en'?'off':'關'],['1',LANG==='en'?'on':'開']].map(([v,t])=>`<button type="button" data-v="${v}" aria-pressed="${(v==='1')===S.art}">${t}</button>`).join('');$('as').querySelectorAll('button').forEach(b=>b.onclick=()=>set({art:b.dataset.v==='1'}));
+ $('R').value=S.R;$('vR').textContent=S.R+' eV'}
+function stats(){const en=LANG==='en';const vE=verdict(M.sep,M.fE),vW=verdict(M.sep,M.fW);const same=M.p1===M.p2;
+ $('sS').textContent=same?'—':(M.sep*1000).toFixed(1)+' eV';$('sE').textContent=(M.fE*1000).toFixed(0)+' eV';$('sW').textContent=M.fW?(M.fW*1000).toFixed(1)+' eV':(en?'out of range':'超出範圍');
+ $('sV').textContent=same?'—':nm(VT[vE])+' / '+nm(VT[vW]);$('sV').className='v '+(vW==='yes'&&vE!=='yes'?'ok':vW!=='yes'&&vE!=='yes'?'warn':'');
+ const a=M.p1,b=M.p2,o=[];const nA=a.s+' '+a.lab.replace('1',''),nB=b.s+' '+b.lab.replace('1','');
+ if(!same){o.push(en?`${nA} (${a.E.toFixed(3)} keV) and ${nB} (${b.E.toFixed(3)} keV) are ${(M.sep*1000).toFixed(1)} eV apart.`:`${nA}（${a.E.toFixed(3)} keV）與 ${nB}（${b.E.toFixed(3)} keV）相差 ${(M.sep*1000).toFixed(1)} eV。`);
+  o.push(en?`The ED peaks here are ${(M.fE*1000).toFixed(0)} eV wide, so ED ${vE==='yes'?'separates them':vE==='part'?'only partly separates them':'cannot separate them'}.`:`這裡的 ED 峰寬 ${(M.fE*1000).toFixed(0)} eV，所以 ED ${vE==='yes'?'分得開':vE==='part'?'只能部分分開':'分不開'}。`);
+  o.push(M.fW?(en?`WD with ${XS[S.x].n} gives ${(M.fW*1000).toFixed(1)} eV peaks: ${vW==='yes'?'resolved':vW==='part'?'partly resolved':'still overlapped'}.`:`用 ${XS[S.x].n} 的 WD 峰寬 ${(M.fW*1000).toFixed(1)} eV：${vW==='yes'?'分得開':vW==='part'?'部分分開':'仍然重疊'}。`):(en?`${XS[S.x].n} cannot reach ${a.E.toFixed(2)} keV (the wavelength is longer than 2d·sin 72.5°). Try PET.`:`${XS[S.x].n} 測不到 ${a.E.toFixed(2)} keV（波長大於 2d·sin 72.5°）。試試 PET。`))}
+ if(S.pre==='asPb')o.push(en?'Even WD fails at 8 eV. Use As Kβ (11.73 keV) and Pb Lβ (12.61 keV), which are well apart.':'連 WD 也分不開 8 eV。改用彼此分得開的 As Kβ（11.73 keV）與 Pb Lβ（12.61 keV）。');
+ if(S.art)o.push(en?'Escape peaks appear 1.74 keV below strong lines when a silicon Kα photon leaves the detector; a sum peak appears at twice the Fe Kα energy when two photons arrive together.':'當矽的 Kα 光子逃出偵測器時，強峰下方 1.74 keV 會出現逃逸峰；兩個光子同時抵達時，在兩倍 Fe Kα 能量處出現加成峰。');
+ $('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${o.map(s=>`<li>${s}</li>`).join('')}</ul>`}
+function set(o){Object.assign(S,o);compute();fill();drawSP();drawSG();stats()}
+function refresh(){c1=setup($('sp'),W1,H1);c2=setup($('sg'),W2,H2);drawSP();drawSG()}
+function applyLang(){applyI18n(TX);fill();refresh();stats()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+let deb=null;$('R').oninput=e=>{S.R=+e.target.value;$('vR').textContent=S.R+' eV';clearTimeout(deb);deb=setTimeout(()=>set({}),20)};
+window.__sim={S,set,PRE,PV,refresh,M:()=>M,tick(){},setLang(l){LANG=l;applyLang()},ro(){return {S:$('sS').textContent,E:$('sE').textContent,W:$('sW').textContent,V:$('sV').textContent}}};
+compute();applyLang();addEventListener('resize',refresh);matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);
+
+})();</script></body></html>
