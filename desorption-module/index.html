@@ -1,0 +1,329 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Desorption Module Bench | Seeing Molecules</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+#anim{min-width:760px}
+</style></head><body>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · Ion source design</span>
+      <h1 data-i="h1">Desorption Module Bench: Getting Molecules off the Sample</h1>
+      <p class="lede" data-i="lede">Block two of an ion source moves the analyte from the sample into the gas. Pick a way to put energy into the sample and a kind of sample, and see what leaves the surface (ions, neutral molecules, particles or broken fragments), how small an area you sample, how much heat the analyte feels, and what the next block has to do.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card">
+    <div class="card-h"><h2 data-i="aH">1 · Choose a desorption module</h2><span class="sub" data-i="aS">Grey = neutral analyte; orange with + = analyte ion; blue circles = particles or droplets; red pieces = fragments from broken molecules. The bar on the right is the mix of what leaves the surface.</span></div>
+    <div class="controls first"><div class="ctl presets" id="presets"></div></div>
+    <div class="controls">
+      <div class="ctl"><label for="met" data-i="lblM">Desorption method</label><select id="met"></select></div>
+      <div class="ctl"><label for="smp" data-i="lblS">Sample</label><select id="smp"></select></div>
+      <div class="ctl"><label for="pw" id="lblP">Energy input</label><input type="range" id="pw" min="0" max="1" step="0.005"><span class="val" id="vP"></span></div>
+    </div>
+    <div class="cv-scroll"><canvas id="anim" aria-label="Animated desorption from a sample surface"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="stF">What leaves the surface</span><span class="v" id="sF"></span></div>
+      <div class="stat"><span class="k" data-i="stA">Sampled area</span><span class="v" id="sA"></span></div>
+      <div class="stat"><span class="k" data-i="stH">Heat felt by the analyte</span><span class="v" id="sH"></span></div>
+      <div class="stat"><span class="k" data-i="stW">Works for this sample?</span><span class="v" id="sW"></span></div>
+      <div class="stat"><span class="k" data-i="stN">Next block must</span><span class="v" id="sN"></span></div>
+    </div>
+  </section>
+
+  <section class="detail">
+    <div class="card notes" id="notes"></div>
+    <section class="card">
+      <div class="card-h"><h2 data-i="bH">2 · Compare the modules</h2><span class="sub" data-i="bS">Typical behaviour of each module. Engineering trade-offs, not a ranking.</span></div>
+      <div id="cmp" style="padding:12px 16px 16px;font-size:13.5px;overflow-x:auto"></div>
+    </section>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">Most of what leaves is neutral</h3><p data-i="e1">A laser pulse or a shockwave lifts plenty of material, but usually less than one percent of it comes off as ions. That is why laser and thermal modules are paired with a second block, an electrospray plume or an APCI corona a few millimetres above the spot, to ionize the neutrals.</p></div>
+    <div class="card"><h3 data-i="e2H">Spot size buys images</h3><p data-i="e2">A focused UV laser samples about 100 µm; with a moving stage that becomes a chemical image. A heated probe or a nebulizer samples the whole spot or the whole solution: no spatial information, but a lot of material at once.</p></div>
+    <div class="card"><h3 data-i="e3H">Heat: a tool and a risk</h3><p data-i="e3">Thermal desorption and pyrolysis work only for volatile, thermally stable compounds; most biomolecules decompose. A droplet evaporating in hot gas stays cool because evaporation carries the heat away, but a droplet hitting a hot wall can break labile molecules.</p></div>
+    <div class="card"><h3 data-i="e4H">Match the energy to the sample</h3><p data-i="e4">A mid-infrared laser at 2.94 µm is absorbed by water, so it needs water-rich samples. A shockwave through a metal foil never shines light on the sample. A nebulizer needs a liquid. The sample decides which module can work.</p></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">The product mix and heat levels are qualitative teaching values, not measurements. Real yields depend on wavelength, pulse length, fluence, surface, solvent and analyte.</li>
+      <li data-i="sm2">The ion fraction below 1 % for laser and shockwave desorption follows the review literature; it varies widely between systems.</li>
+      <li data-i="sm3">Sampled areas are typical orders of magnitude (focused UV laser about 100 µm; heated probes and nebulizers sample the whole spot or solution).</li>
+      <li data-i="sm4">Example technique names show where each module has been used; they are not a complete list.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol id="refs">
+      <li>Huang, M.-Z.; Cheng, S.-C.; Cho, Y.-T.; Shiea, J. Ambient ionization mass spectrometry: A tutorial. Anal. Chim. Acta 2011, 702, 1–15. doi:10.1016/j.aca.2011.06.017</li>
+      <li>Huang, M.-Z.; Yuan, C.-H.; Cheng, S.-C.; Cho, Y.-T.; Shiea, J. Ambient ionization mass spectrometry. Annu. Rev. Anal. Chem. 2010, 3, 43–65. doi:10.1146/annurev.anchem.111808.073702</li>
+      <li>Covey, T. R.; Thomson, B. A.; Schneider, B. B. Atmospheric pressure ion sources. Mass Spectrom. Rev. 2009, 28, 870–897. doi:10.1002/mas.20246</li>
+      <li>Nemes, P.; Vertes, A. Laser ablation electrospray ionization for atmospheric pressure, in vivo, and imaging mass spectrometry. Anal. Chem. 2007, 79, 8098–8106. doi:10.1021/ac071181r</li>
+      <li>Takáts, Z.; Wiseman, J. M.; Gologan, B.; Cooks, R. G. Mass spectrometry sampling under ambient conditions with desorption electrospray ionization. Science 2004, 306, 471–473. doi:10.1126/science.1104404</li>
+    </ol>
+  </footer>
+</div>
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const MET=['uv','ir','liad','td','py','neb','jet','drop','met'];
+const SMP=['dry','protein','tissue','sol','labile','volatile'];
+const EX={uv:'ELDI',ir:'LAESI',liad:'LIAD-ESI',td:'TD-ESI · ASAP · LDTD',py:'ESA-Py',neb:'FD-ESI · EESI',jet:'ND-EESI',drop:'DESI',met:'DART'};
+const TX={en:{
+ mUv:'UV laser pulse (266 nm, ns)',mIr:'Mid-IR laser (2.94 µm)',mLiad:'Laser shockwave through a metal foil',mTd:'Heated probe (thermal desorption)',mPy:'Pyrolysis (Curie point)',mNeb:'Nebulizer (sample solution)',mJet:'Neutral gas jet (N₂)',mDrop:'Charged droplet impact',mMet:'Hot stream of excited helium',
+ sDry:'dried spot of a small polar drug',sProtein:'protein film',sTissue:'water-rich tissue slice',sSol:'aqueous solution',sLabile:'thermally labile conjugate (dried spot)',sVolatile:'volatile, low-polarity compound',
+ pELDI:'UV laser on a spot',pLAESI:'IR laser on tissue',pIRdry:'IR laser on a dry spot',pLIAD:'Shockwave, protein',pTD:'Heated probe',pTDlab:'Heated probe, labile',pFD:'Nebulized solution',pND:'Gas jet on tissue',pDESI:'Droplets on tissue',pDART:'Excited He, volatile',
+ eLaser:'Laser pulse energy',eShock:'Laser pulse energy (on foil)',eTemp:'Temperature',eGas:'Gas flow',eSpray:'Spray flow',
+ fN:'neutral molecules',fI:'ions',fP:'particles / droplets',fF:'fragments',none:'nothing yet',
+ aUv:'≈ 100 µm spot: imaging possible',aIr:'sub-millimetre spot: imaging possible',aLiad:'laser spot on the foil (sub-mm)',aTd:'the whole sample on the probe (mm)',aPy:'the whole sample in the pyrolyzer',aNeb:'bulk solution: no spatial information',aJet:'gas-jet footprint (mm)',aDrop:'spray spot (sub-mm to mm)',aMet:'gas-stream footprint (mm)',
+ hUv:'brief local heating (ns pulse)',hIr:'water in the sample heats and bursts',hLiad:'none: the light hits the foil, not the sample',hNone:'none (room temperature)',
+ w2:'yes',w1:'partly',w0:'no',
+ nxIon:'carry the ions to the inlet (they are already charged)',nxESI:'post-ionize the neutrals: ESI plume (polar; proteins multiply charged) or APCI corona (small, less polar)',nxNeb:'fuse the droplets with charged ESI droplets',nxPy:'post-ionize the pyrolysis products',nxNone:'—',
+ blk3:'to block 3 (meeting zone)',foil:'metal foil',probe:'heated probe',furn:'pyrolyzer',vial:'sample solution',gasN2:'N₂',heHot:'He*',
+ notesH:'Reading your module',
+ thM:'Module',thF:'Main products',thA:'Sampled area',thH:'Heat on analyte',thS:'Sample needs',thE:'Used in',
+ sqUv:'solid or wet; solutions need an absorber (e.g. carbon powder)',sqIr:'water-rich',sqLiad:'deposited on a thin foil',sqTd:'volatile and thermally stable',sqPy:'any; gives a fingerprint',sqNeb:'liquid',sqJet:'surface (skin, food)',sqDrop:'surface; polar analytes',sqMet:'volatile or semi-volatile',
+ n_uv:'A nanosecond UV pulse lifts material from a spot about 100 µm wide, without a matrix. Most of it is neutral: usually less than 1 % leaves as ions, so an electrospray plume a few millimetres above the spot does the ionizing. Proteins survive and come out multiply charged in the plume.',
+ n_ir:'At 2.94 µm the light is absorbed by water. In a water-rich sample the water heats and bursts, throwing out a plume of fine particles and droplets that the electrospray plume then catches.',
+ n_liad:'The laser never touches the sample: it hits the back of a thin metal foil and the shockwave throws the analyte off the front. Light-sensitive compounds are safe, and the working space above the foil is larger.',
+ n_td:'Heat turns volatile, thermally stable compounds into vapour, which a gas stream carries to the ionizer. Nonvolatile or labile molecules decompose instead.',
+ n_py:'At several hundred degrees the sample breaks into smaller pyrolysis products. You get a fingerprint of a polymer or a complex material, not the intact molecules.',
+ n_neb:'The nebulizer turns the sample solution into neutral droplets. When they fuse with charged methanol droplets from an electrospray, the analyte moves into the charged droplets while salts that do not dissolve in methanol stay behind.',
+ n_jet:'A gentle nitrogen jet lifts analyte from a surface such as skin without heat or high voltage, and carries it as neutrals and fine particles to an electrospray plume.',
+ n_drop:'Fast charged droplets hit the surface, pick up analyte into a thin liquid film and splash it off as charged secondary droplets. Desorption and ionization happen together, so the next block only has to carry ions.',
+ n_met:'A heated stream of excited helium both warms the surface and ionizes what comes off it. Volatile compounds work best; heat-sensitive ones may break.',
+ n_low:'The energy input is below the threshold for this module: little or nothing leaves the surface.',
+ n_lab:'This sample is thermally labile: at this temperature part of it breaks into fragments.',
+ n_prot:'Proteins do not evaporate: heating them only breaks them apart.',
+ n_mis:'Mismatch: this module and this sample do not work well together.'
+},zh:{
+ eyebrow:'看見分子 · 互動模擬 · 游離源設計',h1:'脫附模組調校台：讓分子離開樣品',
+ lede:'游離源的模組二負責把分析物從樣品送進氣相。選一種把能量送進樣品的方法和一種樣品，看看離開表面的是什麼（離子、中性分子、微粒，還是斷掉的碎片）、取樣面積多小、分析物受熱多少，以及下一個模組要做什麼。',
+ aH:'1 · 選一個脫附模組',aS:'灰色＝中性分析物；帶 + 的橘色＝分析物離子；藍色圓＝微粒或液滴；紅色碎塊＝分子斷裂的碎片。右邊長條是離開表面的產物比例。',
+ lblM:'脫附方式',lblS:'樣品',
+ stF:'離開表面的是',stA:'取樣面積',stH:'分析物受熱',stW:'適合這個樣品嗎？',stN:'下一個模組要',
+ bH:'2 · 比較各種模組',bS:'各模組的典型表現。這是工程取捨，不是排名。',
+ e1H:'離開的大多是中性分子',e1:'雷射脈衝或震波能帶起不少物質，但通常不到百分之一是離子。所以雷射與加熱模組要搭配第二個模組：在取樣點上方幾毫米的電灑羽流或 APCI 電暈，把中性分子游離。',
+ e2H:'光點小，才能成像',e2:'聚焦的紫外雷射取樣約 100 µm，配合移動平台就成了化學影像。加熱探針或霧化器取的是整個樣品點或整瓶溶液：沒有空間資訊，但一次拿到很多物質。',
+ e3H:'熱：是工具也是風險',e3:'熱脫附和熱裂解只適用於易揮發、熱穩定的化合物，多數生物分子會分解。在熱氣中蒸發的液滴因為蒸發帶走熱量而保持低溫，但撞上熱壁的液滴可能讓不穩定的分子斷裂。',
+ e4H:'能量要配合樣品',e4:'2.94 µm 的中紅外雷射是被水吸收，所以樣品要富含水分。穿過金屬箔的震波完全不照光到樣品。霧化器需要液體。樣品決定哪個模組能用。',
+ smH:'這個模型簡化了什麼',sm1:'產物比例與受熱程度是定性的教學數值，不是量測值。實際產率取決於波長、脈衝長度、能量密度、表面、溶劑與分析物。',sm2:'雷射與震波脫附的離子比例低於 1 % 來自綜論文獻，不同系統差異很大。',sm3:'取樣面積只是典型數量級（聚焦紫外雷射約 100 µm；加熱探針與霧化器取整個樣品點或整份溶液）。',sm4:'技術名稱只是舉例各模組用在哪裡，並非完整清單。',
+ hub:'看見分子所有互動模擬',ai:'本頁由 AI 輔助製作。',
+ mUv:'紫外雷射脈衝（266 nm，奈秒）',mIr:'中紅外雷射（2.94 µm）',mLiad:'穿過金屬箔的雷射震波',mTd:'加熱探針（熱脫附）',mPy:'熱裂解（居禮點）',mNeb:'霧化器（樣品溶液）',mJet:'中性氣體噴流（N₂）',mDrop:'帶電液滴撞擊',mMet:'熱的激發態氦氣流',
+ sDry:'小分子極性藥物乾燥點',sProtein:'蛋白質薄膜',sTissue:'富含水分的組織切片',sSol:'水溶液',sLabile:'熱不穩定的共軛物（乾燥點）',sVolatile:'易揮發、低極性化合物',
+ pELDI:'紫外雷射打樣品點',pLAESI:'紅外雷射打組織',pIRdry:'紅外雷射打乾樣品',pLIAD:'震波，蛋白質',pTD:'加熱探針',pTDlab:'加熱探針，不穩定分子',pFD:'霧化溶液',pND:'氣體噴流吹組織',pDESI:'液滴打組織',pDART:'激發態氦，揮發物',
+ eLaser:'雷射脈衝能量',eShock:'雷射脈衝能量（打在金屬箔）',eTemp:'溫度',eGas:'氣體流量',eSpray:'噴霧流量',
+ fN:'中性分子',fI:'離子',fP:'微粒／液滴',fF:'碎片',none:'還沒有東西離開',
+ aUv:'約 100 µm 光點：可以成像',aIr:'次毫米光點：可以成像',aLiad:'金屬箔上的雷射光點（次毫米）',aTd:'探針上的整個樣品（毫米級）',aPy:'熱裂解器中的整個樣品',aNeb:'整份溶液：沒有空間資訊',aJet:'氣流吹到的範圍（毫米級）',aDrop:'噴霧打到的範圍（次毫米到毫米）',aMet:'氣流吹到的範圍（毫米級）',
+ hUv:'短暫的局部加熱（奈秒脈衝）',hIr:'樣品中的水被加熱而爆開',hLiad:'無：光打在金屬箔上，不照到樣品',hNone:'無（室溫）',
+ w2:'適合',w1:'部分適合',w0:'不適合',
+ nxIon:'把離子送到入口（已經帶電）',nxESI:'把中性分子後游離：電灑羽流（極性；蛋白質帶多電荷）或 APCI 電暈（小分子、低極性）',nxNeb:'讓液滴和帶電的電灑液滴融合',nxPy:'把熱裂解產物後游離',nxNone:'—',
+ blk3:'送往模組三（相遇區）',foil:'金屬箔',probe:'加熱探針',furn:'熱裂解器',vial:'樣品溶液',gasN2:'N₂',heHot:'He*',
+ notesH:'解讀你的模組',
+ thM:'模組',thF:'主要產物',thA:'取樣面積',thH:'分析物受熱',thS:'樣品條件',thE:'應用例',
+ sqUv:'固體或濕樣品；溶液需加吸光物（如碳粉）',sqIr:'富含水分',sqLiad:'沉積在薄金屬箔上',sqTd:'易揮發且熱穩定',sqPy:'都可以；得到指紋圖譜',sqNeb:'液體',sqJet:'表面（皮膚、食品）',sqDrop:'表面；極性分析物',sqMet:'揮發或半揮發',
+ n_uv:'奈秒紫外脈衝從約 100 µm 寬的點帶起物質，不需要基質。帶起來的大多是中性：通常不到 1 % 是離子，所以要靠取樣點上方幾毫米的電灑羽流來游離。蛋白質可以完整脫附，並在羽流中形成多電荷離子。',
+ n_ir:'2.94 µm 的光被水吸收。在富含水分的樣品中，水被加熱爆開，噴出一團細小的微粒和液滴，再由電灑羽流接住。',
+ n_liad:'雷射完全不碰樣品：它打在薄金屬箔的背面，震波把正面的分析物彈出去。對光敏感的化合物很安全，金屬箔上方的工作空間也比較大。',
+ n_td:'加熱讓易揮發、熱穩定的化合物變成蒸氣，再由氣流送到游離器。不揮發或不穩定的分子則會分解。',
+ n_py:'在數百度下樣品斷成較小的熱裂解產物。得到的是高分子或複雜材料的指紋，不是完整的分子。',
+ n_neb:'霧化器把樣品溶液變成中性液滴。它們和電灑產生的帶電甲醇液滴融合時，分析物轉移進帶電液滴，而不溶於甲醇的鹽類則留在外面。',
+ n_jet:'溫和的氮氣噴流不用加熱也不用高壓，就能把皮膚等表面上的分析物帶起來，以中性分子和細微粒的形式送到電灑羽流。',
+ n_drop:'高速帶電液滴撞上表面，把分析物溶進一層薄液膜，再濺出成帶電的二次液滴。脫附和游離同時發生，所以下一個模組只需要把離子送走。',
+ n_met:'加熱的激發態氦氣流同時溫熱表面，並游離離開表面的物質。揮發性化合物效果最好，怕熱的分子可能斷裂。',
+ n_low:'能量輸入低於這個模組的門檻：幾乎沒有東西離開表面。',
+ n_lab:'這個樣品熱不穩定：在這個溫度下有一部分斷成碎片。',
+ n_prot:'蛋白質不會蒸發：加熱只會把它分解。',
+ n_mis:'不匹配：這個模組和這個樣品搭配效果不好。'
+}};
+let LANG=/zh/.test(location.hash)?'zh':'en';const t=k=>TX[LANG][k]??TX.en[k];
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+const W={uv:{dry:2,protein:2,tissue:2,sol:1,labile:2,volatile:1},ir:{dry:0,protein:1,tissue:2,sol:2,labile:2,volatile:1},liad:{dry:2,protein:2,tissue:1,sol:1,labile:2,volatile:1},
+ td:{dry:2,protein:0,tissue:1,sol:1,labile:0,volatile:2},py:{dry:1,protein:1,tissue:1,sol:1,labile:1,volatile:1},neb:{dry:0,protein:0,tissue:0,sol:2,labile:0,volatile:0},
+ jet:{dry:1,protein:0,tissue:2,sol:0,labile:2,volatile:2},drop:{dry:2,protein:1,tissue:2,sol:0,labile:2,volatile:0},met:{dry:2,protein:0,tissue:1,sol:1,labile:1,volatile:2}};
+const BASE={uv:[.96,.01,.03,0],ir:[.3,.01,.69,0],liad:[.97,.01,.02,0],td:[1,0,0,0],py:[.1,0,0,.9],neb:[0,0,1,0],jet:[.7,0,.3,0],drop:[0,.5,.5,0],met:[.5,.5,0,0]};
+const cl=x=>Math.max(0,Math.min(1,x));
+function temp(s){return s.met==='td'?100+s.pw*350:s.met==='py'?500+s.pw*450:s.met==='met'?100+s.pw*400:null}
+function model(s){const m=s.met,sp=s.smp;let w=W[m][sp];const T=temp(s);let y=cl((s.pw-0.15)/0.7);let mix=BASE[m].slice();const notes=['n_'+m];
+ let frag=0;if(T!==null&&m!=='py'){if(sp==='labile')frag=cl((T-180)/200);if(sp==='protein')frag=1;if(sp==='tissue')frag=0.5*cl((T-200)/200);if(sp==='dry'&&m==='td')y*=cl((T-150)/150)}
+ if(m==='uv'&&s.pw>0.85)frag=0.1;if(m==='ir'&&sp==='dry')y*=0.12;if(m==='neb'&&sp!=='sol')y=0;
+ if(frag>0){mix=mix.map(v=>v*(1-frag));mix[3]+=frag}
+ if(m==='td'&&sp==='protein'){w=0}
+ if(y<=0.01)notes.push('n_low');if(frag>0.15&&sp==='labile')notes.push('n_lab');if(sp==='protein'&&(m==='td'||m==='met'))notes.push('n_prot');if(w===0)notes.push('n_mis');
+ const eff=y*(w===0?0.15:w===1?0.55:1);
+ const nx=y<=0.01?'nxNone':m==='drop'||m==='met'?'nxIon':m==='neb'?'nxNeb':m==='py'?'nxPy':'nxESI';
+ const heat=m==='uv'?t('hUv'):m==='ir'?t('hIr'):m==='liad'?t('hLiad'):T!==null?`${Math.round(T)} °C`+(m==='met'?(LANG==='zh'?'（氣流）':' (gas stream)'):''):t('hNone');
+ return {w,y,eff,mix,T,frag,notes,nx,heat}}
+let st={met:'uv',smp:'dry',pw:0.6,pre:'ELDI'};
+const PRE={ELDI:{met:'uv',smp:'dry',pw:0.6},LAESI:{met:'ir',smp:'tissue',pw:0.6},IRdry:{met:'ir',smp:'dry',pw:0.6},LIAD:{met:'liad',smp:'protein',pw:0.6},TD:{met:'td',smp:'dry',pw:0.55},TDlab:{met:'td',smp:'labile',pw:0.7},FD:{met:'neb',smp:'sol',pw:0.6},ND:{met:'jet',smp:'tissue',pw:0.5},DESI:{met:'drop',smp:'tissue',pw:0.6},DART:{met:'met',smp:'volatile',pw:0.6}};
+const PK={ELDI:'pELDI',LAESI:'pLAESI',IRdry:'pIRdry',LIAD:'pLIAD',TD:'pTD',TDlab:'pTDlab',FD:'pFD',ND:'pND',DESI:'pDESI',DART:'pDART'};
+// ---------- canvas ----------
+const cv=$('anim');let AW=1200,AH=540,ctx=cv.getContext('2d');
+function refresh(){const dpr=window.devicePixelRatio||1;cv.width=AW*dpr;cv.height=AH*dpr;cv.style.width='100%';cv.style.maxWidth=AW+"px";cv.style.minWidth="760px";ctx.setTransform(dpr,0,0,dpr,0,0);draw()}
+const COL={ion:'#e8892b',teal:'#2a9d8f',coral:'#e76f51',el:'#4a7fb5',gray:'#a7b0b9',part:'#8fb8de',frag:'#d1495b',pur:'#7a5cc4'};
+function R(seed){let s=seed>>>0||1;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
+let T=0,SPD=1;const lerp=(a,b,x)=>a+(b-a)*x;
+function txt(s,x,y,o={}){ctx.save();ctx.fillStyle=o.c||css('--cv-ink');ctx.font=`${o.w||600} ${o.sz||14}px Inter, "Noto Sans TC", sans-serif`;ctx.textAlign=o.al||'center';ctx.textBaseline='middle';ctx.fillText(s,x,y);ctx.restore()}
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+function stroke(w=2.5){ctx.lineWidth=w;ctx.strokeStyle=css('--cv-ink');ctx.stroke()}
+function dot(x,y,r,c,a=1){if(a<=0)return;ctx.save();ctx.globalAlpha*=a;ctx.fillStyle=c;ctx.strokeStyle=css('--cv-ink');ctx.lineWidth=1.3;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();ctx.stroke();ctx.restore()}
+function ion(x,y,a=1){dot(x,y,7,COL.ion,a);ctx.save();ctx.globalAlpha*=a;ctx.fillStyle=css('--cv-ink');ctx.font='800 10px Inter';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('+',x,y+0.5);ctx.restore()}
+function part(x,y,a=1){ctx.save();ctx.globalAlpha*=a*0.9;ctx.fillStyle=COL.part;ctx.strokeStyle='#4a7fb5';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,9,0,7);ctx.fill();ctx.stroke();ctx.fillStyle='rgba(120,130,140,.9)';ctx.beginPath();ctx.arc(x-2,y+1,2.5,0,7);ctx.arc(x+3,y-2,2.2,0,7);ctx.fill();ctx.restore()}
+function chg(x,y,a=1){part(x,y,a);ctx.save();ctx.globalAlpha*=a;ctx.fillStyle='#b42318';ctx.font='800 10px Inter';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('+',x+5,y+5);ctx.fillText('+',x-5,y-5);ctx.restore()}
+function frg(x,y,a=1,k=0){ctx.save();ctx.globalAlpha*=a;ctx.fillStyle=COL.frag;ctx.translate(x,y);ctx.rotate(k+T*3);ctx.fillRect(-5,-2.5,6,5);ctx.fillRect(2,-1,4,3.5);ctx.restore()}
+function flow(n,rate,seed,f){const r=R(seed);for(let i=0;i<n;i++){const ph=r(),j=r()-.5,q=r();const u=((T*rate+ph)%1+1)%1;f(u,j,q,i)}}
+const SC={dry:'rgba(140,110,80,.75)',protein:'rgba(200,160,60,.75)',tissue:'rgba(214,120,130,.75)',sol:'rgba(120,170,220,.6)',labile:'rgba(120,150,90,.8)',volatile:'rgba(160,120,200,.6)'};
+const SX=430,SY=408;
+function plate(m){const foil=m==='liad';ctx.save();ctx.fillStyle=foil?'#c9ccd1':'#d8d2c4';rr(260,foil?414:416,340,foil?8:22,4);ctx.fill();stroke(2);
+ if(st.smp!=='sol'||m!=='neb'){ctx.fillStyle=SC[st.smp];rr(370,405,120,12,5);ctx.fill();ctx.lineWidth=1.2;ctx.strokeStyle='rgba(60,40,30,.5)';ctx.stroke()}
+ if(m==='td'){const k=cl(((temp(st)||100)-100)/350);ctx.strokeStyle=`rgb(${150+k*100},${120-k*60},${100-k*60})`;ctx.lineWidth=3;ctx.beginPath();for(let i=0;i<=16;i++)ctx.lineTo(280+i*19,448+(i%2?-7:7));ctx.stroke();txt(t('probe'),430,472,{sz:12,w:700,c:css('--cv-muted')})}
+ if(foil)txt(t('foil'),620,418,{sz:12,w:700,al:'left',c:css('--cv-muted')});ctx.restore()}
+function beam(x0,y0,col,w,pulse){const k=pulse?Math.pow(Math.max(0,Math.sin(T*6)),6):1;if(k<0.02)return;ctx.save();ctx.globalAlpha=0.25+0.7*k;ctx.strokeStyle=col;ctx.lineWidth=w;ctx.shadowColor=col;ctx.shadowBlur=14;ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(SX,SY+(y0>SY?14:0));ctx.stroke();ctx.restore()}
+function nozzle(x,y,ang,len,col){ctx.save();ctx.translate(x,y);ctx.rotate(ang);ctx.fillStyle=col;rr(-len,-9,len,18,4);ctx.fill();stroke(2);ctx.restore()}
+function products(m,mo){if(mo.y<=0.01)return;const n=Math.round(6+22*mo.eff);const c=[mo.mix[0],mo.mix[0]+mo.mix[1],mo.mix[0]+mo.mix[1]+mo.mix[2]];
+ const tx=830,ty=150;const sx=m==='neb'?240:SX,sy=m==='neb'?300:SY-8;
+ flow(n,0.32,11,(u,j,q,i)=>{const x=lerp(sx,tx,u)+j*60*Math.sin(u*3.1);const y=lerp(sy,ty,u)-Math.sin(u*Math.PI)*(m==='neb'?40:120)+j*30*u;const a=u<0.08?u/0.08:u>0.9?(1-u)/0.1:1;
+  const kind=q<c[0]?0:q<c[1]?1:q<c[2]?2:3;if(kind===0)dot(x,y,5.5,COL.gray,a);else if(kind===1)ion(x,y,a);else if(kind===2)(m==='drop'?chg:part)(x,y,a);else frg(x,y,a,i)})}
+function agent(m,mo){const on=mo.y>0.01;
+ if(m==='uv'){ctx.save();ctx.fillStyle='#5e6670';rr(110,90,120,46,8);ctx.fill();stroke(2);ctx.restore();txt('266 nm',170,150,{sz:12,w:700,c:COL.pur});if(on)beam(220,120,'#9b7bff',5,true)}
+ if(m==='ir'){ctx.save();ctx.fillStyle='#5e6670';rr(110,90,120,46,8);ctx.fill();stroke(2);ctx.restore();txt('2.94 µm',170,150,{sz:12,w:700,c:COL.coral});if(on)beam(220,120,'#e05a3a',7,true)}
+ if(m==='liad'){ctx.save();ctx.fillStyle='#5e6670';rr(160,480,120,40,8);ctx.fill();stroke(2);ctx.restore();if(on){beam(280,500,'#9b7bff',5,true);const k=(T*1.2)%1;ctx.save();ctx.strokeStyle=`rgba(231,111,81,${1-k})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(SX,SY+12,8+40*k,Math.PI,2*Math.PI);ctx.stroke();ctx.restore()}}
+ if(m==='py'){ctx.save();const k=cl(((temp(st)||500)-500)/450);ctx.fillStyle=`rgba(${200+k*55},${110-k*40},60,.35)`;rr(300,300,260,140,16);ctx.fill();stroke(2);ctx.restore();txt(t('furn')+` ${Math.round(temp(st))} °C`,430,290,{sz:12,w:800,c:COL.coral})}
+ if(m==='neb'){ctx.save();ctx.fillStyle='rgba(200,225,240,.85)';rr(90,300,70,110,10);ctx.fill();stroke(2);ctx.fillStyle=SC.sol;rr(94,340,62,66,8);ctx.fill();ctx.restore();txt(t('vial'),125,428,{sz:12,w:700,c:css('--cv-muted')});nozzle(240,300,0,80,'#c9ccd1');
+  if(on)flow(14,1.3,5,(u,j)=>part(lerp(245,330,u),300+j*40*u,1-u*0.5))}
+ if(m==='jet'){nozzle(330,330,Math.atan2(78,100),120,'#c9ccd1');txt(t('gasN2')+' →',200,215,{sz:13,w:800});if(on)flow(10,1.2,6,(u,j)=>{ctx.save();ctx.globalAlpha=0.5*(1-u);ctx.strokeStyle='#6aa9c9';ctx.lineWidth=2;const x=lerp(250,SX-10,u),y=lerp(268,SY-8,u)+j*16;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+14,y+11);ctx.stroke();ctx.restore()})}
+ if(m==='drop'){nozzle(320,300,Math.atan2(108,110),120,'#c9ccd1');txt('3–5 kV',200,200,{sz:12,w:800,c:COL.coral});if(on)flow(12,1.0,7,(u,j)=>{const x=lerp(330,SX-6,u)+j*14,y=lerp(306,SY-10,u)+j*10;dot(x,y,5,'#9fd3c7',1);ctx.save();ctx.fillStyle='#b42318';ctx.font='800 9px Inter';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('+',x,y);ctx.restore()})}
+ if(m==='met'){nozzle(330,320,Math.atan2(88,100),140,'rgba(217,207,242,.95)');txt(t('heHot')+` ${Math.round(temp(st))} °C`,180,205,{sz:13,w:800,c:COL.pur});if(on)flow(12,0.9,8,(u,j)=>{const x=lerp(335,SX-6,u)+j*16,y=lerp(324,SY-10,u)+j*10;ctx.save();ctx.globalAlpha=1-u*0.4;const g=ctx.createRadialGradient(x,y,1,x,y,9);g.addColorStop(0,'rgba(170,130,255,.95)');g.addColorStop(1,'rgba(170,130,255,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,9,0,7);ctx.fill();ctx.restore()})}
+ if(m==='td'&&on){flow(8,0.6,9,(u,j)=>{ctx.save();ctx.globalAlpha=0.3*(1-u);ctx.strokeStyle=COL.coral;ctx.lineWidth=2;ctx.beginPath();const x=360+j*160;ctx.moveTo(x,400-u*60);ctx.quadraticCurveTo(x+8,390-u*60,x,380-u*60);ctx.stroke();ctx.restore()})}}
+function draw(){const mo=model(st);ctx.clearRect(0,0,AW,AH);ctx.fillStyle=css('--cv');ctx.fillRect(0,0,AW,AH);
+ const gr=css('--cv-grid');ctx.strokeStyle=gr;ctx.lineWidth=1;ctx.globalAlpha=0.5;for(let x=0;x<AW;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,AH);ctx.stroke()}for(let y=0;y<AH;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(AW,y);ctx.stroke()}ctx.globalAlpha=1;
+ const m=st.met;if(m!=='neb')plate(m);
+ ctx.save();ctx.setLineDash([8,6]);ctx.strokeStyle=css('--cv-muted');ctx.lineWidth=2;rr(730,60,220,180,16);ctx.stroke();ctx.restore();txt(t('blk3'),840,40,{sz:13,w:800,c:css('--cv-muted')});
+ agent(m,mo);products(m,mo);
+ txt(t('m'+cap(m)),40,40,{sz:18,w:800,al:'left',c:'#5b3fa0'});txt(EX[m],40,66,{sz:13,w:700,al:'left',c:css('--cv-muted')});
+ // mix bar
+ const BX=1060,BY=90,BH=360,BW=56;ctx.save();ctx.fillStyle='rgba(255,255,255,.6)';rr(BX,BY,BW,BH,8);ctx.fill();stroke(2);ctx.restore();
+ if(mo.y>0.01){let y=BY+BH;[[0,COL.gray,'fN'],[1,COL.ion,'fI'],[2,COL.part,'fP'],[3,COL.frag,'fF']].forEach(([k,c,l])=>{const h=mo.mix[k]*BH;if(h<0.5)return;y-=h;ctx.save();ctx.fillStyle=c;ctx.fillRect(BX+2,y,BW-4,h);ctx.restore();if(h>14)txt(`${t(l)} ${(mo.mix[k]*100).toFixed(mo.mix[k]<0.05?0:0)}%`,BX-8,y+h/2,{sz:11,w:700,al:'right'})})}
+ else txt(t('none'),BX+BW/2,BY+BH/2,{sz:11,w:700,c:css('--cv-muted')});
+ txt(LANG==='zh'?'產物比例':'product mix',BX+BW/2,BY+BH+22,{sz:12,w:700,c:css('--cv-muted')})}
+function mixTxt(mo){if(mo.y<=0.01)return t('none');const L=[['fN',0],['fI',1],['fP',2],['fF',3]].filter(([l,k])=>mo.mix[k]>=0.005).sort((a,b)=>mo.mix[b[1]]-mo.mix[a[1]]);return L.map(([l,k])=>`${t(l)} ${mo.mix[k]<0.02?'≈1':Math.round(mo.mix[k]*100)}%`).join(' · ')}
+function cmpTable(){const rows=MET.map(m=>{const mx=BASE[m];const L=[['fN',0],['fI',1],['fP',2],['fF',3]].filter(([l,k])=>mx[k]>=0.1).map(([l])=>t(l)).join(' + ');
+ const h=m==='uv'?t('hUv'):m==='ir'?t('hIr'):m==='liad'?t('hLiad'):m==='td'?'100–450 °C':m==='py'?'500–950 °C':m==='met'?(LANG==='zh'?'熱氣流':'heated gas'):t('hNone');
+ return [t('m'+cap(m)),L,t('a'+cap(m)),h,t('sq'+cap(m)),EX[m]]});
+ const th=['thM','thF','thA','thH','thS','thE'].map(k=>`<th style="text-align:left;padding:6px 8px;border-bottom:2px solid var(--line,#ccc)">${t(k)}</th>`).join('');
+ $('cmp').innerHTML=`<table style="border-collapse:collapse;width:100%"><tr>${th}</tr>${rows.map(r=>`<tr${MET[rows.indexOf(r)]===st.met?' style="background:rgba(42,157,143,.12)"':''}>${r.map(c=>`<td style="padding:6px 8px;border-bottom:1px solid var(--line,#ddd);vertical-align:top">${c}</td>`).join('')}</tr>`).join('')}</table>`}
+function plabel(){const m=st.met;return m==='td'||m==='py'||m==='met'?t('eTemp'):m==='liad'?t('eShock'):m==='neb'||m==='drop'?t('eSpray'):m==='jet'?t('eGas'):t('eLaser')}
+function upd(){const mo=model(st);$('lblP').textContent=plabel();const T0=temp(st);$('vP').textContent=T0!==null?Math.round(T0)+' °C':Math.round(st.pw*100)+' %';
+ $('sF').textContent=mixTxt(mo);$('sA').textContent=t('a'+cap(st.met));$('sH').textContent=mo.heat;$('sW').textContent=t('w'+mo.w);$('sW').style.color=mo.w===0?'#b42318':mo.w===1?'#a86b00':'#1f7a5c';$('sN').textContent=t(mo.nx);
+ $('notes').innerHTML=`<h2>${t('notesH')}</h2><ul>${mo.notes.map(x=>`<li>${t(x)}</li>`).join('')}</ul>`;cmpTable();
+ $('presets').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',st.pre===b.dataset.p))}
+function fillCtl(){$('met').innerHTML=MET.map(k=>`<option value="${k}">${t('m'+cap(k))}</option>`).join('');$('met').value=st.met;
+ $('smp').innerHTML=SMP.map(k=>`<option value="${k}">${t('s'+cap(k))}</option>`).join('');$('smp').value=st.smp;$('pw').value=st.pw;
+ $('presets').innerHTML=Object.keys(PRE).map(k=>`<button type="button" class="btn" data-p="${k}" aria-pressed="${st.pre===k}">${t(PK[k])}</button>`).join('');
+ $('presets').querySelectorAll('button').forEach(b=>b.onclick=()=>set(Object.assign({},PRE[b.dataset.p],{pre:b.dataset.p})))}
+function set(o){Object.assign(st,o);if(!('pre' in o))st.pre=null;fillCtl();upd();draw()}
+function applyLang(){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{const v=t(el.dataset.i);if(typeof v==='string')el.textContent=v});
+ $('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh');fillCtl();upd();draw()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+$('met').onchange=e=>set({met:e.target.value});$('smp').onchange=e=>set({smp:e.target.value});$('pw').oninput=e=>set({pw:+e.target.value});
+function tick(dt){T+=dt*SPD;draw()}
+let lastT=performance.now();function loop(now){const dt=Math.max(0,Math.min(0.05,(now-lastT)/1000));lastT=now;if(!window.__dmManual)tick(dt);requestAnimationFrame(loop)}
+window.__dm={set,tick,PRE,model,get st(){return st},setLang(l){LANG=l;applyLang()},setSpeed(s){SPD=s}};
+document.querySelectorAll('[data-i]').forEach(el=>{const k=el.dataset.i;if(TX.en[k]===undefined)TX.en[k]=el.textContent});
+applyLang();refresh();requestAnimationFrame(loop);
+addEventListener('resize',refresh);
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);
+})();</script></body></html>
