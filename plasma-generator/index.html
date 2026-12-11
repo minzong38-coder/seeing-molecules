@@ -1,0 +1,320 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Discharge Source Bench | Seeing Molecules</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+#anim{min-width:760px}
+</style></head><body>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · Ion source design</span>
+      <h1 data-i="h1">Discharge Source Bench: Corona, Glow and Barrier Discharges</h1>
+      <p class="lede" data-i="lede">The second family of charge generators makes reactive species in a gas instead of charged droplets. Pick a design, a gas and a voltage, and see which discharge you get, what species it delivers, how hot the gas is, how the current is kept under control, and which analytes those species can ionize.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card">
+    <div class="card-h"><h2 data-i="aH">1 · Build a discharge</h2><span class="sub" data-i="aS">Purple = excited atoms or molecules; orange with + = positive reagent ions; small blue dots = electrons; grey = neutral analyte. The bar on the right shows the energy each species can deliver.</span></div>
+    <div class="controls first"><div class="ctl presets" id="presets"></div></div>
+    <div class="controls">
+      <div class="ctl"><label for="des" data-i="lblD">Design</label><select id="des"></select></div>
+      <div class="ctl"><label for="gas" data-i="lblG">Discharge gas</label><select id="gas"></select></div>
+      <div class="ctl"><label for="vv" data-i="lblV">Voltage</label><input type="range" id="vv" min="0" max="1" step="0.005"><span class="val" id="vV"></span></div>
+      <div class="ctl" id="limCtl"><label for="lim" data-i="lblL">Series resistor (DC)</label><select id="lim"></select></div>
+    </div>
+    <div class="cv-scroll"><canvas id="anim" aria-label="Animated discharge source with its reactive species"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="stR">Discharge regime</span><span class="v" id="sR"></span></div>
+      <div class="stat"><span class="k" data-i="stC">Current</span><span class="v" id="sC"></span></div>
+      <div class="stat"><span class="k" data-i="stS">Main reactive species</span><span class="v" id="sS"></span></div>
+      <div class="stat"><span class="k" data-i="stT">Gas reaching the sample</span><span class="v" id="sT"></span></div>
+      <div class="stat"><span class="k" data-i="stA">Can ionize</span><span class="v" id="sA"></span></div>
+    </div>
+  </section>
+
+  <section class="detail">
+    <div class="card notes" id="notes"></div>
+    <section class="card">
+      <div class="card-h"><h2 data-i="bH">2 · Compare the designs</h2><span class="sub" data-i="bS">Each row is one design at a typical setting. Engineering trade-offs, not a ranking.</span></div>
+      <div id="cmp" style="padding:12px 16px 16px;font-size:13.5px;overflow-x:auto"></div>
+    </section>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">Three ways to keep a discharge tame</h3><p data-i="e1">A DC corona stays tame because the field is strong only at the needle tip and a large series resistor limits the current. A glow discharge runs at much higher current inside a chamber. A dielectric barrier blocks DC current altogether, so the discharge can never grow into an arc.</p></div>
+    <div class="card"><h3 data-i="e2H">The gas decides the chemistry</h3><p data-i="e2">In air or solvent vapour, the primary ions quickly become protonated water and solvent clusters, which protonate the analyte. In helium, long-lived metastable atoms carry 19.8 eV and ionize water and oxygen when the gas meets air, which adds a charge-exchange route for nonpolar compounds.</p></div>
+    <div class="card"><h3 data-i="e3H">Heat is a design choice</h3><p data-i="e3">A barrier discharge stays near room temperature and can touch fragile samples. A DART-type source heats its gas on purpose to help desorption. The same heat that lifts molecules can also break labile ones.</p></div>
+    <div class="card"><h3 data-i="e4H">Keep the high voltage away from the sample</h3><p data-i="e4">In a corona the sample sits near the high-voltage needle. A DART-type source removes the charged particles with grid electrodes and sends out mostly neutral excited gas, so no extra shielding is needed at the sample.</p></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">Onset and breakdown voltages are illustrative values for a few-millimetre gap; real values depend on electrode shape, gap, gas purity and polarity.</li>
+      <li data-i="sm2">Current levels are orders of magnitude only: corona microamperes, glow discharges much higher, barrier discharges limited by the dielectric.</li>
+      <li data-i="sm3">Species lists show the main routes only. Real plasmas contain many more ions, radicals and photons, and the analyte ions also depend on the solvent vapour and dopants present.</li>
+      <li data-i="sm4">The design ranges follow published examples (DBDI 3.5–4.5 kV at 18–25 kHz; an RF needle at 13.56 MHz); they are not operating instructions.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol id="refs">
+      <li>Huang, M.-Z.; Yuan, C.-H.; Cheng, S.-C.; Cho, Y.-T.; Shiea, J. Ambient ionization mass spectrometry. Annu. Rev. Anal. Chem. 2010, 3, 43–65. doi:10.1146/annurev.anchem.111808.073702</li>
+      <li>Covey, T. R.; Thomson, B. A.; Schneider, B. B. Atmospheric pressure ion sources. Mass Spectrom. Rev. 2009, 28, 870–897. doi:10.1002/mas.20246</li>
+      <li>Horning, E. C.; Horning, M. G.; Carroll, D. I.; Dzidic, I.; Stillwell, R. N. New picogram detection system based on a mass spectrometer with an external ionization source at atmospheric pressure. Anal. Chem. 1973, 45, 936–943. doi:10.1021/ac60328a035</li>
+      <li>Cody, R. B.; Laramée, J. A.; Durst, H. D. Versatile new ion source for the analysis of materials in open air under ambient conditions. Anal. Chem. 2005, 77, 2297–2302. doi:10.1021/ac050162j</li>
+      <li>Cody, R. B. Observation of molecular ions and analysis of nonpolar compounds with the direct analysis in real time ion source. Anal. Chem. 2009, 81, 1101–1107. doi:10.1021/ac8022108</li>
+      <li>Harper, J. D.; Charipar, N. A.; Mulligan, C. C.; Zhang, X.; Cooks, R. G.; Ouyang, Z. Low-temperature plasma probe for ambient desorption ionization. Anal. Chem. 2008, 80, 9097–9104. doi:10.1021/ac801641a</li>
+    </ol>
+  </footer>
+</div>
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const DES={corona:{gases:['air','n2'],vmax:8,unit:'kV DC'},glow:{gases:['he','n2','ar'],vmax:5,unit:'kV DC'},dbd:{gases:['he','ar','n2','air'],vmax:6,unit:'kV AC, 18–25 kHz'},ltp:{gases:['he','ar','n2','air'],vmax:6,unit:'kV AC, kHz'},rf:{gases:['he','ar'],vmax:0.8,unit:'kV p-p, 13.56 MHz'}};
+const TX={en:{
+ eyebrow:'Seeing Molecules · Interactive simulation · Ion source design',
+ dcorona:'DC corona needle (APCI-type)',dglow:'DC glow discharge + grids + heater (DART-type)',ddbd:'Dielectric barrier, sample on the slide (DBDI-type)',dltp:'Barrier-discharge probe (LTP-type)',drf:'RF needle, 13.56 MHz (PADI-type)',
+ gair:'air / solvent vapour',gn2:'nitrogen',gar:'argon',ghe:'helium',
+ lhigh:'large (current-limiting)',llow:'small',hoff:'heater off',hon:'heater on, 250 °C',lblLc:'Series resistor (DC)',lblLh:'Gas heater',
+ pAPCI:'APCI corona',pSpark:'Too much: spark',pDART:'DART (He)',pDARTN:'DART with N₂',pDBDI:'DBDI',pLTP:'LTP (He)',pLTPair:'LTP in air',pPADI:'RF needle',
+ rNone:'no discharge',rCor:'corona',rSpark:'spark / arc (uncontrolled)',rGlow:'glow discharge',rDBD:'barrier discharge',rRF:'RF glow at the tip',
+ cNone:'≈ 0',cCor:'µA',cSpark:'mA and rising: damage risk',cGlow:'much higher than corona (ballast-limited)',cDBD:'limited by the dielectric (no DC path)',cRF:'low power',
+ tRoom:'near room temperature',tCor:'near room temperature (APCI heat comes from the vaporizer)',tHot:'heated, about 250 °C',tSpark:'hot spots, erosion',
+ aPT:'compounds with higher proton affinity than water clusters (→ [M+H]⁺)',aHe:'proton transfer, plus nonpolar compounds with IE < 12.07 eV via O₂⁺•',aAr:'compounds with IE below about 11.6 eV (direct Penning)',aN2:'only low-ionization-energy compounds',aNone:'—',
+ eLab:'energy (eV)',ePen:'He* 19.8',eAr:'Ar* 11.6',eN2:'N₂* ≈ 6.2',eW:'water IE 12.6',eO2:'O₂ IE 12.07',eOrg:'typical organics 7–10',
+ gen:'discharge',sample:'sample',inlet:'MS inlet',grid:'grids',heater:'heater',glass:'glass (dielectric)',vapour:'vapour from the APCI vaporizer',flow:'gas flow',
+ notesH:'Reading your discharge',
+ thD:'Design',thV:'Drive',thI:'Current',thT:'Gas temperature',thS:'Main species',thH:'High voltage near the sample',
+ yes:'yes',no:'no, neutral gas',low:'low voltage',inside:'electrodes inside the probe',slide:'sample sits on the electrode slide',
+ n_none:'Below the breakdown voltage of this gas and gap nothing happens. Raise the voltage.',
+ n_cor:'The field is strong only near the needle tip, so ionization stays in a small glowing region while the current is microamperes. Primary N₂⁺• and O₂⁺• ions turn into protonated water and solvent clusters within microseconds; those protonate the analyte. Ions from the corona also build space charge that pushes ions away from the inlet.',
+ n_spark:'With a small series resistor nothing limits the current once the gap starts to conduct: the corona collapses into sparks. Noise, erosion of the needle and unstable signal follow. A large series resistor keeps the discharge in the corona regime.',
+ n_glow:'A glow discharge inside a chamber runs at much higher current than a corona and makes many more reactive species. Grid electrodes then remove the ions and electrons, so mostly neutral excited gas leaves the source and the sample needs no high-voltage shielding.',
+ n_glowN2:'With nitrogen the long-lived excited molecules carry only about 6 eV: not enough to ionize water, so only analytes with low ionization energy respond.',
+ n_glowAr:'Argon metastables (about 11.6 eV) cannot ionize water (12.6 eV) but can directly ionize many organics: less water-cluster chemistry, more molecular ions.',
+ n_dbd:'The dielectric layer blocks any DC path, so the current through each microdischarge stops by itself. The plasma stays cool and stable at atmospheric pressure without a reduced-pressure chamber.',
+ n_ltp:'The same barrier principle built into a probe: the plasma comes out of the tube and touches the sample, which no longer has to sit between electrodes. Cool enough to touch delicate surfaces, and small enough for portable instruments.',
+ n_rf:'At 13.56 MHz a few hundred volts on a needle sustain a small, low-power helium glow at the tip. Cool to the touch, so thermally unstable samples are not heated.',
+ n_heat:'Heated gas helps lift molecules off the surface, but labile ones can break down.',
+ n_air:'In air a plasma also makes ozone and nitrogen oxides, which can oxidize the analyte.',
+ n_he:'Helium metastables ionize water and oxygen where the gas meets air, giving protonated water clusters and O₂⁺• for charge exchange.'
+},zh:{
+ eyebrow:'看見分子 · 互動模擬 · 游離源設計',h1:'放電源調校台：電暈、輝光與介電阻隔放電',
+ lede:'第二類電荷產生器不是做帶電液滴，而是在氣體中產生反應物種。選一種設計、一種氣體和電壓，看看會得到哪一種放電、送出哪些物種、氣體有多熱、電流怎麼被控制住，以及這些物種能游離哪些分析物。',
+ aH:'1 · 組一個放電源',aS:'紫色＝激發態原子或分子；帶 + 的橘色＝正反應離子；小藍點＝電子；灰色＝中性分析物。右邊的長條顯示每種物種能提供的能量。',
+ lblD:'設計',lblG:'放電氣體',lblV:'電壓',lblL:'串聯電阻（直流）',
+ stR:'放電型態',stC:'電流',stS:'主要反應物種',stT:'到達樣品的氣體',stA:'可以游離',
+ bH:'2 · 比較各種設計',bS:'每一列是一種設計在典型設定下的表現。這是工程取捨，不是排名。',
+ e1H:'讓放電保持溫和的三種方法',e1:'直流電暈之所以溫和，是因為只有針尖附近電場強，加上大的串聯電阻限制電流。輝光放電在腔體內以高得多的電流運作。介電阻隔層則完全擋住直流電流，所以放電永遠不會發展成電弧。',
+ e2H:'氣體決定化學',e2:'在空氣或溶劑蒸氣中，初級離子很快變成質子化的水與溶劑團簇，再把質子交給分析物。在氦氣中，長壽命的介穩態原子帶有 19.8 eV，氣流碰到空氣時游離水和氧，為非極性化合物多了一條電荷交換路徑。',
+ e3H:'熱是一種設計選擇',e3:'介電阻隔放電維持在接近室溫，可以碰觸脆弱的樣品。DART 型的游離源刻意加熱氣體來幫助脫附。能把分子帶起來的熱，也可能讓不穩定的分子裂解。',
+ e4H:'讓高壓遠離樣品',e4:'電暈中樣品就在高壓針附近。DART 型游離源用柵極移除帶電粒子，送出的主要是中性的激發態氣體，所以樣品端不需要額外屏蔽。',
+ smH:'這個模型簡化了什麼',sm1:'起始與崩潰電壓是以數毫米間隙為例的示意值；實際數值取決於電極形狀、間隙、氣體純度與極性。',sm2:'電流只表示數量級：電暈是微安培，輝光放電高得多，介電阻隔放電則受介電層限制。',sm3:'物種只列主要路徑。實際電漿含有更多離子、自由基與光子，分析物離子也取決於溶劑蒸氣與摻雜劑。',sm4:'設計範圍依已發表的例子（DBDI 3.5–4.5 kV、18–25 kHz；RF 針 13.56 MHz），不是操作說明。',
+ hub:'所有看見分子互動模擬',ai:'AI 輔助製作。',
+ dcorona:'直流電暈針（APCI 型）',dglow:'直流輝光放電＋柵極＋加熱器（DART 型）',ddbd:'介電阻隔，樣品放在玻片上（DBDI 型）',dltp:'介電阻隔放電探頭（LTP 型）',drf:'RF 針，13.56 MHz（PADI 型）',
+ gair:'空氣／溶劑蒸氣',gn2:'氮氣',gar:'氬氣',ghe:'氦氣',
+ lhigh:'大（限流）',llow:'小',hoff:'不加熱',hon:'加熱 250 °C',lblLc:'串聯電阻（直流）',lblLh:'氣體加熱器',
+ pAPCI:'APCI 電暈',pSpark:'太高：火花',pDART:'DART（He）',pDARTN:'DART 用 N₂',pDBDI:'DBDI',pLTP:'LTP（He）',pLTPair:'LTP 用空氣',pPADI:'RF 針',
+ rNone:'沒有放電',rCor:'電暈',rSpark:'火花／電弧（失控）',rGlow:'輝光放電',rDBD:'介電阻隔放電',rRF:'尖端 RF 輝光',
+ cNone:'≈ 0',cCor:'微安培',cSpark:'毫安培且持續上升：有損壞風險',cGlow:'比電暈高得多（由限流電阻控制）',cDBD:'受介電層限制（沒有直流通路）',cRF:'低功率',
+ tRoom:'接近室溫',tCor:'接近室溫（APCI 的熱來自氣化器）',tHot:'加熱到約 250 °C',tSpark:'局部高溫、電極侵蝕',
+ aPT:'質子親和力高於水團簇的化合物（→ [M+H]⁺）',aHe:'質子轉移，加上經 O₂⁺• 電荷交換的非極性化合物（IE < 12.07 eV）',aAr:'游離能低於約 11.6 eV 的化合物（直接 Penning）',aN2:'只有游離能低的化合物',aNone:'—',
+ eLab:'能量（eV）',ePen:'He* 19.8',eAr:'Ar* 11.6',eN2:'N₂* ≈ 6.2',eW:'水 IE 12.6',eO2:'O₂ IE 12.07',eOrg:'常見有機物 7–10',
+ gen:'放電',sample:'樣品',inlet:'質譜入口',grid:'柵極',heater:'加熱器',glass:'玻璃（介電層）',vapour:'來自 APCI 氣化器的蒸氣',flow:'氣流',
+ notesH:'解讀你的放電',
+ thD:'設計',thV:'驅動',thI:'電流',thT:'氣體溫度',thS:'主要物種',thH:'樣品附近有高壓嗎',
+ yes:'有',no:'沒有，送出中性氣體',low:'低電壓',inside:'電極在探頭內',slide:'樣品就放在電極玻片上',
+ n_none:'低於這種氣體與間隙的崩潰電壓，什麼都不會發生。請提高電壓。',
+ n_cor:'只有針尖附近電場夠強，所以游離局限在一小塊發光區，電流只有微安培。初級的 N₂⁺•、O₂⁺• 在微秒內變成質子化的水與溶劑團簇，再把質子交給分析物。電暈產生的離子也會形成空間電荷，把離子推離入口。',
+ n_spark:'串聯電阻太小，間隙一導通就沒有東西能限制電流：電暈崩成火花。結果是雜訊、針尖侵蝕和不穩定的訊號。大的串聯電阻能讓放電維持在電暈區。',
+ n_glow:'腔體內的輝光放電電流比電暈高得多，產生更多反應物種。接著柵極移除離子和電子，離開游離源的主要是中性的激發態氣體，樣品端不需要高壓屏蔽。',
+ n_glowN2:'用氮氣時，長壽命的激發態分子只帶約 6 eV，不足以游離水，所以只有游離能低的分析物有訊號。',
+ n_glowAr:'氬的介穩態（約 11.6 eV）不能游離水（12.6 eV），但能直接游離許多有機物：水團簇化學較少，分子離子較多。',
+ n_dbd:'介電層擋住所有直流通路，所以每一道微放電的電流會自己停止。電漿在常壓下就能保持低溫而穩定，不需要減壓腔體。',
+ n_ltp:'把同樣的介電阻隔原理做進探頭：電漿從管口出來直接碰觸樣品，樣品不必再放在兩個電極之間。溫度低到可以碰觸脆弱表面，體積也小到能放進可攜式儀器。',
+ n_rf:'在 13.56 MHz 下，針上數百伏特就能在尖端維持一小團低功率的氦輝光。摸起來是涼的，所以不會加熱熱不穩定的樣品。',
+ n_heat:'加熱的氣體能幫助分子離開表面，但不穩定的分子可能裂解。',
+ n_air:'在空氣中，電漿還會產生臭氧和氮氧化物，可能把分析物氧化。',
+ n_he:'氦的介穩態在氣流碰到空氣的地方游離水和氧，產生質子化水團簇，以及可做電荷交換的 O₂⁺•。'
+}};
+let LANG=/zh/.test(location.hash)?'zh':'en';const t=k=>TX[LANG][k]??TX.en[k];
+const VON={corona:{air:2.5,n2:2.3},glow:{he:1.0,n2:2.0,ar:1.5},dbd:{he:1.5,ar:2.0,n2:3.0,air:3.5},ltp:{he:1.5,ar:2.0,n2:3.0,air:3.5},rf:{he:0.2,ar:0.3}};
+function model(s){const d=s.des,g=s.gas;const V=s.u*DES[d].vmax;const von=VON[d][g];let reg='rNone';
+ if(V>=von){if(d==='corona')reg=(s.lim==='low'&&V>=5.5)?'rSpark':'rCor';else if(d==='glow')reg='rGlow';else if(d==='rf')reg='rRF';else reg='rDBD'}
+ const on=reg!=='rNone';const cur=!on?t('cNone'):reg==='rCor'?`${Math.min(10,1+2*(V-von)).toFixed(1)} µA`:t({rSpark:'cSpark',rGlow:'cGlow',rDBD:'cDBD',rRF:'cRF'}[reg]);
+ let sp=[],can='aNone';
+ if(on){if(d==='corona'||((d==='dbd'||d==='ltp')&&(g==='air'||g==='n2'))){sp=['N₂⁺•, O₂⁺• → H₃O⁺(H₂O)ₙ'];if(g==='air')sp.push('NO⁺, O₃');can='aPT'}
+  else if(g==='he'){sp=['He* (19.8 eV)','→ H₃O⁺(H₂O)ₙ, O₂⁺•'];can='aHe'}
+  else if(g==='ar'){sp=['Ar* (11.6 eV)'];can='aAr'}
+  else if(g==='n2'){sp=['N₂* (≈ 6.2 eV)'];can='aN2'}
+  if(d!=='glow'&&g!=='air'&&g!=='n2')sp.push(LANG==='zh'?'＋離子、電子':'+ ions, electrons')}
+ const temp=!on?'—':reg==='rSpark'?t('tSpark'):d==='corona'?t('tCor'):(d==='glow'&&s.lim==='on')?t('tHot'):t('tRoom');
+ return {V,von,reg,on,cur,sp,can,temp}}
+let st={des:'corona',gas:'air',u:0.5,lim:'high',pre:'APCI'};
+const PRE={APCI:{des:'corona',gas:'air',u:0.5,lim:'high'},Spark:{des:'corona',gas:'air',u:0.85,lim:'low'},DART:{des:'glow',gas:'he',u:0.6,lim:'on'},DARTN:{des:'glow',gas:'n2',u:0.6,lim:'on'},DBDI:{des:'dbd',gas:'he',u:0.67,lim:'high'},LTP:{des:'ltp',gas:'he',u:0.67,lim:'high'},LTPair:{des:'ltp',gas:'air',u:0.75,lim:'high'},PADI:{des:'rf',gas:'he',u:0.5,lim:'high'}};
+// ---------- canvas ----------
+const cv=$('anim');let AW=1200,AH=540,ctx=cv.getContext('2d');
+function refresh(){const dpr=window.devicePixelRatio||1;cv.width=AW*dpr;cv.height=AH*dpr;cv.style.width='100%';cv.style.maxWidth=AW+'px';cv.style.minWidth='760px';ctx.setTransform(dpr,0,0,dpr,0,0);draw()}
+const COL={pur:'#7a5cc4',ion:'#e8892b',teal:'#2a9d8f',coral:'#e76f51',el:'#4a7fb5',gray:'#a7b0b9'};
+function R(seed){let s=seed>>>0||1;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
+let T=0,SPD=1;const lerp=(a,b,x)=>a+(b-a)*x;
+function txt(s,x,y,o={}){ctx.save();ctx.fillStyle=o.c||css('--cv-ink');ctx.font=`${o.w||600} ${o.sz||14}px Inter, "Noto Sans TC", sans-serif`;ctx.textAlign=o.al||'center';ctx.textBaseline='middle';ctx.fillText(s,x,y);ctx.restore()}
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+function stroke(w=2.5){ctx.lineWidth=w;ctx.strokeStyle=css('--cv-ink');ctx.stroke()}
+function dot(x,y,r,c,a=1){if(a<=0)return;ctx.save();ctx.globalAlpha*=a;ctx.fillStyle=c;ctx.strokeStyle=css('--cv-ink');ctx.lineWidth=1.3;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();ctx.stroke();ctx.restore()}
+function ion(x,y,a=1){dot(x,y,7,COL.ion,a);ctx.save();ctx.globalAlpha*=a;ctx.fillStyle=css('--cv-ink');ctx.font='800 10px Inter';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('+',x,y+0.5);ctx.restore()}
+function meta(x,y,a=1){ctx.save();ctx.globalAlpha*=a;const g=ctx.createRadialGradient(x,y,1,x,y,11);g.addColorStop(0,'rgba(170,130,255,.95)');g.addColorStop(1,'rgba(170,130,255,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,11,0,7);ctx.fill();ctx.restore();dot(x,y,4.5,COL.pur,a)}
+function elec(x,y,a=1){ctx.save();ctx.globalAlpha*=a;ctx.fillStyle=COL.el;ctx.beginPath();ctx.arc(x,y,2.6,0,7);ctx.fill();ctx.restore()}
+function glow(x,y,r,k=1){const fl=0.75+0.25*Math.sin(T*23+x);const g=ctx.createRadialGradient(x,y,1,x,y,r);g.addColorStop(0,`rgba(175,135,255,${0.85*k*fl})`);g.addColorStop(1,'rgba(175,135,255,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()}
+function flow(n,rate,seed,f){const r=R(seed);for(let i=0;i<n;i++){const ph=r(),j=r()-.5;const u=((T*rate+ph)%1+1)%1;f(u,j,i)}}
+function inlet(x,y){ctx.save();ctx.fillStyle='#c9ccd1';ctx.beginPath();ctx.moveTo(x,y-30);ctx.lineTo(x+70,y-70);ctx.lineTo(x+70,y+70);ctx.lineTo(x,y+30);ctx.closePath();ctx.fill();stroke();ctx.fillStyle=css('--cv');ctx.fillRect(x-2,y-6,74,12);ctx.restore();txt(t('inlet'),x+35,y+92,{w:700,sz:13})}
+function surface(x,y,w){ctx.save();ctx.fillStyle='#d8d2c4';rr(x,y,w,20,6);ctx.fill();stroke();ctx.fillStyle='rgba(120,100,80,.55)';rr(x+w*0.25,y-6,w*0.5,8,3);ctx.fill();ctx.restore();txt(t('sample'),x+w/2,y+38,{w:700,sz:13})}
+function species(m,x0,y0,x1,y1,n,seed,spread=30){const g=st.gas;flow(n,0.45,seed,(u,j,i)=>{const x=lerp(x0,x1,u),y=lerp(y0,y1,u)+j*spread*(0.4+u);
+  if(st.des==='corona'||((st.des==='dbd'||st.des==='ltp')&&(g==='air'||g==='n2')))ion(x,y,1-u*0.3);else if(i%4===3&&st.des!=='glow')ion(x,y,1-u*0.3);else meta(x,y,1-u*0.4)})}
+function analyte(x0,y0,x1,y1,n,seed){flow(n,0.3,seed,(u,j)=>{dot(lerp(x0,x1,u)+j*20,lerp(y0,y1,u),5.5,COL.gray,1-u*0.5)})}
+function draw(){const m=model(st);ctx.clearRect(0,0,AW,AH);ctx.fillStyle=css('--cv');ctx.fillRect(0,0,AW,AH);
+ const gr=css('--cv-grid');ctx.strokeStyle=gr;ctx.lineWidth=1;ctx.globalAlpha=0.5;for(let x=0;x<AW;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,AH);ctx.stroke()}for(let y=0;y<AH;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(AW,y);ctx.stroke()}ctx.globalAlpha=1;
+ const d=st.des,on=m.on;
+ if(d==='corona'){inlet(820,250);ctx.save();ctx.fillStyle='#c9ccd1';rr(80,240,240,20,4);ctx.fill();stroke();ctx.beginPath();ctx.moveTo(320,242);ctx.lineTo(380,250);ctx.lineTo(320,258);ctx.closePath();ctx.fillStyle='#9aa3ad';ctx.fill();stroke();ctx.restore();txt(`${m.V.toFixed(1)} kV`,200,220,{w:800,c:COL.coral});
+  ctx.save();ctx.fillStyle='#e6f2f5';rr(380,430,140,60,10);ctx.fill();stroke();ctx.restore();txt(t('vapour'),450,510,{sz:12,c:css('--cv-muted')});analyte(450,420,560,280,10,5);
+  if(m.reg==='rCor'){glow(384,250,44);species(m,392,250,800,250,16,3,40)}
+  if(m.reg==='rSpark'){glow(384,250,70,1.3);ctx.save();ctx.strokeStyle='#fff7c2';ctx.lineWidth=5;ctx.shadowColor='#b48cff';ctx.shadowBlur=18;const rg=R(Math.floor(T*14));ctx.beginPath();let x=384,y=250;ctx.moveTo(x,y);while(x<815){x+=30;y=250+(rg()-0.5)*50;ctx.lineTo(x,y)}ctx.stroke();ctx.restore()}}
+ if(d==='glow'){ctx.save();ctx.fillStyle='rgba(217,207,242,.7)';rr(70,170,420,160,18);ctx.fill();stroke();ctx.fillStyle='#8a939c';rr(110,236,90,28,4);ctx.fill();stroke();rr(250,200,16,100,3);ctx.fill();stroke();[360,385].forEach(X=>{ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(X,185);ctx.lineTo(X,315);ctx.lineWidth=3;ctx.strokeStyle=css('--cv-ink');ctx.stroke()});ctx.setLineDash([]);
+   ctx.strokeStyle=st.lim==='on'?COL.coral:'#9aa3ad';ctx.lineWidth=3;ctx.beginPath();for(let i=0;i<=10;i++)ctx.lineTo(410+i*7,i%2?230:270);ctx.stroke();ctx.fillStyle='#d9cff2';rr(490,232,80,36,8);ctx.fill();stroke();ctx.restore();
+  txt(t('grid'),372,160,{sz:12,w:700});txt(t('heater'),445,160,{sz:12,w:700,c:st.lim==='on'?COL.coral:css('--cv-muted')});txt(`${t('g'+st.gas)} →`,60,250,{w:800,sz:13});txt(`${m.V.toFixed(1)} kV`,160,300,{w:800,c:COL.coral});
+  surface(680,420,220);inlet(900,250);
+  if(on){glow(230,250,60);flow(14,0.9,4,(u,j)=>{const x=lerp(205,360,u);if(u<0.9){ion(x,250+j*60,1-u*0.2);elec(x+12,262+j*50,1)}});species(m,570,250,780,420,14,6,20);flow(8,0.35,8,(u,j)=>{ion(lerp(780,900,u),lerp(410,255,u)+j*20,1)});analyte(790,415,810,380,5,9)}}
+ if(d==='dbd'){ctx.save();ctx.fillStyle='#8a939c';rr(300,130,360,26,5);ctx.fill();stroke();ctx.fillStyle='rgba(200,225,240,.85)';rr(260,330,440,26,5);ctx.fill();stroke();ctx.fillStyle='#8a939c';rr(300,356,360,22,5);ctx.fill();stroke();ctx.fillStyle='rgba(120,100,80,.55)';rr(400,322,160,9,3);ctx.fill();ctx.restore();
+  txt(t('glass'),480,400,{sz:12,w:700});txt(`${m.V.toFixed(1)} ${DES.dbd.unit}`,480,110,{w:800,c:COL.coral});inlet(880,240);
+  if(on){const air=st.gas==='air'||st.gas==='n2';for(let k=0;k<12;k++){const X=320+k*28+Math.sin(T*7+k)*6;const on2=air?((Math.sin(T*19+k*3.7)>0.3)?1:0):0.55;if(on2){ctx.save();ctx.strokeStyle=`rgba(175,135,255,${air?0.9:0.5})`;ctx.lineWidth=air?3:10;ctx.beginPath();ctx.moveTo(X,158);ctx.lineTo(X+(air?Math.sin(T*30+k)*8:0),328);ctx.stroke();ctx.restore()}}
+   species(m,560,240,860,240,12,3,40);flow(8,0.3,7,(u,j)=>ion(lerp(520,860,u),lerp(318,250,u)+j*20,1))}}
+ if(d==='ltp'){ctx.save();ctx.fillStyle='rgba(215,232,244,.9)';rr(100,220,400,60,26);ctx.fill();stroke();ctx.fillStyle='#8a939c';rr(110,244,300,12,3);ctx.fill();stroke();rr(330,212,50,76,6);ctx.fill();stroke();ctx.restore();
+  txt(`${m.V.toFixed(1)} ${DES.ltp.unit}`,250,190,{w:800,c:COL.coral});txt(`${t('g'+st.gas).split(' /')[0].split('／')[0]} →`,55,250,{w:800,sz:13});surface(600,430,240);inlet(900,250);
+  if(on){const g2=ctx.createLinearGradient(380,0,620,0);g2.addColorStop(0,'rgba(175,135,255,.85)');g2.addColorStop(1,'rgba(175,135,255,0)');ctx.save();ctx.fillStyle=g2;ctx.beginPath();ctx.moveTo(380,236);ctx.lineTo(500,236);ctx.quadraticCurveTo(650,300,720,420);ctx.lineTo(690,425);ctx.quadraticCurveTo(620,320,500,266);ctx.lineTo(380,266);ctx.closePath();ctx.globalAlpha=0.6+0.2*Math.sin(T*20);ctx.fill();ctx.restore();
+   species(m,500,251,700,420,14,4,14);flow(8,0.35,8,(u,j)=>ion(lerp(740,900,u),lerp(420,255,u)+j*20,1));analyte(720,425,740,390,5,9)}}
+ if(d==='rf'){ctx.save();ctx.fillStyle='#b7bec6';ctx.beginPath();ctx.moveTo(120,245);ctx.lineTo(430,248);ctx.lineTo(430,252);ctx.lineTo(120,255);ctx.closePath();ctx.fill();stroke();ctx.restore();txt(`${(m.V*1000).toFixed(0)} V p-p · 13.56 MHz`,270,215,{w:800,c:COL.coral});
+  flow(10,0.6,2,(u,j)=>{ctx.save();ctx.globalAlpha=0.25*(1-u);ctx.fillStyle='#9aa3ad';ctx.beginPath();ctx.arc(lerp(120,600,u),250+j*60,6,0,7);ctx.fill();ctx.restore()});txt(`${t('g'+st.gas)} ${t('flow')} →`,180,300,{sz:12,c:css('--cv-muted')});
+  surface(560,430,240);inlet(900,250);if(on){glow(432,250,34);species(m,440,250,640,420,10,3,12);flow(6,0.35,8,(u,j)=>ion(lerp(700,900,u),lerp(420,255,u)+j*20,1));analyte(680,425,700,390,5,9)}}
+ // energy ladder
+ const EX=1105,EY=480,EH=430,e2y=e=>EY-(e-4)/17*EH;ctx.save();ctx.strokeStyle=css('--cv-ink');ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(EX,EY);ctx.lineTo(EX,EY-EH);ctx.stroke();ctx.restore();txt(t('eLab'),EX,EY+18,{sz:11,w:700});
+ ctx.save();ctx.fillStyle='rgba(167,176,185,.35)';ctx.fillRect(EX-40,e2y(10),80,e2y(7)-e2y(10));ctx.restore();txt(t('eOrg'),EX-44,e2y(8.5),{sz:10,al:'right',c:css('--cv-muted')});
+ const air=(d==='corona'||d==='dbd'||d==='ltp')&&(st.gas==='air'||st.gas==='n2');
+ [[12.6,'eW',-7],[12.07,'eO2',9]].forEach(([e,k,dy])=>{const y=e2y(e);ctx.save();ctx.strokeStyle='#4a7fb5';ctx.lineWidth=2;ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(EX-40,y);ctx.lineTo(EX+40,y);ctx.stroke();ctx.restore();txt(t(k),EX-44,y+dy,{sz:10.5,al:'right',c:'#4a7fb5'})});
+ [[19.8,'ePen','he'],[11.6,'eAr','ar'],[6.2,'eN2','n2']].forEach(([e,k,g])=>{const act=on&&st.gas===g&&!air;const y=e2y(e);ctx.save();ctx.globalAlpha=act?1:0.3;ctx.strokeStyle=COL.pur;ctx.lineWidth=act?5:2;ctx.beginPath();ctx.moveTo(EX-40,y);ctx.lineTo(EX+40,y);ctx.stroke();ctx.restore();txt(t(k),EX+44,y,{sz:10.5,al:'left',w:act?800:600,c:COL.pur})});
+ txt(t(m.reg),330,40,{sz:18,w:800,c:{rSpark:'#b42318',rNone:css('--cv-muted')}[m.reg]||'#5b3fa0'})}
+function cmpTable(){const L=LANG==='zh';const rows=[['corona','air',0.5,'high'],['glow','he',0.6,'on'],['dbd','he',0.67,'high'],['ltp','he',0.67,'high'],['rf','he',0.5,'high']];
+ const hv={corona:t('yes'),glow:t('no'),dbd:t('slide'),ltp:t('inside'),rf:t('low')};const drive={corona:'3–6 kV DC',glow:'DC, chamber',dbd:'3.5–4.5 kV, 18–25 kHz',ltp:L?'kV 交流':'kV AC',rf:'200–500 V p-p, 13.56 MHz'};
+ $('cmp').innerHTML=`<table style="border-collapse:collapse;width:100%"><tr>${['thD','thV','thI','thT','thS','thH'].map(k=>`<th style="text-align:left;padding:4px 8px;border-bottom:1.5px solid var(--line)">${t(k)}</th>`).join('')}</tr>`+rows.map(([d,g,u,l])=>{const m=model({des:d,gas:g,u,lim:l});return `<tr><td style="padding:4px 8px">${t('d'+d).replace(/\s*\(.*|（.*/,'')}</td><td style="padding:4px 8px">${drive[d]}</td><td style="padding:4px 8px">${m.cur}</td><td style="padding:4px 8px">${m.temp}</td><td style="padding:4px 8px">${m.sp.join(' ')}</td><td style="padding:4px 8px">${hv[d]}</td></tr>`}).join('')+'</table>'}
+function upd(){const m=model(st);$('vV').textContent=st.des==='rf'?(m.V*1000).toFixed(0)+' V p-p':m.V.toFixed(2)+' kV';$('sR').textContent=t(m.reg);$('sC').textContent=m.cur;$('sS').textContent=m.sp.join(' ')||'—';$('sT').textContent=m.temp;$('sA').textContent=t(m.can);
+ const n=[t('n_'+{rNone:'none',rCor:'cor',rSpark:'spark',rGlow:'glow',rDBD:st.des,rRF:'rf'}[m.reg])];if(m.reg==='rGlow'&&st.gas==='n2')n.push(t('n_glowN2'));if(m.on&&st.gas==='ar')n.push(t('n_glowAr'));if(m.on&&st.gas==='he')n.push(t('n_he'));if(m.on&&st.gas==='air'&&st.des!=='corona')n.push(t('n_air'));if(m.reg==='rGlow'&&st.lim==='on')n.push(t('n_heat'));
+ $('notes').innerHTML=`<h2>${t('notesH')}</h2><ul>${n.map(x=>`<li>${x}</li>`).join('')}</ul>`;cmpTable();
+ $('presets').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',st.pre===b.dataset.p))}
+function fillCtl(){$('des').innerHTML=Object.keys(DES).map(k=>`<option value="${k}">${t('d'+k)}</option>`).join('');$('des').value=st.des;
+ $('gas').innerHTML=DES[st.des].gases.map(k=>`<option value="${k}">${t('g'+k)}</option>`).join('');$('gas').value=st.gas;$('vv').value=st.u;
+ const showL=st.des==='corona'||st.des==='glow';$('limCtl').hidden=!showL;if(showL){const o=st.des==='corona'?['high','low']:['off','on'];$('lim').innerHTML=o.map(k=>`<option value="${k}">${t(st.des==='corona'?'l'+k:'h'+k)}</option>`).join('');if(!o.includes(st.lim))st.lim=o[0];$('lim').value=st.lim;$('limCtl').querySelector('label').textContent=t(st.des==='corona'?'lblLc':'lblLh')}
+ $('presets').innerHTML=Object.keys(PRE).map(k=>`<button type="button" class="btn" data-p="${k}" aria-pressed="${st.pre===k}">${t('p'+k)}</button>`).join('');
+ $('presets').querySelectorAll('button').forEach(b=>b.onclick=()=>set(Object.assign({},PRE[b.dataset.p],{pre:b.dataset.p})))}
+function set(o){Object.assign(st,o);if(!('pre' in o))st.pre=null;if(!DES[st.des].gases.includes(st.gas))st.gas=DES[st.des].gases[0];fillCtl();upd();draw()}
+function applyLang(){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{const v=t(el.dataset.i);if(typeof v==='string')el.textContent=v});
+ $('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh');fillCtl();upd();draw()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+$('des').onchange=e=>set({des:e.target.value});$('gas').onchange=e=>set({gas:e.target.value});$('vv').oninput=e=>set({u:+e.target.value});$('lim').onchange=e=>set({lim:e.target.value});
+function tick(dt){T+=dt*SPD;draw()}
+let lastT=performance.now();function loop(now){const dt=Math.max(0,Math.min(0.05,(now-lastT)/1000));lastT=now;if(!window.__pgManual)tick(dt);requestAnimationFrame(loop)}
+window.__pg={set,tick,PRE,model,get st(){return st},setLang(l){LANG=l;applyLang()},setSpeed(s){SPD=s}};
+document.querySelectorAll('[data-i]').forEach(el=>{const k=el.dataset.i;if(TX.en[k]===undefined)TX.en[k]=el.textContent});
+applyLang();refresh();requestAnimationFrame(loop);
+addEventListener('resize',refresh);
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);
+})();</script></body></html>
