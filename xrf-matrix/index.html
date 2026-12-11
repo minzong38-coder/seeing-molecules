@@ -1,0 +1,263 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>XRF: matrix effects, secondary fluorescence and fundamental parameters | Seeing Molecules</title>
+<meta name="description" content="Interactive simulation: calibration curves in Fe–Cr, Fe–Ni and Cr–Ni alloys, absorption and secondary fluorescence, thin-film (TXRF-like) samples, and a fundamental-parameter iteration for stainless steel.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+#sp,#sg{min-width:760px}
+.stat .v.warn{color:#e76f51}.stat .v.ok{color:#2a9d8f}
+.ctl .v{font-family:var(--mono);font-weight:600;min-width:56px}
+
+</style></head><body>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · X-ray methods</span>
+      <h1 data-i="h1">Why 50% Iron Does Not Give Half the Signal</h1>
+      <p class="lede" data-i="lede">In a thick sample, every other element absorbs the incoming X-rays and the outgoing fluorescence, and some of them excite extra fluorescence of their own. So an XRF calibration line bends. Pick an alloy, see how far a straight-line calibration goes wrong, and watch fundamental parameters pull the answer back.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card" id="sec1">
+    <div class="card-h"><h2 data-i="cH">1 · Calibration curves in a binary alloy</h2><span class="sub" data-i="cS">Relative intensity = Kα intensity of the analyte divided by that of the pure element. Grey dashes: an ideal straight line. Dashed coral: absorption only (primary fluorescence). Solid: with secondary fluorescence.</span></div>
+    <div class="controls first"><div class="ctl presets" id="presets"></div></div>
+    <div class="controls">
+      <div class="ctl"><label data-i="lB">Alloy</label><div class="seg" id="bs"></div></div>
+      <div class="ctl"><label data-i="lA">Analyte</label><div class="seg" id="an"></div></div>
+      <div class="ctl"><label data-i="lC">Analyte content</label><input type="range" id="C" min="1" max="99" step="1"><span class="val" id="vC"></span></div>
+      <div class="ctl"><label data-i="lT">Sample</label><div class="seg" id="ts"></div></div>
+    </div>
+    <div class="cv-scroll"><canvas id="sp" aria-label="Calibration curves"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="kC">True content</span><span class="v" id="sC"></span></div>
+      <div class="stat"><span class="k" data-i="kR">Relative intensity</span><span class="v" id="sR"></span></div>
+      <div class="stat"><span class="k" data-i="kN">Straight-line answer</span><span class="v" id="sN"></span></div>
+      <div class="stat"><span class="k" data-i="kS">Secondary fluorescence share</span><span class="v" id="sS"></span></div>
+    </div>
+  </section>
+
+  <section class="card" id="sec2">
+    <div class="card-h"><h2 data-i="c2H">2 · Fundamental parameters: solving it backwards</h2><span class="sub" data-i="c2S">The measured intensities of a three-element alloy are fixed. Start from normalized intensities, compute the intensities a guessed composition would give, correct the guess by measured ÷ calculated, normalize, and repeat.</span></div>
+    <div class="controls first"><div class="ctl presets" id="alloys"></div></div>
+    <div class="cv-scroll"><canvas id="sg" aria-label="FP iteration"></canvas></div>
+  </section>
+
+  <section class="detail">
+    <div class="card notes" id="notes"></div>
+    <section class="card formula">
+      <h3 data-i="fH">Numbers behind the picture</h3>
+      <div class="row"><span class="eqb">P<sub>i</sub> ∝ C<sub>i</sub> Q<sub>i</sub>(E<sub>0</sub>) / [μ<sub>s</sub>(E<sub>0</sub>)/sin ψ + μ<sub>s</sub>(E<sub>i</sub>)/sin ψ]</span><span class="eqb">μ<sub>s</sub> = Σ C<sub>k</sub> μ<sub>k</sub></span><span class="eqb">C<sup>new</sup> = C · I<sub>meas</sub>/I<sub>calc</sub></span></div>
+      <p data-i="fP">Monochromatic Rh Kα excitation (20.2 keV), incidence and take-off angles 45°, infinitely thick sample. Primary fluorescence follows Sherman (1955); secondary fluorescence from Kα and Kβ of the other elements uses the Shiraiwa–Fujino form. Mass attenuation coefficients and fluorescence production cross sections come from xraylib. The thin film assumes no absorption at all, the ideal case that total-reflection XRF approaches.</p>
+    </section>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">Absorption</h3><p data-i="e1">Ni Kα (7.48 keV) lies just above the Fe K edge (7.11 keV), so iron swallows nickel's photons. In 50% Fe–Ni, nickel gives only about a fifth of its pure-metal signal.</p></div>
+    <div class="card"><h3 data-i="e2H">Enhancement</h3><p data-i="e2">The photons that iron absorbs are not lost: iron re-emits Fe Kα, and Fe Kα (6.40 keV) is just above the Cr K edge (5.99 keV). Chromium is excited a second time, so it reads high.</p></div>
+    <div class="card"><h3 data-i="e3H">Fixes</h3><p data-i="e3">Matrix-matched standards, empirical influence coefficients (Lachance–Traill and others, building on Criss and Birks, 1968), fundamental parameters, or a thin sample. TXRF uses a few nanograms dried on a polished reflector, so absorption hardly matters and one internal standard calibrates everything.</p></div>
+    <div class="card"><h3 data-i="e4H">XRF or ICP?</h3><p data-i="e4">XRF is fast, non-destructive and needs little preparation, at mg/kg levels for most elements. ICP-OES and ICP-MS need a digested solution but reach µg/L to ng/L, with simpler calibration. Choose by detection limit and whether the sample may be destroyed.</p></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">Real tubes give a polychromatic beam; with a continuum the primary excitation of each element changes and so does the size of the effects.</li>
+      <li data-i="sm2">Tertiary fluorescence, scattered radiation and L-line effects are ignored.</li>
+      <li data-i="sm3">The "measured" intensities are perfect model values with no counting noise, so FP converges exactly.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol id="refs">
+      <li>Sherman, J. The Theoretical Derivation of Fluorescent X-Ray Intensities from Mixtures. Spectrochim. Acta 1955, 7, 283–306. doi:10.1016/0371-1951(55)80041-0</li>
+      <li>Criss, J. W.; Birks, L. S. Calculation Methods for Fluorescent X-Ray Spectrometry: Empirical Coefficients vs. Fundamental Parameters. Anal. Chem. 1968, 40 (7), 1080–1086.</li>
+      <li>Schoonjans, T. et al. The xraylib Library for X-ray–Matter Interactions. Recent Developments. Spectrochim. Acta, Part B 2011, 66, 776–784.</li>
+    </ol>
+  </footer>
+</div>
+
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+const XD={"E0":20.216,"lines":{"Cr":{"Ka":5.4147,"Kb":5.9467,"edge":5.9892},"Fe":{"Ka":6.4039,"Kb":7.058,"edge":7.112},"Ni":{"Ka":7.4781,"Kb":8.2647,"edge":8.3328}},"mu":{"Cr":{"E0":19.77252107484348,"CrKa":86.69590002807033,"CrKb":67.0226111555009,"FeKa":491.70412028048577,"FeKb":385.0201709493252,"NiKa":316.5749705187613,"NiKb":227.22173811209018},"Fe":{"E0":24.92123906896249,"CrKa":112.37955136281329,"CrKb":86.93799857719324,"FeKa":70.92618778595781,"FeKb":54.31879611439746,"NiKa":360.9179643806827,"NiKb":281.48224246785696},"Ni":{"E0":31.259773920490055,"CrKa":144.1821102836557,"CrKb":111.66273476068298,"FeKa":91.10307303262476,"FeKb":69.76201411927086,"NiKa":59.54840045723546,"NiKb":45.287561565950384}},"Q":{"Cr":{"E0":4.413316322221368,"CrKa":0.0,"CrKb":0.0,"FeKa":99.8610555990051,"FeKb":78.30034215663137,"NiKa":67.39566741585061,"NiKb":51.80331538431473},"Fe":{"E0":6.793776393475263,"CrKa":0.0,"CrKb":0.0,"FeKa":0.0,"FeKb":0.0,"NiKa":98.70861307147436,"NiKb":76.78454193693065},"Ni":{"E0":10.090522828309979,"CrKa":0.0,"CrKb":0.0,"FeKa":0.0,"FeKb":0.0,"NiKa":0.0,"NiKb":0.0}},"Qb":{"Cr":0.5678469325777766,"Fe":0.9127624620481989,"Ni":1.3684278954288966}};
+const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · X 射線方法',h1:'為什麼 50% 的鐵不會給出一半的訊號',
+lede:'在厚樣品裡，其他每個元素都會吸收入射 X 射線和射出的螢光，有些還會額外激發出自己的螢光。所以 XRF 的檢量線會彎曲。選一種合金，看看直線檢量會錯多少，再看基本參數法怎麼把答案拉回來。',
+cH:'1 · 二元合金的檢量線',cS:'相對強度 = 待測元素的 Kα 強度除以純元素的強度。灰色虛線：理想直線。珊瑚色虛線：只有吸收（一次螢光）。實線：加上二次螢光。',
+lB:'合金',lA:'待測元素',lC:'待測元素含量',lT:'樣品',kC:'真實含量',kR:'相對強度',kN:'直線檢量的答案',kS:'二次螢光占比',
+c2H:'2 · 基本參數法：倒過來解',c2S:'三元合金的量測強度固定不變。從歸一化的強度出發，算出猜測組成應有的強度，以「量測 ÷ 計算」修正猜測、再歸一化，重複幾次。',
+fH:'圖背後的數字',fP:'單色銠 Kα 激發（20.2 keV），入射角與出射角都是 45°，樣品無限厚。一次螢光依 Sherman（1955）；其他元素的 Kα、Kβ 造成的二次螢光用 Shiraiwa–Fujino 形式。質量衰減係數與螢光產生截面取自 xraylib。薄膜假設完全沒有吸收，是全反射 XRF 趨近的理想情況。',
+e1H:'吸收',e1:'Ni Kα（7.48 keV）剛好在 Fe K 吸收邊（7.11 keV）之上，所以鐵會吞掉鎳的光子。在 50% 的鐵鎳合金中，鎳只剩純金屬訊號的約五分之一。',
+e2H:'增強',e2:'被鐵吸收的光子沒有消失：鐵會再放出 Fe Kα，而 Fe Kα（6.40 keV）剛好在 Cr K 吸收邊（5.99 keV）之上。鉻被第二次激發，所以讀值偏高。',
+e3H:'解法',e3:'基質匹配的標準品、經驗影響係數（Lachance–Traill 等，建立在 Criss 與 Birks 1968 年的工作上）、基本參數法，或把樣品做薄。TXRF 把幾奈克樣品滴乾在拋光反射片上，吸收幾乎不重要，用一個內標就能校正全部元素。',
+e4H:'XRF 還是 ICP？',e4:'XRF 快、不破壞樣品、幾乎不用前處理，多數元素可到 mg/kg 等級。ICP-OES 與 ICP-MS 需要消化成溶液，但可到 µg/L 甚至 ng/L，檢量也比較單純。依偵測極限與樣品能不能被破壞來選。',
+smH:'這個模型簡化了什麼',sm1:'真實 X 光管是多色光；有連續譜時，各元素的一次激發會改變，效應大小也會跟著變。',sm2:'忽略三次螢光、散射輻射與 L 線效應。',sm3:'「量測」強度是沒有計數雜訊的完美模型值，所以 FP 會完全收斂。',
+hub:'看見分子全部互動模擬',ai:'本頁以 AI 輔助製作。'}};
+const EL=['Cr','Fe','Ni'];const SN=Math.sin(Math.PI/4);
+const ECOL={Cr:'#7a9a6a',Fe:'#b3593a',Ni:'#4a7fb5'};
+const BIN={FeCr:['Fe','Cr'],FeNi:['Fe','Ni'],CrNi:['Cr','Ni']};
+const ALLOY={s304:{en:'304 stainless (Cr 18, Ni 8, Fe 74)',zh:'304 不鏽鋼（Cr 18、Ni 8、Fe 74）',C:{Cr:.18,Fe:.74,Ni:.08}},inc:{en:'Ni alloy (Ni 76, Cr 16, Fe 8)',zh:'鎳合金（Ni 76、Cr 16、Fe 8）',C:{Cr:.16,Fe:.08,Ni:.76}},inv:{en:'Invar (Fe 64, Ni 36)',zh:'因瓦合金（Fe 64、Ni 36）',C:{Cr:0,Fe:.64,Ni:.36}}};
+const PRE={ni50:{en:'Ni in 50% Fe–Ni',zh:'50% 鐵鎳中的鎳',v:{bin:'FeNi',an:'Ni',C:50,thin:false}},fe50:{en:'Fe in 50% Fe–Ni',zh:'50% 鐵鎳中的鐵',v:{bin:'FeNi',an:'Fe',C:50,thin:false}},cr18:{en:'Cr 18% in Fe',zh:'鐵中 18% 的鉻',v:{bin:'FeCr',an:'Cr',C:18,thin:false}},thin:{en:'Same, thin film',zh:'同上，薄膜',v:{bin:'FeCr',an:'Cr',C:18,thin:true}}};
+const S={bin:'FeNi',an:'Ni',C:50,thin:false,pre:'ni50',alloy:'s304'};const nm=o=>LANG==='en'?o.en:o.zh;
+function mus(C,k){return EL.reduce((a,e)=>a+(C[e]||0)*XD.mu[e][k],0)}
+function I(C,i,sec=true){const A=mus(C,'E0')/SN+mus(C,i+'Ka')/SN;const P=C[i]*XD.Q[i].E0/A;let Sx=0;
+ if(sec)EL.forEach(j=>{if(!C[j])return;['Ka','Kb'].forEach(L=>{const Ej=XD.lines[j][L];if(Ej<=XD.lines[i].edge)return;const qj=L==='Ka'?XD.Q[j].E0:XD.Qb[j];const m0=mus(C,'E0'),mi=mus(C,i+'Ka'),mj=mus(C,j+L);
+  Sx+=0.5*C[i]*C[j]*qj*XD.Q[i][j+L]/A*((SN/m0)*Math.log(1+m0/(SN*mj))+(SN/mi)*Math.log(1+mi/(SN*mj)))})});return [P,Sx]}
+function R(C,i,sec=true){const [p,q]=I(C,i,sec);const pu={Cr:0,Fe:0,Ni:0};pu[i]=1;const [p0]=I(pu,i,sec);return {r:(p+q)/p0,sh:(p+q)>0?q/(p+q):0}}
+function comp(bin,an,c){const [a,b]=BIN[bin];const o={Cr:0,Fe:0,Ni:0};const other=an===a?b:a;o[an]=c;o[other]=1-c;return o}
+let M={};
+function compute(){if(!BIN[S.bin].includes(S.an))S.an=BIN[S.bin][1];const c=S.C/100;const C=comp(S.bin,S.an,c);
+ const cur=S.thin?{r:c,sh:0}:R(C,S.an);const prim=S.thin?c:R(C,S.an,false).r;
+ const curve=[],curveP=[];for(let k=0;k<=100;k++){const cc=Math.max(0.0001,k/100);const C2=comp(S.bin,S.an,cc);curve.push(S.thin?cc:R(C2,S.an).r);curveP.push(S.thin?cc:R(C2,S.an,false).r)}
+ // FP
+ const A=ALLOY[S.alloy].C;const els=EL.filter(e=>A[e]>0);const Rm={};els.forEach(e=>Rm[e]=R(A,e).r);let g={Cr:0,Fe:0,Ni:0};const sm=els.reduce((s,e)=>s+Rm[e],0);els.forEach(e=>g[e]=Rm[e]/sm);
+ const it=[Object.assign({},g)];for(let k=0;k<5;k++){const Rc={};els.forEach(e=>Rc[e]=R(g,e).r);els.forEach(e=>g[e]=g[e]*Rm[e]/Rc[e]);const t=els.reduce((s,e)=>s+g[e],0);els.forEach(e=>g[e]/=t);it.push(Object.assign({},g))}
+ M={c,C,cur,prim,curve,curveP,A,els,Rm,it}}
+const W1=1040,H1=460,W2=1040,H2=420;let c1,c2;
+const pc=v=>(v*100).toFixed(v<0.1?1:0)+' %';
+function drawSP(){const x=c1,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';if(!x)return;x.clearRect(0,0,W1,H1);x.fillStyle=css('--cv');x.fillRect(0,0,W1,H1);
+ const G={x:90,y:30,w:560,h:360};const X=v=>G.x+v*G.w,Y=v=>G.y+G.h-v*G.h;
+ x.strokeStyle=css('--cv-grid');x.lineWidth=1;fnt(x,11,600);x.fillStyle=mut;for(let k=0;k<=10;k+=2){const v=k/10;x.beginPath();x.moveTo(X(v),G.y);x.lineTo(X(v),G.y+G.h);x.stroke();x.beginPath();x.moveTo(G.x,Y(v));x.lineTo(G.x+G.w,Y(v));x.stroke();x.textAlign='center';x.fillText(k*10,X(v),G.y+G.h+16);x.textAlign='right';x.fillText(k/10,G.x-8,Y(v)+4)}
+ x.textAlign='center';x.fillText((en?S.an+' content (wt %)':S.an+' 含量（wt %）'),G.x+G.w/2,G.y+G.h+36);x.save();x.translate(G.x-46,G.y+G.h/2);x.rotate(-Math.PI/2);x.fillText(en?'relative intensity':'相對強度',0,0);x.restore();
+ x.strokeStyle=ink;x.lineWidth=1.5;x.beginPath();x.moveTo(G.x,G.y);x.lineTo(G.x,G.y+G.h);x.lineTo(G.x+G.w,G.y+G.h);x.stroke();
+ x.setLineDash([6,5]);x.strokeStyle=mut;x.lineWidth=1.5;x.beginPath();x.moveTo(X(0),Y(0));x.lineTo(X(1),Y(1));x.stroke();
+ const col=ECOL[S.an];if(!S.thin){x.strokeStyle=PAL.coral;x.lineWidth=2;x.beginPath();M.curveP.forEach((v,k)=>k?x.lineTo(X(k/100),Y(v)):x.moveTo(X(0),Y(v)));x.stroke()}x.setLineDash([]);
+ x.strokeStyle=col;x.lineWidth=3.5;x.beginPath();M.curve.forEach((v,k)=>k?x.lineTo(X(k/100),Y(v)):x.moveTo(X(0),Y(v)));x.stroke();
+ // point + naive arrow
+ const px=X(M.c),py=Y(M.cur.r);x.setLineDash([3,4]);x.strokeStyle=ink;x.lineWidth=1.2;x.beginPath();x.moveTo(px,G.y+G.h);x.lineTo(px,py);x.lineTo(G.x,py);x.stroke();x.setLineDash([]);
+ ball(x,px,py,8,col,ink);ball(x,X(M.cur.r),py,6,'#fff',ink);fnt(x,12,800);x.fillStyle=ink;x.textAlign='left';x.fillText(en?'straight line reads '+pc(M.cur.r):'直線讀到 '+pc(M.cur.r),X(M.cur.r)+10,py-10);
+ // right: side panel bars
+ const B={x:720,y:60,w:280};fnt(x,13,800);x.fillStyle=ink;x.textAlign='left';x.fillText(en?'Where the signal comes from':'訊號從哪裡來',B.x,B.y-24);
+ const bars=[[en?'pure '+S.an:'純 '+S.an,1,mut],[en?'absorption only':'只有吸收',M.prim,PAL.coral],[en?'+ secondary':'+ 二次螢光',M.cur.r,col],[en?'ideal line':'理想直線',M.c,'#bbb']];
+ bars.forEach(([l,v,cc],i)=>{const y=B.y+i*70;fnt(x,12,700);x.fillStyle=mut;x.fillText(l,B.x,y);x.fillStyle='rgba(43,45,66,.08)';rr(x,B.x,y+8,B.w,24,6);x.fill();x.fillStyle=cc;rr(x,B.x,y+8,Math.max(3,B.w*Math.min(1,v)),24,6);x.fill();fnt(x,12,800);if(v>0.8){x.fillStyle='#fff';x.textAlign='right';x.fillText(pc(v),B.x+B.w*Math.min(1,v)-8,y+26);x.textAlign='left'}else{x.fillStyle=ink;x.fillText(pc(v),B.x+B.w*v+8,y+26)}});
+ fnt(x,11,700);x.fillStyle=mut;x.fillText(S.thin?(en?'thin film: no absorption → straight line':'薄膜：沒有吸收 → 直線'):(en?'thick sample, Rh Kα 20.2 keV, 45°/45°':'厚樣品，銠 Kα 20.2 keV，45°/45°'),B.x,B.y+300)}
+function drawSG(){const x=c2,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';if(!x)return;x.clearRect(0,0,W2,H2);x.fillStyle=css('--cv');x.fillRect(0,0,W2,H2);
+ const cols=[[en?'true':'真實',M.A],[en?'normalized intensities':'歸一化強度',M.it[0]]].concat(M.it.slice(1).map((g,k)=>[(en?'FP step ':'FP 第 ')+(k+1)+(en?'':' 步'),g]));
+ const G={x:40,y:50,w:960,h:300};const bw=G.w/cols.length;
+ cols.forEach(([l,C],i)=>{const x0=G.x+i*bw+10;let y=G.y+G.h;EL.forEach(e=>{const v=C[e]||0;if(v<=0)return;const h=v*G.h;x.fillStyle=ECOL[e];x.fillRect(x0,y-h,bw-20,h);x.strokeStyle='#fff';x.lineWidth=1;x.strokeRect(x0,y-h,bw-20,h);if(h>18){fnt(x,11,800);x.fillStyle='#fff';x.textAlign='center';x.fillText(e+' '+(v*100).toFixed(1),x0+(bw-20)/2,y-h/2+4)}y-=h});
+  fnt(x,12,800);x.fillStyle=i===0?ink:mut;x.textAlign='center';x.fillText(l,x0+(bw-20)/2,G.y+G.h+20);
+  if(i>0){const err=Math.max(...M.els.map(e=>Math.abs((C[e]||0)-M.A[e])));fnt(x,11,700);x.fillStyle=err<0.002?PAL.teal:PAL.coral;x.fillText((en?'max error ':'最大誤差 ')+(err*100).toFixed(1),x0+(bw-20)/2,G.y+G.h+38)}});
+ fnt(x,13,800);x.fillStyle=ink;x.textAlign='left';x.fillText(nm(ALLOY[S.alloy])+(en?': composition (wt %)':'：組成（wt %）'),G.x,G.y-20)}
+function fill(){$('presets').innerHTML=Object.keys(PRE).map(k=>`<button class="btn" type="button" data-p="${k}" aria-pressed="${k===S.pre}">${nm(PRE[k])}</button>`).join('');$('presets').querySelectorAll('button').forEach(b=>b.onclick=()=>set(Object.assign({pre:b.dataset.p},PRE[b.dataset.p].v)));
+ $('alloys').innerHTML=Object.keys(ALLOY).map(k=>`<button class="btn" type="button" data-a="${k}" aria-pressed="${k===S.alloy}">${nm(ALLOY[k])}</button>`).join('');$('alloys').querySelectorAll('button').forEach(b=>b.onclick=()=>set({alloy:b.dataset.a}));
+ const seg=(id,opts,key)=>{$(id).innerHTML=opts.map(([v,t])=>`<button type="button" data-v="${v}" aria-pressed="${String(S[key])===String(v)}">${t}</button>`).join('');$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{let v=b.dataset.v;if(key==='thin')v=v==='true';set({[key]:v,pre:null})})};
+ seg('bs',[['FeCr','Fe–Cr'],['FeNi','Fe–Ni'],['CrNi','Cr–Ni']],'bin');seg('an',BIN[S.bin].map(e=>[e,e]),'an');seg('ts',[['false',LANG==='en'?'thick':'厚'],['true',LANG==='en'?'thin film':'薄膜']],'thin');
+ $('C').value=S.C;$('vC').textContent=S.C+' %'}
+function stats(){const en=LANG==='en';const other=BIN[S.bin].find(e=>e!==S.an);$('sC').textContent=S.C+' %';$('sR').textContent=M.cur.r.toFixed(3);$('sN').textContent=pc(M.cur.r);
+ const err=(M.cur.r-M.c)/M.c;$('sN').className='v '+(Math.abs(err)<0.05?'ok':'warn');$('sS').textContent=S.thin?'—':pc(M.cur.sh);
+ const o=[];o.push(en?`${S.C}% ${S.an} in ${other} gives ${(M.cur.r*100).toFixed(1)}% of the pure-${S.an} signal, so a straight-line calibration would report ${pc(M.cur.r)} (${err>0?'+':''}${(err*100).toFixed(0)}% relative error).`:`${other} 中含 ${S.C}% ${S.an}，訊號是純 ${S.an} 的 ${(M.cur.r*100).toFixed(1)}%，所以直線檢量會報出 ${pc(M.cur.r)}（相對誤差 ${err>0?'+':''}${(err*100).toFixed(0)}%）。`);
+ if(!S.thin){const ab=XD.lines[S.an].Ka>XD.lines[other].edge;const enh=XD.lines[other].Ka>XD.lines[S.an].edge||XD.lines[other].Kb>XD.lines[S.an].edge;
+  if(ab)o.push(en?`${S.an} Kα (${XD.lines[S.an].Ka.toFixed(2)} keV) is above the ${other} K edge (${XD.lines[other].edge.toFixed(2)} keV), so ${other} absorbs it strongly: the curve sags.`:`${S.an} Kα（${XD.lines[S.an].Ka.toFixed(2)} keV）高於 ${other} 的 K 吸收邊（${XD.lines[other].edge.toFixed(2)} keV），所以 ${other} 強烈吸收它：曲線下凹。`);
+  if(enh)o.push(en?`${other} K lines are above the ${S.an} K edge (${XD.lines[S.an].edge.toFixed(2)} keV), so ${other} fluorescence excites ${S.an} again: ${pc(M.cur.sh)} of the ${S.an} signal is secondary.`:`${other} 的 K 線高於 ${S.an} 的 K 吸收邊（${XD.lines[S.an].edge.toFixed(2)} keV），所以 ${other} 的螢光會再激發 ${S.an}：${S.an} 訊號中有 ${pc(M.cur.sh)} 來自二次螢光。`)}
+ else o.push(en?'In a thin film nothing is absorbed or re-excited, so intensity is simply proportional to content. TXRF works close to this limit.':'薄膜中沒有吸收也沒有再激發，所以強度直接和含量成正比。TXRF 就接近這個極限。');
+ const n0=M.it[0],n5=M.it[5];o.push(en?`Section 2: normalized intensities alone give ${M.els.map(e=>e+' '+(n0[e]*100).toFixed(1)).join(', ')}%; after five FP steps the composition is back to ${M.els.map(e=>e+' '+(n5[e]*100).toFixed(1)).join(', ')}%.`:`第 2 區：只把強度歸一化，得到 ${M.els.map(e=>e+' '+(n0[e]*100).toFixed(1)).join('、')}%；FP 五步之後回到 ${M.els.map(e=>e+' '+(n5[e]*100).toFixed(1)).join('、')}%。`);
+ $('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${o.map(s=>`<li>${s}</li>`).join('')}</ul>`}
+function set(o){Object.assign(S,o);compute();fill();drawSP();drawSG();stats()}
+function refresh(){c1=setup($('sp'),W1,H1);c2=setup($('sg'),W2,H2);drawSP();drawSG()}
+function applyLang(){applyI18n(TX);fill();refresh();stats()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+let deb=null;$('C').oninput=e=>{S.C=+e.target.value;S.pre=null;$('vC').textContent=S.C+' %';clearTimeout(deb);deb=setTimeout(()=>set({}),20)};
+window.__sim={S,set,PRE,refresh,M:()=>M,tick(){},setLang(l){LANG=l;applyLang()},ro(){return {C:$('sC').textContent,R:$('sR').textContent,N:$('sN').textContent,S:$('sS').textContent}}};
+compute();applyLang();addEventListener('resize',refresh);matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);
+
+})();</script></body></html>
