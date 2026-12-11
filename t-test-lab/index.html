@@ -304,7 +304,8 @@ function refresh(){c1=setup($('tt'),W1,H1);c2=setup($('pd'),W2,H2);c3=setup($('f
 function applyLang(){applyI18n(TX);fill();refresh();stats()}
 $('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
 $('again').onclick=()=>{S.seed++;set({fix:0,pre:null})};
-window.__tt={S,set,PRE,PV,refresh,again(){$('again').onclick()},setLang(l){LANG=l;applyLang()},ro(){return {M:$('sM').textContent,T:$('sT').textContent,P:$('sP').textContent,W:$('sW').textContent,U:$('sU').textContent,Q:$('sQ').textContent,F:$('sF').textContent,FD:$('sFD').textContent}}};
+window.__tt={S,set,PRE,PV,refresh,again(){$('again').onclick()},setLang(l){LANG=l;applyLang()},ro(){return {M:$('sM').textContent,T:$('sT').textContent,P:$('sP').textContent,W:$('sW').textContent,U:$('sU').textContent,Q:$('sQ').textContent,F:$('sF').textContent,FD:$('sFD').textContent,Up:'p '+fp(M.pu),Qp:'p '+fp(M.pp)}}};
 compute();applyLang();addEventListener('resize',refresh);matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);
+window.__sim=Object.assign(window.__tt,{tick(){}});
 
 })();</script></body></html>
