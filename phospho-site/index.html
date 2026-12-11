@@ -242,7 +242,7 @@ function drawSpec(){const x=c1,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG
  // sequence
  const sq=PS.SEQ,cw=B?44:30;const sx=X0+w-sq.length*cw-10;[...sq].forEach((ch,i)=>{const isS=PS.SITES.includes(i),tr=i===S.site;x.fillStyle=tr?PAL.coral:isS?PAL.gold:'transparent';if(isS){x.beginPath();x.roundRect(sx+i*cw+2,Y0-(B?40:20),cw-4,cw-2,6);x.fill()}fnt(x,(B?26:17),800,true);x.fillStyle=tr?'#fff':ink;x.textAlign='center';x.fillText(ch,sx+i*cw+cw/2,Y0-(B?40:20)+cw*0.68)})}
 function drawSites(){const x=c2,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en',B=window.__big,HH=B?460:H2,F=B?1.6:1;x.clearRect(0,0,W2,HH);x.fillStyle=css('--cv');x.fillRect(0,0,W2,HH);
- const X0=B?140:170,w=B?880:760,mx=Math.max(220,...R.cand.map(c=>c.score));const order=PS.SITES.map(s=>R.cand.find(c=>c.s===s));
+ const X0=B?140:170,w=B?600:760,mx=Math.max(220,...R.cand.map(c=>c.score));const order=PS.SITES.map(s=>R.cand.find(c=>c.s===s));
  order.forEach((c,i)=>{const y=(B?40:24)+i*(B?110:62),bh=B?70:42,top=c===R.best;fnt(x,18*F,800);x.fillStyle=ink;x.textAlign='right';x.fillText(c.name+(c.s===S.site?' ✓':''),X0-16,y+bh/2+7*F);x.fillStyle=top?PAL.teal:c===R.second?PAL.gold:'rgba(154,163,173,.7)';x.fillRect(X0,y,w*c.score/mx,bh);
   fnt(x,14*F,700);x.fillStyle=ink;x.textAlign='left';x.fillText(`${c.n}/${c.N} ${en?'fragments':'碎片'} · ${c.score.toFixed(0)}`,X0+w*c.score/mx+10,y+bh/2+5*F)});
  fnt(x,14*F,700);x.fillStyle=mut;x.textAlign='left';x.fillText(en?'✓ = true site (simulation only) · bar = −10 log P over all b/y ions':'✓ = 真實位點（只有模擬知道）· 長條 = 全部 b/y 離子的 −10 log P',B?40:20,HH-14)}
