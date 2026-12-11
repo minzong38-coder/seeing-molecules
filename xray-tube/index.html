@@ -1,0 +1,281 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>X-ray tube: bremsstrahlung, characteristic lines and Moseley's law | Seeing Molecules</title>
+<meta name="description" content="Interactive simulation: choose an anode metal and tube voltage, watch the continuum end at the Duane-Hunt limit, see characteristic K and L lines appear above their absorption edges, and place them on Moseley's plot.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+#sp,#sg{min-width:760px}
+.stat .v.warn{color:#e76f51}.stat .v.ok{color:#2a9d8f}
+.ctl .v{font-family:var(--mono);font-weight:600;min-width:56px}
+
+</style></head><body>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · X-ray methods</span>
+      <h1 data-i="h1">Where Do X-rays Come From?</h1>
+      <p class="lede" data-i="lede">Electrons accelerated by a high voltage slam into a metal anode. Most of the X-rays they make come from braking, a smooth continuum that stops at a sharp limit set only by the voltage. Above a threshold, sharp lines appear that belong to the anode metal alone, and their energies follow Moseley's law.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card" id="sec1">
+    <div class="card-h"><h2 data-i="cH">1 · Tube and spectrum</h2><span class="sub" data-i="cS">Left: the tube. Right: the X-ray spectrum leaving the beryllium window (photons per energy interval, relative). Lines are drawn with a detector resolution of about 150 eV.</span></div>
+    <div class="controls first"><div class="ctl presets" id="presets"></div></div>
+    <div class="controls">
+      <div class="ctl"><label data-i="lA">Anode</label><div class="seg" id="as"></div></div>
+      <div class="ctl"><label data-i="lV">Tube voltage</label><input type="range" id="V" min="5" max="60" step="1"><span class="v" id="vV"></span></div>
+      <div class="ctl"><label data-i="lY">Scale</label><div class="seg" id="ys"></div></div>
+    </div>
+    <div class="cv-scroll"><canvas id="sp" aria-label="X-ray tube and spectrum"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="kE">Highest photon energy</span><span class="v" id="sE"></span></div>
+      <div class="stat"><span class="k" data-i="kL">Shortest wavelength λmin</span><span class="v" id="sL"></span></div>
+      <div class="stat"><span class="k" data-i="kK">K lines</span><span class="v" id="sK"></span></div>
+      <div class="stat"><span class="k" data-i="kH">Energy that becomes X-rays</span><span class="v" id="sH"></span></div>
+    </div>
+  </section>
+
+  <section class="card" id="sec2">
+    <div class="card-h"><h2 data-i="c2H">2 · Moseley's law</h2><span class="sub" data-i="c2S">Square root of the Kα₁ energy against atomic number Z. The points fall close to one straight line, √E ∝ (Z − 1). Hollow circles: the three gaps Moseley found between aluminium and gold in 1914.</span></div>
+    <div class="cv-scroll"><canvas id="sg" aria-label="Moseley plot"></canvas></div>
+  </section>
+
+  <section class="detail">
+    <div class="card notes" id="notes"></div>
+    <section class="card formula">
+      <h3 data-i="fH">Numbers behind the picture</h3>
+      <div class="row"><span class="eqb">E<sub>max</sub> = eV</span><span class="eqb">λ<sub>min</sub> (nm) = 1.240 / V (kV)</span><span class="eqb">E<sub>Kα</sub> ≈ 10.2 eV · (Z − 1)²</span><span class="eqb">η ≈ 1.1×10⁻⁹ · Z · V</span></div>
+      <p data-i="fP">Continuum: Kramers' approximation, photons per energy ∝ Z (E₀ − E)/E, then filtered by a 125 µm beryllium window. Lines appear only when the voltage exceeds the absorption edge of their shell; their intensity grows roughly as (U − 1)^1.67, where U is the voltage divided by the edge energy, and is weighted by the fluorescence yield and the line's share of transitions. Line energies, edges and yields come from the xraylib database. Efficiency η is a common rule of thumb (V in volts).</p>
+    </section>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">Braking radiation</h3><p data-i="e1">An electron that swerves near a nucleus slows down and radiates. It can lose any fraction of its energy, so the result is a smooth continuum: bremsstrahlung, German for braking radiation.</p></div>
+    <div class="card"><h3 data-i="e2H">A speed limit set by voltage</h3><p data-i="e2">An electron accelerated through V kilovolts carries V keV. At best it gives all of it to one photon, so the continuum ends at λmin = 1.240/V nm, whatever the anode. Duane and Hunt measured this limit in 1915.</p></div>
+    <div class="card"><h3 data-i="e3H">Lines that belong to the metal</h3><p data-i="e3">If the electron knocks out a K-shell electron, an outer electron drops into the hole and emits a photon of fixed energy: Kα from the L shell, Kβ from the M shell. This needs a voltage above the K edge, 8.98 keV for copper and 20.0 keV for molybdenum.</p></div>
+    <div class="card"><h3 data-i="e4H">Moseley, 1913–1914</h3><p data-i="e4">Moseley showed that the square root of the line frequency rises in step with a whole number, the atomic number. The periodic table is ordered by nuclear charge, cobalt comes before nickel although it is heavier, and three elements were missing between aluminium and gold.</p></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">The continuum uses Kramers' formula and ignores absorption inside the anode, which in a real tube removes part of the low-energy side and changes the shape near the anode's own edges.</li>
+      <li data-i="sm2">Line-to-continuum ratios are illustrative; real ratios depend on take-off angle, anode and detector.</li>
+      <li data-i="sm3">Intensity scales with tube current, which is not shown; only the shape of the spectrum is drawn.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol id="refs">
+      <li>Moseley, H. G. J. The High-Frequency Spectra of the Elements. Philos. Mag. 1913, 26, 1024–1034. doi:10.1080/14786441308635052</li>
+      <li>Duane, W.; Hunt, F. L. On X-Ray Wave-Lengths. Phys. Rev. 1915, 6, 166–172. doi:10.1103/PhysRev.6.166</li>
+      <li>Schoonjans, T. et al. The xraylib Library for X-ray–Matter Interactions. Recent Developments. Spectrochim. Acta, Part B 2011, 66, 776–784 (line energies, edges and fluorescence yields).</li>
+    </ol>
+  </footer>
+</div>
+
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+const XD={"an": {"Cr": {"Z": 24, "K": 5.989, "L3": 0.575, "L2": 0.584, "wK": 0.288, "wL3": 0.004, "lines": [["Kα1", 5.415, 0.587, "K"], ["Kα2", 5.405, 0.299, "K"], ["Kβ1", 5.947, 0.0758, "K"], ["Lα1", 0.572, 0.7726, "L3"], ["Lβ1", 0.581, 0.866, "L2"]]}, "Cu": {"Z": 29, "K": 8.979, "L3": 0.931, "L2": 0.951, "wK": 0.454, "wL3": 0.011, "lines": [["Kα1", 8.048, 0.5828, "K"], ["Kα2", 8.028, 0.2991, "K"], ["Kβ1", 8.905, 0.0782, "K"], ["Lα1", 0.929, 0.8446, "L3"], ["Lβ1", 0.949, 0.9448, "L2"]]}, "Mo": {"Z": 42, "K": 20.0, "L3": 2.52, "L2": 2.625, "wK": 0.767, "wL3": 0.037, "lines": [["Kα1", 17.479, 0.5496, "K"], ["Kα2", 17.374, 0.2882, "K"], ["Kβ1", 19.607, 0.0932, "K"], ["Lα1", 2.293, 0.833, "L3"], ["Lβ1", 2.395, 0.9328, "L2"]]}, "Rh": {"Z": 45, "K": 23.22, "L3": 3.004, "L2": 3.146, "wK": 0.809, "wL3": 0.046, "lines": [["Kα1", 20.216, 0.5436, "K"], ["Kα2", 20.074, 0.287, "K"], ["Kβ1", 22.724, 0.0961, "K"], ["Lα1", 2.697, 0.8085, "L3"], ["Lβ1", 2.834, 0.9053, "L2"]]}, "W": {"Z": 74, "K": 69.525, "L3": 10.207, "L2": 11.544, "wK": 0.954, "wL3": 0.255, "lines": [["Kα1", 59.318, 0.5024, "K"], ["Kα2", 57.981, 0.2892, "K"], ["Kβ1", 67.244, 0.1081, "K"], ["Lα1", 8.398, 0.7222, "L3"], ["Lβ1", 9.672, 0.8145, "L2"]]}}, "be": [[0.5, 0.0], [0.75, 0.0], [1, 0.0], [1.25, 0.0008], [1.5, 0.0158], [2, 0.1781], [2.5, 0.4206], [3, 0.6118], [4, 0.8182], [5, 0.904], [6, 0.9433], [8, 0.9744], [10, 0.9852], [15, 0.9929], [20, 0.9948]], "mos": [[11, "Na", 1.041], [12, "Mg", 1.254], [13, "Al", 1.487], [14, "Si", 1.74], [15, "P", 2.01], [16, "S", 2.308], [17, "Cl", 2.622], [18, "Ar", 2.957], [19, "K", 3.314], [20, "Ca", 3.692], [21, "Sc", 4.091], [22, "Ti", 4.511], [23, "V", 4.952], [24, "Cr", 5.415], [25, "Mn", 5.899], [26, "Fe", 6.404], [27, "Co", 6.93], [28, "Ni", 7.478], [29, "Cu", 8.048], [30, "Zn", 8.639], [31, "Ga", 9.252], [32, "Ge", 9.886], [33, "As", 10.544], [34, "Se", 11.222], [35, "Br", 11.924], [36, "Kr", 12.651], [37, "Rb", 13.395], [38, "Sr", 14.165], [39, "Y", 14.958], [40, "Zr", 15.775], [41, "Nb", 16.615], [42, "Mo", 17.479], [44, "Ru", 19.279], [45, "Rh", 20.216], [46, "Pd", 21.177], [47, "Ag", 22.163], [48, "Cd", 23.174], [49, "In", 24.21], [50, "Sn", 25.271], [51, "Sb", 26.359], [52, "Te", 27.472], [53, "I", 28.612], [54, "Xe", 29.782], [55, "Cs", 30.973], [56, "Ba", 32.194], [57, "La", 33.442], [58, "Ce", 34.72], [59, "Pr", 36.026], [60, "Nd", 37.361], [62, "Sm", 40.118], [63, "Eu", 41.542], [64, "Gd", 42.996], [65, "Tb", 44.482], [66, "Dy", 45.998], [67, "Ho", 47.547], [68, "Er", 49.128], [69, "Tm", 50.742], [70, "Yb", 52.389], [71, "Lu", 54.07], [72, "Hf", 55.79], [73, "Ta", 57.535], [74, "W", 59.318], [75, "Re", 61.141], [76, "Os", 63.0], [77, "Ir", 64.896], [78, "Pt", 66.831], [79, "Au", 68.806], [80, "Hg", 70.818], [81, "Tl", 72.873], [82, "Pb", 74.969], [83, "Bi", 77.107]], "gaps": [[43, "Tc", 18.367], [61, "Pm", 38.725], [72, "Hf", 55.79], [75, "Re", 61.141]]};
+const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · X 射線方法',h1:'X 射線從哪裡來？',
+lede:'被高電壓加速的電子撞上金屬陽極。它們產生的 X 射線大多來自「煞車」，是一段平滑的連續譜，在一個只由電壓決定的位置突然截止。超過某個門檻後，會出現只屬於陽極金屬的尖銳譜線，它們的能量遵守 Moseley 定律。',
+cH:'1 · X 光管與光譜',cS:'左：X 光管。右：穿出鈹窗的 X 射線光譜（每能量區間的光子數，相對值）。譜線以約 150 eV 的偵測器解析度畫出。',
+lA:'靶材（陽極）',lV:'管電壓',lY:'縱軸',kE:'最高光子能量',kL:'最短波長 λmin',kK:'K 線',kH:'轉成 X 射線的能量比例',
+c2H:'2 · Moseley 定律',c2S:'Kα₁ 能量的平方根對原子序 Z 作圖。各點幾乎落在一條直線上，√E ∝ (Z − 1)。空心圓：Moseley 在 1914 年發現鋁到金之間的三個空缺。',
+fH:'圖背後的數字',fP:'連續譜用 Kramers 近似：每能量的光子數 ∝ Z (E₀ − E)/E，再經過 125 µm 鈹窗過濾。只有管電壓超過該殼層的吸收邊，譜線才會出現；強度約隨 (U − 1)^1.67 增加（U = 管電壓 ÷ 吸收邊能量），並乘上螢光產率與該譜線占的躍遷比例。譜線能量、吸收邊與產率取自 xraylib 資料庫。效率 η 是常用的經驗式（V 以伏特計）。',
+e1H:'煞車輻射',e1:'電子掠過原子核附近時被拉彎、減速並放出輻射。它可以損失任意比例的能量，所以形成平滑的連續譜，稱為 bremsstrahlung，德文「煞車輻射」。',
+e2H:'由電壓決定的速限',e2:'經 V 千伏加速的電子帶有 V keV 的能量。最多只能把全部能量交給一個光子，所以連續譜截止於 λmin = 1.240/V nm，與靶材無關。Duane 與 Hunt 在 1915 年量測了這個極限。',
+e3H:'只屬於金屬的譜線',e3:'電子若打掉一個 K 層電子，外層電子掉進空位並放出固定能量的光子：從 L 層來是 Kα，從 M 層來是 Kβ。這需要管電壓超過 K 吸收邊：銅 8.98 keV、鉬 20.0 keV。',
+e4H:'Moseley，1913–1914',e4:'Moseley 證明譜線頻率的平方根隨一個整數等量增加，那就是原子序。週期表依核電荷排序，所以鈷排在鎳前面，雖然鈷比較重；而且鋁到金之間少了三個元素。',
+smH:'這個模型簡化了什麼',sm1:'連續譜用 Kramers 公式，忽略陽極內部的吸收；真實 X 光管會吃掉部分低能量端，並在陽極自身吸收邊附近改變形狀。',sm2:'譜線與連續譜的比例僅供示意，實際值取決於出射角、陽極與偵測器。',sm3:'強度與管電流成正比，這裡未顯示，只畫光譜形狀。',
+hub:'看見分子全部互動模擬',ai:'本頁以 AI 輔助製作。'}};
+const S={an:'Cu',V:40,log:false,pre:'cu40'};const nm=o=>LANG==='en'?o.en:o.zh;
+const ANC={Cr:'#7a9a6a',Cu:'#c8743a',Mo:'#8a93a6',Rh:'#b9b4c9',W:'#5d6470'};
+const PRE={cu40:{en:'Cu, 40 kV (XRD tube)',zh:'銅，40 kV（XRD 光管）'},rh50:{en:'Rh, 50 kV (XRF tube)',zh:'銠，50 kV（XRF 光管）'},mo18:{en:'Mo, 18 kV (below K edge)',zh:'鉬，18 kV（低於 K 吸收邊）'},mo30:{en:'Mo, 30 kV',zh:'鉬，30 kV'},w30:{en:'W, 30 kV (L lines only)',zh:'鎢，30 kV（只有 L 線）'}};
+const PV={cu40:{an:'Cu',V:40},rh50:{an:'Rh',V:50},mo18:{an:'Mo',V:18},mo30:{an:'Mo',V:30},w30:{an:'W',V:30}};
+const EMAX=60,DE=0.05,SIG=0.064,KL=45;
+function beT(E){const t=XD.be;if(E<=t[0][0])return 0;if(E>=t[t.length-1][0])return t[t.length-1][1];for(let i=1;i<t.length;i++)if(E<=t[i][0]){const [a,ya]=t[i-1],[b,yb]=t[i];return ya+(yb-ya)*(E-a)/(b-a)}}
+let M={};
+function compute(){const A=XD.an[S.an],V=S.V,n=Math.round(EMAX/DE);const sp=new Float64Array(n+1),cont=new Float64Array(n+1);
+ for(let i=1;i<=n;i++){const E=i*DE;const c=E<V?A.Z*(V-E)/E*beT(E):0;sp[i]=c;cont[i]=c}
+ const lines=[];A.lines.forEach(([nm_,E,r,sh])=>{const edge=sh==='K'?A.K:(sh==='L3'?A.L3:A.L2);if(V<=edge)return;const U=V/edge;const w=sh==='K'?A.wK:A.wL3;const area=KL*w*r*Math.pow(U-1,1.67)*beT(E);lines.push({nm:nm_,E,area,sh});
+  for(let i=Math.max(1,Math.floor((E-5*SIG)/DE));i<=Math.min(n,Math.ceil((E+5*SIG)/DE));i++){const x=i*DE-E;sp[i]+=area/(SIG*Math.sqrt(2*Math.PI))*Math.exp(-x*x/(2*SIG*SIG))}});
+ const kOn=V>A.K;const eta=1.1e-9*A.Z*V*1000*100;M={A,V,sp,cont,lines,kOn,eta,lmin:1.23984/V}}
+const W1=1040,H1=470,W2=1040,H2=380;let c1,c2,ph=0,PLAY=true;
+const fmtE=v=>v.toFixed(v<10?2:1);
+function drawSP(){const x=c1,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';if(!x)return;x.clearRect(0,0,W1,H1);x.fillStyle=css('--cv');x.fillRect(0,0,W1,H1);
+ // tube
+ const T={x:24,y:70,w:290,h:300};x.fillStyle='rgba(74,127,181,.07)';rr(x,T.x,T.y,T.w,T.h,30);x.fill();x.strokeStyle=ink;x.lineWidth=2;x.stroke();
+ fnt(x,12,700);x.fillStyle=mut;x.textAlign='center';x.fillText(en?'vacuum':'真空',T.x+T.w/2,T.y+22);
+ const cy=T.y+130;// cathode
+ x.fillStyle='#d9d2c3';rr(x,T.x+18,cy-40,40,80,8);x.fill();x.stroke();x.strokeStyle=PAL.coral;x.lineWidth=2.5;x.beginPath();for(let k=0;k<6;k++){x.lineTo(T.x+64,cy-24+k*9);x.lineTo(T.x+72,cy-20+k*9)}x.stroke();
+ fnt(x,11,700);x.fillStyle=mut;x.fillText(en?'hot filament (−)':'熱燈絲（−）',T.x+60,cy+62);
+ // anode
+ const ax=T.x+T.w-70;x.fillStyle=ANC[S.an];x.beginPath();x.moveTo(ax,cy-70);x.lineTo(ax+60,cy-70);x.lineTo(ax+60,cy+70);x.lineTo(ax-30,cy+70);x.closePath();x.fill();x.strokeStyle=ink;x.lineWidth=2;x.stroke();
+ fnt(x,22,800);x.fillStyle='#fff';x.fillText(S.an,ax+22,cy+8);fnt(x,11,700);x.fillStyle=mut;x.fillText(en?'anode (+)':'陽極（+）',ax+15,cy-82);
+ // electrons
+ const sp=Math.sqrt(S.V/40);for(let k=0;k<9;k++){const f=((ph*0.9*sp+k/9)%1);const ex=T.x+80+f*(ax-T.x-95+ (1-f)*0);const ey=cy+Math.sin(k*1.7)*10*(1-f);x.beginPath();x.arc(ex,ey,5,0,7);x.fillStyle=PAL.teal;x.fill()}
+ fnt(x,12,700);x.fillStyle=PAL.teal;x.fillText((en?'e⁻ gain ':'e⁻ 獲得 ')+S.V+' keV',T.x+T.w/2-10,cy-50);
+ // window + xray
+ const wy=T.y+T.h;x.fillStyle=PAL.gold;rr(x,ax-40,wy-6,80,12,4);x.fill();x.strokeStyle=ink;x.lineWidth=1.5;x.stroke();fnt(x,11,700);x.fillStyle=mut;x.textAlign='right';x.fillText(en?'Be window':'鈹窗',ax-48,wy+24);x.textAlign='center';
+ x.strokeStyle=PAL.coral;x.lineWidth=2.5;for(let k=0;k<3;k++){const o=(ph*1.5+k/3)%1;x.beginPath();for(let s=0;s<=40;s++){const yy=cy+70+s*2.6;const xx=ax-5+(k-1)*16+Math.sin(s*0.9-o*12)*5;if(s===0)x.moveTo(xx,yy);else x.lineTo(xx,yy)}x.globalAlpha=0.9;x.stroke();x.globalAlpha=1}
+ fnt(x,12,800);x.fillStyle=PAL.coral;x.fillText(en?'X-rays':'X 射線',ax,wy+34);
+ // HV
+ fnt(x,13,800);x.fillStyle=ink;x.fillText((en?'high voltage ':'高電壓 ')+S.V+' kV',T.x+T.w/2,T.y-14);
+ // plot
+ const G={x:410,y:30,w:600,h:350};const emax=EMAX;const X=E=>G.x+E/emax*G.w;
+ let ymax=0;for(let i=1;i<M.sp.length;i++)ymax=Math.max(ymax,M.sp[i]);const lg=S.log;const ymin=lg?Math.max(1e-3,ymax*1e-4):0;
+ const Y=v=>lg?G.y+G.h-(Math.log10(Math.max(v,ymin))-Math.log10(ymin))/(Math.log10(ymax*1.3)-Math.log10(ymin))*G.h:G.y+G.h-v/(ymax*1.15)*G.h;
+ x.strokeStyle=css('--cv-grid');x.lineWidth=1;fnt(x,11,600);x.fillStyle=mut;x.textAlign='center';for(let e=0;e<=60;e+=10){x.beginPath();x.moveTo(X(e),G.y);x.lineTo(X(e),G.y+G.h);x.stroke();x.fillText(e,X(e),G.y+G.h+16)}
+ x.fillText(en?'photon energy (keV)':'光子能量（keV）',G.x+G.w/2,G.y+G.h+36);
+ x.save();x.translate(G.x-14,G.y+G.h/2);x.rotate(-Math.PI/2);x.fillText((en?'photons, relative':'光子數（相對）')+(lg?(en?' (log)':'（對數）'):''),0,0);x.restore();
+ x.strokeStyle=ink;x.lineWidth=1.5;x.beginPath();x.moveTo(G.x,G.y);x.lineTo(G.x,G.y+G.h);x.lineTo(G.x+G.w,G.y+G.h);x.stroke();
+ // continuum fill
+ x.beginPath();x.moveTo(G.x,G.y+G.h);for(let i=1;i<M.cont.length;i++){x.lineTo(X(i*DE),Y(M.cont[i]))}x.lineTo(G.x+G.w,G.y+G.h);x.closePath();x.fillStyle='rgba(42,157,143,.18)';x.fill();
+ x.beginPath();for(let i=1;i<M.sp.length;i++){const v=M.sp[i];if(i===1)x.moveTo(X(i*DE),Y(v));else x.lineTo(X(i*DE),Y(v))}x.strokeStyle=ink;x.lineWidth=2;x.stroke();
+ // limit
+ const xl=X(Math.min(S.V,emax));x.setLineDash([5,4]);x.strokeStyle=PAL.coral;x.lineWidth=2;x.beginPath();x.moveTo(xl,G.y);x.lineTo(xl,G.y+G.h);x.stroke();x.setLineDash([]);
+ fnt(x,12,800);x.fillStyle=PAL.coral;x.textAlign=S.V>45?'right':'left';x.fillText((en?'limit ':'極限 ')+S.V+' keV',xl+(S.V>45?-6:6),G.y+14);x.fillText('λmin = '+M.lmin.toFixed(3)+' nm',xl+(S.V>45?-6:6),G.y+30);
+ // edges
+ const A=M.A;[['K',A.K],['L₃',A.L3]].forEach(([n,e])=>{if(e>emax||e<1.2)return;const xe=X(e);x.setLineDash([2,4]);x.strokeStyle=mut;x.lineWidth=1.2;x.beginPath();x.moveTo(xe,G.y+G.h*0.45);x.lineTo(xe,G.y+G.h);x.stroke();x.setLineDash([]);fnt(x,10,700);x.fillStyle=mut;x.textAlign='left';x.fillText(S.an+' '+n+(en?' edge ':' 吸收邊 ')+e.toFixed(2),xe+4,G.y+G.h*0.45+4)});
+ // line labels
+ const shown={};M.lines.filter(l=>l.E>1.2&&l.nm!=='Kα2').forEach(l=>{const i=Math.round(l.E/DE);const v=M.sp[i];const yy=Math.max(G.y+70,Y(v)-8);const key=Math.round(l.E);if(shown[key])return;shown[key]=1;fnt(x,12,800);x.fillStyle=PAL.coral;x.textAlign='left';x.fillText((l.nm==='Kα1'?'Kα':l.nm.replace('1',''))+' '+l.E.toFixed(2),X(l.E)+7,yy+10)})}
+function drawSG(){const x=c2,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';if(!x)return;x.clearRect(0,0,W2,H2);x.fillStyle=css('--cv');x.fillRect(0,0,W2,H2);
+ const G={x:90,y:24,w:900,h:290};const X=z=>G.x+(z-10)/75*G.w;const Y=s=>G.y+G.h-s/8.8*G.h;
+ x.strokeStyle=css('--cv-grid');x.lineWidth=1;fnt(x,11,600);x.fillStyle=mut;x.textAlign='center';for(let z=10;z<=85;z+=5){x.beginPath();x.moveTo(X(z),G.y);x.lineTo(X(z),G.y+G.h);x.stroke();x.fillText(z,X(z),G.y+G.h+16)}
+ x.textAlign='right';for(let s=0;s<=8;s+=2){x.fillText(s,G.x-8,Y(s)+4)}
+ x.textAlign='center';x.fillText(en?'atomic number Z':'原子序 Z',G.x+G.w/2,G.y+G.h+36);x.save();x.translate(G.x-40,G.y+G.h/2);x.rotate(-Math.PI/2);x.fillText('√(Kα₁ energy / keV)',0,0);x.restore();
+ x.strokeStyle=ink;x.lineWidth=1.5;x.beginPath();x.moveTo(G.x,G.y);x.lineTo(G.x,G.y+G.h);x.lineTo(G.x+G.w,G.y+G.h);x.stroke();
+ x.setLineDash([6,5]);x.strokeStyle=PAL.coral;x.lineWidth=2;x.beginPath();x.moveTo(X(10),Y(Math.sqrt(0.0102)*9));x.lineTo(X(85),Y(Math.sqrt(0.0102)*84));x.stroke();x.setLineDash([]);
+ fnt(x,12,800);x.fillStyle=PAL.coral;x.textAlign='left';x.fillText(en?'Moseley: E ≈ 10.2 eV · (Z − 1)²':'Moseley：E ≈ 10.2 eV · (Z − 1)²',X(12),Y(7.6));
+ XD.mos.forEach(([z,s,e])=>{const sel=z===M.A.Z;ball(x,X(z),Y(Math.sqrt(e)),sel?9:4.5,sel?ANC[S.an]:PAL.teal,ink);if(sel){fnt(x,13,800);x.fillStyle=ink;x.textAlign='left';x.fillText(s+' Kα₁ '+e.toFixed(2)+' keV',X(z)+12,Y(Math.sqrt(e))+18)}});
+ [[27,'Co'],[28,'Ni']].forEach(([z,s],i)=>{const e=XD.mos.find(m=>m[0]===z)[2];fnt(x,11,700);x.fillStyle=mut;x.textAlign='center';x.fillText(s,X(z),Y(Math.sqrt(e))-10-i*12)});
+ XD.gaps.filter(g=>g[0]!==72).forEach(([z,s,e])=>{x.beginPath();x.arc(X(z),Y(Math.sqrt(e)),8,0,7);x.strokeStyle=PAL.coral;x.lineWidth=2.5;x.stroke();fnt(x,12,800);x.fillStyle=PAL.coral;x.textAlign='center';x.fillText(z+' '+s,X(z),Y(Math.sqrt(e))+26)});
+ fnt(x,11,700);x.fillStyle=mut;x.textAlign='left';x.fillText(en?'○ missing in 1914: Tc (found 1937), Pm (1945), Re (1925)':'○ 1914 年尚未發現：Tc（1937 年）、Pm（1945 年）、Re（1925 年）',X(46),Y(0.9))}
+function fill(){$('presets').innerHTML=Object.keys(PRE).map(k=>`<button class="btn" type="button" data-p="${k}" aria-pressed="${k===S.pre}">${nm(PRE[k])}</button>`).join('');$('presets').querySelectorAll('button').forEach(b=>b.onclick=()=>set(Object.assign({pre:b.dataset.p},PV[b.dataset.p])));
+ const seg=(id,opts,key)=>{$(id).innerHTML=opts.map(([v,t])=>`<button type="button" data-v="${v}" aria-pressed="${String(S[key])===String(v)}">${t}</button>`).join('');$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{const v=b.dataset.v;set({[key]:key==='log'?v==='1':v,pre:null})})};
+ seg('as',Object.keys(XD.an).map(k=>[k,k+' (Z '+XD.an[k].Z+')']),'an');seg('ys',[['0',LANG==='en'?'linear':'線性'],['1',LANG==='en'?'log':'對數']].map(([v,t])=>[v,t]),'log');
+ $('ys').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.v==='1')===S.log)));
+ $('V').value=S.V;$('vV').textContent=S.V+' kV'}
+function stats(){const en=LANG==='en';const A=M.A;$('sE').textContent=S.V+' keV';$('sL').textContent=M.lmin.toFixed(3)+' nm';
+ $('sK').textContent=M.kOn?(en?'yes (above ':'有（高於 ')+A.K.toFixed(2)+' keV)':(en?'no (K edge ':'無（K 吸收邊 ')+A.K.toFixed(2)+' keV)';$('sK').className='v '+(M.kOn?'ok':'warn');
+ $('sH').textContent=M.eta.toFixed(2)+' %';
+ const ka=A.lines[0][1],o=[];
+ o.push(en?`Electrons accelerated through ${S.V} kV carry ${S.V} keV, so no photon can exceed ${S.V} keV: λmin = 1.240/${S.V} = ${M.lmin.toFixed(3)} nm. This limit does not depend on the anode.`:`經 ${S.V} kV 加速的電子帶 ${S.V} keV，所以沒有光子能超過 ${S.V} keV：λmin = 1.240/${S.V} = ${M.lmin.toFixed(3)} nm。這個極限與靶材無關。`);
+ if(M.kOn)o.push(en?`${S.V} kV is above the ${S.an} K edge (${A.K.toFixed(2)} keV), so the K lines appear: Kα at ${ka.toFixed(2)} keV and Kβ at ${A.lines[2][1].toFixed(2)} keV. Raising the voltage makes them grow quickly.`:`${S.V} kV 高於${S.an} 的 K 吸收邊（${A.K.toFixed(2)} keV），所以出現 K 線：Kα ${ka.toFixed(2)} keV、Kβ ${A.lines[2][1].toFixed(2)} keV。提高電壓，它們會快速變強。`);
+ else o.push(en?`${S.V} kV is below the ${S.an} K edge (${A.K.toFixed(2)} keV): the electrons cannot empty the K shell, so there are no K lines${A.L3>1.2&&S.V>A.L3?', only L lines':''}.`:`${S.V} kV 低於${S.an} 的 K 吸收邊（${A.K.toFixed(2)} keV）：電子無法打空 K 層，所以沒有 K 線${A.L3>1.2&&S.V>A.L3?'，只有 L 線':''}。`);
+ o.push(en?`Only about ${M.eta.toFixed(2)}% of the beam energy becomes X-rays; the rest heats the anode, which is why tubes are water-cooled.`:`電子束能量只有約 ${M.eta.toFixed(2)}% 變成 X 射線，其餘都讓陽極發熱，所以 X 光管要用水冷。`);
+ $('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${o.map(s=>`<li>${s}</li>`).join('')}</ul>`}
+function set(o){Object.assign(S,o);compute();fill();drawSP();drawSG();stats()}
+function refresh(){c1=setup($('sp'),W1,H1);c2=setup($('sg'),W2,H2);drawSP();drawSG()}
+function applyLang(){applyI18n(TX);fill();refresh();stats()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+let deb=null;$('V').oninput=e=>{S.V=+e.target.value;S.pre=null;$('vV').textContent=S.V+' kV';clearTimeout(deb);deb=setTimeout(()=>set({V:S.V}),20)};
+function tick(dt){ph+=dt;drawSP()}
+let lastT=performance.now();function loop(now){const dt=Math.max(0,Math.min(0.05,(now-lastT)/1000));lastT=now;if(!window.__simManual)tick(dt);requestAnimationFrame(loop)}
+window.__sim={S,set,tick,PRE,PV,refresh,M:()=>M,setPlay(s){PLAY=s},setLang(l){LANG=l;applyLang()},ro(){return {E:$('sE').textContent,L:$('sL').textContent,K:$('sK').textContent.split(' ')[0],H:$('sH').textContent}}};
+compute();applyLang();addEventListener('resize',refresh);matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);requestAnimationFrame(loop);
+
+})();</script></body></html>

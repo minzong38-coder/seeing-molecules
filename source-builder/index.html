@@ -1,0 +1,342 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ion Source Builder | Seeing Molecules</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+#anim{min-width:760px}
+</style></head><body>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · Ion source design</span>
+      <h1 data-i="h1">Ion Source Builder: Four Blocks, One Ion Source</h1>
+      <p class="lede" data-i="lede">Every atmospheric pressure ion source can be taken apart into four blocks: something that makes reactive charge, something that gets the analyte off the sample, a place where the two meet, and a path to the mass spectrometer inlet. Pick a charge generator and a sampling method, watch the source you built, and see whether it already has a name. Then try the design challenges.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card">
+    <div class="card-h"><h2 data-i="aH">1 · Build a source</h2><span class="sub" data-i="aS">Block 1 makes the charge, block 2 frees the analyte, block 3 is where they meet, block 4 carries ions to the inlet. Colours: purple = reactive species, grey = neutral analyte, orange = analyte ion, teal = charged droplet.</span></div>
+    <div class="controls first"><div class="ctl presets" id="presets"></div></div>
+    <div class="controls">
+      <div class="ctl"><label for="gen" data-i="lblG">Block 1 · charge generator</label><select id="gen"></select></div>
+      <div class="ctl"><label for="smp" data-i="lblS">Block 2 · sampling</label><select id="smp"></select></div>
+    </div>
+    <div class="cv-scroll"><canvas id="anim" aria-label="Animated diagram of the ion source built from the chosen blocks"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="stN">Known as</span><span class="v" id="sN"></span></div>
+      <div class="stat"><span class="k" data-i="stD">Direction</span><span class="v" id="sD"></span></div>
+      <div class="stat"><span class="k" data-i="stM">Block 3 · how ions form</span><span class="v" id="sM"></span></div>
+      <div class="stat"><span class="k" data-i="stI">Typical ions</span><span class="v" id="sI"></span></div>
+      <div class="stat"><span class="k" data-i="stH">Heat on the analyte</span><span class="v" id="sH"></span></div>
+    </div>
+  </section>
+
+  <section class="detail">
+    <div class="card notes" id="notes"></div>
+    <section class="card">
+      <div class="card-h"><h2 data-i="bH">2 · Design challenges</h2><span class="sub" data-i="bS">Pick a task. The table rates the source you built for it: ✓ good fit, △ possible with care, ✗ poor fit. Ratings are teaching rules of thumb, not measurements.</span></div>
+      <div class="controls first"><div class="ctl presets" id="tasks"></div></div>
+      <div id="verdict" style="padding:12px 16px 16px;font-size:14px;display:flex;flex-direction:column;gap:6px"></div>
+    </section>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">Block 1 · charge generator</h3><p data-i="e1">ESI (about 2 to 6 kV on a liquid) makes charged droplets and solvent ions. A DC corona (about 3 to 6 kV in air or solvent vapour) makes protonated water or solvent ions. A DC discharge in helium, or an AC/RF dielectric barrier discharge (about 0.5 to 2 kV in helium), makes metastable atoms, radicals and ions.</p></div>
+    <div class="card"><h3 data-i="e2H">Block 2 · sampling</h3><p data-i="e2">Laser, heat, nebulization, shock waves, or the impact of droplets, ions or excited atoms free the analyte. What comes off can be ions, neutral molecules, or particles and droplets, and that decides what block 3 must do.</p></div>
+    <div class="card"><h3 data-i="e3H">Block 3 · meeting zone</h3><p data-i="e3">Neutrals that merge with charged droplets ionize the ESI way (fused droplets). In the gas phase, ions form by ion–molecule reactions such as proton transfer, or by Penning ionization from metastable helium.</p></div>
+    <div class="card"><h3 data-i="e4H">Two directions</h3><p data-i="e4">Either the analyte is brought to the charge (like post-ionization in GC-MS), or the charge is brought to the sample surface (like FAB or SIMS). Keeping sampling and ionization as separate events lets each be tuned on its own.</p></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">Names are given only where a published technique matches the combination closely; many real sources add a third element (a vaporizer, a lamp, a dopant) not shown here.</li>
+      <li data-i="sm2">Voltage ranges are typical teaching values; real settings depend on geometry, gas and polarity.</li>
+      <li data-i="sm3">Challenge ratings are rules of thumb for undergraduate design reasoning, not instrument performance data.</li>
+      <li data-i="sm4">Block 4 (transport to the inlet) is drawn the same for every design here; distance, angle, gas and heat are the subject of later episodes.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol id="refs">
+      <li>Huang, M.-Z.; Yuan, C.-H.; Cheng, S.-C.; Cho, Y.-T.; Shiea, J. Ambient ionization mass spectrometry. Annu. Rev. Anal. Chem. 2010, 3, 43–65. doi:10.1146/annurev.anchem.111808.073702</li>
+      <li>Huang, M.-Z.; Cheng, S.-C.; Cho, Y.-T.; Shiea, J. Ambient ionization mass spectrometry: a tutorial. Anal. Chim. Acta 2011, 702, 1–15. doi:10.1016/j.aca.2011.06.017</li>
+      <li>Covey, T. R.; Thomson, B. A.; Schneider, B. B. Atmospheric pressure ion sources. Mass Spectrom. Rev. 2009, 28, 870–897. doi:10.1002/mas.20246</li>
+      <li>Takáts, Z.; Wiseman, J. M.; Gologan, B.; Cooks, R. G. Mass spectrometry sampling under ambient conditions with desorption electrospray ionization. Science 2004, 306, 471–473. doi:10.1126/science.1104404</li>
+      <li>Cody, R. B.; Laramée, J. A.; Durst, H. D. Versatile new ion source for the analysis of materials in open air under ambient conditions. Anal. Chem. 2005, 77, 2297–2302. doi:10.1021/ac050162j</li>
+    </ol>
+  </footer>
+</div>
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const GEN=['esi','corona','he','dbd'];
+const SMP=['liquid','substrate','neb','heat','laser','impact','gas'];
+const TX={en:{
+ gesi:'ESI emitter (2–6 kV on a liquid)',gcorona:'DC corona needle (3–6 kV, air / solvent vapour)',ghe:'DC discharge in helium',gdbd:'AC/RF dielectric barrier discharge (0.5–2 kV, He)',
+ sliquid:'sample solution through the emitter',ssubstrate:'sample on a substrate (paper, probe)',sneb:'nebulize a liquid sample',sheat:'heat (thermal desorption)',slaser:'laser desorption',simpact:'aim block 1 at the surface (impact)',sgas:'gas or vapour sample (nothing to desorb)',
+ pESI:'ESI',pAPCI:'APCI',pDESI:'DESI',pDART:'DART',pELDI:'ELDI',pTDESI:'TD-ESI',pLTP:'LTP',pPS:'Paper spray',pEESI:'EESI',pASAP:'ASAP',
+ dA:'analyte → charge',dB:'charge → sample surface',dS:'one step: the sample liquid is sprayed',
+ mESI:'ESI from the sample solution',mPick:'droplet pick-up on the surface, then ESI',mFuse:'neutrals merge with charged droplets (fused droplets)',mIM:'ion–molecule reactions (proton transfer)',mPen:'Penning ionization + ion–molecule reactions',mNone:'none: this combination cannot work as drawn',
+ iESI:'[M+H]⁺, [M−H]⁻; proteins multiply charged',iAP:'[M+H]⁺, sometimes M⁺•; singly charged',iHe:'[M+H]⁺, M⁺•; singly charged',iNone:'—',
+ hNone:'none',hLow:'low',hWarm:'warm gas',hHigh:'high: labile molecules may break',hLaser:'short, local pulse',
+ nNew:'no standard name: a new combination to test',nBad:'will not work as drawn',
+ lab1:'1 · charge',lab2:'2 · sampling',lab3:'3 · meeting zone',lab4:'4 · MS inlet',
+ sample:'sample',solution:'sample solution',paper:'paper + HV',heater:'heater',laser:'laser',vapour:'vapour',surface:'sample surface',neb:'nebulizer',
+ warnLiq:'A gas discharge cannot ionize a liquid stream directly: it must be vaporized first. Choose “nebulize” or “heat”.',
+ warnSub:'Without an electrospray voltage on the substrate there is no spray. Choose the ESI emitter, or another sampling block.',
+ notesH:'What you built',
+ eyebrow:'Seeing Molecules · Interactive simulation · Ion source design',
+ tH:'Task',tGood:'✓',tMid:'△',tBad:'✗'
+},zh:{
+ eyebrow:'看見分子 · 互動模擬 · 游離源設計',h1:'游離源組裝台：四個模組組成一個游離源',
+ lede:'每個常壓游離源都可以拆成四個模組：產生反應性電荷的、把分析物從樣品上帶出來的、兩者相遇的地方，以及通往質譜入口的路徑。選一個電荷產生器和一種取樣方式，看看你組出來的游離源長什麼樣子、是不是已經有名字，再試試設計挑戰。',
+ aH:'1 · 組一個游離源',aS:'模組 1 產生電荷，模組 2 讓分析物脫離樣品，模組 3 是兩者相遇的地方，模組 4 把離子送進入口。顏色：紫＝反應物種，灰＝中性分析物，橘＝分析物離子，青綠＝帶電液滴。',
+ lblG:'模組 1 · 電荷產生器',lblS:'模組 2 · 取樣方式',
+ stN:'已知名稱',stD:'方向',stM:'模組 3 · 離子怎麼生成',stI:'常見離子',stH:'分析物受熱',
+ bH:'2 · 設計挑戰',bS:'選一個任務，下表評估你組出來的游離源：✓ 適合，△ 小心可行，✗ 不適合。評等是教學用的經驗法則，不是實測數據。',
+ e1H:'模組 1 · 電荷產生器',e1:'ESI（液體上加約 2 到 6 kV）產生帶電液滴和溶劑離子。DC 電暈（在空氣或溶劑蒸氣中約 3 到 6 kV）產生質子化的水或溶劑離子。氦氣中的 DC 放電，或 AC/RF 介電阻隔放電（氦氣中約 0.5 到 2 kV），產生介穩態原子、自由基和離子。',
+ e2H:'模組 2 · 取樣方式',e2:'雷射、加熱、霧化、震波，或用液滴、離子、激發態原子撞擊，都能讓分析物脫離樣品。脫離出來的可能是離子、中性分子，或微粒與液滴，這決定了模組 3 要做什麼。',
+ e3H:'模組 3 · 相遇區',e3:'中性分子和帶電液滴融合，就照 ESI 的方式游離（液滴融合）。在氣相中，離子靠離子-分子反應（例如質子轉移）生成，或由介穩態氦的 Penning 游離生成。',
+ e4H:'兩個方向',e4:'一是把分析物帶到電荷那裡（像 GC-MS 的後游離），二是把電荷帶到樣品表面（像 FAB 或 SIMS）。把取樣和游離分成兩個獨立事件，兩邊就能各自調整。',
+ smH:'這個模型簡化了什麼',sm1:'只有在組合和已發表的技術夠接近時才給名稱；許多實際的游離源還多了第三個元件（氣化器、燈、摻雜劑），這裡沒有畫出來。',sm2:'電壓範圍是教學用的典型值，實際設定取決於幾何、氣體和極性。',sm3:'挑戰評等是給大學生練習設計推理的經驗法則，不是儀器性能數據。',sm4:'模組 4（送到入口）在這裡每種設計都畫成一樣；距離、角度、氣流和加熱留到後面幾集。',
+ hub:'所有看見分子互動模擬',ai:'AI 輔助製作。',
+ gesi:'ESI 噴頭（液體上加 2–6 kV）',gcorona:'DC 電暈針（3–6 kV，空氣／溶劑蒸氣）',ghe:'氦氣 DC 放電',gdbd:'AC/RF 介電阻隔放電（0.5–2 kV，He）',
+ sliquid:'樣品溶液直接流經噴頭',ssubstrate:'樣品放在基材上（紙、探針）',sneb:'把液體樣品霧化',sheat:'加熱（熱脫附）',slaser:'雷射脫附',simpact:'把模組 1 對準樣品表面（撞擊）',sgas:'氣體或蒸氣樣品（不需脫附）',
+ pESI:'ESI',pAPCI:'APCI',pDESI:'DESI',pDART:'DART',pELDI:'ELDI',pTDESI:'TD-ESI',pLTP:'LTP',pPS:'紙噴霧',pEESI:'EESI',pASAP:'ASAP',
+ dA:'分析物 → 電荷',dB:'電荷 → 樣品表面',dS:'一步完成：直接噴樣品液體',
+ mESI:'由樣品溶液直接電灑',mPick:'液滴在表面拾取分析物，再電灑',mFuse:'中性分子與帶電液滴融合（液滴融合）',mIM:'離子-分子反應（質子轉移）',mPen:'Penning 游離＋離子-分子反應',mNone:'無：照圖這樣組合行不通',
+ iESI:'[M+H]⁺、[M−H]⁻；蛋白質帶多價',iAP:'[M+H]⁺，有時 M⁺•；單電荷',iHe:'[M+H]⁺、M⁺•；單電荷',iNone:'—',
+ hNone:'無',hLow:'低',hWarm:'溫熱氣體',hHigh:'高：不穩定分子可能裂解',hLaser:'短暫、局部的脈衝',
+ nNew:'沒有標準名稱：一個值得測試的新組合',nBad:'照圖這樣組合行不通',
+ lab1:'1 · 電荷',lab2:'2 · 取樣',lab3:'3 · 相遇區',lab4:'4 · 質譜入口',
+ sample:'樣品',solution:'樣品溶液',paper:'紙＋高壓',heater:'加熱器',laser:'雷射',vapour:'蒸氣',surface:'樣品表面',neb:'霧化器',
+ warnLiq:'氣體放電無法直接游離液體流，必須先氣化。請選「霧化」或「加熱」。',
+ warnSub:'基材上沒有電灑電壓就不會噴霧。請選 ESI 噴頭，或換一種取樣方式。',
+ notesH:'你組出來的游離源',tH:'任務',tGood:'✓',tMid:'△',tBad:'✗'
+}};
+let LANG=/zh/.test(location.hash)?'zh':'en';const t=k=>TX[LANG][k]??TX.en[k];
+// ---------- knowledge table ----------
+const NAME={ 'esi|liquid':'Conventional ESI','esi|substrate':'Paper spray / PESI','esi|neb':'EESI / FD-ESI','esi|heat':'TD-ESI','esi|laser':'ELDI / LAESI','esi|impact':'DESI','esi|gas':'SESI (secondary ESI)',
+ 'corona|neb':'APCI','corona|heat':'ASAP','corona|laser':'LD-APCI','corona|impact':'DAPCI','corona|gas':'APCI of vapours (direct air)',
+ 'he|heat':'TD-DART','he|laser':'LD-DART','he|impact':'DART / DCBI','he|gas':'DART of vapours',
+ 'dbd|impact':'LTP / DBDI','dbd|gas':'DBDI of gases'};
+const NAMEZ={'Conventional ESI':'傳統 ESI','Paper spray / PESI':'紙噴霧 / PESI','APCI of vapours (direct air)':'APCI 直接分析氣體','DART of vapours':'DART 分析蒸氣','DBDI of gases':'DBDI 分析氣體','SESI (secondary ESI)':'SESI（二次電灑）'};
+function combo(g,s){const k=g+'|'+s;const bad=(g!=='esi'&&(s==='liquid'||s==='substrate'));
+ const dir=bad?null:(s==='impact'?'dB':(s==='liquid'||s==='substrate')?'dS':'dA');
+ let mech='mNone';if(!bad){if(g==='esi')mech=(s==='liquid'||s==='substrate')?'mESI':s==='impact'?'mPick':'mFuse';else if(g==='corona')mech='mIM';else mech='mPen'}
+ const ions=bad?'iNone':g==='esi'?'iESI':g==='corona'?'iAP':'iHe';
+ let heat={liquid:'hNone',substrate:'hNone',neb:g==='corona'?'hHigh':'hNone',heat:'hHigh',laser:'hLaser',impact:g==='he'?'hWarm':'hLow',gas:'hNone'}[s];if(bad)heat='hNone';
+ let name=NAME[k];const known=!!name;if(!name)name=bad?t('nBad'):t('nNew');else if(LANG==='zh'&&NAMEZ[name])name=NAMEZ[name];
+ return {g,s,bad,dir,mech,ions,heat,name,known}}
+const PRE={ESI:['esi','liquid'],APCI:['corona','neb'],DESI:['esi','impact'],DART:['he','impact'],ELDI:['esi','laser'],TDESI:['esi','heat'],LTP:['dbd','impact'],PS:['esi','substrate'],EESI:['esi','neb'],ASAP:['corona','heat']};
+// ---------- tasks ----------
+const TASK={
+ prot:{en:'Weigh an intact protein from a buffer solution',zh:'從緩衝溶液中量測完整蛋白質的質量',
+  rate(c){if(c.bad)return['b','—'];if(c.g!=='esi')return['b',LANG==='zh'?'氣相放電給單電荷離子，大蛋白質也難以氣化；需要 ESI 的多價離子。':'Gas-phase discharges give singly charged ions and cannot vaporize a protein; you need ESI multiple charging.'];
+   if(c.s==='heat')return['b',LANG==='zh'?'加熱會讓蛋白質變性、裂解，也無法讓它氣化。':'Heating denatures and degrades a protein; it will not vaporize it.'];
+   if(c.s==='liquid'||c.s==='substrate')return['g',LANG==='zh'?'溶液直接電灑，多價離子把大分子拉進質譜的 m/z 範圍。':'Spraying the solution directly gives multiply charged ions that bring the protein into the m/z range.'];
+   if(c.s==='gas')return['b',LANG==='zh'?'蛋白質不會以氣體或蒸氣存在。':'A protein does not exist as a gas or vapour.'];
+   return['m',LANG==='zh'?'其他以 ESI 為基礎的方法（DESI、ELDI、EESI）也能得到多價蛋白質離子，但對溶液樣品來說，直接電灑更簡單。':'Other ESI-based routes (DESI, ELDI, EESI) can also give multiply charged protein ions, but for a solution, spraying it directly is simpler.']}},
+ tab:{en:'Screen a heat-sensitive, polar drug on a tablet surface, no preparation',zh:'不經前處理，篩檢藥錠表面一種怕熱、極性的藥物',
+  rate(c){if(c.bad)return['b','—'];if(c.s==='liquid')return['m',LANG==='zh'?'可行，但要先溶解、過濾樣品，違反「不前處理」。':'Works, but the tablet must be dissolved and filtered first: that breaks the “no preparation” rule.'];
+   if(c.s==='gas'||c.s==='neb')return['b',LANG==='zh'?'藥錠是固體，這個取樣方式拿不到表面的分析物。':'The tablet is a solid; this sampling block does not reach the analyte on its surface.'];
+   if(c.s==='heat'||(c.g==='corona'&&c.s==='neb'))return['b',LANG==='zh'?'加熱脫附可能讓怕熱的分子先裂解。':'Thermal desorption may break a heat-sensitive molecule before it is ionized.'];
+   if(c.g==='esi'&&(c.s==='impact'||c.s==='laser'||c.s==='substrate'))return['g',LANG==='zh'?'溫和取樣加上 ESI 游離，適合極性、怕熱的分子。':'Gentle sampling plus ESI ionization suits a polar, heat-sensitive molecule.'];
+   if(c.s==='impact'&&c.g==='he')return['m',LANG==='zh'?'DART 的氣流是溫熱的，極性大或怕熱的分子較難游離。':'The DART gas stream is warm; very polar or heat-sensitive molecules are harder.'];
+   return['m',LANG==='zh'?'可行，但氣相游離較適合較小、較不極性、受熱穩定的分子。':'Possible, but gas-phase ionization favours smaller, less polar, heat-stable molecules.']}},
+ vap:{en:'Detect a small, non-polar volatile compound in air',zh:'偵測空氣中一種小分子、非極性的揮發性化合物',
+  rate(c){if(c.bad)return['b','—'];if(c.s!=='gas')return['m',LANG==='zh'?'分析物本來就是氣體，不需要脫附模組；多一個模組只是多一個變因。':'The analyte is already a gas; a desorption block adds nothing but another variable.'];
+   if(c.g==='esi')return['m',LANG==='zh'?'二次電灑可分析蒸氣，但對非極性分子效率差。':'Secondary ESI can sample vapours, but it is weak for non-polar molecules.'];
+   return['g',LANG==='zh'?'氣相反應物種直接和蒸氣反應：APCI 型或電漿游離正適合。':'Gas-phase reagents react with the vapour directly: APCI-type or plasma ionization fits.']}},
+ exp:{en:'Check a surface for explosive residue in seconds',zh:'幾秒內檢查表面上有沒有爆裂物殘留',
+  rate(c){if(c.bad)return['b','—'];if(c.s==='impact')return['g',LANG==='zh'?'把反應物種直接打到表面，不用取樣、不用溶劑轉移，最快。':'Reagents go straight to the surface: no swabbing, no solvent transfer, fastest.'];
+   if(c.s==='liquid'||c.s==='substrate')return['m',LANG==='zh'?'要先擦拭、萃取再噴，可行但比較慢。':'You must swab and extract first; it works but is slower.'];
+   if(c.s==='heat'||c.s==='laser')return['g',LANG==='zh'?'脫附後再游離，也能直接分析表面。':'Desorb then ionize: also works directly on a surface.'];
+   return['b',LANG==='zh'?'這個取樣方式拿不到表面上的殘留。':'This sampling block does not reach residue on a surface.']}}
+};
+let st={g:'esi',s:'liquid',task:'prot',pre:'ESI'};
+// ---------- canvas ----------
+const cv=$('anim');let AW=1200,AH=540,ctx=cv.getContext('2d');
+function refresh(){const dpr=window.devicePixelRatio||1;cv.width=AW*dpr;cv.height=AH*dpr;cv.style.width='100%';cv.style.maxWidth=AW+'px';cv.style.minWidth='760px';ctx.setTransform(dpr,0,0,dpr,0,0);draw()}
+const COL={pur:'#7a5cc4',gray:'#a7b0b9',ion:'#e8892b',teal:'#2a9d8f',coral:'#e76f51'};
+function R(seed){let s=seed>>>0||1;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
+let T=0,SPD=1;
+const lerp=(a,b,x)=>a+(b-a)*x;
+function dot(x,y,r,c,a=1){if(a<=0)return;ctx.save();ctx.globalAlpha*=a;ctx.fillStyle=c;ctx.strokeStyle=css('--cv-ink')||'#2b3740';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();ctx.stroke();ctx.restore()}
+function ion(x,y,a=1,z=''){dot(x,y,7,COL.ion,a);if(z){ctx.save();ctx.globalAlpha*=a;ctx.fillStyle=css('--cv-ink');ctx.font='700 10px Inter';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(z,x,y+0.5);ctx.restore()}}
+function cdrop(x,y,r,a=1){if(a<=0)return;ctx.save();ctx.globalAlpha*=a;ctx.fillStyle='rgba(42,157,143,.28)';ctx.strokeStyle=COL.teal;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();ctx.stroke();ctx.fillStyle=COL.coral;ctx.font='800 11px Inter';ctx.textAlign='center';ctx.textBaseline='middle';const n=r>7?3:2;for(let i=0;i<n;i++){const q=i/n*6.283+0.5;ctx.fillText('+',x+Math.cos(q)*(r+5),y+Math.sin(q)*(r+5))}ctx.restore()}
+function txt(s,x,y,o={}){ctx.save();ctx.fillStyle=o.c||css('--cv-ink');ctx.font=`${o.w||600} ${o.sz||14}px Inter, "Noto Sans TC", sans-serif`;ctx.textAlign=o.al||'center';ctx.textBaseline='middle';ctx.fillText(s,x,y);ctx.restore()}
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+function stroke(){ctx.lineWidth=2.5;ctx.strokeStyle=css('--cv-ink');ctx.stroke()}
+const ZONE=[700,250],INL=[1010,250];
+function inlet(){ctx.save();ctx.fillStyle='#c9ccd1';ctx.beginPath();ctx.moveTo(INL[0],INL[1]-40);ctx.lineTo(INL[0]+120,INL[1]-85);ctx.lineTo(INL[0]+120,INL[1]+85);ctx.lineTo(INL[0],INL[1]+40);ctx.closePath();ctx.fill();stroke();ctx.fillStyle=css('--cv');ctx.fillRect(INL[0]-2,INL[1]-6,44,12);ctx.restore();txt(t('lab4'),INL[0]+60,INL[1]+115,{w:700})}
+function zone(){ctx.save();ctx.setLineDash([7,6]);ctx.strokeStyle=COL.coral;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(ZONE[0],ZONE[1],95,70,0,0,7);ctx.stroke();ctx.restore();txt(t('lab3'),ZONE[0],ZONE[1]-88,{w:700,c:COL.coral})}
+// generator drawn pointing along angle ang, tip at (x,y)
+function gen(g,x,y,ang,active=true){ctx.save();ctx.translate(x,y);ctx.rotate(ang);
+ if(g==='esi'){ctx.fillStyle='#dfe3e7';rr(-200,-14,200,28,5);ctx.fill();stroke();ctx.fillStyle='#b7bec6';ctx.fillRect(-200,-6,206,12);ctx.lineWidth=2;ctx.strokeRect(-200,-6,206,12);ctx.fillStyle=COL.teal;ctx.beginPath();ctx.moveTo(6,-6);ctx.lineTo(26,0);ctx.lineTo(6,6);ctx.closePath();ctx.fill();ctx.lineWidth=1.5;ctx.stroke()}
+ else if(g==='corona'){ctx.fillStyle='#c9ccd1';rr(-200,-10,150,20,4);ctx.fill();stroke();ctx.beginPath();ctx.moveTo(-50,-5);ctx.lineTo(0,0);ctx.lineTo(-50,5);ctx.closePath();ctx.fillStyle='#9aa3ad';ctx.fill();stroke();const gl=ctx.createRadialGradient(2,0,1,2,0,22);gl.addColorStop(0,'rgba(170,140,255,.9)');gl.addColorStop(1,'rgba(170,140,255,0)');ctx.fillStyle=gl;ctx.beginPath();ctx.arc(2,0,22,0,7);ctx.fill()}
+ else if(g==='he'){ctx.fillStyle='#d9cff2';rr(-210,-26,210,52,10);ctx.fill();stroke();ctx.strokeStyle=COL.pur;ctx.lineWidth=3;ctx.beginPath();for(let i=0;i<=8;i++)ctx.lineTo(-190+i*12,(i%2?-12:12));ctx.stroke();ctx.strokeStyle=css('--cv-ink');ctx.lineWidth=2;[-80,-60,-40].forEach(X=>{ctx.beginPath();ctx.moveTo(X,-24);ctx.lineTo(X,24);ctx.stroke()});}
+ else{ctx.fillStyle='rgba(220,235,245,.85)';rr(-210,-16,210,32,14);ctx.fill();stroke();ctx.fillStyle='#8a939c';[-150,-70].forEach(X=>{rr(X,-21,26,42,4);ctx.fill();stroke()});const gl=ctx.createLinearGradient(-130,0,0,0);gl.addColorStop(0,'rgba(170,140,255,.0)');gl.addColorStop(1,'rgba(170,140,255,.7)');ctx.fillStyle=gl;ctx.fillRect(-120,-10,120,20)}
+ ctx.restore()}
+function genLabel(g,x,y){txt(t('lab1'),x,y,{w:700,c:COL.pur});txt({esi:'ESI',corona:'DC corona',he:'He discharge',dbd:'AC/RF DBD'}[g],x,y+18,{sz:12,c:css('--cv-muted')})}
+function flow(n,rate,seed,f){const r=R(seed);for(let i=0;i<n;i++){const ph=r(),j=r()-.5;const u=((T*rate+ph)%1+1)%1;f(u,j,i)}}
+function bez(p0,p1,p2,u){return[(1-u)*(1-u)*p0[0]+2*(1-u)*u*p1[0]+u*u*p2[0],(1-u)*(1-u)*p0[1]+2*(1-u)*u*p1[1]+u*u*p2[1]]}
+function reagent(g,x,y,u,j){if(g==='esi')cdrop(x,y+j*14,lerp(8,5,u));else dot(x,y+j*16,4.5,COL.pur,1-u*0.3)}
+function draw(){const c=combo(st.g,st.s);ctx.clearRect(0,0,AW,AH);ctx.fillStyle=css('--cv');ctx.fillRect(0,0,AW,AH);
+ const gr=css('--cv-grid');ctx.strokeStyle=gr;ctx.lineWidth=1;ctx.globalAlpha=0.5;for(let x=0;x<AW;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,AH);ctx.stroke()}for(let y=0;y<AH;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(AW,y);ctx.stroke()}ctx.globalAlpha=1;
+ inlet();
+ const g=st.g,s=st.s;const SY=455;// sample y
+ // sample-side drawing
+ if(s==='liquid'){ctx.save();ctx.fillStyle='#cfe6ef';rr(60,330,90,120,10);ctx.fill();stroke();ctx.restore();txt(t('solution'),105,470,{w:700});ctx.save();ctx.strokeStyle=css('--cv-ink');ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(105,330);ctx.lineTo(105,250);ctx.lineTo(240,250);ctx.stroke();ctx.restore()}
+ if(s==='substrate'){ctx.save();ctx.fillStyle='#f4ead2';ctx.beginPath();ctx.moveTo(300,190);ctx.lineTo(300,310);ctx.lineTo(470,250);ctx.closePath();ctx.fill();stroke();ctx.fillStyle='rgba(205,160,30,.6)';ctx.beginPath();ctx.arc(350,250,18,0,7);ctx.fill();ctx.restore();txt(t('paper'),370,335,{w:700})}
+ const surfY=SY;const showSurf=['heat','laser','impact'].includes(s);
+ if(showSurf&&s!=='heat'){ctx.save();ctx.fillStyle='#d8d2c4';rr(420,surfY,360,24,8);ctx.fill();stroke();ctx.fillStyle='rgba(120,100,80,.55)';rr(500,surfY-6,200,8,3);ctx.fill();ctx.restore();txt(t('surface'),600,surfY+46,{w:700})}
+ if(s==='heat'){ctx.save();ctx.fillStyle='#f0c8b0';rr(500,400,200,80,12);ctx.fill();stroke();ctx.strokeStyle=COL.coral;ctx.lineWidth=3;for(let i=0;i<3;i++){ctx.beginPath();const X=560+i*40;ctx.moveTo(X,392);ctx.bezierCurveTo(X-8,380,X+8,370,X,358);ctx.stroke()}ctx.restore();txt(t('heater'),600,500,{w:700})}
+ if(s==='laser'){ctx.save();ctx.strokeStyle='#7a5cc4';ctx.globalAlpha=0.85;ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(840,40);ctx.lineTo(600,surfY-4);ctx.stroke();ctx.restore();txt(t('laser'),850,28,{w:700,c:COL.pur});const fl=0.5+0.5*Math.sin(T*12);dot(600,surfY-4,8+fl*4,'rgba(255,220,120,.8)',0.8)}
+ if(s==='neb'){ctx.save();ctx.translate(470,470);ctx.rotate(-0.75);ctx.fillStyle='#e6f2f5';rr(-150,-12,150,24,6);ctx.fill();stroke();ctx.restore();txt(t('neb')+' · '+t('sample'),400,505,{w:700})}
+ if(s==='gas'){flow(10,0.25,9,(u,j)=>{const x=lerp(470,640,u)+Math.sin(u*9+j*7)*12,y=lerp(500,300,u);ctx.save();ctx.globalAlpha=(1-u)*0.6;ctx.fillStyle='#a7b0b9';ctx.beginPath();ctx.arc(x,y,14+u*10,0,7);ctx.fill();ctx.restore()});txt(t('vapour')+' · '+t('sample'),470,510,{w:700})}
+ // generator position
+ let gx=250,gy=250,ga=0;if(s==='impact'){gx=470;gy=300;ga=0.62}
+ if(s==='liquid'||s==='substrate'){gx=s==='substrate'?300:265;gy=250}
+ if(!(s==='substrate'&&g==='esi'))gen(g,gx,gy,ga);
+ genLabel(g,s==='impact'?220:150,s==='impact'?110:180);
+ if(s!=='liquid'&&s!=='substrate'&&s!=='impact')zone();
+ txt(t('lab2'),s==='laser'?880:(s==='liquid'?200:(s==='substrate'?370:600)),s==='liquid'?300:(s==='substrate'?170:(s==='laser'?60:530)),{w:700,c:'#6b7d8a'});
+ if(c.bad){ctx.save();ctx.fillStyle='rgba(180,35,24,.08)';ctx.fillRect(0,0,AW,AH);ctx.restore();txt('✗',700,250,{sz:90,w:800,c:'#b42318'});wrap(t(s==='liquid'?'warnLiq':'warnSub'),700,360,520);return}
+ // particles
+ const tip=[gx+Math.cos(ga)*28,gy+Math.sin(ga)*28];
+ if(c.dir==='dS'){const t0=s==='substrate'?[472,250]:[tip[0],tip[1]];flow(16,0.35,3,(u,j,i)=>{const x=lerp(t0[0],INL[0],u),y=t0[1]+j*lerp(10,60,Math.sin(u*3.1));if(u<0.62)cdrop(x,y,lerp(10,4,u/0.62));else ion(x,y,1,'+')})}
+ else if(c.dir==='dB'){const hit=[600,surfY-8];flow(12,0.45,4,(u,j)=>{const p=[lerp(tip[0],hit[0],u),lerp(tip[1],hit[1],u)];reagent(g,p[0],p[1],u,j*0.6)});
+  flow(12,0.3,6,(u,j)=>{const p=bez([hit[0]+10,hit[1]],[820,200+j*40],[INL[0],INL[1]],u);if(g==='esi'&&u<0.45)cdrop(p[0],p[1],lerp(6,3,u/0.45));else ion(p[0],p[1],1,'+')})}
+ else{flow(14,0.4,4,(u,j)=>{const p=[lerp(tip[0],ZONE[0]-40,u),lerp(tip[1],ZONE[1],u)];reagent(g,p[0],p[1],u,j)});
+  const src={neb:[480,460],heat:[600,395],laser:[600,surfY-8],gas:[640,300]}[s];
+  flow(12,0.33,7,(u,j)=>{const p=bez(src,[src[0]+j*60,(src[1]+ZONE[1])/2],[ZONE[0]+j*40,ZONE[1]+20],u);if(s==='neb')ctx.save(),dot(p[0],p[1],6,'#cfe6ef',1),ctx.restore();else dot(p[0],p[1],5.5,COL.gray,1)});
+  flow(12,0.4,8,(u,j)=>{const x=lerp(ZONE[0]+30,INL[0],u),y=ZONE[1]+j*lerp(40,8,u);if(g==='esi'&&u<0.4)cdrop(x,y,lerp(6,3,u/0.4));else ion(x,y,1,'+')})}
+}
+function wrap(s,x,y,w){ctx.save();ctx.font='600 16px Inter, "Noto Sans TC", sans-serif';const words=LANG==='zh'?s.split(''):s.split(' ');let line='',yy=y;for(const wd of words){const test=line+(LANG==='zh'?'':' ')+wd;if(ctx.measureText(test).width>w&&line){txt(line.trim(),x,yy,{sz:16});line=wd;yy+=24}else line=test}txt(line.trim(),x,yy,{sz:16});ctx.restore()}
+// ---------- UI ----------
+function fillCtl(){$('gen').innerHTML=GEN.map(g=>`<option value="${g}">${t('g'+g)}</option>`).join('');$('smp').innerHTML=SMP.map(s=>`<option value="${s}">${t('s'+s)}</option>`).join('');$('gen').value=st.g;$('smp').value=st.s;
+ $('presets').innerHTML=Object.keys(PRE).map(k=>`<button type="button" class="btn" data-p="${k}" aria-pressed="${st.pre===k}">${t('p'+k)}</button>`).join('');
+ $('presets').querySelectorAll('button').forEach(b=>b.onclick=()=>{const [g,s]=PRE[b.dataset.p];set({g,s,pre:b.dataset.p})});
+ $('tasks').innerHTML=Object.keys(TASK).map(k=>`<button type="button" class="btn" data-k="${k}" aria-pressed="${st.task===k}">${TASK[k][LANG]}</button>`).join('');
+ $('tasks').querySelectorAll('button').forEach(b=>b.onclick=()=>set({task:b.dataset.k}))}
+function upd(){const c=combo(st.g,st.s);$('sN').textContent=c.name;$('sD').textContent=c.dir?t(c.dir):'—';$('sM').textContent=t(c.mech);$('sI').textContent=t(c.ions);$('sH').textContent=t(c.heat);
+ const [r,why]=TASK[st.task].rate(c);const sym={g:'✓',m:'△',b:'✗'}[r],col={g:'var(--ok)',m:'var(--mid)',b:'var(--warn)'}[r];
+ $('verdict').innerHTML=`<div><b>${t('tH')}:</b> ${TASK[st.task][LANG]}</div><div style="font-size:15px"><span style="font:700 22px var(--mono);color:${col}">${sym}</span> <b>${c.name}</b></div><div>${why}</div>`+
+  `<table style="border-collapse:collapse;font-size:13px;margin-top:6px">${Object.keys(PRE).map(k=>{const [g,s]=PRE[k];const cc=combo(g,s);const [rr2]=TASK[st.task].rate(cc);return `<tr><td style="padding:2px 10px 2px 0">${t('p'+k)}</td><td style="color:${({g:'var(--ok)',m:'var(--mid)',b:'var(--warn)'})[rr2]};font-weight:700">${({g:'✓',m:'△',b:'✗'})[rr2]}</td></tr>`}).join('')}</table>`;
+ notes(c)}
+function notes(c){const L=LANG==='zh';const g={esi:L?'ESI 產生多電荷液滴；分析物最後以 ESI 的方式成為離子。適合極性、可帶電、甚至很大的分子。':'ESI makes multiply charged droplets; the analyte ends up ionized the ESI way. Good for polar, chargeable and even very large molecules.',
+ corona:L?'電暈放電在氣相產生 H₃O⁺(H₂O)ₙ 等反應離子，再以質子轉移游離分析物。分析物必須先進入氣相。':'A corona makes reagent ions such as H₃O⁺(H₂O)ₙ in the gas phase, which protonate the analyte. The analyte must reach the gas phase first.',
+ he:L?'氦氣放電產生介穩態氦（He*），它可以直接 Penning 游離，或先游離空氣中的水，再以質子轉移游離分析物。':'A helium discharge makes metastable He*, which ionizes by Penning ionization or first ionizes water in air, which then protonates the analyte.',
+ dbd:L?'介電阻隔放電在低溫下產生電漿，可以直接碰觸怕熱的表面。':'A dielectric barrier discharge makes a cool plasma that can touch delicate surfaces.'}[c.g];
+ const s={liquid:L?'樣品溶液本身就是噴霧液體：取樣和游離在同一步，溶液組成必須同時滿足兩者。':'The sample solution is the spray liquid: sampling and ionization happen in one step, so the solution must suit both.',
+ substrate:L?'不用毛細管，所以不會堵塞；紙或探針同時「保住液體＋導高壓＋提供尖端」。':'No capillary, so nothing clogs; the paper or probe holds the liquid, carries the high voltage and provides a tip.',
+ neb:L?'液體樣品先被霧化成小液滴，再進入相遇區。':'The liquid sample is first nebulized into fine droplets, then meets the charge.',
+ heat:L?'加熱讓分析物以中性分子揮發出來；越不穩定的分子越要小心。':'Heat releases the analyte as neutral molecules; the more labile the molecule, the more care is needed.',
+ laser:L?'雷射脈衝在一個小點上脫附中性分子與微粒，可以做空間解析。':'A laser pulse desorbs neutrals and particles from a small spot, which allows spatial resolution.',
+ impact:L?'把反應物種直接打到表面：取樣和游離在表面上同時發生（方向二）。':'The reagents hit the surface directly: sampling and ionization happen together on the surface (direction two).',
+ gas:L?'分析物已經在氣相，不需要脫附。':'The analyte is already in the gas phase; nothing needs to be desorbed.'}[c.s];
+ $('notes').innerHTML=`<h2>${t('notesH')}: ${c.name}</h2><ul>${c.bad?`<li>${t(c.s==='liquid'?'warnLiq':'warnSub')}</li>`:`<li>${g}</li><li>${s}</li>`}${c.known||c.bad?'':`<li>${L?'這個組合沒有常見的名字。它可能可行，也可能有原因沒人做：這正是設計新游離源時要先回答的問題。':'This combination has no common name. It may work, or there may be a reason nobody uses it: that is the first question to answer when designing a new source.'}</li>`}</ul>`}
+function set(o){Object.assign(st,o);if(!('pre' in o)){const k=Object.keys(PRE).find(k=>PRE[k][0]===st.g&&PRE[k][1]===st.s);st.pre=k||null}fillCtl();upd();draw()}
+function applyLang(){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{const v=t(el.dataset.i);if(typeof v==='string')el.textContent=v});
+ $('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh');fillCtl();upd();draw()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+$('gen').onchange=e=>set({g:e.target.value});$('smp').onchange=e=>set({s:e.target.value});
+function tick(dt){T+=dt*SPD;draw()}
+let lastT=performance.now();function loop(now){const dt=Math.max(0,Math.min(0.05,(now-lastT)/1000));lastT=now;if(!window.__sbManual)tick(dt);requestAnimationFrame(loop)}
+window.__sb={set,tick,PRE,TASK,combo,get st(){return st},setLang(l){LANG=l;applyLang()},setSpeed(s){SPD=s}};
+document.querySelectorAll('[data-i]').forEach(el=>{const k=el.dataset.i;if(TX.en[k]===undefined)TX.en[k]=el.textContent});
+applyLang();refresh();requestAnimationFrame(loop);
+addEventListener('resize',refresh);
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);
+})();</script></body></html>
