@@ -1,0 +1,285 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Search Space Explorer: how a database search scores one MS/MS spectrum | Seeing Molecules</title>
+<meta name="description" content="Interactive simulation: search one peptide MS/MS spectrum against 2,000 proteins, change the precursor tolerance, enzyme specificity, variable modifications, fragment tolerance and spectrum quality, and watch the number of candidates, the best and second-best scores and ΔCn change.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+#spec,#hist{min-width:760px}
+.stat .v.warn{color:#e76f51}.stat .v.ok{color:#2a9d8f}
+.ptab{width:100%;border-collapse:collapse;font:500 14px var(--body)}.ptab th,.ptab td{padding:6px 8px;border-bottom:1px solid rgba(120,110,90,.25);text-align:left}.ptab td.seq{font-family:var(--mono)}.ptab td.num{text-align:right;font-family:var(--mono)}.ptab tr.real td{color:#2a9d8f;font-weight:700}
+
+</style></head><body>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · Proteomics</span>
+      <h1 data-i="h1">Search Space Explorer</h1>
+      <p class="lede" data-i="lede">A database search compares one MS/MS spectrum with every peptide whose mass fits the precursor. Widen the tolerance, drop the enzyme rule or add modifications, and the number of candidates explodes. Watch what that does to the gap between the best and the second-best match.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card" id="sec1">
+    <div class="card-h"><h2 data-i="cH">1 · Search settings and the spectrum</h2><span class="sub" data-i="cS">The measured MS/MS spectrum of one peptide (2+ precursor). Coloured peaks are explained by the top-ranked candidate; grey peaks are not.</span></div>
+    <div class="controls first"><div class="ctl presets" id="presets"></div></div>
+    <div class="controls">
+      <div class="ctl"><label data-i="lPrec">Precursor tolerance</label><div class="seg" id="precs"></div></div>
+      <div class="ctl"><label data-i="lEnz">Enzyme rule</label><div class="seg" id="enzs"></div></div>
+    </div>
+    <div class="controls">
+      <div class="ctl"><label data-i="lMods">Variable modifications</label><div class="seg" id="modss"></div></div>
+      <div class="ctl"><label data-i="lFtol">Fragment tolerance</label><div class="seg" id="ftols"></div></div>
+      <div class="ctl"><label data-i="lQ">Spectrum</label><div class="seg" id="qs"></div></div>
+    </div>
+    <div class="cv-scroll"><canvas id="spec" aria-label="MS/MS spectrum"></canvas></div>
+  </section>
+
+  <section class="card" id="sec2">
+    <div class="card-h"><h2 data-i="hH">2 · Every candidate, scored</h2><span class="sub" data-i="hS">Histogram of match scores for all candidates within the precursor tolerance (log scale). The score is the fraction of spectrum intensity explained by a candidate's b and y ions.</span></div>
+    <div class="cv-scroll"><canvas id="hist" aria-label="Score histogram"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="kN">Candidates</span><span class="v" id="sN"></span></div>
+      <div class="stat"><span class="k" data-i="kBest">Best match (score)</span><span class="v" id="sBest"></span></div>
+      <div class="stat"><span class="k" data-i="kSec">Second best</span><span class="v" id="sSec"></span></div>
+      <div class="stat"><span class="k" data-i="kDcn">ΔCn = (best − 2nd) / best</span><span class="v" id="sDcn"></span></div>
+    </div>
+    <table class="ptab" id="top"></table>
+  </section>
+
+  <section class="detail">
+    <div class="card notes" id="notes"></div>
+    <section class="card formula">
+      <h3 data-i="fH">Numbers behind the picture</h3>
+      <div class="row"><span class="eqb">candidates: |M_pep − M_obs| ≤ tolerance</span><span class="eqb">ΔCn = (s₁ − s₂) / s₁</span><span class="eqb">Eng 1994: ΔCn &gt; 0.1 usually correct</span></div>
+      <p data-i="fP">The target is the myoglobin peptide HGTVVLTALGGILK (monoisotopic 1377.834 Da). The database holds myoglobin plus 1,999 made-up proteins (about 870,000 residues). Every subsequence of 6–40 residues whose mass (plus allowed modifications: Met oxidation +15.995 Da, phosphorylation of S/T/Y +79.966 Da, up to two per peptide) fits the precursor window is a candidate; positional variants are counted separately. Candidates are scored by a simplified shared-intensity score, not SEQUEST's cross-correlation, but the logic is the same: a bigger search space raises the best random score.</p>
+    </section>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">Theoretical spectra on the fly</h3><p data-i="e1">SEQUEST (Eng, McCormack and Yates, 1994) generated predicted fragment ions for each database peptide on the fly and compared them with the measured spectrum, ranking candidates by cross-correlation.</p></div>
+    <div class="card"><h3 data-i="e2H">±1 u then, ppm now</h3><p data-i="e2">In 1994 the precursor was measured on a triple quadrupole with about ±1 u tolerance. Modern Orbitrap or TOF instruments measure it within a few ppm, which removes most random candidates before scoring.</p></div>
+    <div class="card"><h3 data-i="e3H">Every option costs</h3><p data-i="e3">Semi-specific cleavage, no enzyme rule, and each variable modification multiply the candidates. More candidates give random peptides more chances to score well.</p></div>
+    <div class="card"><h3 data-i="e4H">The gap matters</h3><p data-i="e4">A correct match should stand clear of the runner-up. SEQUEST's ΔCn measures that gap; a small ΔCn means the spectrum cannot tell the candidates apart.</p></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">One spectrum, one charge state, singly charged b and y ions only; no neutral losses or internal fragments.</li>
+      <li data-i="sm2">Random proteins replace a real proteome; a human database is about ten times larger and contains homologous sequences.</li>
+      <li data-i="sm3">The score is a simple fraction of matched intensity; real engines use cross-correlation (SEQUEST) or probability (Mascot), plus preliminary filtering.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol id="refs">
+      <li>Eng, J. K.; McCormack, A. L.; Yates, J. R., III. An approach to correlate tandem mass spectral data of peptides with amino acid sequences in a protein database. J. Am. Soc. Mass Spectrom. 1994, 5, 976–989. doi:10.1016/1044-0305(94)80016-2</li>
+      <li>Perkins, D. N.; Pappin, D. J. C.; Creasy, D. M.; Cottrell, J. S. Probability-based protein identification by searching sequence databases using mass spectrometry data. Electrophoresis 1999, 20, 3551–3567. doi:10.1002/(SICI)1522-2683(19991201)20:18&lt;3551::AID-ELPS3551&gt;3.0.CO;2-2</li>
+      <li>Zhang, Y.; Fonslow, B. R.; Shan, B.; Baek, M.-C.; Yates, J. R., III. Protein analysis by shotgun/bottom-up proteomics. Chem. Rev. 2013, 113, 2343–2394. doi:10.1021/cr3003533</li>
+    </ol>
+  </footer>
+</div>
+
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+// shared proteomics helpers (masses, digestion, fragments, rng)
+const PX={MONO:{G:57.02146,A:71.03711,S:87.03203,P:97.05276,V:99.06841,T:101.04768,C:103.00919,L:113.08406,I:113.08406,N:114.04293,D:115.02694,Q:128.05858,K:128.09496,E:129.04259,M:131.04049,H:137.05891,F:147.06841,R:156.10111,Y:163.06333,W:186.07931},
+H2O:18.01056,PRO:1.00728,CAM:57.02146,OX:15.99491,PHOS:79.96633,
+MB:'GLSDGEWQQVLNVWGKVEADIAGHGQEVLIRLFTGHPETLEKFDKFKHLKTEAEMKASEDLKKHGTVVLTALGGILKKKGHHEAELKPLAQSHATKHKIPIKYLEFISDAIIHVLHSKHPGDFGADAQGAMTKALELFRNDIAAKYKELGFQG',
+MB_AVG:16951.5,
+// UniProt-like amino-acid background frequencies (approx., for simulated sequences only)
+FREQ:{A:8.3,R:5.5,N:4.1,D:5.5,C:1.4,Q:3.9,E:6.7,G:7.1,H:2.3,I:5.9,L:9.7,K:5.8,M:2.4,F:3.9,P:4.7,S:6.6,T:5.4,W:1.1,Y:2.9,V:6.9},
+rng(seed){let s=seed>>>0||1;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}},
+randSeq(r,n){const ks=Object.keys(PX.FREQ),tot=ks.reduce((a,k)=>a+PX.FREQ[k],0);let o='';for(let i=0;i<n;i++){let u=r()*tot;for(const k of ks){u-=PX.FREQ[k];if(u<=0){o+=k;break}}if(o.length<i+1)o+='L'}return o},
+resMass(c,alk=true){return PX.MONO[c]+(c==='C'&&alk?PX.CAM:0)},
+pepMass(p,alk=true,extra=0){let m=PX.H2O+extra;for(const c of p)m+=PX.resMass(c,alk);return m},
+mz(M,z){return (M+z*PX.PRO)/z},
+tryptic(s,mc=0,lo=6,hi=30){const cut=[0];for(let i=0;i<s.length-1;i++)if((s[i]==='K'||s[i]==='R')&&s[i+1]!=='P')cut.push(i+1);cut.push(s.length);const o=[];for(let i=0;i<cut.length-1;i++)for(let m=0;m<=mc;m++){const j=i+1+m;if(j<cut.length){const p=s.slice(cut[i],cut[j]);if(p.length>=lo&&p.length<=hi)o.push({seq:p,a:cut[i],b:cut[j],mc:m})}}return o},
+// b and y singly charged ions; mods: array of added masses per residue index
+frags(p,mods){mods=mods||[];const rm=[...p].map((c,i)=>PX.resMass(c)+(mods[i]||0));const b=[],y=[];let s=0;for(let i=0;i<p.length-1;i++){s+=rm[i];b.push(s+PX.PRO)}s=PX.H2O;for(let i=p.length-1;i>0;i--){s+=rm[i];y.push(s+PX.PRO)}return {b,y}},
+hydro:{A:1.8,R:-4.5,N:-3.5,D:-3.5,C:2.5,Q:-3.5,E:-3.5,G:-0.4,H:-3.2,I:4.5,L:3.8,K:-3.9,M:1.9,F:2.8,P:-1.6,S:-0.8,T:-0.7,W:-0.9,Y:-1.3,V:4.2}
+};
+// Search-space model: count + score candidates for one MS/MS spectrum
+const SS=(()=>{let DB=null,CUM=null;const NP=2000;
+ function build(){const r=PX.rng(77);const seqs=[PX.MB];for(let i=1;i<NP;i++)seqs.push(PX.randSeq(r,150+Math.floor(r()*550)));DB=seqs.join('#');return DB}
+ const OX=15.99491,PH=79.96633;
+ const TARGET='HGTVVLTALGGILK';
+ function obs(q){const r=PX.rng(5);const pb=q?0.6:0.25,py=q?0.75:0.3,nn=q?30:70;const f=PX.frags(TARGET);const pk=[];
+  f.b.forEach((m,i)=>{if(i>0&&r()<pb)pk.push({m,I:0.3+0.7*r(),t:'b'+(i+1)})});f.y.forEach((m,i)=>{if(r()<py)pk.push({m,I:0.4+0.6*r(),t:'y'+(i+1)})});
+  for(let i=0;i<nn;i++)pk.push({m:150+r()*1250,I:0.05+(q?0.35:0.6)*r(),t:''});return pk.sort((a,b)=>a.m-b.m)}
+ let OBS=null,OQ=null;
+ function modArr(seq,k){if(!k)return null;const a=new Array(seq.length).fill(0);const put=(set,d)=>{for(let i=0;i<seq.length;i++)if(set.includes(seq[i])&&!a[i]){a[i]=d;return}};if(k.includes('M'))put('M',OX);if(k==='MM')put('M',OX);if(k.startsWith('STY'))put('STY',PH);if(k==='STYSTY')put('STY',PH);return a}
+ function score(seq,mods,ftol){const f=PX.frags(seq,mods);const th=f.b.slice(1).concat(f.y);let s=0,tot=0;for(const p of OBS){tot+=p.I;if(th.some(m=>Math.abs(m-p.m)<=ftol))s+=p.I}return s/tot}
+ // o: {tolDa or ppm, enz:'full'|'semi'|'none', mods:0|1|2 (none, +Met ox, +Met ox +phospho), ftol}
+ function run(o){if(!DB)build();const q=o.q!==0;if(!OBS||OQ!==q){OBS=obs(q);OQ=q}const M=PX.pepMass(TARGET)+2e-6*PX.pepMass(TARGET);const tol=o.ppm?M*o.ppm*1e-6:o.tolDa;
+  const deltas=[[0,null]];if(o.mods>=1)deltas.push([OX,'M'],[2*OX,'MM']);if(o.mods>=2)deltas.push([PH,'STY'],[PH+OX,'STY+M'],[2*PH,'STYSTY']);
+  const S=DB,n=S.length,cand=[];let count=0;const K=c=>c==='K'||c==='R';
+  for(let i=0;i<n;i++){if(S[i]==='#')continue;const startOK=i===0||S[i-1]==='#'||(K(S[i-1])&&S[i]!=='P');if(o.enz==='full'&&!startOK)continue;
+   let m=PX.H2O;let nM=0,nS=0;for(let j=i;j<n&&j<i+40;j++){const c=S[j];if(c==='#')break;m+=PX.MONO[c];if(c==='M')nM++;if(c==='S'||c==='T'||c==='Y')nS++;const L=j-i+1;if(L<6)continue;if(m-tol>M+2*PH+1)break;
+    const endOK=j===n-1||S[j+1]==='#'||(K(c)&&S[j+1]!=='P');if(o.enz==='full'&&!endOK)continue;if(o.enz==='semi'&&!startOK&&!endOK)continue;
+    // missed cleavages <=2 for full
+    for(const [d,k] of deltas){if(Math.abs(m+d-M)>tol)continue;let nv=1;if(k==='M'){if(nM<1)continue;nv=nM}else if(k==='MM'){if(nM<2)continue;nv=nM*(nM-1)/2}else if(k==='STY'){if(nS<1)continue;nv=nS}else if(k==='STY+M'){if(nS<1||nM<1)continue;nv=nS*nM}else if(k==='STYSTY'){if(nS<2)continue;nv=nS*(nS-1)/2}
+     count+=nv;cand.push({seq:S.slice(i,j+1),k,nv,d})}}}
+  const sc=cand.map(c=>({seq:c.seq,k:c.k,s:score(c.seq,modArr(c.seq,c.k),o.ftol),real:c.seq===TARGET&&!c.k})).sort((a,b)=>b.s-a.s);
+  const best=sc[0],sec=sc[1];return {count,sc,best,sec,dcn:sec?(best.s-sec.s)/best.s:1,M,tol}}
+ return {run,TARGET,get OBS(){return OBS},NP}})();
+const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · 蛋白質體學',h1:'搜尋空間探索器',
+lede:'資料庫搜尋會把一張 MS/MS 譜，拿去和每一條質量符合前驅離子的胜肽比對。放寬容差、拿掉酵素規則或加上修飾，候選數就會爆炸。看看這對「第一名和第二名的差距」有什麼影響。',
+cH:'1 · 搜尋設定與譜圖',cS:'一條胜肽量到的 MS/MS 譜（2+ 前驅離子）。上色的峰能被第一名候選解釋；灰色的不能。',lPrec:'前驅離子容差',lEnz:'酵素規則',lMods:'可變修飾',lFtol:'碎片容差',lQ:'譜圖品質',
+hH:'2 · 每一個候選的分數',hS:'前驅離子容差內所有候選的配對分數直方圖（對數刻度）。分數 = 候選的 b、y 離子能解釋的譜圖強度比例。',
+kN:'候選數',kBest:'第一名（分數）',kSec:'第二名',kDcn:'ΔCn =（第一 − 第二）/ 第一',
+fH:'圖背後的數字',fP:'目標是肌紅素胜肽 HGTVVLTALGGILK（單一同位素 1377.834 Da）。資料庫是肌紅素加上 1,999 個虛構蛋白質（約 87 萬個殘基）。所有 6–40 個殘基、質量（加上允許的修飾：Met 氧化 +15.995 Da、S/T/Y 磷酸化 +79.966 Da，每條最多兩個）落在前驅離子窗內的子序列都是候選；修飾位置不同的變體分開計數。評分用簡化的「共享強度」分數，不是 SEQUEST 的交叉相關，但邏輯相同：搜尋空間越大，最好的隨機分數越高。',
+e1H:'即時產生理論譜',e1:'SEQUEST（Eng、McCormack、Yates，1994）為資料庫中每條胜肽即時算出預測的碎片離子，與實測譜比對，再依交叉相關排序。',
+e2H:'當年 ±1 u，今天 ppm',e2:'1994 年在三段四極上量前驅離子，容差約 ±1 u。現代 Orbitrap 或 TOF 能量到幾個 ppm 以內，在評分前就排除了大部分隨機候選。',
+e3H:'每個選項都有代價',e3:'半專一切割、不設酵素規則、每多一種可變修飾，候選數都會倍增。候選越多，隨機胜肽拿高分的機會就越多。',
+e4H:'差距才是重點',e4:'正確的配對應該明顯領先第二名。SEQUEST 的 ΔCn 量的就是這個差距；ΔCn 很小代表這張譜分不出候選之間的差別。',
+smH:'這個模型簡化了什麼',sm1:'只有一張譜、一種電荷態、只算單電荷 b、y 離子；不含中性丟失或內部碎片。',sm2:'用隨機蛋白質代替真實蛋白質體；人類資料庫大約大十倍，而且有同源序列。',sm3:'分數只是被配中強度的比例；真實搜尋引擎用交叉相關（SEQUEST）或機率（Mascot），並先做初步篩選。',
+hub:'看見分子全部互動模擬',ai:'本頁以 AI 輔助製作。'}};
+const nm=o=>LANG==='en'?o.en:o.zh;
+const S={prec:'1da',enz:'full',mods:0,ftol:0.5,q:1,pre:'eng'};
+const PRECS=[{k:'1da',en:'±1 Da',zh:'±1 Da'},{k:'01da',en:'±0.1 Da',zh:'±0.1 Da'},{k:'10ppm',en:'±10 ppm',zh:'±10 ppm'}];
+const ENZS=[{k:'full',en:'Fully tryptic',zh:'完全胰蛋白酶'},{k:'semi',en:'Semi-tryptic',zh:'半專一'},{k:'none',en:'No enzyme',zh:'不設酵素'}];
+const MODS=[{k:0,en:'None',zh:'無'},{k:1,en:'+ Met ox',zh:'+ Met 氧化'},{k:2,en:'+ Met ox + phospho',zh:'+ Met 氧化 + 磷酸化'}];
+const FTOLS=[{k:0.5,en:'±0.5 Da',zh:'±0.5 Da'},{k:0.02,en:'±0.02 Da',zh:'±0.02 Da'}];
+const QS=[{k:1,en:'Good',zh:'良好'},{k:0,en:'Weak',zh:'微弱'}];
+const PRE={eng:{en:'±1 Da, tryptic',zh:'±1 Da、胰蛋白酶'},ppm:{en:'Today: ±10 ppm',zh:'今天：±10 ppm'},none:{en:'No enzyme, ±1 Da',zh:'不設酵素、±1 Da'},mods:{en:'+ 2 modifications',zh:'+ 兩種修飾'},weak:{en:'Weak spectrum, huge space',zh:'微弱譜、超大空間'},hires:{en:'Weak spectrum, 0.02 Da fragments',zh:'微弱譜、0.02 Da 碎片'}};
+const PV={eng:{prec:'1da',enz:'full',mods:0,ftol:0.5,q:1},ppm:{prec:'10ppm',enz:'full',mods:0,ftol:0.5,q:1},none:{prec:'1da',enz:'none',mods:0,ftol:0.5,q:1},mods:{prec:'1da',enz:'none',mods:2,ftol:0.5,q:1},weak:{prec:'1da',enz:'none',mods:2,ftol:0.5,q:0},hires:{prec:'1da',enz:'none',mods:2,ftol:0.02,q:0}};
+let R=null;const CACHE={};
+function compute(){const key=[S.prec,S.enz,S.mods,S.ftol,S.q].join('|');if(CACHE[key]){R=CACHE[key];return}const o={enz:S.enz,mods:S.mods,ftol:S.ftol,q:S.q};if(S.prec==='1da')o.tolDa=1;else if(S.prec==='01da')o.tolDa=0.1;else o.ppm=10;R=SS.run(o);CACHE[key]=R}
+let c1,c2,W1=1100,H1=320,W2=1100,H2=300;
+const fmt=n=>n.toLocaleString('en-US');
+function drawSpec(){const x=c1,ink=css('--cv-ink'),mut=css('--cv-muted');x.clearRect(0,0,W1,H1);x.fillStyle=css('--cv');x.fillRect(0,0,W1,H1);const X0=50,Y0=30,w=1010,h=230,lo=100,hi=1450,px=m=>X0+w*(m-lo)/(hi-lo);
+ x.strokeStyle=ink;x.lineWidth=1.5;x.beginPath();x.moveTo(X0,Y0+h);x.lineTo(X0+w,Y0+h);x.stroke();fnt(x,12,600);x.fillStyle=mut;x.textAlign='center';for(let m=200;m<=1400;m+=200)x.fillText(m,px(m),Y0+h+18);x.textAlign='right';x.fillText('m/z',X0+w,Y0+h+36);
+ const b=R.best,f=PX.frags(b.seq,null),th=f.b.slice(1).map((m,i)=>[m,'b'+(i+2)]).concat(f.y.map((m,i)=>[m,'y'+(i+1)]));
+ SS.OBS.forEach(p=>{const hit=th.find(t=>Math.abs(t[0]-p.m)<=S.ftol);const col=hit?(hit[1][0]==='b'?PAL.blue:PAL.coral):'rgba(154,163,173,.7)';x.strokeStyle=col;x.lineWidth=hit?3:2;x.beginPath();x.moveTo(px(p.m),Y0+h);x.lineTo(px(p.m),Y0+h-h*0.9*p.I);x.stroke();
+  if(hit&&p.I>0.35){fnt(x,11,700);x.fillStyle=col;x.textAlign='center';x.fillText(hit[1],px(p.m),Y0+h-h*0.9*p.I-6)}});
+ fnt(x,13,700);x.fillStyle=ink;x.textAlign='left';x.fillText((LANG==='en'?'precursor ':'前驅離子 ')+'[M+2H]2+ m/z '+PX.mz(R.M,2).toFixed(4)+'  ·  '+(LANG==='en'?'labels: top candidate ':'標示：第一名 ')+b.seq,X0,H1-12)}
+function drawHist(){const x=c2,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';x.clearRect(0,0,W2,H2);x.fillStyle=css('--cv');x.fillRect(0,0,W2,H2);const X0=60,Y0=20,w=990,h=210,px=s=>X0+w*s,NB=50;
+ const bins=new Array(NB).fill(0);R.sc.forEach(c=>{bins[Math.min(NB-1,Math.floor(c.s*NB))]++});const mx=Math.log10(Math.max(...bins)+1)||1;
+ x.strokeStyle=ink;x.lineWidth=1.5;x.beginPath();x.moveTo(X0,Y0);x.lineTo(X0,Y0+h);x.lineTo(X0+w,Y0+h);x.stroke();
+ bins.forEach((n,i)=>{if(!n)return;const hh=h*Math.log10(n+1)/mx;x.fillStyle='rgba(154,163,173,.75)';x.fillRect(px(i/NB)+1,Y0+h-hh,w/NB-2,hh)});
+ const mark=(s,col,lab,dy)=>{x.strokeStyle=col;x.lineWidth=3;x.beginPath();x.moveTo(px(s),Y0+h);x.lineTo(px(s),Y0+10+dy);x.stroke();fnt(x,13,800);x.fillStyle=col;x.textAlign='center';x.fillText(lab,px(s),Y0+4+dy)};
+ if(R.sec)mark(R.sec.s,PAL.gold,(en?'2nd ':'第二 ')+R.sec.s.toFixed(2),22);mark(R.best.s,R.best.real?PAL.teal:PAL.coral,(en?'best ':'第一 ')+R.best.s.toFixed(2),0);
+ fnt(x,12,600);x.fillStyle=mut;x.textAlign='center';for(let s=0;s<=1;s+=0.1)x.fillText(s.toFixed(1),px(s),Y0+h+18);x.fillText(en?'match score':'配對分數',X0+w/2,Y0+h+40);
+ x.save();x.translate(18,Y0+h/2);x.rotate(-Math.PI/2);x.fillText(en?'candidates (log)':'候選數（對數）',0,0);x.restore()}
+function table(){const en=LANG==='en';const rows=R.sc.slice(0,5);$('top').innerHTML=`<tr><th>#</th><th>${en?'Candidate':'候選'}</th><th>${en?'Modification':'修飾'}</th><th class="num">${en?'Score':'分數'}</th></tr>`+rows.map((r,i)=>`<tr class="${r.real?'real':''}"><td>${i+1}</td><td class="seq">${r.seq}</td><td>${r.k?({M:'Met ox',MM:'2 × Met ox',STY:'phospho','STY+M':'phospho + Met ox',STYSTY:'2 × phospho'})[r.k]:'—'}</td><td class="num">${r.s.toFixed(3)}</td></tr>`).join('')}
+function fill(){$('presets').innerHTML=Object.keys(PRE).map(k=>`<button class="btn" type="button" data-p="${k}" aria-pressed="${k===S.pre}">${nm(PRE[k])}</button>`).join('');$('presets').querySelectorAll('button').forEach(b=>b.onclick=()=>set(Object.assign({pre:b.dataset.p},PV[b.dataset.p])));
+ const seg=(id,arr,key)=>{$(id).innerHTML=arr.map(o=>`<button type="button" data-v="${o.k}" aria-pressed="${String(S[key])===String(o.k)}">${nm(o)}</button>`).join('');$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{const v=b.dataset.v;set({[key]:isNaN(+v)?v:+v,pre:null})})};
+ seg('precs',PRECS,'prec');seg('enzs',ENZS,'enz');seg('modss',MODS,'mods');seg('ftols',FTOLS,'ftol');seg('qs',QS,'q')}
+function stats(){const en=LANG==='en';$('sN').textContent=fmt(R.count);$('sBest').textContent=`${R.best.seq} (${R.best.s.toFixed(2)})`;$('sBest').className='v '+(R.best.real?'ok':'warn');$('sSec').textContent=R.sec?R.sec.s.toFixed(2):'—';$('sDcn').textContent=R.dcn.toFixed(2);$('sDcn').className='v '+(R.dcn>0.1?'ok':'warn');
+ const o=[];o.push(en?`${fmt(R.count)} candidate peptide${R.count>1?'s':''} fall inside the precursor window of ±${R.tol<0.05?(R.tol*1000).toFixed(1)+' mDa':R.tol+' Da'}.`:`前驅離子窗 ±${R.tol<0.05?(R.tol*1000).toFixed(1)+' mDa':R.tol+' Da'} 內有 ${fmt(R.count)} 條候選胜肽。`);
+ o.push(R.best.real?(en?`The correct peptide ranks first with ${R.best.s.toFixed(2)}; the runner-up scores ${R.sec?R.sec.s.toFixed(2):'—'}, so ΔCn = ${R.dcn.toFixed(2)}.`:`正確胜肽排第一，分數 ${R.best.s.toFixed(2)}；第二名 ${R.sec?R.sec.s.toFixed(2):'—'}，ΔCn = ${R.dcn.toFixed(2)}。`):(en?'A wrong peptide ranks first.':'排第一的是錯誤的胜肽。'));
+ if(R.dcn<0.3)o.push(en?'The gap is small: with a weak spectrum and a huge search space, random candidates come close to the true one.':'差距很小：譜圖微弱、搜尋空間又大時，隨機候選會逼近真正的答案。');
+ if(S.ftol<0.1&&S.q===0)o.push(en?'Tighter fragment tolerance removes chance fragment matches, so the gap opens again.':'碎片容差變窄，碰巧配中的碎片減少，差距又拉開了。');
+ if(S.prec==='10ppm')o.push(en?'A ppm-level precursor window removes almost every random candidate before scoring.':'ppm 等級的前驅離子窗在評分前就排除了幾乎所有隨機候選。');
+ $('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${o.map(s=>`<li>${s}</li>`).join('')}</ul>`}
+function set(o){Object.assign(S,o);compute();fill();drawSpec();drawHist();table();stats()}
+function refresh(){c1=setup($('spec'),W1,H1);c2=setup($('hist'),W2,H2);drawSpec();drawHist()}
+function applyLang(){applyI18n(TX);fill();refresh();table();stats()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+function tick(dt){}
+window.__sim={S,set,tick,PRE,PV,refresh,setLang(l){LANG=l;applyLang()},ro(){return {n:$('sN').textContent,best:$('sBest').textContent,sec:$('sSec').textContent,dcn:$('sDcn').textContent}}};
+compute();c1=setup($('spec'),W1,H1);c2=setup($('hist'),W2,H2);applyLang();addEventListener('resize',refresh);matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);
+
+})();</script></body></html>
