@@ -630,7 +630,10 @@ const SIMS = [
     zh:{name:"離群值檢查", full:"那個結果可以丟掉嗎？", text:"用 Dixon Q 與 Grubbs 檢定測試可疑結果，看兩個離群值如何互相掩蓋、2 倍標準差規則多常丟掉好數據，並比較平均值與穩健估計。", tags:["離群值","Dixon Q","Grubbs","穩健統計","中位數"]} },
   { cat:"spec", group:"xray", url:A+"ed-vs-wd/", added:"2026-12", bi:true,
     en:{name:"ED vs WD", full:"Energy or Wavelength? Two Ways to Sort X-rays", text:"Compare energy- and wavelength-dispersive XRF spectra on real line overlaps, from S Kα / Mo Lα to As Kα / Pb Lα.", tags:["XRF","EDXRF","WDXRF","SDD","Bragg"]},
-    zh:{name:"能量 vs 波長分散", full:"按能量還是按波長？兩種分開 X 射線的方法", text:"比較能量分散與波長分散 XRF 光譜，從 S Kα／Mo Lα 到 As Kα／Pb Lα 的真實重疊。", tags:["XRF","EDXRF","WDXRF","SDD","Bragg"]} }
+    zh:{name:"能量 vs 波長分散", full:"按能量還是按波長？兩種分開 X 射線的方法", text:"比較能量分散與波長分散 XRF 光譜，從 S Kα／Mo Lα 到 As Kα／Pb Lα 的真實重疊。", tags:["XRF","EDXRF","WDXRF","SDD","Bragg"]} },
+  { cat:"dv", group:"val", url:A+"calibration-residuals/", added:"2026-12", bi:true,
+    en:{name:"Calibration Residuals", full:"Is Your Calibration Line Straight?", text:"Fit a calibration line, read the residual plot, see curvature hide behind r = 0.999, predict an unknown with its confidence interval, and explore Anscombe's quartet.", tags:["calibration","least squares","residuals","linearity","Anscombe"]},
+    zh:{name:"檢量線殘差", full:"你的檢量線是直的嗎？", text:"以最小平方法擬合檢量線、判讀殘差圖、看彎曲如何藏在 r = 0.999 後面、算出未知樣品濃度與信賴區間，並探索 Anscombe 四重奏。", tags:["檢量線","最小平方法","殘差","線性","Anscombe"]} }
 ];
 
 const UI = {

@@ -1,0 +1,256 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Calibration lines: least squares, residuals and Anscombe | Seeing Molecules</title>
+<meta name="description" content="Interactive simulation: fit a caffeine calibration line by least squares, read the residual plot, see a curved response hide behind r = 0.999, predict an unknown with its confidence interval, and explore Anscombe's quartet.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+#cal,#ans{min-width:760px}
+.stat .v.warn{color:#e76f51}.stat .v.ok{color:#2a9d8f}
+.btn.go{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+
+</style></head><body>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · Data &amp; validation</span>
+      <h1 data-i="h1">Is Your Calibration Line Straight?</h1>
+      <p class="lede" data-i="lede">Seven caffeine standards from 0 to 120 mg/L, measured by HPLC-UV. Fit a straight line by least squares, then look at what r cannot show you: the residuals. Read an unknown sample off the line with its confidence interval, and see why four very different data sets can share the same r.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card" id="sec1">
+    <div class="card-h"><h2 data-i="cH">1 · Fit, residuals and an unknown</h2><span class="sub" data-i="cS">Top: standards (purple) and the fitted line. The gold band is the unknown's signal; its concentration and 95% interval are read off the line. Bottom: residuals, observed minus fitted signal, for each standard.</span></div>
+    <div class="controls first"><div class="ctl presets" id="presets"></div></div>
+    <div class="controls">
+      <div class="ctl"><label data-i="lK">Curvature at the top</label><div class="seg" id="ks"></div></div>
+      <div class="ctl"><label data-i="lF">Model</label><div class="seg" id="fs"></div></div>
+      <div class="ctl"><label data-i="lM">Unknown replicates m</label><div class="seg" id="ms"></div></div>
+      <div class="ctl"><label data-i="lY">Unknown signal</label><input type="range" id="yr" min="100" max="1150" step="10"><span class="v" id="yv"></span></div>
+    </div>
+    <div class="cv-scroll"><canvas id="cal" aria-label="Calibration line and residuals"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="kL">Line</span><span class="v" id="sL"></span></div>
+      <div class="stat"><span class="k" data-i="kR">r and s(y/x)</span><span class="v" id="sR"></span></div>
+      <div class="stat"><span class="k" data-i="kX">Unknown x₀ ± 95%</span><span class="v" id="sX"></span></div>
+      <div class="stat"><span class="k" data-i="kP">Residual pattern</span><span class="v" id="sP"></span></div>
+    </div>
+  </section>
+
+  <section class="card" id="sec2">
+    <div class="card-h"><h2 data-i="c2H">2 · Anscombe's quartet</h2><span class="sub" data-i="c2S">Four data sets published by F. J. Anscombe in 1973. All four have the same mean of x and y, the same fitted line y = 3.00 + 0.500 x and r = 0.816. Only the plots and the residuals tell them apart.</span></div>
+    <div class="cv-scroll"><canvas id="ans" aria-label="Anscombe's quartet"></canvas></div>
+  </section>
+
+  <section class="detail">
+    <div class="card notes" id="notes"></div>
+    <section class="card formula">
+      <h3 data-i="fH">Numbers behind the picture</h3>
+      <div class="row"><span class="eqb">b = Σ(x−x̄)(y−ȳ) / Σ(x−x̄)²</span><span class="eqb">s(y/x) = √(Σ(y−ŷ)² / (n−2))</span><span class="eqb">s(x₀) = s(y/x)/b · √(1/m + 1/n + (y₀−ȳ)²/(b²Σ(x−x̄)²))</span></div>
+      <p data-i="fP">Simulated signal: y = 2 + 10.0 x − k·x², plus fixed noise of about ±6 area units (illustrative). The 95% interval of x₀ uses t with n − 2 degrees of freedom (n − 3 for the quadratic fit, where s(x₀) is approximated from the local slope).</p>
+    </section>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">r is not a linearity test</h3><p data-i="e1">A clearly curved response can still give r = 0.999. The correlation coefficient measures how well points follow some line, not whether a straight line is the right model (Analytical Methods Committee, 1994).</p></div>
+    <div class="card"><h3 data-i="e2H">Read the residuals</h3><p data-i="e2">Random scatter around zero is good. A U or arch shape means curvature; one large residual points to a bad standard.</p></div>
+    <div class="card"><h3 data-i="e3H">The unknown's interval</h3><p data-i="e3">The interval is narrowest near the centre of the standards and widens toward the ends. More replicates of the unknown (m) and more standards (n) shrink it.</p></div>
+    <div class="card"><h3 data-i="e4H">Always plot</h3><p data-i="e4">Anscombe's four data sets share every summary statistic, yet only one is a sensible straight line (Anscombe, 1973).</p></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">All standards have the same noise; when noise grows with concentration a weighted fit is needed (see the MS Quantitation series).</li>
+      <li data-i="sm2">The standards' concentrations are taken as exact.</li>
+      <li data-i="sm3">The quadratic interval is approximate.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol id="refs">
+      <li>Anscombe, F. J. Graphs in statistical analysis. Am. Stat. 1973, 27, 17–21. doi:10.1080/00031305.1973.10478966</li>
+      <li>Analytical Methods Committee. Is my calibration linear? Analyst 1994, 119, 2363–2366. doi:10.1039/AN9941902363</li>
+      <li>Thompson, M.; Ellison, S. L. R.; Wood, R. Harmonized guidelines for single-laboratory validation of methods of analysis (IUPAC Technical Report). Pure Appl. Chem. 2002, 74, 835–855. doi:10.1351/pac200274050835</li>
+    </ol>
+  </footer>
+</div>
+
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+// t distribution helpers
+function lgam(x){const c=[76.18009172947146,-86.50532032941677,24.01409824083091,-1.231739572450155,0.1208650973866179e-2,-0.5395239384953e-5];let y=x,t=x+5.5;t-=(x+0.5)*Math.log(t);let s=1.000000000190015;for(let j=0;j<6;j++)s+=c[j]/++y;return -t+Math.log(2.5066282746310005*s/x)}
+function betacf(a,b,x){let qab=a+b,qap=a+1,qam=a-1,c=1,d=1-qab*x/qap;if(Math.abs(d)<1e-30)d=1e-30;d=1/d;let h=d;for(let m=1;m<=200;m++){const m2=2*m;let aa=m*(b-m)*x/((qam+m2)*(a+m2));d=1+aa*d;if(Math.abs(d)<1e-30)d=1e-30;c=1+aa/c;if(Math.abs(c)<1e-30)c=1e-30;d=1/d;h*=d*c;aa=-(a+m)*(qab+m)*x/((a+m2)*(qap+m2));d=1+aa*d;if(Math.abs(d)<1e-30)d=1e-30;c=1+aa/c;if(Math.abs(c)<1e-30)c=1e-30;d=1/d;const del=d*c;h*=del;if(Math.abs(del-1)<3e-12)break}return h}
+function ibeta(a,b,x){if(x<=0)return 0;if(x>=1)return 1;const bt=Math.exp(lgam(a+b)-lgam(a)-lgam(b)+a*Math.log(x)+b*Math.log(1-x));return x<(a+1)/(a+b+2)?bt*betacf(a,b,x)/a:1-bt*betacf(b,a,1-x)/b}
+function tcdf(t,df){const x=df/(df+t*t);const p=0.5*ibeta(df/2,0.5,x);return t>0?1-p:p}
+function tinv(p,df){let lo=-1e3,hi=1e3;for(let i=0;i<200;i++){const m=(lo+hi)/2;tcdf(m,df)<p?lo=m:hi=m}return (lo+hi)/2}
+function fcdf(F,d1,d2){return ibeta(d1/2,d2/2,d1*F/(d1*F+d2))}
+function finv(p,d1,d2){let lo=0,hi=1e4;for(let i=0;i<200;i++){const m=(lo+hi)/2;fcdf(m,d1,d2)<p?lo=m:hi=m}return (lo+hi)/2}
+function ncdf(z){return 0.5*(1+erf(z/Math.SQRT2))}
+function erf(x){const s=Math.sign(x);x=Math.abs(x);const t=1/(1+0.3275911*x);const y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x);return s*y}
+const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · 數據與確效',h1:'你的檢量線是直的嗎？',
+lede:'七個咖啡因標準品，0 到 120 mg/L，以 HPLC-UV 測定。用最小平方法擬合直線，再看 r 看不到的東西：殘差。從直線讀出未知樣品濃度與信賴區間，並看看為什麼四組截然不同的數據可以有相同的 r。',
+cH:'1 · 擬合、殘差與未知樣品',cS:'上：標準品（紫）與擬合線。金色帶是未知樣品的訊號；從線上讀出它的濃度與 95% 區間。下：殘差，也就是每個標準品的觀測訊號減擬合訊號。',
+lK:'高濃度端的彎曲',lF:'模型',lM:'未知樣品重複次數 m',lY:'未知樣品訊號',kL:'直線',kR:'r 與 s(y/x)',kX:'未知 x₀ ± 95%',kP:'殘差型態',
+c2H:'2 · Anscombe 四重奏',c2S:'F. J. Anscombe 在 1973 年發表的四組數據。四組的 x 與 y 平均相同、擬合直線都是 y = 3.00 + 0.500 x、r 都是 0.816。只有作圖和殘差分得出差別。',
+fH:'圖背後的數字',fP:'模擬訊號：y = 2 + 10.0 x − k·x²，加上約 ±6 面積單位的固定雜訊（示意）。x₀ 的 95% 區間使用自由度 n − 2 的 t（二次擬合為 n − 3，s(x₀) 由局部斜率近似）。',
+e1H:'r 不是線性檢定',e1:'明顯彎曲的響應也能得到 r = 0.999。相關係數衡量的是點有多貼近某條線，而不是直線是否為正確模型（Analytical Methods Committee，1994）。',
+e2H:'看殘差',e2:'在零附近隨機散布是好的。U 形或拱形代表彎曲；單一很大的殘差代表某個標準品有問題。',
+e3H:'未知樣品的區間',e3:'區間在標準品中央最窄，往兩端變寬。增加未知樣品重複次數（m）和標準品數目（n）都能縮小它。',
+e4H:'一定要作圖',e4:'Anscombe 的四組數據所有摘要統計都一樣，但只有一組適合用直線（Anscombe，1973）。',
+smH:'這個模型簡化了什麼',sm1:'所有標準品的雜訊相同；雜訊隨濃度增加時需要加權擬合（見「質譜定量」系列）。',sm2:'標準品濃度視為精確值。',sm3:'二次擬合的區間為近似值。',
+hub:'看見分子全部互動模擬',ai:'本頁由 AI 輔助製作。'}};
+const nm=o=>LANG==='en'?o.en:o.zh;const XS=[0,20,40,60,80,100,120],EN=[3,-5,6,-2,-6,4,1];
+const ANS=[[[10,8.04],[8,6.95],[13,7.58],[9,8.81],[11,8.33],[14,9.96],[6,7.24],[4,4.26],[12,10.84],[7,4.82],[5,5.68]],[[10,9.14],[8,8.14],[13,8.74],[9,8.77],[11,9.26],[14,8.10],[6,6.13],[4,3.10],[12,9.13],[7,7.26],[5,4.74]],[[10,7.46],[8,6.77],[13,12.74],[9,7.11],[11,7.81],[14,8.84],[6,6.08],[4,5.39],[12,8.15],[7,6.42],[5,5.73]],[[8,6.58],[8,5.76],[8,7.71],[8,8.84],[8,8.47],[8,7.04],[8,5.25],[19,12.5],[8,5.56],[8,7.91],[8,6.89]]];
+const PRE={good:{en:'Straight response',zh:'直線響應'},curved:{en:'Curved, straight fit',zh:'彎曲，用直線擬合'},quad:{en:'Curved, quadratic fit',zh:'彎曲，用二次擬合'},bad:{en:'One bad standard',zh:'一個壞標準品'},edge:{en:'Unknown near the top',zh:'未知樣品在高端'},rep:{en:'Unknown ×5',zh:'未知樣品測 5 次'}};
+const PV={good:{k:0,f:'lin',m:1,y0:600,bad:0},curved:{k:0.012,f:'lin',m:1,y0:600,bad:0},quad:{k:0.012,f:'quad',m:1,y0:600,bad:0},bad:{k:0,f:'lin',m:1,y0:600,bad:1},edge:{k:0,f:'lin',m:1,y0:1150,bad:0},rep:{k:0,f:'lin',m:5,y0:600,bad:0}};
+const S={pre:'good',k:0,f:'lin',m:1,y0:600,bad:0};let M={};const W1=1100,H1=560,W2=1100,H2=300;let c1,c2;
+function solve(A,b){const n=b.length;A=A.map((r,i)=>r.concat([b[i]]));for(let i=0;i<n;i++){let p=i;for(let j=i+1;j<n;j++)if(Math.abs(A[j][i])>Math.abs(A[p][i]))p=j;[A[i],A[p]]=[A[p],A[i]];for(let j=i+1;j<n;j++){const f=A[j][i]/A[i][i];for(let k=i;k<=n;k++)A[j][k]-=f*A[i][k]}}const x=Array(n).fill(0);for(let i=n-1;i>=0;i--){let s=A[i][n];for(let k=i+1;k<n;k++)s-=A[i][k]*x[k];x[i]=s/A[i][i]}return x}
+function inv(A){const n=A.length;return A.map((_,j)=>solve(A,A.map((_,i)=>i===j?1:0))).reduce((R,col,j)=>{col.forEach((v,i)=>R[i][j]=v);return R},A.map(()=>Array(n).fill(0)))}
+function polyfit(x,y,p){const V=x.map(v=>Array.from({length:p+1},(_,k)=>v**k));const XtX=Array.from({length:p+1},(_,i)=>Array.from({length:p+1},(_,j)=>V.reduce((s,r)=>s+r[i]*r[j],0)));const Xty=Array.from({length:p+1},(_,i)=>V.reduce((s,r,k)=>s+r[i]*y[k],0));const c=solve(XtX,Xty);const f=v=>c.reduce((s,ci,k)=>s+ci*v**k,0);const res=y.map((v,i)=>v-f(x[i]));const df=x.length-p-1;const s=Math.sqrt(res.reduce((a,b)=>a+b*b,0)/df);return {c,f,res,s,df,Ci:inv(XtX),p}}
+function pearson(x,y){const n=x.length,mx=x.reduce((a,b)=>a+b)/n,my=y.reduce((a,b)=>a+b)/n;let sxy=0,sxx=0,syy=0;x.forEach((v,i)=>{sxy+=(v-mx)*(y[i]-my);sxx+=(v-mx)**2;syy+=(y[i]-my)**2});return sxy/Math.sqrt(sxx*syy)}
+function compute(){const y=XS.map((x,i)=>2+10*x-S.k*x*x+EN[i]+(S.bad&&i===4?45:0));const lin=polyfit(XS,y,1),q=polyfit(XS,y,2);const F=S.f==='lin'?lin:q;const r=pearson(XS,y);
+ // inverse
+ let x0=null;if(S.f==='lin')x0=(S.y0-F.c[0])/F.c[1];else{const [a,b,c]=F.c;const D=b*b-4*c*(a-S.y0);if(D>=0){const r1=(-b+Math.sqrt(D))/(2*c),r2=(-b-Math.sqrt(D))/(2*c);x0=[r1,r2].filter(v=>v>-20&&v<170).sort((u,v)=>Math.abs(u-60)-Math.abs(v-60))[0]??null}}
+ let hw=null;if(x0!==null){const v=Array.from({length:F.p+1},(_,k)=>x0**k);let q2=0;for(let i=0;i<=F.p;i++)for(let j=0;j<=F.p;j++)q2+=v[i]*F.Ci[i][j]*v[j];const slope=F.c[1]+(F.p===2?2*F.c[2]*x0:0);hw=tinv(0.975,F.df)*F.s*Math.sqrt(1/S.m+q2)/Math.abs(slope)}
+ const tq=q.c[2]/(q.s*Math.sqrt(q.Ci[2][2]));const curvSig=Math.abs(tq)>tinv(0.975,q.df);const stdr=lin.res.map(v=>v/lin.s);const big=stdr.reduce((m,v,i)=>Math.abs(v)>Math.abs(stdr[m])?i:m,0);
+ const patt=S.f==='lin'?(curvSig&&!S.bad?'arch':Math.abs(stdr[big])>1.9?'one':'random'):'random';
+ const trueX=x0;M={y,lin,q,F,r,x0,hw,tq,curvSig,patt,big}}
+function drawCal(){const x=c1,ink=css('--cv-ink'),mut=css('--cv-muted'),grid=css('--cv-grid'),en=LANG==='en';x.clearRect(0,0,W1,H1);x.fillStyle=css('--cv');x.fillRect(0,0,W1,H1);
+ const G={x:80,y:20,w:960,h:300},X=v=>G.x+(v+5)/135*G.w,Y=v=>G.y+G.h-(v+30)/1260*G.h;x.strokeStyle=grid;x.lineWidth=1;fnt(x,11,500,true);x.fillStyle=mut;
+ for(let v=0;v<=120;v+=20){x.beginPath();x.moveTo(X(v),G.y);x.lineTo(X(v),G.y+G.h);x.stroke();x.textAlign='center';x.fillText(v,X(v),G.y+G.h+14)}for(let v=0;v<=1200;v+=200){x.beginPath();x.moveTo(G.x,Y(v));x.lineTo(G.x+G.w,Y(v));x.stroke();x.textAlign='right';x.fillText(v,G.x-6,Y(v)+4)}
+ fnt(x,12,600);x.textAlign='left';x.fillText(en?'peak area':'峰面積',G.x+4,G.y+12);
+ // unknown band
+ const y0=S.y0;x.fillStyle='rgba(233,196,106,.35)';x.fillRect(G.x,Y(y0)-3,G.w,6);if(M.x0!==null){x.fillStyle='rgba(233,196,106,.30)';x.fillRect(X(M.x0-M.hw),G.y,X(M.x0+M.hw)-X(M.x0-M.hw),G.h);x.strokeStyle='#b8860b';x.lineWidth=2.5;x.setLineDash([6,4]);x.beginPath();x.moveTo(X(M.x0),Y(y0));x.lineTo(X(M.x0),G.y+G.h);x.stroke();x.setLineDash([])}
+ x.strokeStyle=PAL.teal;x.lineWidth=3.5;x.beginPath();for(let v=-5;v<=130;v+=1){v===-5?x.moveTo(X(v),Y(M.F.f(v))):x.lineTo(X(v),Y(M.F.f(v)))}x.stroke();
+ M.y.forEach((v,i)=>{x.beginPath();x.arc(X(XS[i]),Y(v),7,0,7);x.fillStyle=S.bad&&i===4?PAL.coral:PAL.purple;x.fill();x.strokeStyle=ink;x.lineWidth=1.2;x.stroke()});
+ // residuals
+ const R={x:80,y:370,w:960,h:150},lim=Math.max(20,...M.F.res.map(Math.abs))*1.2,RY=v=>R.y+R.h/2-v/lim*R.h/2;x.strokeStyle=grid;for(let v=0;v<=120;v+=20){x.beginPath();x.moveTo(X(v),R.y);x.lineTo(X(v),R.y+R.h);x.stroke()}
+ x.strokeStyle=ink;x.lineWidth=2;x.beginPath();x.moveTo(R.x,RY(0));x.lineTo(R.x+R.w,RY(0));x.stroke();fnt(x,11,500,true);x.fillStyle=mut;x.textAlign='right';[-lim/1.2,lim/1.2].forEach(v=>x.fillText((v>0?'+':'')+v.toFixed(0),R.x-6,RY(v)+4));
+ M.F.res.forEach((v,i)=>{x.strokeStyle=PAL.purple;x.lineWidth=3;x.beginPath();x.moveTo(X(XS[i]),RY(0));x.lineTo(X(XS[i]),RY(v));x.stroke();x.beginPath();x.arc(X(XS[i]),RY(v),6,0,7);x.fillStyle=S.bad&&i===4?PAL.coral:PAL.purple;x.fill()});
+ fnt(x,12,600);x.fillStyle=mut;x.textAlign='left';x.fillText(en?'residual (area)':'殘差（面積）',R.x+4,R.y+12);x.textAlign='center';x.fillText(en?'caffeine (mg/L)':'咖啡因（mg/L）',G.x+G.w/2,R.y+R.h+30);x.textAlign='left'}
+function drawAns(){const x=c2,ink=css('--cv-ink'),mut=css('--cv-muted'),grid=css('--cv-grid'),en=LANG==='en';x.clearRect(0,0,W2,H2);x.fillStyle=css('--cv');x.fillRect(0,0,W2,H2);
+ ANS.forEach((d,k)=>{const P={x:30+k*270,y:30,w:240,h:220},X=v=>P.x+(v-2)/18*P.w,Y=v=>P.y+P.h-(v-2)/12*P.h;x.strokeStyle=grid;x.lineWidth=1;x.strokeRect(P.x,P.y,P.w,P.h);
+  x.strokeStyle=PAL.teal;x.lineWidth=2.5;x.beginPath();x.moveTo(X(2),Y(3+0.5*2));x.lineTo(X(20),Y(3+0.5*20));x.stroke();d.forEach(([a,b])=>{x.beginPath();x.arc(X(a),Y(b),5,0,7);x.fillStyle=PAL.purple;x.fill()});
+  fnt(x,14,800);x.fillStyle=ink;x.textAlign='center';x.fillText(['I','II','III','IV'][k],P.x+P.w/2,P.y-10);fnt(x,11,600);x.fillStyle=mut;x.fillText([en?'roughly linear':'大致線性',en?'curved':'彎曲',en?'one outlier':'一個離群點',en?'one point sets the slope':'一個點決定斜率'][k],P.x+P.w/2,P.y+P.h+20)});
+ fnt(x,12,700);x.fillStyle=ink;x.textAlign='left';x.textAlign='left'}
+function fill(){$('presets').innerHTML=Object.keys(PRE).map(k=>`<button class="btn" type="button" data-p="${k}" aria-pressed="${k===S.pre}">${nm(PRE[k])}</button>`).join('');$('presets').querySelectorAll('button').forEach(b=>b.onclick=()=>set(Object.assign({pre:b.dataset.p},PV[b.dataset.p])));
+ const en=LANG==='en';const seg=(id,opts,key)=>{$(id).innerHTML=opts.map(([v,t])=>`<button type="button" data-v="${v}" aria-pressed="${String(S[key])===String(v)}">${t}</button>`).join('');$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>set({[key]:typeof S[key]==='number'?+b.dataset.v:b.dataset.v,pre:null}))};
+ seg('ks',[[0,en?'none':'無'],[0.006,en?'slight':'輕微'],[0.012,en?'clear':'明顯'],[0.02,en?'strong':'強']],'k');seg('fs',[['lin',en?'straight line':'直線'],['quad',en?'quadratic':'二次']],'f');seg('ms',[[1,'1'],[3,'3'],[5,'5']],'m');$('yr').value=S.y0;$('yv').textContent=S.y0}
+function stats(){const en=LANG==='en';const L=M.lin;$('sL').textContent=S.f==='lin'?`y = ${L.c[0].toFixed(1)} + ${L.c[1].toFixed(3)} x`:`y = ${M.q.c[0].toFixed(1)} + ${M.q.c[1].toFixed(3)} x − ${(-M.q.c[2]).toFixed(4)} x²`;
+ $('sR').textContent=`r ${M.r.toFixed(4)} · ${M.F.s.toFixed(1)}`;$('sX').textContent=M.x0===null?'—':`${M.x0.toFixed(1)} ± ${M.hw.toFixed(1)} mg/L`;
+ const P={arch:en?'arch: curvature':'拱形：彎曲',one:en?'one standard stands out':'一個標準品突出',random:en?'random':'隨機'};$('sP').textContent=P[M.patt];$('sP').className='v '+(M.patt==='random'?'ok':'warn');
+ const o=[];o.push(en?`r = ${M.r.toFixed(4)}. ${M.patt==='arch'?'Even so, the residuals form an arch: the straight line is the wrong model.':M.patt==='one'?'One standard has a residual far larger than the others: check that standard.':'The residuals scatter randomly around zero.'}`:`r = ${M.r.toFixed(4)}。${M.patt==='arch'?'即使如此，殘差呈拱形：直線是錯的模型。':M.patt==='one'?'有一個標準品的殘差遠大於其他：檢查那個標準品。':'殘差在零附近隨機散布。'}`);
+ if(S.k>0){const tx=(()=>{const a=2-S.y0,b=10,c=-S.k;const D=b*b-4*c*a;return (-b+Math.sqrt(D))/(2*c)})();o.push(en?`The true concentration for this signal is ${tx.toFixed(1)} mg/L; the ${S.f==='lin'?'straight line':'quadratic'} gives ${M.x0.toFixed(1)}.`:`這個訊號的真實濃度是 ${tx.toFixed(1)} mg/L；${S.f==='lin'?'直線':'二次曲線'}給出 ${M.x0.toFixed(1)}。`)}
+ if(M.x0!==null)o.push(en?`Unknown: ${M.x0.toFixed(1)} ± ${M.hw.toFixed(1)} mg/L (95%, m = ${S.m}). The interval is narrowest near the middle of the standards.`:`未知樣品：${M.x0.toFixed(1)} ± ${M.hw.toFixed(1)} mg/L（95%，m = ${S.m}）。區間在標準品中央最窄。`);
+ $('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${o.map(s=>`<li>${s}</li>`).join('')}</ul>`}
+function set(o){Object.assign(S,o);compute();fill();drawCal();drawAns();stats()}
+function refresh(){c1=setup($('cal'),W1,H1);c2=setup($('ans'),W2,H2);drawCal();drawAns()}
+function applyLang(){applyI18n(TX);fill();refresh();stats()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+$('yr').oninput=e=>{S.pre=null;S.y0=+e.target.value;compute();$('yv').textContent=S.y0;drawCal();stats()};
+window.__sim={S,set,PRE,PV,refresh,tick(){},setLang(l){LANG=l;applyLang()},ro(){return {L:$('sL').textContent,R:$('sR').textContent,X:$('sX').textContent,P:$('sP').textContent,r:M.r.toFixed(4)}}};
+compute();applyLang();addEventListener('resize',refresh);matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);
+
+})();</script></body></html>
