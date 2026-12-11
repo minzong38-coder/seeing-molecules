@@ -195,7 +195,7 @@ function shot(c,r){const M=MX[S.m],D=DET[S.d];const g=()=>gauss(r);
  if(ii==='mix')I=K*CIS*samp*spray*(recD/M.rec*M.rec)*sup*(1+0.025*g());
  if(ii==='analog')I=K*CIS*samp*spray*M.rec*Math.pow(recD/M.rec,0.6)*M.sup*Math.pow(sup/M.sup,0.6)*(1+0.05*g());
  if(ii==='paper')I=K*CIS*spray*Math.pow(recD/M.rec,0.7)*sup*(1+0.03*g());
- if(ii==='solv')I=K*CIS*spray*sup*(1+0.02*g())*(M.rec/M.solvR);
+ if(ii==='solv')I=K*CIS*spray*sup*(1+0.06*g())*(M.rec/M.solvR);
  if(I!==null)I+=D.bg*0.3+D.sd*g();
  return {A,I,ratio:I===null?null:A/I}}
 let REPS=[],CAL=[];
