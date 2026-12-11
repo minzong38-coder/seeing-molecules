@@ -1,0 +1,272 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Outliers: Dixon's Q and Grubbs' test | Seeing Molecules</title>
+<meta name="description" content="Interactive simulation: drag a suspicious caffeine result, test it with Dixon's Q and Grubbs' test, see masking by two outliers, how often the 2-SD rule throws away good data, and how the median and robust statistics behave.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+#oc,#rb,#sim2{min-width:760px}
+.stat .v.warn{color:#e76f51}.stat .v.ok{color:#2a9d8f}
+.btn.go{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+
+</style></head><body>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · Data &amp; validation</span>
+      <h1 data-i="h1">Can You Throw That Result Out?</h1>
+      <p class="lede" data-i="lede">One caffeine result sits far from the others. Test it with Dixon's Q and Grubbs' test, watch two outliers hide each other, see how often a simple 2-SD rule throws away perfectly good data, and compare the mean with the median and a robust estimate.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card" id="sec1">
+    <div class="card-h"><h2 data-i="cH">1 · Test the suspicious result</h2><span class="sub" data-i="cS">Dots: your results; the most extreme one (coral ring) is the suspect. Q = gap / range. G = |suspect − mean| / s. Each is compared with its 95% critical value for this n.</span></div>
+    <div class="controls first"><div class="ctl presets" id="presets"></div></div>
+    <div class="controls">
+      <div class="ctl"><label data-i="lV">Value of the last result (mg/L)</label><input type="range" id="vr" min="96" max="101" step="0.1"><span class="v" id="vv"></span></div>
+    </div>
+    <div class="cv-scroll"><canvas id="oc" aria-label="Results and outlier tests"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="kQ">Dixon Q · critical</span><span class="v" id="sQ"></span></div>
+      <div class="stat"><span class="k" data-i="kG">Grubbs G · critical</span><span class="v" id="sG"></span></div>
+      <div class="stat"><span class="k" data-i="kM">Mean · median</span><span class="v" id="sM"></span></div>
+    </div>
+  </section>
+
+  <section class="card" id="sec2">
+    <div class="card-h"><h2 data-i="c2H">2 · How often is good data thrown away?</h2><span class="sub" data-i="c2S">1000 data sets of n results from one normal distribution, with no outliers at all. Bars: the share of sets in which a rule flags at least one result.</span></div>
+    <div class="controls">
+      <div class="ctl"><label data-i="lN">Results per set</label><div class="seg" id="ns"></div></div>
+    </div>
+    <div class="cv-scroll"><canvas id="sim2" aria-label="False rejection rates"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="k2s">2-SD rule: sets flagged</span><span class="v" id="s2s"></span></div>
+      <div class="stat"><span class="k" data-i="kGr">Grubbs 95%: sets flagged</span><span class="v" id="sGr"></span></div>
+    </div>
+  </section>
+
+  <section class="card" id="sec3">
+    <div class="card-h"><h2 data-i="c3H">3 · Robust estimates instead of rejection</h2><span class="sub" data-i="c3S">For the data in section 1: the mean and s (pulled by the suspect), the median and MAD-based robust s, and a Huber estimate that down-weights extreme results instead of deleting them.</span></div>
+    <div class="cv-scroll"><canvas id="rb" aria-label="Robust estimates"></canvas></div>
+  </section>
+
+  <section class="detail">
+    <div class="card notes" id="notes"></div>
+    <section class="card formula">
+      <h3 data-i="fH">Numbers behind the picture</h3>
+      <div class="row"><span class="eqb">Q = gap / range</span><span class="eqb">G = |x* − x̄| / s</span><span class="eqb">s_rob = 1.483 · MAD</span></div>
+      <p data-i="fP">Dixon Q critical values (95%, two-sided) for n = 3–10: 0.970, 0.829, 0.710, 0.625, 0.568, 0.526, 0.493, 0.466 (Rorabacher 1991). Grubbs critical values from G = (n − 1)/√n · √(t²/(n − 2 + t²)) with t at α/(2n) and n − 2 degrees of freedom. Huber estimate with c = 1.5 and the MAD scale, iterated. The caffeine data are illustrative.</p>
+    </section>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">Look for a cause first</h3><p data-i="e1">A wrong dilution, a bubble or a typing error is a reason to remove a result. A statistical test alone only says the value is unusual.</p></div>
+    <div class="card"><h3 data-i="e2H">Test once</h3><p data-i="e2">Repeating a test after each rejection keeps shrinking the data set and its s until good results look like outliers.</p></div>
+    <div class="card"><h3 data-i="e3H">Small n is hard</h3><p data-i="e3">With three results Q must exceed 0.970: almost nothing can be rejected, and nothing should be, without a cause.</p></div>
+    <div class="card"><h3 data-i="e4H">Robust statistics</h3><p data-i="e4">The median and Huber-type estimates keep every result but limit the pull of extreme ones (Analytical Methods Committee, 1989).</p></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">Only one suspect at a time is tested; real data can hold several.</li>
+      <li data-i="sm2">The simple Q ratio (r10) is used for every n; Dixon defined other ratios for larger n.</li>
+      <li data-i="sm3">Both tests assume the remaining results are normally distributed.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol id="refs">
+      <li>Grubbs, F. E. Procedures for detecting outlying observations in samples. Technometrics 1969, 11, 1–21. doi:10.1080/00401706.1969.10490657</li>
+      <li>Rorabacher, D. B. Statistical treatment for rejection of deviant values: critical values of Dixon's "Q" parameter and related subrange ratios at the 95% confidence level. Anal. Chem. 1991, 63, 139–146. doi:10.1021/ac00002a010</li>
+      <li>Analytical Methods Committee. Robust statistics: how not to reject outliers. Part 1. Basic concepts. Analyst 1989, 114, 1693–1697. doi:10.1039/AN9891401693</li>
+    </ol>
+  </footer>
+</div>
+
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+// t distribution helpers
+function lgam(x){const c=[76.18009172947146,-86.50532032941677,24.01409824083091,-1.231739572450155,0.1208650973866179e-2,-0.5395239384953e-5];let y=x,t=x+5.5;t-=(x+0.5)*Math.log(t);let s=1.000000000190015;for(let j=0;j<6;j++)s+=c[j]/++y;return -t+Math.log(2.5066282746310005*s/x)}
+function betacf(a,b,x){let qab=a+b,qap=a+1,qam=a-1,c=1,d=1-qab*x/qap;if(Math.abs(d)<1e-30)d=1e-30;d=1/d;let h=d;for(let m=1;m<=200;m++){const m2=2*m;let aa=m*(b-m)*x/((qam+m2)*(a+m2));d=1+aa*d;if(Math.abs(d)<1e-30)d=1e-30;c=1+aa/c;if(Math.abs(c)<1e-30)c=1e-30;d=1/d;h*=d*c;aa=-(a+m)*(qab+m)*x/((a+m2)*(qap+m2));d=1+aa*d;if(Math.abs(d)<1e-30)d=1e-30;c=1+aa/c;if(Math.abs(c)<1e-30)c=1e-30;d=1/d;const del=d*c;h*=del;if(Math.abs(del-1)<3e-12)break}return h}
+function ibeta(a,b,x){if(x<=0)return 0;if(x>=1)return 1;const bt=Math.exp(lgam(a+b)-lgam(a)-lgam(b)+a*Math.log(x)+b*Math.log(1-x));return x<(a+1)/(a+b+2)?bt*betacf(a,b,x)/a:1-bt*betacf(b,a,1-x)/b}
+function tcdf(t,df){const x=df/(df+t*t);const p=0.5*ibeta(df/2,0.5,x);return t>0?1-p:p}
+function tinv(p,df){let lo=-1e3,hi=1e3;for(let i=0;i<200;i++){const m=(lo+hi)/2;tcdf(m,df)<p?lo=m:hi=m}return (lo+hi)/2}
+function fcdf(F,d1,d2){return ibeta(d1/2,d2/2,d1*F/(d1*F+d2))}
+function finv(p,d1,d2){let lo=0,hi=1e4;for(let i=0;i<200;i++){const m=(lo+hi)/2;fcdf(m,d1,d2)<p?lo=m:hi=m}return (lo+hi)/2}
+function ncdf(z){return 0.5*(1+erf(z/Math.SQRT2))}
+function erf(x){const s=Math.sign(x);x=Math.abs(x);const t=1/(1+0.3275911*x);const y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x);return s*y}
+const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · 數據與確效',h1:'那個結果可以丟掉嗎？',
+lede:'有一個咖啡因結果離其他結果很遠。用 Dixon Q 和 Grubbs 檢定測試它，看兩個離群值如何互相掩蓋，看簡單的 2 倍標準差規則多常丟掉完全正常的數據，並比較平均值、中位數與穩健估計。',
+cH:'1 · 測試可疑結果',cS:'圓點：你的結果；最極端的那個（珊瑚色圈）是可疑值。Q = 間隔 / 全距。G = |可疑值 − 平均| / s。各自和這個 n 的 95% 臨界值比較。',
+lV:'最後一個結果的數值（mg/L）',kQ:'Dixon Q · 臨界值',kG:'Grubbs G · 臨界值',kM:'平均 · 中位數',
+c2H:'2 · 好數據多常被丟掉？',c2S:'從同一個常態分布抽出 1000 組、每組 n 個結果，完全沒有離群值。長條：某規則在一組中至少標出一個結果的比例。',lN:'每組結果數',k2s:'2 倍 SD 規則：被標出的組',kGr:'Grubbs 95%：被標出的組',
+c3H:'3 · 用穩健估計取代剔除',c3S:'第 1 部分的數據：被可疑值拉動的平均與 s、中位數與以 MAD 為基礎的穩健 s，以及降低極端值權重而不刪除它的 Huber 估計。',
+fH:'圖背後的數字',fP:'Dixon Q 臨界值（95%，雙尾）n = 3–10：0.970、0.829、0.710、0.625、0.568、0.526、0.493、0.466（Rorabacher 1991）。Grubbs 臨界值由 G = (n − 1)/√n · √(t²/(n − 2 + t²)) 計算，t 取 α/(2n)、自由度 n − 2。Huber 估計使用 c = 1.5 與 MAD 尺度，反覆計算。咖啡因數據為示意。',
+e1H:'先找原因',e1:'稀釋錯誤、氣泡、打錯字，都是剔除結果的理由。統計檢定本身只說明這個值不尋常。',
+e2H:'只檢定一次',e2:'每剔除一個就再檢定一次，數據越來越少、s 越來越小，最後連好結果都像離群值。',
+e3H:'n 小時很難',e3:'只有三個結果時，Q 必須超過 0.970：幾乎什麼都剔除不了，沒有原因時也不該剔除。',
+e4H:'穩健統計',e4:'中位數和 Huber 型估計保留每一個結果，但限制極端值的拉力（Analytical Methods Committee，1989）。',
+smH:'這個模型簡化了什麼',sm1:'一次只檢定一個可疑值；真實數據可能有好幾個。',sm2:'所有 n 都使用簡單的 Q 比值（r10）；Dixon 對較大的 n 定義了其他比值。',sm3:'兩種檢定都假設其餘結果呈常態分布。',
+hub:'看見分子全部互動模擬',ai:'本頁由 AI 輔助製作。'}};
+const nm=o=>LANG==='en'?o.en:o.zh;const QC={3:.970,4:.829,5:.710,6:.625,7:.568,8:.526,9:.493,10:.466};
+const PRE={ours:{en:'Five results, one high',zh:'五個結果，一個偏高'},three:{en:'Only three results',zh:'只有三個結果'},mask:{en:'Two high results',zh:'兩個偏高結果'},clean:{en:'No outlier',zh:'沒有離群值'},typo:{en:'Known pipetting error',zh:'已知移液錯誤'}};
+const PV={ours:{base:[95.6,96.1,95.8,96.3],v:98.9},three:{base:[95.8,96.1],v:98.9},mask:{base:[95.6,95.8,96.0,96.1,96.3,98.7],v:98.9},clean:{base:[95.6,96.1,95.8,96.3],v:96.6},typo:{base:[95.6,96.1,95.8,96.3,96.0,95.9],v:100.9}};
+const S={pre:'ours',base:[95.6,96.1,95.8,96.3],v:98.9,n:10};let M={},SIM={};
+const W1=1100,H1=360,W2=1100,H2=260,W3=1100,H3=250;let c1,c2,c3;
+function mul(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function gauss(R){let u=0;while(u===0)u=R();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*R())}
+function stat(x){const n=x.length,m=x.reduce((a,b)=>a+b,0)/n,s=Math.sqrt(x.reduce((a,b)=>a+(b-m)**2,0)/(n-1));return {n,m,s}}
+const med=x=>{const y=x.slice().sort((a,b)=>a-b),n=y.length;return n%2?y[(n-1)/2]:(y[n/2-1]+y[n/2])/2};
+function Gc(n){const t=tinv(1-0.05/(2*n),n-2);return (n-1)/Math.sqrt(n)*Math.sqrt(t*t/(n-2+t*t))}
+function huber(x){const md=med(x),mad=med(x.map(v=>Math.abs(v-md)));let s=1.483*mad||1e-6,mu=md;for(let k=0;k<50;k++){const c=1.5*s;const y=x.map(v=>Math.max(mu-c,Math.min(mu+c,v)));mu=y.reduce((a,b)=>a+b,0)/y.length}return {mu,s}}
+function compute(){const x=S.base.concat([S.v]);const st=stat(x),n=x.length,ys=x.slice().sort((a,b)=>a-b);
+ const hi=Math.abs(ys[n-1]-st.m)>=Math.abs(ys[0]-st.m);const sus=hi?ys[n-1]:ys[0];const gap=hi?ys[n-1]-ys[n-2]:ys[1]-ys[0],range=ys[n-1]-ys[0];
+ const Q=range>0?gap/range:0,qc=QC[n]||null,G=Math.abs(sus-st.m)/st.s,gc=Gc(n);const md=med(x),mad=med(x.map(v=>Math.abs(v-md))),hb=huber(x);
+ M={x,st,n,sus,hi,gap,range,Q,qc,G,gc,md,srob:1.483*mad,hb}}
+function simulate(){const n=S.n,R=mul(7+n);let f2=0,fg=0;const gc=Gc(n);for(let k=0;k<1000;k++){const y=Array.from({length:n},()=>gauss(R));const q=stat(y);const z=y.map(v=>Math.abs(v-q.m)/q.s);const mx=Math.max(...z);if(mx>2)f2++;if(mx>gc)fg++}SIM={f2,fg,gc}}
+function drawOC(){const x=c1,ink=css('--cv-ink'),mut=css('--cv-muted'),grid=css('--cv-grid'),en=LANG==='en';x.clearRect(0,0,W1,H1);x.fillStyle=css('--cv');x.fillRect(0,0,W1,H1);
+ const G={x:50,y:40,w:1000,h:150},lo=95,hi=101.5,X=v=>G.x+(v-lo)/(hi-lo)*G.w;x.strokeStyle=grid;x.lineWidth=1;for(let v=95;v<=101;v+=0.5){x.beginPath();x.moveTo(X(v),G.y);x.lineTo(X(v),G.y+G.h);x.stroke();if(v%1===0){fnt(x,11,500,true);x.fillStyle=mut;x.textAlign='center';x.fillText(v,X(v),G.y+G.h+16)}}
+ fnt(x,12,600);x.fillStyle=mut;x.textAlign='center';x.fillText(en?'caffeine (mg/L)':'咖啡因（mg/L）',G.x+G.w/2,G.y+G.h+34);
+ const ys=M.x.slice().sort((a,b)=>a-b),n=M.n;
+ // range and gap bars
+ const yR=G.y+18,yG=G.y+44;x.strokeStyle=PAL.gray;x.lineWidth=4;x.beginPath();x.moveTo(X(ys[0]),yR);x.lineTo(X(ys[n-1]),yR);x.stroke();fnt(x,11,700);x.fillStyle=mut;x.textAlign='left';x.fillText(en?'range':'全距',X(ys[n-1])+8,yR+4);
+ const ga=M.hi?ys[n-2]:ys[0],gb=M.hi?ys[n-1]:ys[1];x.strokeStyle=PAL.coral;x.lineWidth=6;x.beginPath();x.moveTo(X(ga),yG);x.lineTo(X(gb),yG);x.stroke();x.fillStyle=PAL.coral;x.fillText(en?'gap':'間隔',X(Math.max(ga,gb))+8,yG+4);
+ M.x.forEach((v,i)=>{const y=G.y+95+((i*3)%4)*10;x.beginPath();x.arc(X(Math.min(hi,v)),y,8,0,7);x.fillStyle=PAL.purple;x.fill();x.lineWidth=1.2;x.strokeStyle=ink;x.stroke();if(v===M.sus){x.beginPath();x.arc(X(Math.min(hi,v)),y,15,0,7);x.strokeStyle=PAL.coral;x.lineWidth=3;x.stroke()}});
+ const mk=(v,col,lab,dy)=>{x.strokeStyle=col;x.lineWidth=3;x.beginPath();x.moveTo(X(v),G.y+70);x.lineTo(X(v),G.y+G.h);x.stroke();fnt(x,11,800);x.fillStyle=col;x.textAlign='center';x.fillText(lab,X(v),G.y+G.h+52+dy)};mk(M.st.m,PAL.teal,(en?'mean ':'平均 ')+M.st.m.toFixed(2),0);mk(M.md,PAL.gold,(en?'median ':'中位數 ')+M.md.toFixed(2),16);
+ // test bars
+ const bar=(y,val,crit,lab,maxv)=>{const B={x:250,w:680},BX=v=>B.x+Math.min(1,v/maxv)*B.w;x.fillStyle=css('--cv-grid');x.fillRect(B.x,y,B.w,20);const sig=crit&&val>crit;x.fillStyle=sig?PAL.coral:PAL.teal;x.fillRect(B.x,y,BX(val)-B.x,20);if(crit){x.strokeStyle=ink;x.lineWidth=3;x.beginPath();x.moveTo(BX(crit),y-6);x.lineTo(BX(crit),y+26);x.stroke()}
+  fnt(x,13,800);x.fillStyle=ink;x.textAlign='right';x.fillText(lab,B.x-14,y+15);x.textAlign='left';x.fillText(val.toFixed(3)+(crit?'  /  '+crit.toFixed(3):''),B.x+B.w+10,y+15)};
+ bar(296,M.Q,M.qc,'Dixon Q',1);bar(328,M.G,M.gc,'Grubbs G',3);x.textAlign='left'}
+function drawSim(){const x=c2,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';x.clearRect(0,0,W2,H2);x.fillStyle=css('--cv');x.fillRect(0,0,W2,H2);
+ const B={x:260,w:700},BX=v=>B.x+v/1000*B.w;[[SIM.f2,PAL.coral,en?'2-SD rule':'2 倍 SD 規則',60],[SIM.fg,PAL.teal,en?'Grubbs 95%':'Grubbs 95%',150]].forEach(([v,col,lab,y])=>{x.fillStyle=css('--cv-grid');x.fillRect(B.x,y,B.w,44);x.fillStyle=col;x.fillRect(B.x,y,Math.min(B.w,BX(v)-B.x),44);fnt(x,14,800);x.fillStyle=ink;x.textAlign='right';x.fillText(lab,B.x-14,y+28);x.textAlign='left';x.fillText((v/10).toFixed(1)+'%',Math.min(B.x+B.w,BX(v))+10,y+28)});
+ fnt(x,12,600);x.fillStyle=mut;x.textAlign='left';x.fillText(en?`no real outliers in any set · n = ${S.n} · Grubbs critical G = ${SIM.gc.toFixed(2)}`:`每組都沒有真正的離群值 · n = ${S.n} · Grubbs 臨界 G = ${SIM.gc.toFixed(2)}`,B.x,30);
+ [0,20,40,60,80,100].forEach(p=>{fnt(x,11,500,true);x.fillStyle=mut;x.textAlign='center';x.fillText(p+'%',B.x+p/100*B.w,230)})}
+function drawRB(){const x=c3,ink=css('--cv-ink'),mut=css('--cv-muted'),grid=css('--cv-grid'),en=LANG==='en';x.clearRect(0,0,W3,H3);x.fillStyle=css('--cv');x.fillRect(0,0,W3,H3);
+ const lo=94,hi=100,X=v=>300+(v-lo)/(hi-lo)*700;x.strokeStyle=grid;x.lineWidth=1;for(let v=lo;v<=hi;v++){x.beginPath();x.moveTo(X(v),20);x.lineTo(X(v),200);x.stroke();fnt(x,11,500,true);x.fillStyle=mut;x.textAlign='center';x.fillText(v,X(v),218)}
+ const row=(y,m,s,col,lab)=>{x.strokeStyle=col;x.lineWidth=7;x.beginPath();x.moveTo(X(Math.max(lo,m-s)),y);x.lineTo(X(Math.min(hi,m+s)),y);x.stroke();x.beginPath();x.arc(X(m),y,8,0,7);x.fillStyle=col;x.fill();fnt(x,13,800);x.fillStyle=ink;x.textAlign='right';x.fillText(lab,280,y+5);x.textAlign='left';x.fillText(`${m.toFixed(2)} ± ${s.toFixed(2)}`,X(Math.min(hi,m+s))+12,y+5)};
+ row(50,M.st.m,M.st.s,PAL.coral,en?'mean ± s':'平均 ± s');row(110,M.md,M.srob,PAL.gold,en?'median ± 1.483·MAD':'中位數 ± 1.483·MAD');row(170,M.hb.mu,M.hb.s,PAL.teal,en?'Huber estimate':'Huber 估計');x.textAlign='left'}
+function fill(){$('presets').innerHTML=Object.keys(PRE).map(k=>`<button class="btn" type="button" data-p="${k}" aria-pressed="${k===S.pre}">${nm(PRE[k])}</button>`).join('');$('presets').querySelectorAll('button').forEach(b=>b.onclick=()=>set(Object.assign({pre:b.dataset.p},PV[b.dataset.p])));
+ $('ns').innerHTML=[5,10,20,30].map(v=>`<button type="button" data-v="${v}" aria-pressed="${S.n===v}">${v}</button>`).join('');$('ns').querySelectorAll('button').forEach(b=>b.onclick=()=>set({n:+b.dataset.v}));
+ $('vr').value=S.v;$('vv').textContent=S.v.toFixed(1)}
+function stats(){const en=LANG==='en';const qs=M.qc&&M.Q>M.qc,gs=M.G>M.gc;const yes=en?'outlier':'離群',no=en?'keep':'保留';
+ $('sQ').textContent=M.qc?`${M.Q.toFixed(3)} · ${M.qc.toFixed(3)} · ${qs?yes:no}`:(en?'n > 10: not tabulated here':'n > 10：此處未列表');$('sQ').className='v '+(qs?'warn':'ok');
+ $('sG').textContent=`${M.G.toFixed(3)} · ${M.gc.toFixed(3)} · ${gs?yes:no}`;$('sG').className='v '+(gs?'warn':'ok');$('sM').textContent=`${M.st.m.toFixed(2)} · ${M.md.toFixed(2)}`;
+ $('s2s').textContent=(SIM.f2/10).toFixed(1)+'%';$('sGr').textContent=(SIM.fg/10).toFixed(1)+'%';
+ const o=[];o.push(en?`Suspect ${M.sus.toFixed(1)} mg/L: Q = ${M.gap.toFixed(2)} / ${M.range.toFixed(2)} = ${M.Q.toFixed(3)}${M.qc?` against ${M.qc.toFixed(3)}`:''}; G = ${M.G.toFixed(3)} against ${M.gc.toFixed(3)} (n = ${M.n}).`:`可疑值 ${M.sus.toFixed(1)} mg/L：Q = ${M.gap.toFixed(2)} / ${M.range.toFixed(2)} = ${M.Q.toFixed(3)}${M.qc?`，臨界 ${M.qc.toFixed(3)}`:''}；G = ${M.G.toFixed(3)}，臨界 ${M.gc.toFixed(3)}（n = ${M.n}）。`);
+ if(S.pre==='mask')o.push(en?'Two high results hide each other: the gap between them is tiny, so Q is small, and together they inflate s, so G is small too. This is masking.':'兩個偏高結果互相掩蓋：彼此間隔很小，Q 就小；兩者一起把 s 撐大，G 也變小。這就是遮蔽效應。');
+ if(S.pre==='three')o.push(en?'With three results Q must exceed 0.970. Almost no single result can be rejected.':'只有三個結果時，Q 必須超過 0.970。幾乎沒有任何結果能被剔除。');
+ if(S.pre==='typo')o.push(en?'A test says only that the value is unusual. If the notebook shows a dilution or typing error, that, not the test, is the reason to remove or correct it.':'檢定只說明這個值不尋常。如果記錄本顯示稀釋或打字錯誤，那才是剔除或更正它的理由，而不是檢定本身。');
+ o.push(en?`The median (${M.md.toFixed(2)}) and Huber estimate (${M.hb.mu.toFixed(2)}) move much less than the mean (${M.st.m.toFixed(2)}).`:`中位數（${M.md.toFixed(2)}）和 Huber 估計（${M.hb.mu.toFixed(2)}）的移動比平均值（${M.st.m.toFixed(2)}）小得多。`);
+ o.push(en?`With ${S.n} good results per set, the 2-SD rule flags at least one result in ${(SIM.f2/10).toFixed(0)}% of sets; Grubbs keeps this near 5%.`:`每組 ${S.n} 個正常結果時，2 倍 SD 規則在 ${(SIM.f2/10).toFixed(0)}% 的組中至少標出一個；Grubbs 把這個比例維持在 5% 左右。`);
+ $('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${o.map(s=>`<li>${s}</li>`).join('')}</ul>`}
+function set(o){Object.assign(S,o);compute();simulate();fill();drawOC();drawSim();drawRB();stats()}
+function refresh(){c1=setup($('oc'),W1,H1);c2=setup($('sim2'),W2,H2);c3=setup($('rb'),W3,H3);drawOC();drawSim();drawRB()}
+function applyLang(){applyI18n(TX);fill();refresh();stats()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+$('vr').oninput=e=>{S.pre=null;S.v=+e.target.value;compute();$('vv').textContent=S.v.toFixed(1);drawOC();drawRB();stats();$('presets').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed','false'))};
+window.__sim={S,set,PRE,PV,refresh,tick(){},setLang(l){LANG=l;applyLang()},ro(){return {Q:$('sQ').textContent,G:$('sG').textContent,M:$('sM').textContent,F2:$('s2s').textContent,FG:$('sGr').textContent,Qv:M.Q.toFixed(3),Gv:M.G.toFixed(3)}}};
+compute();simulate();applyLang();addEventListener('resize',refresh);matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);
+
+})();</script></body></html>
