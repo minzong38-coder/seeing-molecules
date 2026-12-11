@@ -648,7 +648,10 @@ const SIMS = [
     zh:{name:"LOD 與 LOQ", full:"最低能測到多少？", text:"讓空白與樣品分布重疊，看決策極限、偵測極限與定量極限下的偽陽性與偽陰性，再比較四種 LOD 算法，以及標準品配法如何改變結果。", tags:["偵測極限","定量極限","Currie","Hubaux-Vos","LOD"]} },
   { cat:"spec", group:"xray", url:A+"xrf-matrix/", added:"2026-12", bi:true,
     en:{name:"Matrix Effects", full:"Why 50% Iron Does Not Give Half the Signal", text:"See absorption and secondary fluorescence bend XRF calibration curves, and let fundamental parameters solve a stainless steel.", tags:["XRF","matrix effect","fundamental parameters","TXRF"]},
-    zh:{name:"基質效應", full:"為什麼 50% 的鐵不會給出一半的訊號", text:"看吸收與二次螢光怎麼讓 XRF 檢量線彎曲，再讓基本參數法解出不鏽鋼的組成。", tags:["XRF","基質效應","基本參數法","TXRF"]} }
+    zh:{name:"基質效應", full:"為什麼 50% 的鐵不會給出一半的訊號", text:"看吸收與二次螢光怎麼讓 XRF 檢量線彎曲，再讓基本參數法解出不鏽鋼的組成。", tags:["XRF","基質效應","基本參數法","TXRF"]} },
+  { cat:"dv", group:"val", url:A+"standard-addition/", added:"2026-12", bi:true,
+    en:{name:"Standard Addition", full:"When the Matrix Fights Back", text:"Spike the sample itself and extrapolate to zero signal: see how standard addition fixes a matrix that changes the slope, why it cannot fix an interference that adds a constant signal, and how your additions set the uncertainty.", tags:["standard addition","matrix effect","extrapolation","calibration"]},
+    zh:{name:"標準添加法", full:"當基質跟你作對", text:"直接在樣品中加標並外插到訊號為零：看標準添加法如何修正改變斜率的基質效應、為什麼修不了加上固定訊號的干擾，以及加標設計如何決定不確定度。", tags:["標準添加法","基質效應","外插","檢量線"]} }
 ];
 
 const UI = {
