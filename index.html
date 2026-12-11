@@ -9,15 +9,15 @@
    To add a category: append to CATS. To add a simulation: append to SIMS with cat + group. */
 :root{
   --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
-  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --sep:#6a8f3a; --sepchip:#edf3e4; --prep:#8a4f7d; --prepchip:#f3e8f0; --org:#b5651d; --orgchip:#f6ebe0; --ta:#a0522d; --tachip:#f5e9e1; --ec:#3d6fb0; --ecchip:#e6eef8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --sep:#6a8f3a; --sepchip:#edf3e4; --prep:#8a4f7d; --prepchip:#f3e8f0; --org:#b5651d; --orgchip:#f6ebe0; --dv:#6b5b95; --dvchip:#ece8f4; --ta:#a0522d; --tachip:#f5e9e1; --ec:#3d6fb0; --ecchip:#e6eef8;
   --display:"Fraunces",Georgia,"Noto Sans TC",serif; --body:"Inter","Noto Sans TC",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
-  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --sep:#a6cf72; --sepchip:#26331d; --prep:#d99ac8; --prepchip:#3a2535; --org:#f0b07a; --orgchip:#3a2a1d; --ta:#e0a07a; --tachip:#3a261c; --ec:#8fb4e8; --ecchip:#1e2a3a; color-scheme:dark}}
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --sep:#a6cf72; --sepchip:#26331d; --prep:#d99ac8; --prepchip:#3a2535; --org:#f0b07a; --orgchip:#3a2a1d; --dv:#b3a6d6; --dvchip:#2a2438; --ta:#e0a07a; --tachip:#3a261c; --ec:#8fb4e8; --ecchip:#1e2a3a; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
-  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --sep:#a6cf72; --sepchip:#26331d; --prep:#d99ac8; --prepchip:#3a2535; --org:#f0b07a; --orgchip:#3a2a1d; --ta:#e0a07a; --tachip:#3a261c; --ec:#8fb4e8; --ecchip:#1e2a3a; color-scheme:dark}
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --sep:#a6cf72; --sepchip:#26331d; --prep:#d99ac8; --prepchip:#3a2535; --org:#f0b07a; --orgchip:#3a2a1d; --dv:#b3a6d6; --dvchip:#2a2438; --ta:#e0a07a; --tachip:#3a261c; --ec:#8fb4e8; --ecchip:#1e2a3a; color-scheme:dark}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font:16px/1.6 var(--body);overflow-x:clip}
 html[lang="zh-Hant"] body{line-height:1.7}
@@ -149,7 +149,12 @@ const CATS = [
     en:{name:"Thermal Analysis", text:"What happens to a sample as it is heated: mass loss, heat flow and the gases it releases."},
     zh:{name:"熱分析", text:"樣品加熱時發生什麼事：質量損失、熱流與釋出的氣體。"},
     groups:[
-      {id:"ta", en:"Thermal methods", zh:"熱分析方法"} ] }
+      {id:"ta", en:"Thermal methods", zh:"熱分析方法"} ] },
+  { id:"dv", color:"var(--dv)", chip:"var(--dvchip)",
+    en:{name:"Data & Validation", text:"Statistics and method validation every instrument needs: error, confidence, detection limits and uncertainty."},
+    zh:{name:"數據與確效", text:"每種儀器都用得到的統計與方法確效：誤差、信賴區間、偵測極限與不確定度。"},
+    groups:[
+      {id:"val", en:"Method validation & data", zh:"方法確效與數據"} ] }
 ];
 
 // ---- Simulations: add one object per new page. bi:true = page has its own English/Chinese switch. ----
@@ -586,7 +591,10 @@ const SIMS = [
     zh:{name:"自旋偶合", full:"NMR：自旋偶合、分裂樹與 Karplus 曲線", text:"用相鄰質子數與 J 值畫分裂樹，看偶合質子對何時變成二級光譜，並從二面角讀出 J 值。", tags:["NMR","J 偶合","n+1 規則","Karplus"]} },
   { cat:"spec", group:"nmr", url:A+"qnmr/", added:"2026-12", bi:true,
     en:{name:"Quantitative NMR", full:"qNMR: Counting Molecules with NMR", text:"See how a short relaxation delay biases an integral, then calculate purity with an internal standard.", tags:["NMR","qNMR","purity","internal standard"]},
-    zh:{name:"定量 NMR", full:"qNMR：用 NMR 數分子", text:"看弛豫延遲太短如何讓積分偏差，再用內標計算純度。", tags:["NMR","qNMR","純度","內標"]} }
+    zh:{name:"定量 NMR", full:"qNMR：用 NMR 數分子", text:"看弛豫延遲太短如何讓積分偏差，再用內標計算純度。", tags:["NMR","qNMR","純度","內標"]} },
+  { cat:"dv", group:"val", url:A+"error-target/", added:"2026-12", bi:true,
+    en:{name:"Accuracy vs Precision", full:"Random and Systematic Error", text:"Measure caffeine in a cola again and again. Change the bias and the random error, watch the target and the bell curve, and see why averaging shrinks scatter but never removes bias.", tags:["accuracy","precision","bias","standard deviation"]},
+    zh:{name:"準確度與精密度", full:"隨機誤差與系統誤差", text:"反覆測可樂裡的咖啡因。調整偏差與隨機誤差，看靶圖與鐘形曲線怎麼變，理解為什麼平均可以縮小散布、卻永遠消不掉偏差。", tags:["準確度","精密度","偏差","標準差"]} }
 ];
 
 const UI = {
