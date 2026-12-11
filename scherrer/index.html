@@ -1,0 +1,252 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>XRD peak width: Scherrer crystallite size, microstrain and the Williamson–Hall plot | Seeing Molecules</title>
+<meta name="description" content="Interactive simulation: change crystallite size, microstrain and instrumental width for a CeO2 powder, see the peaks broaden, compare Scherrer sizes with and without instrument correction, and separate size and strain in a Williamson–Hall plot.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+#sp,#sg{min-width:760px}
+.stat .v.warn{color:#e76f51}.stat .v.ok{color:#2a9d8f}
+.ctl .v{font-family:var(--mono);font-weight:600;min-width:56px}
+
+</style></head><body>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · X-ray methods</span>
+      <h1 data-i="h1">What Peak Width Tells You: Scherrer and Williamson–Hall</h1>
+      <p class="lede" data-i="lede">Small crystallites and strained lattices both make XRD peaks wider, and so does the instrument. Shrink the crystallites of a CeO₂ powder, add microstrain and instrumental broadening, and see how the Scherrer equation and a Williamson–Hall plot pull the effects apart.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card" id="sec1">
+    <div class="card-h"><h2 data-i="cH">1 · Broadened peaks</h2><span class="sub" data-i="cS">CeO₂ (ceria), Cu Kα. Black: measured pattern. The inset zooms on the (111) peak; the dashed line is the instrument alone. Sample broadening β = Kλ/(τ cos θ) + 4ε tan θ, combined with the instrument in quadrature.</span></div>
+    <div class="controls first"><div class="ctl presets" id="presets"></div></div>
+    <div class="controls">
+      <div class="ctl"><label data-i="lT">Crystallite size τ</label><input type="range" id="lt" min="0" max="1" step="0.001"><span class="val" id="vT"></span></div>
+      <div class="ctl"><label data-i="lE">Microstrain ε</label><input type="range" id="ep" min="0" max="0.5" step="0.01"><span class="val" id="vE"></span></div>
+      <div class="ctl"><label data-i="lI">Instrument width</label><input type="range" id="bi" min="0.02" max="0.2" step="0.005"><span class="val" id="vI"></span></div>
+      <div class="ctl"><label data-i="lC">Subtract instrument</label><div class="seg" id="cs"></div></div>
+    </div>
+    <div class="cv-scroll"><canvas id="sp" aria-label="CeO2 pattern"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="kB">(111) width, FWHM</span><span class="v" id="sB"></span></div>
+      <div class="stat"><span class="k" data-i="kS">Scherrer size from (111)</span><span class="v" id="sS"></span></div>
+      <div class="stat"><span class="k" data-i="kW">Williamson–Hall size</span><span class="v" id="sW"></span></div>
+      <div class="stat"><span class="k" data-i="kE">Williamson–Hall strain</span><span class="v" id="sE"></span></div>
+    </div>
+  </section>
+
+  <section class="card" id="sec2">
+    <div class="card-h"><h2 data-i="c2H">2 · Williamson–Hall plot</h2><span class="sub" data-i="c2S">For every peak, plot β cos θ against 4 sin θ. Size broadening is the same for all peaks (a flat line at Kλ/τ); strain broadening grows with angle (slope ε).</span></div>
+    <div class="cv-scroll"><canvas id="sw" aria-label="Williamson-Hall plot"></canvas></div>
+  </section>
+
+  <section class="detail">
+    <div class="card notes" id="notes"></div>
+    <section class="card formula">
+      <h3 data-i="fH">Numbers behind the picture</h3>
+      <div class="row"><span class="eqb">τ = Kλ / (β cos θ)</span><span class="eqb">β cos θ = Kλ/τ + 4ε sin θ</span><span class="eqb">β² = β<sub>obs</sub>² − β<sub>inst</sub>²</span></div>
+      <p data-i="fP">K = 0.9, λ = 1.5406 Å (Cu Kα1), β in radians of 2θ. Peak positions and intensities of CeO₂ (a = 5.411 Å) from pymatgen. Peaks are drawn as Gaussians whose width combines sample and instrument in quadrature; the Williamson–Hall fit uses the instrument-corrected widths of the eight peaks. Real analyses use Voigt profiles and a measured instrument standard.</p>
+    </section>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">Why small crystals give wide peaks</h3><p data-i="e1">Exact cancellation away from the Bragg angle needs many planes. A crystallite only a few nanometres thick has too few, so intensity spills over a range of angles.</p></div>
+    <div class="card"><h3 data-i="e2H">Size is not particle size</h3><p data-i="e2">Scherrer gives the size of coherently diffracting domains. A 1 µm particle made of 20 nm domains gives 20 nm, and it is a volume-weighted average.</p></div>
+    <div class="card"><h3 data-i="e3H">The upper limit</h3><p data-i="e3">Above roughly 100–200 nm, size broadening becomes smaller than the instrument's own width and cannot be measured reliably.</p></div>
+    <div class="card"><h3 data-i="e4H">Beyond single peaks</h3><p data-i="e4">Rietveld refinement fits the entire pattern with a structural model, refining cell, positions, peak shapes and phase fractions together.</p></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">Gaussian peaks and quadrature subtraction; size broadening is closer to Lorentzian.</li>
+      <li data-i="sm2">All crystallites have the same size and the strain is isotropic.</li>
+      <li data-i="sm3">No Kα2, background or noise.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol id="refs">
+      <li>Patterson, A. L. The Scherrer Formula for X-Ray Particle Size Determination. Phys. Rev. 1939, 56, 978–982. doi:10.1103/PhysRev.56.978</li>
+      <li>Williamson, G. K.; Hall, W. H. X-ray Line Broadening from Filed Aluminium and Wolfram. Acta Metall. 1953, 1, 22–31. doi:10.1016/0001-6160(53)90006-6</li>
+      <li>Rietveld, H. M. A Profile Refinement Method for Nuclear and Magnetic Structures. J. Appl. Crystallogr. 1969, 2, 65–71. doi:10.1107/S0021889869006558</li>
+      <li>Holder, C. F.; Schaak, R. E. Tutorial on Powder X-ray Diffraction for Characterizing Nanoscale Materials. ACS Nano 2019, 13, 7359–7365. doi:10.1021/acsnano.9b05157</li>
+    </ol>
+  </footer>
+</div>
+
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+const PK=[[28.55, 100.0, "111"], [33.08, 29.1, "200"], [47.49, 54.5, "220"], [56.35, 44.3, "311"], [59.09, 8.4, "222"], [69.42, 8.2, "400"], [76.71, 17.8, "331"], [79.08, 11.5, "420"]];
+const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · X 射線方法',h1:'峰寬告訴你什麼：Scherrer 與 Williamson–Hall',
+lede:'晶粒小、晶格有應變，都會讓 XRD 峰變寬，儀器本身也會。把 CeO₂ 粉末的晶粒縮小、加上微應變與儀器展寬，看 Scherrer 方程式和 Williamson–Hall 圖怎麼把這些效應分開。',
+cH:'1 · 變寬的峰',cS:'CeO₂（二氧化鈰），Cu Kα。黑線：量到的繞射圖。小圖放大 (111) 峰；虛線是只有儀器時的峰。樣品展寬 β = Kλ/(τ cos θ) + 4ε tan θ，再與儀器展寬平方相加。',
+lT:'晶粒大小 τ',lE:'微應變 ε',lI:'儀器寬度',lC:'扣除儀器',kB:'(111) 半高寬',kS:'由 (111) 的 Scherrer 大小',kW:'Williamson–Hall 大小',kE:'Williamson–Hall 應變',
+c2H:'2 · Williamson–Hall 圖',c2S:'每個峰畫 β cos θ 對 4 sin θ。晶粒大小造成的展寬對所有峰都一樣（高度 Kλ/τ 的水平線）；應變造成的展寬隨角度增加（斜率 ε）。',
+fH:'圖背後的數字',fP:'K = 0.9，λ = 1.5406 Å（Cu Kα1），β 以 2θ 的弧度表示。CeO₂（a = 5.411 Å）的峰位與強度由 pymatgen 計算。峰畫成高斯形，寬度由樣品與儀器平方相加；Williamson–Hall 擬合使用八個峰扣除儀器後的寬度。真實分析使用 Voigt 峰形與實測的儀器標準品。',
+e1H:'為什麼小晶粒的峰比較寬',e1:'偏離 Bragg 角時要完全抵消，需要很多層平面。只有幾奈米厚的晶粒平面太少，強度就散布到一段角度範圍。',
+e2H:'大小不等於顆粒大小',e2:'Scherrer 給的是同調繞射區域的大小。一顆由 20 nm 區域組成的 1 µm 顆粒，得到的是 20 nm，而且是體積加權平均。',
+e3H:'上限',e3:'大約超過 100 到 200 nm，晶粒造成的展寬就比儀器本身的寬度還小，無法可靠量測。',
+e4H:'不只看單一峰',e4:'Rietveld 精算用結構模型擬合整張繞射圖，同時精修晶胞、原子位置、峰形與各晶相比例。',
+smH:'這個模型簡化了什麼',sm1:'高斯峰與平方相減；晶粒大小的展寬其實比較接近 Lorentz 形。',sm2:'所有晶粒大小相同，應變是等向的。',sm3:'沒有 Kα2、背景與雜訊。',
+hub:'看見分子全部互動模擬',ai:'本頁以 AI 輔助製作。'}};
+const PRE={big:{en:'200 nm crystals',zh:'200 nm 晶粒',v:{tau:200,eps:0,bi:0.08,corr:true}},nano:{en:'10 nm nanocrystals',zh:'10 nm 奈米晶',v:{tau:10,eps:0,bi:0.08,corr:true}},strain:{en:'10 nm + 0.3% strain',zh:'10 nm＋0.3% 應變',v:{tau:10,eps:0.3,bi:0.08,corr:true}},nocorr:{en:'50 nm, instrument not subtracted',zh:'50 nm，未扣儀器',v:{tau:50,eps:0,bi:0.1,corr:false}}};
+const S={tau:10,eps:0,bi:0.08,corr:true,pre:'nano'};const nm=o=>LANG==='en'?o.en:o.zh;
+const K=0.9,LAM=0.15406,rad=Math.PI/180;
+const lt2tau=v=>Math.pow(10,0.3+v*(2.4-0.3)),tau2lt=t=>(Math.log10(t)-0.3)/2.1;
+let M={};
+function bS(t2){const th=t2/2*rad;return K*LAM/(S.tau*Math.cos(th))+4*(S.eps/100)*Math.tan(th)}
+function compute(){const bi=S.bi*rad;const pts=PK.map(([t2,I])=>{const bs=bS(t2);const bo=Math.sqrt(bs*bs+bi*bi);const bc=S.corr?Math.sqrt(Math.max(bo*bo-bi*bi,1e-12)):bo;const th=t2/2*rad;return {t2,I,bo,bc,x:4*Math.sin(th),y:bc*Math.cos(th)}});
+ const p=pts[0];const sch=K*LAM/(p.bc*Math.cos(p.t2/2*rad));
+ const n=pts.length;const mx=pts.reduce((s,q)=>s+q.x,0)/n,my=pts.reduce((s,q)=>s+q.y,0)/n;let sxy=0,sxx=0;pts.forEach(q=>{sxy+=(q.x-mx)*(q.y-my);sxx+=(q.x-mx)**2});const sl=sxy/sxx,ic=my-sl*mx;
+ const bsz=K*LAM/(S.tau*Math.cos(p.t2/2*rad));const tr=d=>{const bo=p.bo+d*rad;const bc=S.corr?Math.sqrt(Math.max(bo*bo-bi*bi,1e-12)):bo;return K*LAM/(bc*Math.cos(p.t2/2*rad))};M={lo:tr(0.005),hi:tr(-0.005),pts,sch,sl,ic,wh:ic>0?K*LAM/ic:Infinity,fw:p.bo/rad,small:bsz<bi}}
+const W1=1040,H1=380,W2=1040,H2=330;let c1,c2;
+function drawSP(){const x=c1,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';if(!x)return;x.clearRect(0,0,W1,H1);x.fillStyle=css('--cv');x.fillRect(0,0,W1,H1);
+ const G={x:50,y:40,w:620,h:270};const X=t=>G.x+(t-20)/62*G.w;const Y=v=>G.y+G.h-v/105*G.h;
+ x.strokeStyle=css('--cv-grid');x.lineWidth=1;fnt(x,11,600);x.fillStyle=mut;x.textAlign='center';for(let t=20;t<=80;t+=10){x.beginPath();x.moveTo(X(t),G.y);x.lineTo(X(t),G.y+G.h);x.stroke();x.fillText(t,X(t),G.y+G.h+16)}x.fillText('2θ (°), Cu Kα',G.x+G.w/2,G.y+G.h+34);
+ // areas preserved: height scales as width0/width
+ const prof=(t,useInst)=>{let v=0;M.pts.forEach(p=>{const w=(useInst?S.bi:p.bo/rad);const sg=w/2.3548;const h=p.I*0.12/w;v+=Math.min(h,1e9)*Math.exp(-0.5*((t-p.t2)/sg)**2)});return v};
+ const sc=100/Math.max(...[prof(PK[0][0],false)]);
+ x.beginPath();for(let i=0;i<=1400;i++){const t=20+62*i/1400;const v=prof(t,false)*sc;i?x.lineTo(X(t),Y(v)):x.moveTo(X(t),Y(v))}x.strokeStyle=ink;x.lineWidth=1.8;x.stroke();
+ fnt(x,11,800);x.fillStyle=PAL.teal;x.textAlign='center';PK.filter(p=>p[1]>=15).forEach(p=>x.fillText('('+p[2]+')',X(p[0]),G.y-6));
+ // inset (111)
+ const I={x:720,y:40,w:290,h:270};x.strokeStyle=ink;x.lineWidth=1.2;x.strokeRect(I.x,I.y,I.w,I.h);const t0=PK[0][0];const span=Math.max(2,Math.min(8,M.fw*6));const XI=t=>I.x+(t-(t0-span/2))/span*I.w;
+ const p0=M.pts[0];const hO=0.12/(p0.bo/rad),hI=0.12/S.bi;const mxh=Math.max(hO,hI);
+ const curve=(w,h,col,dash)=>{x.setLineDash(dash||[]);x.beginPath();for(let i=0;i<=300;i++){const t=t0-span/2+span*i/300;const v=h*Math.exp(-0.5*((t-t0)/(w/2.3548))**2);const py=I.y+I.h-10-v/mxh*(I.h-90);i?x.lineTo(XI(t),py):x.moveTo(XI(t),py)}x.strokeStyle=col;x.lineWidth=2;x.stroke();x.setLineDash([])};
+ curve(S.bi,hI,mut,[5,4]);curve(p0.bo/rad,hO,ink);
+ const hh=I.y+I.h-10-(hO/2)/mxh*(I.h-90);x.strokeStyle=PAL.coral;x.lineWidth=2;x.beginPath();x.moveTo(XI(t0-p0.bo/rad/2),hh);x.lineTo(XI(t0+p0.bo/rad/2),hh);x.stroke();
+ fnt(x,12,800);x.fillStyle=ink;x.textAlign='left';x.fillText('(111) '+t0.toFixed(2)+'°',I.x+8,I.y+18);fnt(x,12,800);x.fillStyle=PAL.coral;x.fillText('FWHM '+M.fw.toFixed(3)+'°',I.x+8,I.y+36);fnt(x,11,700);x.fillStyle=mut;x.fillText((en?'dashed: instrument ':'虛線：儀器 ')+S.bi.toFixed(3)+'°',I.x+8,I.y+54);
+ fnt(x,10,600);x.textAlign='center';x.fillText('± '+(span/2).toFixed(1)+'°',I.x+I.w/2,I.y+I.h+14)}
+function drawSW(){const x=c2,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';if(!x)return;x.clearRect(0,0,W2,H2);x.fillStyle=css('--cv');x.fillRect(0,0,W2,H2);
+ const G={x:110,y:30,w:880,h:240};const ymax=Math.max(0.005,...M.pts.map(p=>p.y))*1.25;const X=v=>G.x+(v-0)/3*G.w,Y=v=>G.y+G.h-v/ymax*G.h;
+ x.strokeStyle=ink;x.lineWidth=1.5;x.beginPath();x.moveTo(G.x,G.y);x.lineTo(G.x,G.y+G.h);x.lineTo(G.x+G.w,G.y+G.h);x.stroke();
+ fnt(x,11,600);x.fillStyle=mut;x.textAlign='center';[0,0.5,1,1.5,2,2.5,3].forEach(v=>x.fillText(v,X(v),G.y+G.h+16));x.fillText('4 sin θ',G.x+G.w/2,G.y+G.h+34);
+ x.textAlign='right';[0,0.25,0.5,0.75,1].forEach(f=>x.fillText((f*ymax*1000).toFixed(1),G.x-8,Y(f*ymax)+4));x.save();x.translate(G.x-62,G.y+G.h/2);x.rotate(-Math.PI/2);x.textAlign='center';x.fillText('β cos θ (×10⁻³ rad)',0,0);x.restore();
+ x.strokeStyle=PAL.coral;x.lineWidth=2.5;x.beginPath();x.moveTo(X(0),Y(M.ic));x.lineTo(X(3),Y(M.ic+M.sl*3));x.stroke();
+ x.setLineDash([5,4]);x.strokeStyle=PAL.teal;x.beginPath();const ics=K*LAM/S.tau;x.moveTo(X(0),Y(ics));x.lineTo(X(3),Y(ics));x.stroke();x.setLineDash([]);
+ M.pts.forEach(p=>ball(x,X(p.x),Y(p.y),6,PAL.blue,ink));
+ fnt(x,12,800);x.textAlign='left';x.fillStyle=PAL.coral;x.fillText((en?'fit: intercept → τ = ':'擬合：截距 → τ = ')+(isFinite(M.wh)?M.wh.toFixed(1)+' nm':'∞')+(en?', slope → ε = ':'，斜率 → ε = ')+(M.sl*100).toFixed(2)+' %',G.x+12,G.y+14);x.fillStyle=PAL.teal;x.fillText((en?'size term alone (Kλ/τ, true τ = ':'只有大小項（Kλ/τ，真實 τ = ')+S.tau.toFixed(0)+' nm)',G.x+12,G.y+32)}
+function fill(){$('presets').innerHTML=Object.keys(PRE).map(k=>`<button class="btn" type="button" data-p="${k}" aria-pressed="${k===S.pre}">${nm(PRE[k])}</button>`).join('');$('presets').querySelectorAll('button').forEach(b=>b.onclick=()=>set(Object.assign({pre:b.dataset.p},PRE[b.dataset.p].v)));
+ $('cs').innerHTML=[['true',LANG==='en'?'yes':'是'],['false',LANG==='en'?'no':'否']].map(([v,t])=>`<button type="button" data-v="${v}" aria-pressed="${String(S.corr)===v}">${t}</button>`).join('');$('cs').querySelectorAll('button').forEach(b=>b.onclick=()=>set({corr:b.dataset.v==='true',pre:null}));
+ $('lt').value=tau2lt(S.tau);$('vT').textContent=S.tau.toFixed(S.tau<10?1:0)+' nm';$('ep').value=S.eps;$('vE').textContent=S.eps.toFixed(2)+' %';$('bi').value=S.bi;$('vI').textContent=S.bi.toFixed(3)+'°'}
+function stats(){const en=LANG==='en';$('sB').textContent=M.fw.toFixed(3)+'°';$('sS').textContent=M.sch.toFixed(1)+' nm';$('sW').textContent=isFinite(M.wh)&&M.wh>0?M.wh.toFixed(1)+' nm':'–';$('sE').textContent=(M.sl*100).toFixed(2)+' %';
+ const err=(M.sch/S.tau-1)*100;$('sS').className='v '+(Math.abs(err)<5?'ok':'warn');
+ const o=[];o.push(en?`True crystallite size ${S.tau.toFixed(S.tau<10?1:0)} nm${S.eps>0?', microstrain '+S.eps.toFixed(2)+'%':''}. The (111) peak is ${M.fw.toFixed(3)}° wide; the instrument alone gives ${S.bi.toFixed(3)}°.`:`真實晶粒 ${S.tau.toFixed(S.tau<10?1:0)} nm${S.eps>0?'、微應變 '+S.eps.toFixed(2)+'%':''}。(111) 峰寬 ${M.fw.toFixed(3)}°，只有儀器時是 ${S.bi.toFixed(3)}°。`);
+ o.push(en?`Scherrer on (111) gives ${M.sch.toFixed(1)} nm (${err>=0?'+':''}${err.toFixed(0)}% from the true size).`:`用 (111) 套 Scherrer 得到 ${M.sch.toFixed(1)} nm（與真值差 ${err>=0?'+':''}${err.toFixed(0)}%）。`);
+ if(!S.corr)o.push(en?'The instrument width was not subtracted, so the size is underestimated.':'沒有扣除儀器寬度，所以大小被低估。');
+ if(S.eps>0)o.push(en?'Strain also widens the peak, so Scherrer alone blames everything on size. The Williamson–Hall plot separates the two: the slope is the strain and the intercept gives the size.':'應變也會讓峰變寬，只用 Scherrer 會把全部歸咎於晶粒大小。Williamson–Hall 圖把兩者分開：斜率是應變，截距給出大小。');
+ o.push(en?`A width error of only ±0.005° moves the Scherrer size to ${M.lo<20?M.lo.toFixed(1):M.lo.toFixed(0)}–${M.hi>5000?'>5000':M.hi<20?M.hi.toFixed(1):M.hi.toFixed(0)} nm.`:`峰寬只要差 ±0.005°，Scherrer 大小就會變成 ${M.lo<20?M.lo.toFixed(1):M.lo.toFixed(0)}–${M.hi>5000?'>5000':M.hi<20?M.hi.toFixed(1):M.hi.toFixed(0)} nm。`);if(M.small)o.push(en?'Size broadening is now smaller than the instrument width: the size can no longer be measured reliably.':'晶粒造成的展寬已經比儀器寬度小，大小無法再可靠量測。');
+ $('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${o.map(s=>`<li>${s}</li>`).join('')}</ul>`}
+function set(o){Object.assign(S,o);compute();fill();drawSP();drawSW();stats()}
+function refresh(){c1=setup($('sp'),W1,H1);c2=setup($('sw'),W2,H2);drawSP();drawSW()}
+function applyLang(){applyI18n(TX);fill();refresh();stats()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+let deb=null;$('lt').oninput=e=>{S.tau=lt2tau(+e.target.value);S.pre=null;clearTimeout(deb);deb=setTimeout(()=>set({}),15)};$('ep').oninput=e=>{S.eps=+e.target.value;S.pre=null;clearTimeout(deb);deb=setTimeout(()=>set({}),15)};$('bi').oninput=e=>{S.bi=+e.target.value;S.pre=null;clearTimeout(deb);deb=setTimeout(()=>set({}),15)};
+function tick(dt){}
+window.__sim={S,set,PRE,refresh,tick,M:()=>M,setLang(l){LANG=l;applyLang()},ro(){return {B:$('sB').textContent,S:$('sS').textContent,W:$('sW').textContent,E:$('sE').textContent}}};
+compute();applyLang();addEventListener('resize',refresh);matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);
+
+})();</script></body></html>
