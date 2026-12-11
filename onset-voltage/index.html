@@ -1,0 +1,337 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Electrospray Emitter Bench | Seeing Molecules</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+#anim{min-width:760px}
+</style></head><body>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · Ion source design</span>
+      <h1 data-i="h1">Electrospray Emitter Bench: Onset Voltage and Spray Modes</h1>
+      <p class="lede" data-i="lede">An electrospray emitter only works in a window: too little voltage and the liquid drips or pulses, too much and the meniscus breaks into several jets or the air breaks down into a corona discharge. Choose a solvent, a tip size, a distance, a flow rate and a voltage, and see which mode you get, where the stable cone-jet window lies, and what sets the spray current.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card">
+    <div class="card-h"><h2 data-i="aH">1 · Tune the emitter</h2><span class="sub" data-i="aS">Left: the tip and its meniscus. Right: a mode map of voltage against flow rate for the chosen liquid and geometry; the dot is your setting. Teal droplets with + are charged droplets; purple glow is a gas discharge.</span></div>
+    <div class="controls first"><div class="ctl presets" id="presets"></div></div>
+    <div class="controls">
+      <div class="ctl"><label for="sol" data-i="lblSol">Solvent</label><select id="sol"></select></div>
+      <div class="ctl"><label for="gas" data-i="lblGas">Surrounding gas</label><select id="gas"></select></div>
+      <div class="ctl"><label for="rr" data-i="lblR">Tip outer radius</label><input type="range" id="rr" min="0" max="1" step="0.001"><span class="val" id="vR"></span></div>
+      <div class="ctl"><label for="hh" data-i="lblH">Tip-to-counter-electrode distance</label><input type="range" id="hh" min="5" max="40" step="0.5"><span class="val" id="vH"></span></div>
+    </div>
+    <div class="controls">
+      <div class="ctl"><label for="qq" data-i="lblQ">Flow rate</label><input type="range" id="qq" min="0" max="1" step="0.001"><span class="val" id="vQ"></span></div>
+      <div class="ctl"><label for="kk" data-i="lblK">Conductivity</label><input type="range" id="kk" min="0" max="1" step="0.001"><span class="val" id="vK"></span></div>
+      <div class="ctl"><label for="vv" data-i="lblV">Voltage</label><input type="range" id="vv" min="0" max="10" step="0.01"><span class="val" id="vV"></span></div>
+    </div>
+    <div class="cv-scroll"><canvas id="anim" aria-label="Emitter tip with its spray mode, and a mode map of voltage against flow rate"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="stM">Spray mode</span><span class="v" id="sM"></span></div>
+      <div class="stat"><span class="k" data-i="stO">Cone-jet onset V₀</span><span class="v" id="sO"></span></div>
+      <div class="stat"><span class="k" data-i="stD">Gas discharge starts near</span><span class="v" id="sD"></span></div>
+      <div class="stat"><span class="k" data-i="stI">Spray current</span><span class="v" id="sI"></span></div>
+      <div class="stat"><span class="k" data-i="stJ">Jet diameter</span><span class="v" id="sJ"></span></div>
+    </div>
+  </section>
+
+  <section class="detail">
+    <div class="card notes" id="notes"></div>
+    <section class="card">
+      <div class="card-h"><h2 data-i="bH">2 · The onset equation</h2><span class="sub" data-i="bS">Smith (1986) fitted the onset of the cone-jet with one empirical constant. Watch which term each slider changes.</span></div>
+      <div id="eqbox" style="padding:12px 16px 16px;font-size:14px;display:flex;flex-direction:column;gap:8px"></div>
+    </section>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">Four modes</h3><p data-i="e1">As the voltage rises the meniscus drips, then pulses (a cusp forms, sprays and relaxes, up to a few hundred times a second), then holds a steady Taylor cone with a thin jet: the cone-jet. Higher still, several jets form around the rim. Only the cone-jet gives a steady ion current.</p></div>
+    <div class="card"><h3 data-i="e2H">What sets V₀</h3><p data-i="e2">V₀ grows with the square root of surface tension and tip radius, but only with the logarithm of the distance. A finer tip or a lower-surface-tension solvent lowers it a lot; moving the counter electrode changes it little.</p></div>
+    <div class="card"><h3 data-i="e3H">Why water is hard</h3><p data-i="e3">For liquids above about 0.05 N/m the field needed for a cone is larger than the field that breaks down air at the tip, so a corona discharge appears first. Adding organic solvent lowers the surface tension; Smith sprayed pure water in SF₆, a gas that resists breakdown.</p></div>
+    <div class="card"><h3 data-i="e4H">What sets the current</h3><p data-i="e4">Inside the cone-jet window the current follows I ≈ f(ε)(γQK/ε)^½, with f(ε) near 18 for ε above about 40. It depends on flow and conductivity, hardly on voltage. Lower flow and higher conductivity make a thinner jet and smaller droplets.</p></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">V₀ uses Smith's fitted form with A = 0.667 for a capillary facing a plane; real sources have curtain plates, gas flows and heated inlets that change the field.</li>
+      <li data-i="sm2">The discharge threshold is a tip breakdown field that falls as 1/√r, scaled so that the cut-off falls near 0.05 N/m in air for any tip; it is a teaching estimate, not a prediction for your source. SF₆ is taken as 2.5 times stronger than air.</li>
+      <li data-i="sm3">The upper flow limit (about 10 µL/min for a 100 µm tip) and the multi-jet boundary are illustrative; the minimum flow uses the scaling Q ≈ γεε₀/(ρK).</li>
+      <li data-i="sm4">f(ε) is set to 18 above ε = 40 and reduced in proportion below it; for low-ε solvents the real value falls faster.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol id="refs">
+      <li>Smith, D. P. H. The electrohydrodynamic atomization of liquids. IEEE Trans. Ind. Appl. 1986, IA-22, 527–535. doi:10.1109/TIA.1986.4504754</li>
+      <li>Fernández de la Mora, J.; Loscertales, I. G. The current emitted by highly conducting Taylor cones. J. Fluid Mech. 1994, 260, 155–184. doi:10.1017/S0022112094003472</li>
+      <li>Wilm, M.; Mann, M. Analytical properties of the nanoelectrospray ion source. Anal. Chem. 1996, 68, 1–8. doi:10.1021/ac9509519</li>
+      <li>Huang, M.-Z.; Cheng, S.-C.; Cho, Y.-T.; Shiea, J. Ambient ionization mass spectrometry: a tutorial. Anal. Chim. Acta 2011, 702, 1–15. doi:10.1016/j.aca.2011.06.017</li>
+    </ol>
+  </footer>
+</div>
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const E0=8.854e-12,COS=Math.cos(49.3*Math.PI/180),A1=0.667;
+const SOL={water:{g:0.072,e:80,rho:997},wm:{g:0.035,e:60,rho:915},meoh:{g:0.0226,e:33,rho:792},acn:{g:0.029,e:37,rho:786},ipa:{g:0.021,e:19,rho:786}};
+const TX={en:{
+ eyebrow:'Seeing Molecules · Interactive simulation · Ion source design',
+ swater:'water (γ 0.072 N/m)',swm:'water/methanol 1:1 (γ ≈ 0.035)',smeoh:'methanol (γ 0.023)',sacn:'acetonitrile (γ 0.029)',sipa:'2-propanol (γ 0.021)',
+ gair:'air',gsf6:'SF₆ (resists breakdown)',
+ pMeOH:'Methanol, 100 µm tip',pWater:'Water, 100 µm tip',pSF6:'Water in SF₆',pNano:'Nanospray tip, 10 µm',pHigh:'High flow, 50 µL/min',pBig:'Thick tip, 500 µm',
+ mOff:'off',mDrip:'dripping',mPulse:'pulsating',mCone:'cone-jet (stable)',mMulti:'multi-jet',mIrreg:'irregular: flow too high',mStarve:'intermittent: flow too low',mDis:'gas discharge (corona)',
+ mapX:'flow rate (µL/min, log)',mapY:'voltage (kV)',tip:'emitter tip',ce:'counter electrode',
+ lDrip:'drip',lPulse:'pulsating',lCone:'cone-jet',lMulti:'multi-jet',lDis:'discharge',lIrr:'irregular',lStarve:'too little flow',
+ notesH:'Reading your setting',
+ hyst:'hysteresis: lower the voltage slowly and the cone holds down to about 0.9 V₀',
+ n_off:'No field worth mentioning: the liquid just sits at the tip.',
+ n_drip:'The field is too weak to shape the meniscus. Drops fall off under their own weight, carrying almost no charge.',
+ n_pulse:'A cusp forms, sprays a burst, then relaxes, again and again. The ion current flickers, and so does the mass spectrum.',
+ n_cone:'A steady Taylor cone with a thin jet. This is the window you want: the current is steady and is set by flow and conductivity, not by voltage.',
+ n_multi:'Too much voltage: the meniscus flattens and several jets form around the rim. The current jumps and the plume spreads.',
+ n_irreg:'More liquid than one cone-jet can carry from this tip. In practice a nebulizing gas is added (pneumatically assisted ESI), the subject of a later episode.',
+ n_starve:'The flow cannot feed a continuous jet: the cone shrinks back and sprays only now and then. Raise the flow or the conductivity changes the minimum.',
+ n_dis:'The field at the tip has passed the breakdown field of the gas. A corona glows, the current rises sharply and is no longer spray current; solvent and discharge ions take over.',
+ n_water:'With this liquid the cone needs a higher voltage than the gas can withstand at the tip: the discharge comes first, at any tip size. Lower the surface tension, or change the gas.',
+ cur:'(at your flow and conductivity)',na:'—'
+},zh:{
+ eyebrow:'看見分子 · 互動模擬 · 游離源設計',h1:'電灑噴頭調校台：起噴電壓與噴霧模式',
+ lede:'電灑噴頭只在一個區間內好用：電壓太低，液體會滴落或脈動；太高，彎月面會分裂成多股噴流，或周圍空氣先崩潰成電暈放電。選溶劑、尖端大小、距離、流速和電壓，看看會得到哪一種模式、穩定的錐噴區間在哪裡，以及噴霧電流由什麼決定。',
+ aH:'1 · 調整噴頭',aS:'左邊是噴頭尖端與彎月面；右邊是依目前液體與幾何畫出的「電壓對流速」模式地圖，圓點是你的設定。帶 + 的青綠色液滴是帶電液滴，紫色光暈是氣體放電。',
+ lblSol:'溶劑',lblGas:'周圍氣體',lblR:'尖端外半徑',lblH:'尖端到對電極的距離',lblQ:'流速',lblK:'導電度',lblV:'電壓',
+ stM:'噴霧模式',stO:'錐噴起始電壓 V₀',stD:'氣體放電約從',stI:'噴霧電流',stJ:'噴流直徑',
+ bH:'2 · 起噴方程式',bS:'Smith（1986）用一個經驗常數擬合錐噴的起始電壓。看看每個滑桿改變的是哪一項。',
+ e1H:'四種模式',e1:'電壓升高時，彎月面先滴落，接著脈動（形成尖端、噴一下、再縮回，最快每秒數百次），然後維持穩定的 Taylor 錐和一條細噴流，也就是錐噴。再高，邊緣會出現多股噴流。只有錐噴能給穩定的離子電流。',
+ e2H:'V₀ 由什麼決定',e2:'V₀ 隨表面張力與尖端半徑的平方根增加，但只隨距離的對數變化。換更細的尖端或表面張力較低的溶劑，V₀ 會降很多；移動對電極則影響很小。',
+ e3H:'為什麼水很難噴',e3:'表面張力高於約 0.05 N/m 的液體，形成錐所需的電場會超過尖端空氣崩潰的電場，所以電暈放電先出現。加入有機溶劑可以降低表面張力；Smith 則在 SF₆（一種不易崩潰的氣體）中成功噴出純水。',
+ e4H:'電流由什麼決定',e4:'在錐噴區間內，電流 I ≈ f(ε)(γQK/ε)^½，ε 大於約 40 時 f(ε) 約為 18。電流取決於流速與導電度，幾乎與電壓無關。流速越低、導電度越高，噴流越細，液滴也越小。',
+ smH:'這個模型簡化了什麼',sm1:'V₀ 採用 Smith 擬合的形式，A = 0.667，幾何是毛細管對平板；實際游離源還有簾板、氣流與加熱入口，會改變電場。',sm2:'放電門檻採用隨 1/√r 變化的尖端崩潰電場，並調整到空氣中不論尖端大小門檻都落在約 0.05 N/m；這是教學估計，不是對你的游離源的預測。SF₆ 以空氣的 2.5 倍計。',sm3:'流速上限（100 µm 尖端約 10 µL/min）與多股噴流的邊界是示意；最小流速用 Q ≈ γεε₀/(ρK) 的尺度關係。',sm4:'ε 大於 40 時 f(ε) 設為 18，低於 40 則按比例降低；低介電常數溶劑的實際值降得更快。',
+ hub:'所有看見分子互動模擬',ai:'AI 輔助製作。',
+ swater:'水（γ 0.072 N/m）',swm:'水／甲醇 1:1（γ ≈ 0.035）',smeoh:'甲醇（γ 0.023）',sacn:'乙腈（γ 0.029）',sipa:'異丙醇（γ 0.021）',
+ gair:'空氣',gsf6:'SF₆（不易崩潰）',
+ pMeOH:'甲醇，100 µm 尖端',pWater:'水，100 µm 尖端',pSF6:'水在 SF₆ 中',pNano:'奈噴尖端，10 µm',pHigh:'高流速 50 µL/min',pBig:'粗尖端 500 µm',
+ mOff:'未加電壓',mDrip:'滴落',mPulse:'脈動',mCone:'錐噴（穩定）',mMulti:'多股噴流',mIrreg:'不規則：流速太高',mStarve:'斷續：流速太低',mDis:'氣體放電（電暈）',
+ mapX:'流速（µL/min，對數）',mapY:'電壓（kV）',tip:'噴頭尖端',ce:'對電極',
+ lDrip:'滴落',lPulse:'脈動',lCone:'錐噴',lMulti:'多股噴流',lDis:'放電',lIrr:'不規則',lStarve:'流量不足',
+ notesH:'解讀你的設定',
+ hyst:'遲滯：慢慢降低電壓，錐可以一直維持到約 0.9 V₀',
+ n_off:'幾乎沒有電場，液體只是停在尖端。',
+ n_drip:'電場太弱，無法改變彎月面形狀。液滴靠自身重量落下，幾乎不帶電。',
+ n_pulse:'形成尖端、噴出一陣，再縮回，周而復始。離子電流忽高忽低，質譜訊號也跟著跳動。',
+ n_cone:'穩定的 Taylor 錐加一條細噴流。這就是你要的區間：電流穩定，而且由流速與導電度決定，不是由電壓決定。',
+ n_multi:'電壓太高：彎月面變平，邊緣出現多股噴流。電流跳動，噴霧範圍變寬。',
+ n_irreg:'液體多到一個錐噴從這個尖端帶不走。實務上會加霧化氣（氣動輔助 ESI），之後的集數再談。',
+ n_starve:'流量不足以維持連續噴流：錐縮回去，只偶爾噴一下。提高流速，或改變導電度（它會改變最小流速）。',
+ n_dis:'尖端電場已超過氣體的崩潰電場。電暈發光，電流急遽上升，但那已經不是噴霧電流；溶劑與放電離子取而代之。',
+ n_water:'用這種液體時，形成錐所需的電壓高於尖端氣體能承受的電壓：不論尖端大小，放電都會先出現。請降低表面張力，或換氣體。',
+ cur:'（在你的流速與導電度下）',na:'—'
+}};
+let LANG=/zh/.test(location.hash)?'zh':'en';const t=k=>TX[LANG][k]??TX.en[k];
+// ---------- physics ----------
+const rOf=u=>10*Math.pow(50,u); // 10–500 µm
+const qOf=u=>0.01*Math.pow(1e4,u); // 0.01–100 µL/min
+const kOf=u=>1e-5*Math.pow(1e4,u); // 1e-5 – 0.1 S/m
+const uOfR=r=>Math.log(r/10)/Math.log(50),uOfQ=q=>Math.log(q/0.01)/Math.log(1e4),uOfK=k=>Math.log(k/1e-5)/Math.log(1e4);
+function V0(g,r,h){return A1*Math.sqrt(2*g*r*COS/E0)*Math.log(4*h/r)}
+function Eb(r,gas){const ec=A1*2*Math.sqrt(2*0.05*COS/(E0*1e-4));return ec*Math.sqrt(1e-4/r)*(gas==='sf6'?2.5:1)}
+function Vd(r,h,gas){return Eb(r,gas)*r*Math.log(4*h/r)/2}
+function model(s){const S=SOL[s.sol];const r=s.r*1e-6,h=s.h*1e-3;const v0=V0(S.g,r,h)/1000,vd=Vd(r,h,s.gas)/1000;
+ const vp=0.82*v0,vext=0.9*v0;const Qm3=s.q*1e-9/60;const qmin=S.g*S.e*E0/(S.rho*s.k)*60e9;const qmax=10*(s.r/100);
+ const vmj=v0*Math.max(1.08,1.32-0.08*Math.log10(Math.max(1,s.q/qmin)));
+ const f=18*Math.min(1,S.e/40);const I=f*Math.sqrt(S.g*Qm3*s.k/S.e);const rs=Math.cbrt(Qm3*S.e*E0/s.k);const dj=0.4*rs*2;
+ return {v0,vd,vp,vext,vmj,qmin,qmax,I,dj,water:v0>=vd}}
+function modeAt(m,V,q,cone){if(V<0.15)return'mOff';if(V>=m.vd)return'mDis';if(V<m.vp)return'mDrip';const on=cone?m.vext:m.v0;if(V<on)return'mPulse';if(q>m.qmax)return'mIrreg';if(q<m.qmin)return'mStarve';if(V>m.vmj)return'mMulti';return'mCone'}
+let st={sol:'meoh',gas:'air',r:100,h:25,q:1,k:1e-3,V:3.0,pre:'MeOH'};let wasCone=false,mode='mCone';
+const PRE={MeOH:{sol:'meoh',gas:'air',r:100,h:25,q:1,k:1e-3,V:3.0},Water:{sol:'water',gas:'air',r:100,h:25,q:1,k:1e-2,V:5.2},SF6:{sol:'water',gas:'sf6',r:100,h:25,q:1,k:1e-2,V:5.2},Nano:{sol:'wm',gas:'air',r:10,h:5,q:0.05,k:5e-2,V:1.2},High:{sol:'meoh',gas:'air',r:100,h:25,q:50,k:1e-3,V:3.0},Big:{sol:'meoh',gas:'air',r:500,h:25,q:5,k:1e-3,V:5.0}};
+// ---------- canvas ----------
+const cv=$('anim');let AW=1200,AH=540,ctx=cv.getContext('2d');
+function refresh(){const dpr=window.devicePixelRatio||1;cv.width=AW*dpr;cv.height=AH*dpr;cv.style.width='100%';cv.style.maxWidth=AW+'px';cv.style.minWidth='760px';ctx.setTransform(dpr,0,0,dpr,0,0);draw()}
+const COL={pur:'#7a5cc4',ion:'#e8892b',teal:'#2a9d8f',coral:'#e76f51'};
+function R(seed){let s=seed>>>0||1;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
+let T=0,SPD=1;const lerp=(a,b,x)=>a+(b-a)*x;
+function txt(s,x,y,o={}){ctx.save();ctx.fillStyle=o.c||css('--cv-ink');ctx.font=`${o.w||600} ${o.sz||14}px Inter, "Noto Sans TC", sans-serif`;ctx.textAlign=o.al||'center';ctx.textBaseline='middle';ctx.fillText(s,x,y);ctx.restore()}
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+function stroke(w=2.5){ctx.lineWidth=w;ctx.strokeStyle=css('--cv-ink');ctx.stroke()}
+function cdrop(x,y,r,a=1,plus=true){if(a<=0)return;ctx.save();ctx.globalAlpha*=a;ctx.fillStyle='rgba(42,157,143,.28)';ctx.strokeStyle=COL.teal;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();ctx.stroke();if(plus&&r>5){ctx.fillStyle=COL.coral;ctx.font=`800 ${Math.max(9,r*0.9)}px Inter`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('+',x,y+0.5)}ctx.restore()}
+function drop(x,y,r,a=1){ctx.save();ctx.globalAlpha*=a;ctx.fillStyle='rgba(120,180,210,.55)';ctx.strokeStyle='#4a7fb5';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();ctx.stroke();ctx.restore()}
+function flow(n,rate,seed,f){const r=R(seed);for(let i=0;i<n;i++){const ph=r(),j=r()-.5;const u=((T*rate+ph)%1+1)%1;f(u,j,i)}}
+const TIP=[250,250];
+function emitter(m){const rp=Math.max(9,Math.min(30,6+st.r*0.05));// drawn half-width
+ ctx.save();ctx.fillStyle='#dfe3e7';rr(30,TIP[1]-rp-8,TIP[0]-30,2*rp+16,5);ctx.fill();stroke();ctx.fillStyle='rgba(120,180,210,.55)';ctx.fillRect(30,TIP[1]-rp+3,TIP[0]-32,2*rp-6);ctx.restore();
+ txt(t('tip'),120,TIP[1]-rp-28,{w:700});txt(`r = ${fmtR(st.r)}`,120,TIP[1]+rp+28,{sz:12,c:css('--cv-muted')});
+ // counter electrode
+ const ceX=TIP[0]+60+st.h*9;ctx.save();ctx.fillStyle='#c9ccd1';rr(ceX,60,16,380,4);ctx.fill();stroke();ctx.restore();txt(t('ce'),ceX+8,460,{w:700});
+ ctx.save();ctx.setLineDash([5,5]);ctx.strokeStyle=css('--cv-muted');ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(TIP[0],420);ctx.lineTo(ceX,420);ctx.stroke();ctx.restore();txt(`h = ${st.h} mm`,(TIP[0]+ceX)/2,405,{sz:12,c:css('--cv-muted')});
+ return {rp,ceX}}
+function meniscus(md,rp,ceX){const x0=TIP[0],y0=TIP[1];ctx.save();ctx.fillStyle='rgba(120,180,210,.75)';ctx.strokeStyle='#4a7fb5';ctx.lineWidth=2.5;
+ const ph=T*6;
+ if(md==='mOff'||md==='mDrip'){const g=md==='mDrip'?((T*0.7)%1):0;const R0=rp*(1+g*0.9);ctx.beginPath();ctx.ellipse(x0,y0+g*rp*0.6,R0*0.7,R0,0,-Math.PI/2,Math.PI/2);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+  if(md==='mDrip'){const u=(T*0.7)%1;if(u>0.75)drop(x0+5,y0+rp+(u-0.75)*600,rp*0.8)}return}
+ if(md==='mPulse'||md==='mStarve'){const fq=md==='mPulse'?1.6:0.6;const u=(T*fq)%1;const sharp=u<0.35?u/0.35:Math.max(0,1-(u-0.35)/0.25);const L=rp*(0.7+sharp*1.6);
+  ctx.beginPath();ctx.moveTo(x0,y0-rp);ctx.quadraticCurveTo(x0+L*0.4,y0-rp*(1-sharp*0.6),x0+L,y0);ctx.quadraticCurveTo(x0+L*0.4,y0+rp*(1-sharp*0.6),x0,y0+rp);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+  if(u>0.25&&u<0.6){flow(8,1.2,7,(v,j)=>{const x=lerp(x0+L,ceX-20,v*0.8),y=y0+j*v*160;cdrop(x,y,lerp(6,3,v),1-v)})}return}
+ if(md==='mCone'||md==='mMulti'||md==='mIrreg'||md==='mDis'){
+  if(md==='mMulti'){ctx.beginPath();ctx.moveTo(x0,y0-rp);ctx.quadraticCurveTo(x0+rp*0.5,y0,x0,y0+rp);ctx.closePath();ctx.fill();ctx.stroke();
+   [-0.7,0,0.7].forEach(k=>{const yy=y0+k*rp;ctx.beginPath();ctx.moveTo(x0+rp*0.25*(1-Math.abs(k))-2,yy-5);ctx.lineTo(x0+rp*0.25*(1-Math.abs(k))+16,yy+k*6);ctx.lineTo(x0+rp*0.25*(1-Math.abs(k))-2,yy+5);ctx.closePath();ctx.fill();ctx.stroke()});ctx.restore();
+   flow(30,0.8,5,(v,j,i)=>{const k=[-0.7,0,0.7][i%3];const a=k*0.9+j*0.9;const d=v*(ceX-x0-30);cdrop(x0+20+d*Math.cos(a*0.6),y0+k*rp+d*Math.sin(a*0.6),lerp(6,2.5,v),1-v*0.6)});return}
+  if(md==='mIrreg'){const w=Math.sin(ph)*0.25;ctx.beginPath();ctx.moveTo(x0,y0-rp);ctx.bezierCurveTo(x0+rp*1.2,y0-rp*(1+w),x0+rp*1.8,y0+rp*w,x0+rp*1.3,y0+rp*0.6);ctx.quadraticCurveTo(x0+rp*0.6,y0+rp*1.3,x0,y0+rp);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+   flow(10,0.9,8,(v,j)=>{cdrop(lerp(x0+rp*1.6,ceX-20,v),y0+j*v*220+v*v*60,lerp(12,7,v),1-v*0.5)});flow(4,0.5,9,(v)=>drop(x0+rp*0.8,y0+rp+v*160,rp*0.5,1-v));return}
+  // Taylor cone: half-angle 49.3 deg
+  const L=rp/Math.tan(49.3*Math.PI/180);ctx.beginPath();ctx.moveTo(x0,y0-rp);ctx.lineTo(x0+L,y0-1.5);ctx.lineTo(x0+L,y0+1.5);ctx.lineTo(x0,y0+rp);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x0+L,y0);ctx.lineTo(x0+L+40,y0);ctx.stroke();ctx.restore();
+  if(md==='mDis'){const fl=0.7+0.3*Math.sin(T*25);const gl=ctx.createRadialGradient(x0+L,y0,2,x0+L,y0,60);gl.addColorStop(0,`rgba(170,130,255,${0.9*fl})`);gl.addColorStop(1,'rgba(170,130,255,0)');ctx.fillStyle=gl;ctx.beginPath();ctx.arc(x0+L,y0,60,0,7);ctx.fill();
+   ctx.save();ctx.strokeStyle=COL.pur;ctx.lineWidth=2;for(let k=0;k<3;k++){ctx.beginPath();let x=x0+L,y=y0;ctx.moveTo(x,y);const rg=R(Math.floor(T*12)+k*7);for(let s=0;s<6;s++){x+=12;y+=(rg()-0.5)*26;ctx.lineTo(x,y)}ctx.stroke()}ctx.restore();
+   flow(16,0.9,4,(v,j)=>{ctx.save();ctx.globalAlpha=1-v;ctx.fillStyle=COL.pur;ctx.beginPath();ctx.arc(lerp(x0+L+30,ceX-10,v),y0+j*v*120,4,0,7);ctx.fill();ctx.restore()});return}
+  flow(26,0.55,3,(v,j)=>{const x=lerp(x0+L+40,ceX-20,v),y=y0+j*Math.pow(v,0.8)*200;cdrop(x,y,lerp(7,2.5,v),1-v*0.4)})}}
+function fmtR(r){return r>=100?Math.round(r)+' µm':r.toFixed(r<20?1:0)+' µm'}
+function fmtQ(q){return q>=10?q.toFixed(0):q>=1?q.toFixed(1):q>=0.1?q.toFixed(2):q.toFixed(3)}
+// map
+const MX=690,MY=60,MW=470,MH=380;let VMAX=8;
+function mx(q){return MX+uOfQ(q)*MW}function my(V){return MY+MH-V/VMAX*MH}
+function map(m){VMAX=Math.max(2,Math.ceil(Math.min(10,m.v0*1.9)));ctx.save();ctx.fillStyle=css('--cv');rr(MX-10,MY-10,MW+20,MH+20,10);ctx.fill();ctx.restore();
+ const N=94;for(let i=0;i<N;i++){const q=qOf((i+0.5)/N);for(let j=0;j<76;j++){const V=(j+0.5)/76*VMAX;const md=modeAt(m,V,q,false);const c={mOff:'rgba(0,0,0,0)',mDrip:'rgba(74,127,181,.22)',mPulse:'rgba(233,196,106,.45)',mCone:'rgba(42,157,143,.55)',mMulti:'rgba(231,111,81,.35)',mIrreg:'rgba(138,122,102,.35)',mStarve:'rgba(233,196,106,.25)',mDis:'rgba(122,92,196,.45)'}[md];const x0=Math.round(MX+i*MW/N),x1=Math.round(MX+(i+1)*MW/N),y0=Math.round(MY+MH-(j+1)*MH/76),y1=Math.round(MY+MH-j*MH/76);ctx.fillStyle=c;ctx.fillRect(x0,y0,x1-x0,y1-y0)}}
+ ctx.save();ctx.strokeStyle=css('--cv-ink');ctx.lineWidth=2;ctx.strokeRect(MX,MY,MW,MH);ctx.restore();
+ [0.01,0.1,1,10,100].forEach(q=>{txt(String(q),mx(q),MY+MH+14,{sz:11,c:css('--cv-muted')})});for(let V=0;V<=VMAX;V+=(VMAX<=4?1:2))txt(V,MX-14,my(V),{sz:11,c:css('--cv-muted')});
+ txt(t('mapX'),MX+MW/2,MY+MH+34,{sz:12,w:700});ctx.save();ctx.translate(MX-36,MY+MH/2);ctx.rotate(-Math.PI/2);txt(t('mapY'),0,0,{sz:12,w:700});ctx.restore();
+ // region labels
+ const lab=(k,q,V,c)=>{if(V>0.3&&V<VMAX-0.2&&q>0.012&&q<90)txt(t(k),mx(q),my(V),{sz:12,w:800,c})};
+ lab('lDrip',0.3,m.vp*0.5,'#2f5f8a');if(!m.water)lab('lCone',Math.sqrt(Math.max(m.qmin,0.01)*Math.min(m.qmax,100)),(m.v0+m.vmj)/2,'#1d6b61');if(m.vd<VMAX)lab('lDis',1,(m.vd+VMAX)/2,'#5b3fa0');
+ if(m.qmax<60&&!m.water)lab('lIrr',Math.min(80,m.qmax*3),(m.v0+Math.min(m.vd,VMAX))/2,'#6b5d4a');if(m.qmin>0.04&&!m.water)lab('lStarve',Math.sqrt(0.01*m.qmin),(m.v0+Math.min(m.vd,m.vmj))/2,'#7a6420');
+ // V0 line
+ ctx.save();ctx.setLineDash([6,5]);ctx.strokeStyle=COL.teal;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(MX,my(Math.min(m.v0,VMAX)));ctx.lineTo(MX+MW,my(Math.min(m.v0,VMAX)));ctx.stroke();ctx.strokeStyle=COL.pur;ctx.beginPath();ctx.moveTo(MX,my(Math.min(m.vd,VMAX)));ctx.lineTo(MX+MW,my(Math.min(m.vd,VMAX)));ctx.stroke();ctx.restore();
+ if(m.v0<VMAX)txt('V₀ '+m.v0.toFixed(2)+' kV',MX+MW-6,my(m.v0)-9,{sz:11,w:700,al:'right',c:COL.teal});if(m.vd<VMAX)txt((LANG==='zh'?'放電 ':'discharge ')+m.vd.toFixed(2)+' kV',MX+6,my(m.vd)-9,{sz:11,w:700,al:'left',c:COL.pur});
+ const px=mx(Math.min(100,Math.max(0.01,st.q))),py=my(Math.min(VMAX,st.V));ctx.save();ctx.fillStyle=COL.ion;ctx.strokeStyle=css('--cv-ink');ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(px,py,9,0,7);ctx.fill();ctx.stroke();ctx.restore();
+ if(m.water){txt(LANG==='zh'?'這個液體沒有錐噴區間':'no cone-jet window for this liquid',MX+MW/2,MY+20,{sz:13,w:800,c:'#b42318'})}}
+function draw(){const m=model(st);mode=modeAt(m,st.V,st.q,wasCone);
+ ctx.clearRect(0,0,AW,AH);ctx.fillStyle=css('--cv');ctx.fillRect(0,0,AW,AH);
+ const gr=css('--cv-grid');ctx.strokeStyle=gr;ctx.lineWidth=1;ctx.globalAlpha=0.5;for(let x=0;x<AW;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,AH);ctx.stroke()}for(let y=0;y<AH;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(AW,y);ctx.stroke()}ctx.globalAlpha=1;
+ const {rp,ceX}=emitter(m);meniscus(mode,rp,ceX);
+ txt(t(mode),330,40,{sz:18,w:800,c:{mCone:'#1d6b61',mDis:'#5b3fa0',mMulti:'#b4472f'}[mode]||css('--cv-ink')});
+ txt(`V = ${st.V.toFixed(2)} kV`,120,TIP[1]+Math.max(9,Math.min(30,6+st.r*0.05))+48,{sz:14,w:800,c:COL.coral});
+ map(m)}
+function upd(){const m=model(st);mode=modeAt(m,st.V,st.q,wasCone);if(mode==='mCone')wasCone=true;else if(st.V<m.vext||mode!=='mPulse')wasCone=mode==='mCone';
+ $('vR').textContent=fmtR(st.r);$('vH').textContent=st.h+' mm';$('vQ').textContent=fmtQ(st.q)+' µL/min';$('vK').textContent=st.k.toExponential(0).replace('e-','×10⁻').replace(/⁻(\d)/,(a,d)=>'⁻'+'⁰¹²³⁴⁵⁶⁷⁸⁹'[d])+' S/m';$('vV').textContent=st.V.toFixed(2)+' kV';
+ $('sM').textContent=t(mode);$('sO').textContent=m.v0.toFixed(2)+' kV';$('sD').textContent=m.vd.toFixed(2)+' kV';
+ const cone=mode==='mCone';$('sI').textContent=cone?(m.I*1e9).toFixed(0)+' nA':(LANG==='zh'?'不穩定 / 不適用':'unsteady / n.a.');$('sJ').textContent=cone?(m.dj*1e6<1?(m.dj*1e9).toFixed(0)+' nm':(m.dj*1e6).toFixed(1)+' µm'):'—';
+ const S=SOL[st.sol];
+ $('eqbox').innerHTML=`<div style="font-family:JetBrains Mono,monospace;font-size:15px">V₀ = A · √(2γr·cosθ₀ / ε₀) · ln(4h / r)</div>
+ <div>A = 0.667, θ₀ = 49.3°, γ = ${S.g} N/m, r = ${fmtR(st.r)}, h = ${st.h} mm</div>
+ <div>√(2γr·cosθ₀/ε₀) = <b>${(Math.sqrt(2*S.g*st.r*1e-6*COS/E0)).toFixed(0)} V</b> · ln(4h/r) = <b>${Math.log(4*st.h*1e-3/(st.r*1e-6)).toFixed(2)}</b> → V₀ = <b>${m.v0.toFixed(2)} kV</b></div>
+ <div style="font-family:JetBrains Mono,monospace;font-size:15px;margin-top:6px">I ≈ f(ε) · (γQK/ε)^½ ${t('cur')}</div>
+ <div>f(ε) ≈ ${(18*Math.min(1,S.e/40)).toFixed(1)}, ε = ${S.e}, Q = ${fmtQ(st.q)} µL/min, K = ${st.k.toExponential(0)} S/m → I ≈ <b>${(m.I*1e9).toFixed(0)} nA</b>${cone?'':(LANG==='zh'?'（只有錐噴時才成立）':' (valid only in the cone-jet)')}</div>
+ <div>${LANG==='zh'?'最小流速':'minimum flow'} Q ≈ γεε₀/(ρK) ≈ <b>${fmtQ(m.qmin)} µL/min</b> · ${LANG==='zh'?'流速上限（示意）':'upper flow (illustrative)'} ≈ <b>${fmtQ(m.qmax)} µL/min</b></div>`;
+ const n=[t('n_'+{mOff:'off',mDrip:'drip',mPulse:'pulse',mCone:'cone',mMulti:'multi',mIrreg:'irreg',mStarve:'starve',mDis:'dis'}[mode])];if(m.water)n.push(t('n_water'));if(cone)n.push(t('hyst'));
+ $('notes').innerHTML=`<h2>${t('notesH')}</h2><ul>${n.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+ $('presets').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',st.pre===b.dataset.p))}
+function fillCtl(){$('sol').innerHTML=Object.keys(SOL).map(k=>`<option value="${k}">${t('s'+k)}</option>`).join('');$('sol').value=st.sol;
+ $('gas').innerHTML=['air','sf6'].map(k=>`<option value="${k}">${t('g'+k)}</option>`).join('');$('gas').value=st.gas;
+ $('rr').value=uOfR(st.r);$('hh').value=st.h;$('qq').value=uOfQ(st.q);$('kk').value=uOfK(st.k);$('vv').value=st.V;
+ $('presets').innerHTML=Object.keys(PRE).map(k=>`<button type="button" class="btn" data-p="${k}" aria-pressed="${st.pre===k}">${t('p'+k)}</button>`).join('');
+ $('presets').querySelectorAll('button').forEach(b=>b.onclick=()=>set(Object.assign({},PRE[b.dataset.p],{pre:b.dataset.p})))}
+function set(o){const prevV=st.V;Object.assign(st,o);if(!('pre' in o))st.pre=null;if('V' in o&&o.V<prevV){}else if(!('V' in o)){}
+ if(('sol' in o)||('r' in o)||('h' in o)||('gas' in o))wasCone=false;fillCtl();upd();draw()}
+function applyLang(){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{const v=t(el.dataset.i);if(typeof v==='string')el.textContent=v});
+ $('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh');fillCtl();upd();draw()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+$('sol').onchange=e=>set({sol:e.target.value});$('gas').onchange=e=>set({gas:e.target.value});
+$('rr').oninput=e=>set({r:rOf(+e.target.value)});$('hh').oninput=e=>set({h:+e.target.value});$('qq').oninput=e=>set({q:qOf(+e.target.value)});$('kk').oninput=e=>set({k:kOf(+e.target.value)});$('vv').oninput=e=>set({V:+e.target.value});
+function tick(dt){T+=dt*SPD;draw()}
+let lastT=performance.now();function loop(now){const dt=Math.max(0,Math.min(0.05,(now-lastT)/1000));lastT=now;if(!window.__esManual)tick(dt);requestAnimationFrame(loop)}
+window.__es={set,tick,PRE,model,get st(){return st},get mode(){return mode},setLang(l){LANG=l;applyLang()},setSpeed(s){SPD=s}};
+document.querySelectorAll('[data-i]').forEach(el=>{const k=el.dataset.i;if(TX.en[k]===undefined)TX.en[k]=el.textContent});
+applyLang();refresh();requestAnimationFrame(loop);
+addEventListener('resize',refresh);
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);
+})();</script></body></html>
