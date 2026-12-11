@@ -639,7 +639,10 @@ const SIMS = [
     zh:{name:"能量 vs 波長分散", full:"按能量還是按波長？兩種分開 X 射線的方法", text:"比較能量分散與波長分散 XRF 光譜，從 S Kα／Mo Lα 到 As Kα／Pb Lα 的真實重疊。", tags:["XRF","EDXRF","WDXRF","SDD","Bragg"]} },
   { cat:"dv", group:"val", url:A+"calibration-residuals/", added:"2026-12", bi:true,
     en:{name:"Calibration Residuals", full:"Is Your Calibration Line Straight?", text:"Fit a calibration line, read the residual plot, see curvature hide behind r = 0.999, predict an unknown with its confidence interval, and explore Anscombe's quartet.", tags:["calibration","least squares","residuals","linearity","Anscombe"]},
-    zh:{name:"檢量線殘差", full:"你的檢量線是直的嗎？", text:"以最小平方法擬合檢量線、判讀殘差圖、看彎曲如何藏在 r = 0.999 後面、算出未知樣品濃度與信賴區間，並探索 Anscombe 四重奏。", tags:["檢量線","最小平方法","殘差","線性","Anscombe"]} }
+    zh:{name:"檢量線殘差", full:"你的檢量線是直的嗎？", text:"以最小平方法擬合檢量線、判讀殘差圖、看彎曲如何藏在 r = 0.999 後面、算出未知樣品濃度與信賴區間，並探索 Anscombe 四重奏。", tags:["檢量線","最小平方法","殘差","線性","Anscombe"]} },
+  { cat:"dv", group:"val", url:A+"lod-loq/", added:"2026-12", bi:true,
+    en:{name:"LOD & LOQ", full:"How Low Can You Go?", text:"Overlap blank and sample distributions to see false positives and negatives at the decision limit, detection limit and quantitation limit, then compare four ways to compute an LOD and how the standards you choose change it.", tags:["LOD","LOQ","Currie","Hubaux-Vos","detection limit"]},
+    zh:{name:"LOD 與 LOQ", full:"最低能測到多少？", text:"讓空白與樣品分布重疊，看決策極限、偵測極限與定量極限下的偽陽性與偽陰性，再比較四種 LOD 算法，以及標準品配法如何改變結果。", tags:["偵測極限","定量極限","Currie","Hubaux-Vos","LOD"]} }
 ];
 
 const UI = {
