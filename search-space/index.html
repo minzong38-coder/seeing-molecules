@@ -255,14 +255,14 @@ function drawSpec(){const x=c1,ink=css('--cv-ink'),mut=css('--cv-muted');x.clear
  SS.OBS.forEach(p=>{const hit=th.find(t=>Math.abs(t[0]-p.m)<=S.ftol);const col=hit?(hit[1][0]==='b'?PAL.blue:PAL.coral):'rgba(154,163,173,.7)';x.strokeStyle=col;x.lineWidth=hit?3:2;x.beginPath();x.moveTo(px(p.m),Y0+h);x.lineTo(px(p.m),Y0+h-h*0.9*p.I);x.stroke();
   if(hit&&p.I>0.35){fnt(x,11,700);x.fillStyle=col;x.textAlign='center';x.fillText(hit[1],px(p.m),Y0+h-h*0.9*p.I-6)}});
  fnt(x,13,700);x.fillStyle=ink;x.textAlign='left';x.fillText((LANG==='en'?'precursor ':'前驅離子 ')+'[M+2H]2+ m/z '+PX.mz(R.M,2).toFixed(4)+'  ·  '+(LANG==='en'?'labels: top candidate ':'標示：第一名 ')+b.seq,X0,H1-12)}
-function drawHist(){const x=c2,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';x.clearRect(0,0,W2,H2);x.fillStyle=css('--cv');x.fillRect(0,0,W2,H2);const X0=60,Y0=20,w=990,h=210,px=s=>X0+w*s,NB=50;
+function drawHist(){const x=c2,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';const B=window.__big,HH=B?720:H2,F=B?2:1;x.clearRect(0,0,W2,HH);x.fillStyle=css('--cv');x.fillRect(0,0,W2,HH);const X0=B?80:60,Y0=B?70:20,w=B?980:990,h=B?540:210,px=s=>X0+w*s,NB=50;
  const bins=new Array(NB).fill(0);R.sc.forEach(c=>{bins[Math.min(NB-1,Math.floor(c.s*NB))]++});const mx=Math.log10(Math.max(...bins)+1)||1;
  x.strokeStyle=ink;x.lineWidth=1.5;x.beginPath();x.moveTo(X0,Y0);x.lineTo(X0,Y0+h);x.lineTo(X0+w,Y0+h);x.stroke();
  bins.forEach((n,i)=>{if(!n)return;const hh=h*Math.log10(n+1)/mx;x.fillStyle='rgba(154,163,173,.75)';x.fillRect(px(i/NB)+1,Y0+h-hh,w/NB-2,hh)});
- const mark=(s,col,lab,dy)=>{x.strokeStyle=col;x.lineWidth=3;x.beginPath();x.moveTo(px(s),Y0+h);x.lineTo(px(s),Y0+10+dy);x.stroke();fnt(x,13,800);x.fillStyle=col;x.textAlign='center';x.fillText(lab,px(s),Y0+4+dy)};
- if(R.sec)mark(R.sec.s,PAL.gold,(en?'2nd ':'第二 ')+R.sec.s.toFixed(2),22);mark(R.best.s,R.best.real?PAL.teal:PAL.coral,(en?'best ':'第一 ')+R.best.s.toFixed(2),0);
- fnt(x,12,600);x.fillStyle=mut;x.textAlign='center';for(let s=0;s<=1;s+=0.1)x.fillText(s.toFixed(1),px(s),Y0+h+18);x.fillText(en?'match score':'配對分數',X0+w/2,Y0+h+40);
- x.save();x.translate(18,Y0+h/2);x.rotate(-Math.PI/2);x.fillText(en?'candidates (log)':'候選數（對數）',0,0);x.restore()}
+ const mark=(s,col,lab,dy,al)=>{x.strokeStyle=col;x.lineWidth=3*F;x.beginPath();x.moveTo(px(s),Y0+h);x.lineTo(px(s),Y0+10+dy*F);x.stroke();fnt(x,13*F,800);x.fillStyle=col;x.textAlign=al||'center';x.fillText(lab,px(s)+(al?-6:0),Y0+4+dy*F-(B?14:0))};
+ if(R.sec)mark(R.sec.s,PAL.gold,(en?'2nd ':'第二 ')+R.sec.s.toFixed(2),22,Math.abs(R.best.s-R.sec.s)<0.1?'right':'');mark(R.best.s,R.best.real?PAL.teal:PAL.coral,(en?'best ':'第一 ')+R.best.s.toFixed(2),0);
+ fnt(x,12*F,600);x.fillStyle=mut;x.textAlign='center';for(let s=0;s<=1;s+=0.1)x.fillText(s.toFixed(1),px(s),Y0+h+18*F);x.fillText(en?'match score':'配對分數',X0+w/2,Y0+h+40*F);
+ x.save();x.translate(18*F,Y0+h/2);x.rotate(-Math.PI/2);x.fillText(en?'candidates (log)':'候選數（對數）',0,0);x.restore()}
 function table(){const en=LANG==='en';const rows=R.sc.slice(0,5);$('top').innerHTML=`<tr><th>#</th><th>${en?'Candidate':'候選'}</th><th>${en?'Modification':'修飾'}</th><th class="num">${en?'Score':'分數'}</th></tr>`+rows.map((r,i)=>`<tr class="${r.real?'real':''}"><td>${i+1}</td><td class="seq">${r.seq}</td><td>${r.k?({M:'Met ox',MM:'2 × Met ox',STY:'phospho','STY+M':'phospho + Met ox',STYSTY:'2 × phospho'})[r.k]:'—'}</td><td class="num">${r.s.toFixed(3)}</td></tr>`).join('')}
 function fill(){$('presets').innerHTML=Object.keys(PRE).map(k=>`<button class="btn" type="button" data-p="${k}" aria-pressed="${k===S.pre}">${nm(PRE[k])}</button>`).join('');$('presets').querySelectorAll('button').forEach(b=>b.onclick=()=>set(Object.assign({pre:b.dataset.p},PV[b.dataset.p])));
  const seg=(id,arr,key)=>{$(id).innerHTML=arr.map(o=>`<button type="button" data-v="${o.k}" aria-pressed="${String(S[key])===String(o.k)}">${nm(o)}</button>`).join('');$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{const v=b.dataset.v;set({[key]:isNaN(+v)?v:+v,pre:null})})};
@@ -275,7 +275,7 @@ function stats(){const en=LANG==='en';$('sN').textContent=fmt(R.count);$('sBest'
  if(S.prec==='10ppm')o.push(en?'A ppm-level precursor window removes almost every random candidate before scoring.':'ppm 等級的前驅離子窗在評分前就排除了幾乎所有隨機候選。');
  $('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${o.map(s=>`<li>${s}</li>`).join('')}</ul>`}
 function set(o){Object.assign(S,o);compute();fill();drawSpec();drawHist();table();stats()}
-function refresh(){c1=setup($('spec'),W1,H1);c2=setup($('hist'),W2,H2);drawSpec();drawHist()}
+function refresh(){c1=setup($('spec'),W1,H1);c2=setup($('hist'),W2,window.__big?720:H2);drawSpec();drawHist()}
 function applyLang(){applyI18n(TX);fill();refresh();table();stats()}
 $('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
 function tick(dt){}

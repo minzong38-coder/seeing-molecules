@@ -222,28 +222,28 @@ let G=null;
 function counts(thr){let T=0,F=0,D=0;for(const p of G.P)if(p.s>=thr){if(p.k==='T')T++;else if(p.k==='F')F++;else D++}const Dsep=G.SD.filter(s=>s>=thr).length;const tg=T+F;const DD=S.mode==='sep'?Dsep:D;return {tg,T,F,D:DD,est:tg?DD/tg:0,tru:tg?F/tg:0}}
 function thrFor(q){const ss=G.P.map(p=>p.s).filter(s=>s>1.5).sort((a,b)=>b-a);let best=4;for(const t of ss){if(counts(t).est<=q)best=t;else if(t<best-0.6)break}return Math.ceil(best*100)/100}
 let c1,W1=1100,H1=380;
-function drawDist(){const x=c1,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';x.clearRect(0,0,W1,H1);x.fillStyle=css('--cv');x.fillRect(0,0,W1,H1);
- const X0=60,w=1000,lo=0,hi=6,NB=60,px=s=>X0+w*(s-lo)/(hi-lo),Y0=200;const bT=new Array(NB).fill(0),bF=new Array(NB).fill(0),bD=new Array(NB).fill(0);const bi=s=>Math.max(0,Math.min(NB-1,Math.floor((s-lo)/(hi-lo)*NB)));
+function drawDist(){const x=c1,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en',B=window.__big,F=B?2:1,HH=B?780:H1;x.clearRect(0,0,W1,HH);x.fillStyle=css('--cv');x.fillRect(0,0,W1,HH);
+ const X0=60,w=1000,lo=0,hi=6,NB=60,px=s=>X0+w*(s-lo)/(hi-lo),Y0=B?390:200;const bT=new Array(NB).fill(0),bF=new Array(NB).fill(0),bD=new Array(NB).fill(0);const bi=s=>Math.max(0,Math.min(NB-1,Math.floor((s-lo)/(hi-lo)*NB)));
  G.P.forEach(p=>{const b=bi(p.s);if(p.k==='T')bT[b]++;else if(p.k==='F')bF[b]++;else if(S.mode==='concat')bD[b]++});if(S.mode==='sep')G.SD.forEach(s=>bD[bi(s)]++);
- const mx=Math.max(...bT.map((v,i)=>v+bF[i]),...bD);const sc=170/mx,bw=w/NB;
+ const mx=Math.max(...bT.map((v,i)=>v+bF[i]),...bD);const sc=(B?350:170)/mx,bw=w/NB;
  for(let i=0;i<NB;i++){const X=X0+i*bw;x.fillStyle='rgba(154,163,173,.85)';x.fillRect(X+1,Y0-bF[i]*sc,bw-2,bF[i]*sc);x.fillStyle=PAL.teal;x.fillRect(X+1,Y0-(bF[i]+bT[i])*sc,bw-2,bT[i]*sc);x.fillStyle=PAL.coral;x.fillRect(X+1,Y0,bw-2,bD[i]*sc)}
- x.strokeStyle=ink;x.lineWidth=1.5;x.beginPath();x.moveTo(X0,Y0);x.lineTo(X0+w,Y0);x.stroke();const T=px(S.thr);x.fillStyle='rgba(233,196,106,.16)';x.fillRect(T,10,X0+w-T,H1-60);x.setLineDash([7,6]);x.strokeStyle=ink;x.lineWidth=2;x.beginPath();x.moveTo(T,10);x.lineTo(T,H1-50);x.stroke();x.setLineDash([]);
- fnt(x,12,600);x.fillStyle=mut;x.textAlign='center';for(let s=0;s<=6;s++)x.fillText(s,px(s),H1-30);x.fillText(en?'score':'分數',X0+w/2,H1-12);
- fnt(x,13,700);x.textAlign='left';const lg=[[PAL.teal,en?'target, correct':'目標，正確'],['rgba(154,163,173,.85)',en?'target, incorrect':'目標，錯誤'],[PAL.coral,en?(S.mode==='sep'?'decoy (separate search)':'decoy'):(S.mode==='sep'?'誘餌（分開搜尋）':'誘餌')]];let lx=X0+w-330;lg.forEach(([c,t],i)=>{x.fillStyle=c;x.fillRect(lx,20+i*22,14,14);x.fillStyle=ink;x.fillText(t,lx+22,32+i*22)});
- fnt(x,12,700);x.fillStyle=mut;x.fillText(en?'targets ↑':'目標 ↑',X0+6,24);x.fillText(en?'decoys ↓':'誘餌 ↓',X0+6,Y0+22)}
+ x.strokeStyle=ink;x.lineWidth=1.5;x.beginPath();x.moveTo(X0,Y0);x.lineTo(X0+w,Y0);x.stroke();const T=px(S.thr);x.fillStyle='rgba(233,196,106,.16)';x.fillRect(T,10,X0+w-T,HH-60*F);x.setLineDash([7,6]);x.strokeStyle=ink;x.lineWidth=2;x.beginPath();x.moveTo(T,10);x.lineTo(T,HH-50*F);x.stroke();x.setLineDash([]);
+ fnt(x,12*F,600);x.fillStyle=mut;x.textAlign='center';for(let s=0;s<=6;s++)x.fillText(s,px(s),HH-30*F);x.fillText(en?'score':'分數',X0+w/2,HH-12*F);
+ fnt(x,13*F,700);x.textAlign='left';const lg=[[PAL.teal,en?'target, correct':'目標，正確'],['rgba(154,163,173,.85)',en?'target, incorrect':'目標，錯誤'],[PAL.coral,en?(S.mode==='sep'?'decoy (separate search)':'decoy'):(S.mode==='sep'?'誘餌（分開搜尋）':'誘餌')]];let lx=X0+w-(B?560:330);lg.forEach(([c,t],i)=>{x.fillStyle=c;x.fillRect(lx,20+i*22*F,14*F,14*F);x.fillStyle=ink;x.fillText(t,lx+22*F,(32+i*22)*F-(F-1)*8)});
+ fnt(x,12*F,700);x.fillStyle=mut;x.fillText(en?'targets ↑':'目標 ↑',X0+6,24*F);x.fillText(en?'decoys ↓':'誘餌 ↓',X0+6,Y0+22*F)}
 function fill(){$('presets').innerHTML=Object.keys(PRE).map(k=>`<button class="btn" type="button" data-p="${k}" aria-pressed="${k===S.pre}">${nm(PRE[k])}</button>`).join('');$('presets').querySelectorAll('button').forEach(b=>b.onclick=()=>set(Object.assign({pre:b.dataset.p},PV[b.dataset.p])));
  const seg=(id,arr,key,fn)=>{$(id).innerHTML=arr.map(o=>`<button type="button" data-v="${o.k}" aria-pressed="${key&&String(S[key])===String(o.k)}">${nm(o)}</button>`).join('');$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{const v=isNaN(+b.dataset.v)?b.dataset.v:+b.dataset.v;fn?fn(v):set({[key]:v,pre:null})})};
  seg('modes',MODES,'mode');seg('scores',SCORES,'score');seg('ns',NS,'N');seg('fixes',FIXES,null,v=>set({fix:v,pre:null}));$('thr').value=S.thr;$('vThr').textContent=S.thr.toFixed(2)}
 const pct=v=>(v*100).toFixed(v<0.01?2:1)+'%';
 function stats(){const en=LANG==='en',a=counts(S.thr);$('sT').textContent=a.tg.toLocaleString('en-US');$('sD').textContent=a.D.toLocaleString('en-US');$('sEst').textContent=pct(a.est);$('sTrue').textContent=pct(a.tru);$('sTrue').className='v '+(Math.abs(a.est-a.tru)>Math.max(0.004,0.5*a.tru)?'warn':'ok');
  const o=[];o.push(en?`${a.tg.toLocaleString('en-US')} target matches pass the threshold; ${a.F} of them are actually wrong (true FDR ${pct(a.tru)}).`:`有 ${a.tg.toLocaleString('en-US')} 個目標配對通過門檻，其中 ${a.F} 個其實是錯的（真實 FDR ${pct(a.tru)}）。`);
- if(S.mode==='concat')o.push(en?`${a.D} decoys pass too, so the estimate is ${a.D} / ${a.tg} = ${pct(a.est)}. In total about 2 × ${a.D} = ${2*a.D} of the ${a.tg+a.D} accepted matches are wrong.`:`也有 ${a.D} 個誘餌通過，所以估計值是 ${a.D} / ${a.tg} = ${pct(a.est)}。全部 ${a.tg+a.D} 個被接受的配對中，大約 2 × ${a.D} = ${2*a.D} 個是錯的。`);
+ if(S.mode==='concat')o.push(en?`${a.D} ${a.D===1?'decoy passes':'decoys pass'} too, so the estimate is ${a.D} / ${a.tg} = ${pct(a.est)}. In total about 2 × ${a.D} = ${2*a.D} of the ${a.tg+a.D} accepted matches are wrong.`:`也有 ${a.D} 個誘餌通過，所以估計值是 ${a.D} / ${a.tg} = ${pct(a.est)}。全部 ${a.tg+a.D} 個被接受的配對中，大約 2 × ${a.D} = ${2*a.D} 個是錯的。`);
  else o.push(en?`In a separate decoy search every spectrum has a decoy match, so ${a.D} decoys pass and the FDR is overestimated: ${pct(a.est)} instead of ${pct(a.tru)}.`:`分開搜尋時每張譜都有一個誘餌配對，因此有 ${a.D} 個誘餌通過，FDR 被高估：${pct(a.est)}，實際只有 ${pct(a.tru)}。`);
  if(S.N===500)o.push(en?'With only 500 spectra a handful of decoys decides the estimate; one more or one fewer changes the FDR a lot.':'只有 500 張譜時，估計值只靠幾個誘餌決定；多一個或少一個，FDR 就差很多。');
  if(S.score==='perc')o.push(en?'Re-scoring separates the two distributions better, so more correct targets pass at the same FDR.':'重新打分讓兩個分布分得更開，同樣 FDR 下有更多正確的目標通過。');
  $('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${o.map(s=>`<li>${s}</li>`).join('')}</ul>`}
 function set(o){const fix=o.fix;delete o.fix;Object.assign(S,o);G=gen(S.N,S.score);if(fix){const m=S.mode;S.mode='concat';S.thr=thrFor(fix);S.mode=m}fill();drawDist();stats()}
-function refresh(){c1=setup($('dist'),W1,H1);drawDist()}
+function refresh(){c1=setup($('dist'),W1,window.__big?780:H1);drawDist()}
 function applyLang(){applyI18n(TX);fill();refresh();stats()}
 $('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
 let deb=null;$('thr').oninput=e=>{S.thr=+e.target.value;S.pre=null;$('vThr').textContent=S.thr.toFixed(2);clearTimeout(deb);deb=setTimeout(()=>set({}),20)};
