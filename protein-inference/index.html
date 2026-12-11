@@ -251,20 +251,20 @@ const PRE2={base:{en:'1% peptide FDR',zh:'胜肽 1% FDR'},two:{en:'+ ≥ 2 pepti
 const PV={all:{mode:'all',min:1},pars:{mode:'pars',min:1},unique:{mode:'unique',min:1},two:{mode:'pars',min:2},base:{q:0.01,k:1,min2:1},two2:{q:0.01,k:1,min2:2},big:{q:0.01,k:4,min2:1},huge:{q:0.01,k:16,min2:1},strict:{q:0.001,k:1,min2:1}};
 const PVK2={base:'base',two:'two2',big:'big',huge:'huge',strict:'strict'};
 let c1,c2,R,F;const W1=1100,H1=440,W2=1100,H2=300;
-const PX_=i=>90+i*(920/7),PP_=i=>70+i*(960/11),YP=110,YQ=340;
+const WB=()=>window.__big?760:1100,PX_=i=>(window.__big?70:90)+i*((WB()-(window.__big?140:180))/7),PP_=i=>(window.__big?40:70)+i*((WB()-(window.__big?80:140))/11),YP=110,YQ=340;
 function compute(){R=PI.infer(S.mode,S.min);F=PI.fdr({q:S.q,k:S.k,min:S.min2})}
 function repOf(id){return R.groups.find(g=>g.ids.includes(id))}
-function drawGraph(){const x=c1,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en',B=window.__big,HH=B?560:H1,sy=B?1.25:1;x.clearRect(0,0,W1,HH);x.fillStyle=css('--cv');x.fillRect(0,0,W1,HH);
+function drawGraph(){const x=c1,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en',B=window.__big,HH=B?560:H1,sy=B?1.25:1,W1=WB();x.clearRect(0,0,W1,HH);x.fillStyle=css('--cv');x.fillRect(0,0,W1,HH);
  const yP=YP*sy,yQ=YQ*sy+(B?10:0),fs=B?20:15;const expl=new Set();R.groups.forEach(g=>g.pep.forEach(p=>expl.add(p)));
  PI.PROT.forEach((q,i)=>q.pep.forEach(p=>{const j=PI.PEP.indexOf(p),sh=PI.owners(p).length>1,on=!!repOf(q.id),hl=S.sel===p;x.strokeStyle=sh?PAL.gold:PAL.teal;x.globalAlpha=hl?1:(on?0.85:0.25);x.lineWidth=hl?6:3;x.beginPath();x.moveTo(PX_(i),yP+30);x.lineTo(PP_(j),yQ-22);x.stroke();x.globalAlpha=1}));
  // groups outline
  R.groups.filter(g=>g.ids.length>1).forEach(g=>{const is=g.ids.map(id=>PI.PROT.findIndex(q=>q.id===id));const a=Math.min(...is),b=Math.max(...is);x.strokeStyle=PAL.purple;x.lineWidth=3;x.setLineDash([8,6]);x.strokeRect(PX_(a)-52,yP-48,PX_(b)-PX_(a)+104,92);x.setLineDash([]);fnt(x,fs-2,800);x.fillStyle=PAL.purple;x.textAlign='center';x.fillText(en?'group':'群組',(PX_(a)+PX_(b))/2,yP-56)});
- PI.PROT.forEach((q,i)=>{const on=!!repOf(q.id);x.fillStyle=on?PAL.teal:css('--cv');x.strokeStyle=on?PAL.teal:mut;x.lineWidth=2.5;if(!on)x.setLineDash([5,4]);x.beginPath();x.roundRect(PX_(i)-44,yP-30,88,60,12);x.fill();x.stroke();x.setLineDash([]);fnt(x,fs+4,800);x.fillStyle=on?'#fff':mut;x.textAlign='center';x.fillText(q.id,PX_(i),yP+8)});
- PI.PEP.forEach((p,j)=>{const sh=PI.owners(p).length>1,hl=S.sel===p,ex=expl.has(p);x.beginPath();x.arc(PP_(j),yQ,hl?26:21,0,7);x.fillStyle=hl?PAL.coral:(ex?(sh?PAL.gold:PAL.teal):css('--cv'));x.fill();x.strokeStyle=ex||hl?ink:mut;x.lineWidth=2;x.stroke();fnt(x,fs-1,800);x.fillStyle=ex||hl?'#fff':mut;x.textAlign='center';x.fillText(p,PP_(j),yQ+5)});
+ PI.PROT.forEach((q,i)=>{const on=!!repOf(q.id);x.fillStyle=on?PAL.teal:css('--cv');x.strokeStyle=on?PAL.teal:mut;x.lineWidth=2.5;if(!on)x.setLineDash([5,4]);x.beginPath();x.roundRect(PX_(i)-(B?38:44),yP-30,B?76:88,60,12);x.fill();x.stroke();x.setLineDash([]);fnt(x,fs+4,800);x.fillStyle=on?'#fff':mut;x.textAlign='center';x.fillText(q.id,PX_(i),yP+8)});
+ PI.PEP.forEach((p,j)=>{const sh=PI.owners(p).length>1,hl=S.sel===p,ex=expl.has(p);x.beginPath();x.arc(PP_(j),yQ,B?(hl?30:27):(hl?26:21),0,7);x.fillStyle=hl?PAL.coral:(ex?(sh?PAL.gold:PAL.teal):css('--cv'));x.fill();x.strokeStyle=ex||hl?ink:mut;x.lineWidth=2;x.stroke();fnt(x,fs-1,800);x.fillStyle=ex||hl?'#fff':mut;x.textAlign='center';x.fillText(p,PP_(j),yQ+5)});
  fnt(x,fs-2,700);x.fillStyle=mut;x.textAlign='left';x.fillText(en?'proteins':'蛋白質',16,yP-56);x.fillText(en?'peptides':'胜肽',16,yQ+56);
- const lg=[[PAL.teal,en?'unique peptide':'唯一胜肽'],[PAL.gold,en?'shared peptide':'共享胜肽']];lg.forEach(([c,t],i)=>{x.fillStyle=c;x.fillRect(W1-330+i*165,HH-34,16,16);x.fillStyle=ink;fnt(x,fs-2,700);x.fillText(t,W1-308+i*165,HH-21)})}
-function drawFdr(){const x=c2,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en',B=window.__big,HH=B?520:H2,f=B?1.6:1;x.clearRect(0,0,W2,HH);x.fillStyle=css('--cv');x.fillRect(0,0,W2,HH);
- const X0=B?40:220,w=B?1020:820,bh=B?90:56;const row=(y,lab,good,bad,unit)=>{const tot=good+bad,gw=w*good/tot;fnt(x,14*f,800);x.fillStyle=ink;x.textAlign='left';if(B)x.fillText(lab,X0,y-14);else{x.textAlign='right';x.fillText(lab,X0-14,y+bh/2+5)}
+ const lg=[[PAL.teal,en?'unique peptide':'唯一胜肽'],[PAL.gold,en?'shared peptide':'共享胜肽']];lg.forEach(([c,t],i)=>{x.fillStyle=c;x.fillRect(W1-(B?400:330)+i*(B?200:165),HH-34,16,16);x.fillStyle=ink;fnt(x,fs-2,700);x.fillText(t,W1-(B?378:308)+i*(B?200:165),HH-21)})}
+function drawFdr(){const x=c2,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en',B=window.__big,HH=B?520:H2,f=B?1.6:1,W2=B?760:1100;x.clearRect(0,0,W2,HH);x.fillStyle=css('--cv');x.fillRect(0,0,W2,HH);
+ const X0=B?30:220,w=B?700:820,bh=B?90:56;const row=(y,lab,good,bad,unit)=>{const tot=good+bad,gw=w*good/tot;fnt(x,14*f,800);x.fillStyle=ink;x.textAlign='left';if(B)x.fillText(lab,X0,y-14);else{x.textAlign='right';x.fillText(lab,X0-14,y+bh/2+5)}
   x.fillStyle=PAL.teal;x.fillRect(X0,y,gw,bh);x.fillStyle=PAL.coral;x.fillRect(X0+gw,y,w-gw,bh);x.strokeStyle=ink;x.lineWidth=2;x.strokeRect(X0,y,w,bh);
   fnt(x,15*f,800);x.textAlign='left';x.fillStyle='#fff';x.fillText(good.toLocaleString('en-US')+' '+unit[0],X0+12,y+bh/2+6*f);x.textAlign='right';const pct=(100*bad/tot).toFixed(1)+'%';x.fillStyle=bad/tot>0.08?'#fff':PAL.coral;x.fillText(bad.toLocaleString('en-US')+' '+unit[1]+' ('+pct+')',bad/tot>0.08?X0+w-12:X0+w-12,bad/tot>0.08?y+bh/2+6*f:y+bh+22*f)};
  const y1=B?70:40,y2=B?300:170;row(y1,en?'peptides':'胜肽',F.T,F.F,en?['correct','wrong']:['正確','錯誤']);row(y2,en?'proteins':'蛋白質',F.tp,F.fp,en?['present','absent']:['存在','不存在']);
@@ -287,10 +287,10 @@ function stats(){const en=LANG==='en';const expl=new Set();R.groups.forEach(g=>g
  if(S.k>1)o.push(en?'More data add peptides to the same 2,000 proteins, but wrong peptides keep finding new absent proteins, so protein FDR climbs.':'資料增加只是讓同樣 2,000 個蛋白質多了胜肽，錯誤胜肽卻不斷找到新的、不存在的蛋白質，所以蛋白質 FDR 攀升。');
  $('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${o.map(s=>`<li>${s}</li>`).join('')}</ul>`}
 function set(o){Object.assign(S,o);compute();fill();drawGraph();drawFdr();stats()}
-function refresh(){c1=setup($('graph'),W1,window.__big?560:H1);c2=setup($('fdrc'),W2,window.__big?520:H2);drawGraph();drawFdr()}
+function refresh(){c1=setup($('graph'),WB(),window.__big?560:H1);c2=setup($('fdrc'),WB(),window.__big?520:H2);drawGraph();drawFdr()}
 function applyLang(){applyI18n(TX);fill();refresh();stats()}
 $('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
-$('graph').addEventListener('click',e=>{const r=$('graph').getBoundingClientRect(),sx=W1/r.width,mx=(e.clientX-r.left)*sx,my=(e.clientY-r.top)*sx,yQ=YQ*(window.__big?1.25:1)+(window.__big?10:0);let hit=null;PI.PEP.forEach((p,j)=>{if(Math.hypot(mx-PP_(j),my-yQ)<30)hit=p});S.sel=hit===S.sel?null:hit;drawGraph();stats()});
+$('graph').addEventListener('click',e=>{const r=$('graph').getBoundingClientRect(),sx=WB()/r.width,mx=(e.clientX-r.left)*sx,my=(e.clientY-r.top)*sx,yQ=YQ*(window.__big?1.25:1)+(window.__big?10:0);let hit=null;PI.PEP.forEach((p,j)=>{if(Math.hypot(mx-PP_(j),my-yQ)<30)hit=p});S.sel=hit===S.sel?null:hit;drawGraph();stats()});
 function tick(dt){}
 window.__sim={S,set,tick,PRE,PRE2,PV,refresh,setLang(l){LANG=l;applyLang()},ro(){return {p:$('sP').textContent,g:$('sG').textContent,e:$('sE').textContent,pep:$('sPep').textContent,tp:$('sTP').textContent,fp:$('sFP').textContent,pf:$('sPF').textContent}}};
 compute();c1=setup($('graph'),W1,H1);c2=setup($('fdrc'),W2,H2);applyLang();addEventListener('resize',refresh);matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);
