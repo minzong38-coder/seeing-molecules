@@ -1,0 +1,260 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Confidence intervals and the t distribution | Seeing Molecules</title>
+<meta name="description" content="Interactive simulation: measure caffeine three, five, ten or thirty times, build a confidence interval with Student's t or with 1.96, and repeat the experiment 100 times to see how often each interval really captures the true value.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+#ci,#hu{min-width:760px}
+.stat .v.warn{color:#e76f51}.stat .v.ok{color:#2a9d8f}
+.btn.go{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+
+</style></head><body>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · Data &amp; validation</span>
+      <h1 data-i="h1">How Sure Is Your Average?</h1>
+      <p class="lede" data-i="lede">The cola really contains 96.0 mg/L of caffeine, and the method's true standard deviation is 1.2 mg/L. You only see a few results. Build a confidence interval around their mean, then repeat the whole experiment 100 times and count how often the interval catches the true value.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card" id="sec1">
+    <div class="card-h"><h2 data-i="cH">1 · One experiment, one interval</h2><span class="sub" data-i="cS">Dots: your results. Teal bar: mean ± t·s/√n. Dashed coral bar: the same with 1.96 instead of t. Gold line: the true value, which a real analyst never sees.</span></div>
+    <div class="controls first"><div class="ctl presets" id="presets"></div></div>
+    <div class="controls">
+      <div class="ctl"><label data-i="lN">Results n</label><div class="seg" id="ns"></div></div>
+      <div class="ctl"><label data-i="lC">Confidence</label><div class="seg" id="cs"></div></div>
+      <div class="ctl"><label data-i="lM">Factor used</label><div class="seg" id="ms"></div></div>
+      <div class="ctl"><label data-i="lA">&nbsp;</label><button class="btn go" type="button" id="again" data-i="again">New experiment</button></div>
+    </div>
+    <div class="cv-scroll"><canvas id="ci" aria-label="Results and confidence intervals"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="kM">Mean and s</span><span class="v" id="sM"></span></div>
+      <div class="stat"><span class="k" data-i="kT">Factor</span><span class="v" id="sT"></span></div>
+      <div class="stat"><span class="k" data-i="kI">Interval</span><span class="v" id="sI"></span></div>
+      <div class="stat"><span class="k" data-i="kH">100 repeats: true value caught</span><span class="v" id="sH"></span></div>
+    </div>
+  </section>
+
+  <section class="card" id="sec2">
+    <div class="card-h"><h2 data-i="c2H">2 · Repeat the experiment 100 times</h2><span class="sub" data-i="c2S">Left: 100 intervals from 100 independent experiments, using the factor you chose. Teal intervals contain the true value, coral ones miss it. Right: the t distribution for your n (teal) against the normal curve (gray); the tails are heavier when n is small.</span></div>
+    <div class="cv-scroll"><canvas id="hu" aria-label="One hundred confidence intervals"></canvas></div>
+  </section>
+
+  <section class="detail">
+    <div class="card notes" id="notes"></div>
+    <section class="card formula">
+      <h3 data-i="fH">Numbers behind the picture</h3>
+      <div class="row"><span class="eqb">s(x̄) = s / √n</span><span class="eqb">x̄ ± t(ν, 1−α/2) · s / √n</span><span class="eqb">ν = n − 1</span></div>
+      <p data-i="fP">Results are drawn from a normal distribution with mean 96.0 mg/L and σ = 1.2 mg/L (illustrative). t values come from Student's t distribution with n − 1 degrees of freedom; for 95%: 12.71 (n = 2), 4.30 (3), 2.78 (5), 2.26 (10), 2.05 (30), 1.96 (∞). The preset "our three results" uses 95.1, 97.4 and 96.2 mg/L.</p>
+    </section>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">Standard error</h3><p data-i="e1">The mean of n results scatters less than a single result: its standard deviation, the standard error, is s/√n. Four times as many results halve it.</p></div>
+    <div class="card"><h3 data-i="e2H">Why t, not 1.96</h3><p data-i="e2">With few results, s itself is uncertain. Student (W. S. Gosset, 1908) derived the t distribution for this case. Its heavier tails widen the interval to keep the promised confidence.</p></div>
+    <div class="card"><h3 data-i="e3H">What 95% means</h3><p data-i="e3">About 95 of every 100 intervals built this way contain the true value. A single interval either contains it or not. Many researchers misread this (Hoekstra et al., 2014).</p></div>
+    <div class="card"><h3 data-i="e4H">How to report</h3><p data-i="e4">Give the mean, the interval and n, for example 96.2 ± 2.9 mg/L (95% confidence, n = 3), so the reader can judge how much the number can be trusted.</p></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">Results are independent and normal, with no bias; a confidence interval says nothing about systematic error.</li>
+      <li data-i="sm2">Real replicates are often not independent (same day, same calibration), which makes intervals too narrow.</li>
+      <li data-i="sm3">The true value is shown only so you can check the intervals; in practice it is unknown.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol id="refs">
+      <li>Student. The probable error of a mean. Biometrika 1908, 6, 1–25. doi:10.1093/biomet/6.1.1</li>
+      <li>Hoekstra, R.; Morey, R. D.; Rouder, J. N.; Wagenmakers, E.-J. Robust misinterpretation of confidence intervals. Psychon. Bull. Rev. 2014, 21, 1157–1164. doi:10.3758/s13423-013-0572-3</li>
+      <li>Thompson, M.; Ellison, S. L. R.; Wood, R. Harmonized guidelines for single-laboratory validation of methods of analysis (IUPAC Technical Report). Pure Appl. Chem. 2002, 74, 835–855. doi:10.1351/pac200274050835</li>
+    </ol>
+  </footer>
+</div>
+
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+// t distribution helpers
+function lgam(x){const c=[76.18009172947146,-86.50532032941677,24.01409824083091,-1.231739572450155,0.1208650973866179e-2,-0.5395239384953e-5];let y=x,t=x+5.5;t-=(x+0.5)*Math.log(t);let s=1.000000000190015;for(let j=0;j<6;j++)s+=c[j]/++y;return -t+Math.log(2.5066282746310005*s/x)}
+function betacf(a,b,x){let qab=a+b,qap=a+1,qam=a-1,c=1,d=1-qab*x/qap;if(Math.abs(d)<1e-30)d=1e-30;d=1/d;let h=d;for(let m=1;m<=200;m++){const m2=2*m;let aa=m*(b-m)*x/((qam+m2)*(a+m2));d=1+aa*d;if(Math.abs(d)<1e-30)d=1e-30;c=1+aa/c;if(Math.abs(c)<1e-30)c=1e-30;d=1/d;h*=d*c;aa=-(a+m)*(qab+m)*x/((a+m2)*(qap+m2));d=1+aa*d;if(Math.abs(d)<1e-30)d=1e-30;c=1+aa/c;if(Math.abs(c)<1e-30)c=1e-30;d=1/d;const del=d*c;h*=del;if(Math.abs(del-1)<3e-12)break}return h}
+function ibeta(a,b,x){if(x<=0)return 0;if(x>=1)return 1;const bt=Math.exp(lgam(a+b)-lgam(a)-lgam(b)+a*Math.log(x)+b*Math.log(1-x));return x<(a+1)/(a+b+2)?bt*betacf(a,b,x)/a:1-bt*betacf(b,a,1-x)/b}
+function tcdf(t,df){const x=df/(df+t*t);const p=0.5*ibeta(df/2,0.5,x);return t>0?1-p:p}
+function tinv(p,df){let lo=-1e3,hi=1e3;for(let i=0;i<200;i++){const m=(lo+hi)/2;tcdf(m,df)<p?lo=m:hi=m}return (lo+hi)/2}
+function fcdf(F,d1,d2){return ibeta(d1/2,d2/2,d1*F/(d1*F+d2))}
+function finv(p,d1,d2){let lo=0,hi=1e4;for(let i=0;i<200;i++){const m=(lo+hi)/2;fcdf(m,d1,d2)<p?lo=m:hi=m}return (lo+hi)/2}
+function ncdf(z){return 0.5*(1+erf(z/Math.SQRT2))}
+function erf(x){const s=Math.sign(x);x=Math.abs(x);const t=1/(1+0.3275911*x);const y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x);return s*y}
+const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · 數據與確效',h1:'你的平均值有多可靠？',
+lede:'這瓶可樂其實含咖啡因 96.0 mg/L，方法的真實標準差是 1.2 mg/L。你只看得到幾個結果。用它們的平均建立信賴區間，再把整個實驗重複 100 次，數數區間抓到真值的比例。',
+cH:'1 · 一次實驗，一個區間',cS:'圓點：你的結果。青綠橫條：平均 ± t·s/√n。珊瑚虛線橫條：把 t 換成 1.96。金線：真值，真實分析時看不到。',
+lN:'結果數 n',lC:'信心水準',lM:'使用的係數',again:'新的一次實驗',kM:'平均與 s',kT:'係數',kI:'區間',kH:'重複 100 次：抓到真值',
+c2H:'2 · 把實驗重複 100 次',c2S:'左：100 次獨立實驗的 100 個區間，使用你選的係數。青綠色包含真值，珊瑚色沒有。右：你的 n 對應的 t 分布（青綠）與常態曲線（灰）；n 小時尾巴比較厚。',
+fH:'圖背後的數字',fP:'結果取自平均 96.0 mg/L、σ = 1.2 mg/L 的常態分布（示意）。t 值取自自由度 n − 1 的 Student t 分布；95% 時：12.71（n = 2）、4.30（3）、2.78（5）、2.26（10）、2.05（30）、1.96（∞）。預設「我們的三個結果」為 95.1、97.4、96.2 mg/L。',
+e1H:'標準誤',e1:'n 個結果的平均比單一結果散得少：它的標準差，也就是標準誤，是 s/√n。結果數變四倍，標準誤減半。',
+e2H:'為什麼用 t 而不是 1.96',e2:'結果很少時，s 本身也不確定。Student（W. S. Gosset，1908）推導出這種情況的 t 分布。較厚的尾巴把區間撐寬，才守得住宣稱的信心水準。',
+e3H:'95% 是什麼意思',e3:'用這種方法建立的區間，每 100 個大約有 95 個包含真值。單一區間不是包含就是沒包含。許多研究者都誤解了這點（Hoekstra 等，2014）。',
+e4H:'怎麼報告',e4:'寫出平均、區間和 n，例如 96.2 ± 2.9 mg/L（95% 信心，n = 3），讓讀者判斷這個數字有多可信。',
+smH:'這個模型簡化了什麼',sm1:'結果彼此獨立、呈常態且沒有偏差；信賴區間完全不反映系統誤差。',sm2:'真實的重複測定常常不獨立（同一天、同一條檢量線），會讓區間太窄。',sm3:'畫出真值只是為了讓你檢查區間；實務上真值未知。',
+hub:'看見分子全部互動模擬',ai:'本頁由 AI 輔助製作。'}};
+const nm=o=>LANG==='en'?o.en:o.zh;const MU=96.0,SIG=1.2;const FIX=[95.1,97.4,96.2];
+const PRE={ours:{en:'Our three results',zh:'我們的三個結果'},z3:{en:'n = 3 with 1.96',zh:'n = 3 用 1.96'},n5:{en:'n = 5',zh:'n = 5'},n10:{en:'n = 10',zh:'n = 10'},n30:{en:'n = 30',zh:'n = 30'},p99:{en:'99% confidence',zh:'99% 信心'}};
+const PV={ours:{fix:true,n:3,c:95,m:'t',seed:1},z3:{fix:false,n:3,c:95,m:'z',seed:1},n5:{fix:false,n:5,c:95,m:'t',seed:1},n10:{fix:false,n:10,c:95,m:'t',seed:1},n30:{fix:false,n:30,c:95,m:'t',seed:1},p99:{fix:false,n:3,c:99,m:'t',seed:1}};
+const S={pre:'ours',fix:true,n:3,c:95,m:'t',seed:1};let M={},ph=99,PLAY=0;
+const W1=1100,H1=300,W2=1100,H2=520;let c1,c2;
+function mul(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function gauss(R){let u=0;while(u===0)u=R();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*R())}
+function stat(x){const n=x.length,m=x.reduce((a,b)=>a+b,0)/n,s=Math.sqrt(x.reduce((a,b)=>a+(b-m)**2,0)/(n-1));return {n,m,s}}
+function compute(){const R=mul(S.seed*97+S.n);const x=S.fix&&S.n===3?FIX.slice():Array.from({length:S.n},()=>MU+SIG*gauss(R));const st=stat(x);
+ const a=1-(1-S.c/100)/2;const tt=tinv(a,S.n-1),zz=-tinv(1-a,1e6);const k=S.m==='t'?tt:zz;
+ const R2=mul(S.seed*131+S.n*7+5);const reps=[];for(let i=0;i<100;i++){const y=Array.from({length:S.n},()=>MU+SIG*gauss(R2));const q=stat(y);const h=k*q.s/Math.sqrt(S.n);reps.push({m:q.m,h,hit:Math.abs(q.m-MU)<=h})}
+ const hz=zz*st.s/Math.sqrt(S.n),ht=tt*st.s/Math.sqrt(S.n);
+ const cov=S.m==='t'?S.c/100:(2*tcdf(zz,S.n-1)-1);
+ M={x,st,tt,zz,k,ht,hz,h:k*st.s/Math.sqrt(S.n),reps,hits:reps.filter(r=>r.hit).length,cov}}
+function drawCI(){const x=c1,ink=css('--cv-ink'),mut=css('--cv-muted'),grid=css('--cv-grid'),en=LANG==='en';x.clearRect(0,0,W1,H1);x.fillStyle=css('--cv');x.fillRect(0,0,W1,H1);
+ const G={x:60,y:30,w:980,h:200};const lo=89,hi=103,X=v=>G.x+(v-lo)/(hi-lo)*G.w;
+ x.strokeStyle=grid;x.lineWidth=1;for(let v=90;v<=102;v+=2){x.beginPath();x.moveTo(X(v),G.y);x.lineTo(X(v),G.y+G.h);x.stroke();fnt(x,11,500,true);x.fillStyle=mut;x.textAlign='center';x.fillText(v,X(v),G.y+G.h+16)}
+ fnt(x,12,600);x.fillText(en?'caffeine (mg/L)':'咖啡因（mg/L）',G.x+G.w/2,G.y+G.h+36);
+ x.setLineDash([7,5]);x.strokeStyle=PAL.gold;x.lineWidth=3;x.beginPath();x.moveTo(X(MU),G.y);x.lineTo(X(MU),G.y+G.h);x.stroke();x.setLineDash([]);fnt(x,12,800);x.fillStyle='#b8860b';x.fillText((en?'true 96.0':'真值 96.0'),X(MU),G.y-8);
+ M.x.forEach((v,i)=>{x.beginPath();x.arc(X(v),G.y+40+((i*37)%5)*8,M.x.length>12?4:6,0,7);x.fillStyle=PAL.purple;x.fill();x.lineWidth=1.2;x.strokeStyle=ink;x.stroke()});
+ const bar=(y,h,col,dash,lab)=>{const a=Math.max(lo,M.st.m-h),b=Math.min(hi,M.st.m+h);x.strokeStyle=col;x.lineWidth=dash?3:7;x.setLineDash(dash?[8,6]:[]);x.beginPath();x.moveTo(X(a),y);x.lineTo(X(b),y);x.stroke();x.setLineDash([]);[a,b].forEach(v=>{x.beginPath();x.moveTo(X(v),y-10);x.lineTo(X(v),y+10);x.lineWidth=3;x.stroke()});x.beginPath();x.arc(X(M.st.m),y,6,0,7);x.fillStyle=col;x.fill();fnt(x,12,800);x.fillStyle=col;x.textAlign='left';x.fillText(lab,Math.min(X(b)+10,G.x+G.w-150),y+4)};
+ bar(G.y+125,M.ht,PAL.teal,false,`t: ±${M.ht.toFixed(2)}`);bar(G.y+170,M.hz,PAL.coral,true,`1.96: ±${M.hz.toFixed(2)}`);x.textAlign='left'}
+function drawHU(){const x=c2,ink=css('--cv-ink'),mut=css('--cv-muted'),grid=css('--cv-grid'),en=LANG==='en';x.clearRect(0,0,W2,H2);x.fillStyle=css('--cv');x.fillRect(0,0,W2,H2);
+ const G={x:50,y:20,w:640,h:460};const lo=90,hi=102,X=v=>G.x+(v-lo)/(hi-lo)*G.w;const nv=PLAY?Math.min(100,Math.floor(ph*25)):100;
+ x.strokeStyle=grid;x.lineWidth=1;for(let v=90;v<=102;v+=2){x.beginPath();x.moveTo(X(v),G.y);x.lineTo(X(v),G.y+G.h);x.stroke();fnt(x,11,500,true);x.fillStyle=mut;x.textAlign='center';x.fillText(v,X(v),G.y+G.h+16)}
+ M.reps.slice(0,nv).forEach((r,i)=>{const y=G.y+4+i*4.55;x.strokeStyle=r.hit?PAL.teal:PAL.coral;x.lineWidth=r.hit?2:3.2;x.beginPath();x.moveTo(X(Math.max(lo,r.m-r.h)),y);x.lineTo(X(Math.min(hi,r.m+r.h)),y);x.stroke()});
+ x.setLineDash([7,5]);x.strokeStyle=PAL.gold;x.lineWidth=3;x.beginPath();x.moveTo(X(MU),G.y);x.lineTo(X(MU),G.y+G.h);x.stroke();x.setLineDash([]);
+ const hits=M.reps.slice(0,nv).filter(r=>r.hit).length;fnt(x,13,800);x.fillStyle=ink;x.textAlign='left';x.fillText((en?'caught: ':'抓到：')+hits+' / '+nv,G.x,G.y+G.h+38);x.fillStyle=PAL.coral;x.fillText((en?'missed: ':'沒抓到：')+(nv-hits),G.x+180,G.y+G.h+38);
+ // pdf panel
+ const P={x:760,y:60,w:300,h:300};const df=S.n-1;const pt=v=>Math.exp(lgam((df+1)/2)-lgam(df/2))/Math.sqrt(df*Math.PI)*Math.pow(1+v*v/df,-(df+1)/2),pn=v=>Math.exp(-v*v/2)/Math.sqrt(2*Math.PI);const PX=v=>P.x+(v+5)/10*P.w,PY=v=>P.y+P.h-v/0.42*P.h;
+ x.strokeStyle=grid;x.beginPath();x.moveTo(P.x,P.y+P.h);x.lineTo(P.x+P.w,P.y+P.h);x.stroke();
+ x.fillStyle='rgba(42,157,143,.18)';x.beginPath();x.moveTo(PX(-M.tt),PY(0));for(let v=-M.tt;v<=M.tt;v+=0.05)x.lineTo(PX(v),PY(pt(v)));x.lineTo(PX(M.tt),PY(0));x.closePath();x.fill();
+ [[pn,PAL.gray,2.5],[pt,PAL.teal,3.5]].forEach(([f,col,lw])=>{x.strokeStyle=col;x.lineWidth=lw;x.beginPath();for(let v=-5;v<=5;v+=0.05){v<=-5?x.moveTo(PX(v),PY(f(v))):x.lineTo(PX(v),PY(f(v)))}x.stroke()});
+ fnt(x,11,500,true);x.fillStyle=mut;x.textAlign='center';[-4,-2,0,2,4].forEach(v=>x.fillText(v,PX(v),P.y+P.h+16));
+ fnt(x,12,800);x.fillStyle=PAL.teal;x.fillText(`t (ν = ${df}) = ${M.tt.toFixed(2)}`,P.x+P.w/2,P.y-24);x.fillStyle=mut;x.fillText((en?'normal: ':'常態：')+M.zz.toFixed(2),P.x+P.w/2,P.y-6);
+ fnt(x,12,700);x.fillStyle=ink;x.fillText((en?'shaded: ':'陰影：')+S.c+'%',P.x+P.w/2,P.y+P.h+40);
+ fnt(x,12,700);x.fillStyle=S.m==='t'?PAL.teal:PAL.coral;x.fillText((en?'expected capture: ':'預期抓到率：')+(M.cov*100).toFixed(0)+'%',P.x+P.w/2,P.y+P.h+66);x.textAlign='left'}
+function fill(){$('presets').innerHTML=Object.keys(PRE).map(k=>`<button class="btn" type="button" data-p="${k}" aria-pressed="${k===S.pre}">${nm(PRE[k])}</button>`).join('');$('presets').querySelectorAll('button').forEach(b=>b.onclick=()=>set(Object.assign({pre:b.dataset.p},PV[b.dataset.p])));
+ const seg=(id,opts,key)=>{$(id).innerHTML=opts.map(([v,t])=>`<button type="button" data-v="${v}" aria-pressed="${String(S[key])===String(v)}">${t}</button>`).join('');$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>set({[key]:typeof S[key]==='number'?+b.dataset.v:b.dataset.v,pre:null,fix:false}))};
+ seg('ns',[[2,'2'],[3,'3'],[5,'5'],[10,'10'],[30,'30']],'n');seg('cs',[[90,'90%'],[95,'95%'],[99,'99%']],'c');seg('ms',[['t',LANG==='en'?'Student t':'Student t'],['z','1.96 (z)']],'m')}
+function stats(){const en=LANG==='en';$('sM').textContent=`${M.st.m.toFixed(2)} · s ${M.st.s.toFixed(2)}`;$('sT').textContent=S.m==='t'?`t = ${M.tt.toFixed(2)}`:`z = ${M.zz.toFixed(2)}`;
+ const lo=M.st.m-M.h,hi=M.st.m+M.h;$('sI').textContent=`${lo.toFixed(1)} – ${hi.toFixed(1)} mg/L`;$('sI').className='v '+(Math.abs(M.st.m-MU)<=M.h?'ok':'warn');$('sH').textContent=`${M.hits} / 100`;$('sH').className='v '+(M.hits>=S.c-4?'ok':'warn');
+ const o=[];o.push(en?`${S.n} results: mean ${M.st.m.toFixed(2)} mg/L, s ${M.st.s.toFixed(2)}, standard error ${(M.st.s/Math.sqrt(S.n)).toFixed(2)}.`:`${S.n} 個結果：平均 ${M.st.m.toFixed(2)} mg/L、s ${M.st.s.toFixed(2)}、標準誤 ${(M.st.s/Math.sqrt(S.n)).toFixed(2)}。`);
+ o.push(en?`With t = ${M.tt.toFixed(2)} the ${S.c}% interval is ±${M.ht.toFixed(2)}; with 1.96 it would be ±${M.hz.toFixed(2)}.`:`用 t = ${M.tt.toFixed(2)}，${S.c}% 區間是 ±${M.ht.toFixed(2)}；用 1.96 則是 ±${M.hz.toFixed(2)}。`);
+ o.push(S.m==='t'?(en?`In 100 repeated experiments ${M.hits} intervals caught the true value; the long-run rate is ${S.c}%.`:`重複 100 次實驗，有 ${M.hits} 個區間抓到真值；長期比例是 ${S.c}%。`):(en?`Using ${M.zz.toFixed(2)} with n = ${S.n}: ${M.hits} of 100 intervals caught the true value. The long-run rate is only ${(M.cov*100).toFixed(0)}%, not ${S.c}%.`:`n = ${S.n} 卻用 ${M.zz.toFixed(2)}：100 個區間有 ${M.hits} 個抓到真值。長期比例只有 ${(M.cov*100).toFixed(0)}%，不是 ${S.c}%。`));
+ $('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${o.map(s=>`<li>${s}</li>`).join('')}</ul>`}
+function set(o){Object.assign(S,o);compute();fill();drawCI();drawHU();stats()}
+function refresh(){c1=setup($('ci'),W1,H1);c2=setup($('hu'),W2,H2);drawCI();drawHU()}
+function applyLang(){applyI18n(TX);fill();refresh();stats()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+$('again').onclick=()=>{S.seed++;S.fix=false;S.pre=null;set({});ph=0;PLAY=1};
+function tick(dt){if(PLAY){ph+=dt;if(ph>5)PLAY=0}drawHU()}
+let lastT=performance.now();function loop(now){const dt=Math.max(0,Math.min(0.05,(now-lastT)/1000));lastT=now;if(!window.__simManual)tick(dt);requestAnimationFrame(loop)}
+window.__sim={S,set,tick,PRE,PV,refresh,setPlay(s){PLAY=s?1:0},setPh(p){ph=p;drawHU()},again(){$('again').onclick()},setLang(l){LANG=l;applyLang()},ro(){return {M:$('sM').textContent,T:$('sT').textContent,I:$('sI').textContent,H:$('sH').textContent,C:(M.cov*100).toFixed(0)+'%'}}};
+compute();applyLang();addEventListener('resize',refresh);matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);requestAnimationFrame(loop);
+
+})();</script></body></html>
