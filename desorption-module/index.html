@@ -299,7 +299,7 @@ function draw(){const mo=model(st);ctx.clearRect(0,0,AW,AH);ctx.fillStyle=css('-
  if(mo.y>0.01){let y=BY+BH;[[0,COL.gray,'fN'],[1,COL.ion,'fI'],[2,COL.part,'fP'],[3,COL.frag,'fF']].forEach(([k,c,l])=>{const h=mo.mix[k]*BH;if(h<0.5)return;y-=h;ctx.save();ctx.fillStyle=c;ctx.fillRect(BX+2,y,BW-4,h);ctx.restore();if(h>14)txt(`${t(l)} ${(mo.mix[k]*100).toFixed(mo.mix[k]<0.05?0:0)}%`,BX-8,y+h/2,{sz:11,w:700,al:'right'})})}
  else txt(t('none'),BX+BW/2,BY+BH/2,{sz:11,w:700,c:css('--cv-muted')});
  txt(LANG==='zh'?'產物比例':'product mix',BX+BW/2,BY+BH+22,{sz:12,w:700,c:css('--cv-muted')})}
-function mixTxt(mo){if(mo.y<=0.01)return t('none');const L=[['fN',0],['fI',1],['fP',2],['fF',3]].filter(([l,k])=>mo.mix[k]>=0.005).sort((a,b)=>mo.mix[b[1]]-mo.mix[a[1]]);return L.map(([l,k])=>`${t(l)} ${mo.mix[k]<0.02?'≈1':Math.round(mo.mix[k]*100)}%`).join(' · ')}
+function mixTxt(mo){if(mo.y<=0.01)return t('none');const L=[['fN',0],['fI',1],['fP',2],['fF',3]].filter(([l,k])=>mo.mix[k]>=0.005).sort((a,b)=>mo.mix[b[1]]-mo.mix[a[1]]);const out=L.map(([l,k])=>`${t(l)} ${mo.mix[k]<0.02?'≈1':Math.round(mo.mix[k]*100)}%`).join(' · ');return mo.eff<0.12?(LANG==='zh'?'極少量：':'very little: ')+out:out}
 function cmpTable(){const rows=MET.map(m=>{const mx=BASE[m];const L=[['fN',0],['fI',1],['fP',2],['fF',3]].filter(([l,k])=>mx[k]>=0.1).map(([l])=>t(l)).join(' + ');
  const h=m==='uv'?t('hUv'):m==='ir'?t('hIr'):m==='liad'?t('hLiad'):m==='td'?'100–450 °C':m==='py'?'500–950 °C':m==='met'?(LANG==='zh'?'熱氣流':'heated gas'):t('hNone');
  return [t('m'+cap(m)),L,t('a'+cap(m)),h,t('sq'+cap(m)),EX[m]]});
