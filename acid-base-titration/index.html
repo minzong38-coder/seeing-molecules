@@ -1,0 +1,388 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Acid-base titration curves and indicators | Seeing Molecules</title>
+<meta name="description" content="Interactive simulation: titrate strong and weak acids and bases, diprotic maleic acid, phosphoric acid and carbonate; every point is solved from the charge balance, with indicator colour, end point error and species fractions.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+#plot,#alpha,#curve,#species{min-width:760px}
+.classmode body{font-size:19px}
+.classmode .lede,.classmode .explain,.classmode .simp,.classmode footer ol,.classmode .formula{display:none!important}
+.classmode .detail{grid-template-columns:minmax(0,1fr)}
+.classmode .card-h h2{font-size:24px}.classmode .card-h .sub{font-size:16px}
+.classmode .stat .k{font-size:15px}.classmode .stat .v{font-size:21px}
+.classmode .btn,.classmode select,.classmode .seg button,.classmode .ctl{font-size:17px}
+.classmode .notes li{font-size:18px}
+.classmode input[type=range]{width:220px}
+</style></head><body>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · Acid–base equilibria</span>
+      <h1 data-i="h1">Acid–Base Titration Curves and Indicators</h1>
+      <p class="lede" data-i="lede">Add titrant drop by drop and watch the pH climb, jump at the equivalence point and level off. Strong or weak, monoprotic or diprotic, concentrated or dilute: every point is solved exactly from the charge balance, and the flask shows what your indicator would really do.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card" id="sec1">
+    <div class="card-h"><h2 data-i="cH">1 · The titration curve</h2><span class="sub" data-i="cS">pH versus volume of titrant. Dashed lines mark equivalence points, open circles the half-titration points (pH = pKa). The coloured band is the indicator's transition range; the flask takes its colour from the pH at your current volume.</span></div>
+    <div class="controls first"><div class="ctl presets" id="presets"></div></div>
+    <div class="controls">
+      <div class="ctl"><label data-i="lAn">Analyte</label><select id="an"></select></div>
+      <div class="ctl" id="pkBox"><label>pKa</label><input type="range" id="rK" min="2" max="11" step="0.1"><span class="val" id="vK"></span></div>
+      <div class="ctl"><label data-i="lCa">Analyte conc.</label><select id="ca"></select></div>
+      <div class="ctl"><label data-i="lVa">Analyte volume</label><div class="seg" id="vas"></div></div>
+      <div class="ctl"><label id="lCt">Titrant conc.</label><select id="ct"></select></div>
+    </div>
+    <div class="controls">
+      <div class="ctl"><label data-i="lInd">Indicator</label><select id="ind"></select></div>
+      <div class="ctl"><label><input type="checkbox" id="der"> <span data-i="lDer">Show dpH/dV</span></label></div>
+    </div>
+    <div class="controls">
+      <div class="ctl"><label data-i="lV">Titrant added</label><input type="range" id="rV" min="0" max="100" step="0.01" style="width:260px"><span class="val" id="vV"></span></div>
+      <div class="ctl"><button class="btn primary" type="button" id="play" data-i="play">▶ Titrate</button><button class="btn" type="button" id="d1">+1 mL</button><button class="btn" type="button" id="d01">+0.1 mL</button><button class="btn" type="button" id="dd" data-i="drop">+1 drop</button><button class="btn" type="button" id="rst" data-i="rst">Reset</button></div>
+    </div>
+    <div class="cv-scroll"><canvas id="curve" aria-label="Titration curve"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="kPH">pH now</span><span class="v" id="sPH"></span></div>
+      <div class="stat"><span class="k" data-i="kEq">Equivalence point(s)</span><span class="v" id="sEq"></span></div>
+      <div class="stat"><span class="k" data-i="kEnd">Indicator end point</span><span class="v" id="sEnd"></span></div>
+      <div class="stat"><span class="k" data-i="kErr">Titration error</span><span class="v" id="sErr"></span></div>
+    </div>
+  </section>
+
+  <section class="card" id="sec2">
+    <div class="card-h"><h2 data-i="c2H">2 · What is in the flask</h2><span class="sub" data-i="c2S">Alpha values of the analyte's species versus titrant volume. In the buffer regions they change almost linearly with volume; at each equivalence point one species has nearly taken over.</span></div>
+    <div class="cv-scroll"><canvas id="species" aria-label="Species fractions versus volume"></canvas></div>
+    <div class="status" id="astat"></div>
+  </section>
+
+  <section class="detail">
+    <div class="card notes" id="notes"></div>
+    <section class="card formula">
+      <h3 data-i="fH">Numbers behind the picture</h3>
+      <div class="row"><span class="eqb">[Na⁺] + [H₃O⁺] + c<sub>T</sub>·Σ αᵢ zᵢ = [OH⁻] + [Cl⁻]</span><span class="eqb">V<sub>eq</sub> = n·c<sub>a</sub>V<sub>a</sub>/c<sub>t</sub></span><span class="eqb">pH range ≈ pK<sub>In</sub> ± 1</span></div>
+      <p data-i="fP">Every point solves the charge balance with alpha values, including water, after allowing for dilution (Skoog, Feature 12-4). Constants at 25 °C from Skoog Appendix 2: acetic acid 1.75 × 10⁻⁵, formic acid 1.80 × 10⁻⁴, NH₄⁺ 5.70 × 10⁻¹⁰, HCN 6.2 × 10⁻¹⁰, maleic acid 1.3 × 10⁻², 5.9 × 10⁻⁷, H₃PO₄ 7.11 × 10⁻³, 6.32 × 10⁻⁸, 4.5 × 10⁻¹³, H₂CO₃ 4.45 × 10⁻⁷, 4.69 × 10⁻¹¹. Indicator ranges from Table 12-1. The end point is taken where the indicator is half converted (middle of its range). Exact values can differ from the textbook's hand calculations in the last digit, e.g. Ex. 13-9 at 25.50 mL: 4.59 exact, 4.54 with the textbook's approximation.</p>
+    </section>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">Four regions</h3><p data-i="e1">Before any titrant: the analyte alone. Before the equivalence point: a buffer of the acid and its conjugate base (for a weak acid). At the equivalence point: only the salt, so the pH is set by its conjugate base or acid. After it: excess titrant.</p></div>
+    <div class="card"><h3 data-i="e2H">Where is the equivalence point?</h3><p data-i="e2">Strong acid with strong base: pH 7.00. Weak acid with strong base: above 7, because the conjugate base hydrolyses. Weak base with strong acid: below 7. That is why the indicator must change colour near the equivalence pH, not near 7.</p></div>
+    <div class="card"><h3 data-i="e3H">Weaker and more dilute means a smaller jump</h3><p data-i="e3">Try Ka = 10⁻⁸ or 0.001 M solutions. The steep part shrinks until no indicator can find it. A rough rule for 0.1 M: Ka (or Kb) should be above about 10⁻⁸ for a sharp end point.</p></div>
+    <div class="card"><h3 data-i="e4H">Two protons, two end points?</h3><p data-i="e4">A diprotic acid shows two separate end points only if Ka1/Ka2 is above about 10⁴ and the weaker step still has K above about 10⁻⁸. Maleic acid and phosphoric acid pass; the third proton of H₃PO₄ (Ka3 = 4.5 × 10⁻¹³) does not.</p></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">Concentrations replace activities, and temperature is 25 °C.</li>
+      <li data-i="sm2">The indicator is assumed to be present in negligible amount, and its end point is the middle of its listed range; real observers vary.</li>
+      <li data-i="sm3">Carbonate is treated as a closed system: no CO₂ escapes, so the second end point is less sharp than after boiling off CO₂.</li>
+      <li data-i="sm4">One drop is taken as 0.05 mL. Volumes are additive.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol id="refs">
+      <li>Skoog, D. A.; West, D. M.; Holler, F. J.; Crouch, S. R. Fundamentals of Analytical Chemistry, 10th ed.; Cengage Learning: Boston, 2022; Ch. 12 (Examples 12-1, 12-3, 12-4; Table 12-1; Feature 12-4), Ch. 13 (Example 13-9), Appendix 2.</li>
+      <li>de Levie, R. The Henderson–Hasselbalch equation: its history and limitations. J. Chem. Educ. 2003, 80, 146. doi:10.1021/ed080p146</li>
+    </ol>
+  </footer>
+</div>
+
+<script>(()=>{
+
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+
+/* ---------- chemistry core: exact charge balance (Skoog 10e, Ch. 9 systematic method; Feature 12-4) ---------- */
+const KW=1.00e-14;
+// alpha fractions for an acid H_nA with stepwise Ka list; index i = number of protons removed
+function alphas(H,Ka){const t=[1];for(let i=0;i<Ka.length;i++)t.push(t[i]*Ka[i]/H);const s=t.reduce((a,b)=>a+b,0);return t.map(v=>v/s)}
+// net charge per mole of the acid system, z0 = charge of the fully protonated form
+function qmean(H,Ka,z0){const a=alphas(H,Ka);let q=0;for(let i=0;i<a.length;i++)q+=a[i]*(z0-i);return q}
+// charge balance: [Na+] + [H3O+] + c*q = [OH-] + [Cl-]   (Na, Cl = spectator cations/anions, M)
+function cbal(pH,Ka,z0,c,Na,Cl){const H=10**-pH;return Na+H+(c>0?c*qmean(H,Ka,z0):0)-KW/H-Cl}
+function solvePH(Ka,z0,c,Na,Cl){let lo=-1.5,hi=15.5;for(let k=0;k<80;k++){const m=(lo+hi)/2;if(cbal(m,Ka,z0,c,Na,Cl)>0)lo=m;else hi=m}return (lo+hi)/2}
+// strong base (mol/L) that must be added to bring the solution to pH; beta = d(Cb)/dpH (buffer capacity, Skoog 10e Sec. 7C; computed numerically)
+function cbNeed(pH,Ka,z0,c,Na,Cl){return -cbal(pH,Ka,z0,c,Na,Cl)}
+function beta(pH,Ka,z0,c){const d=1e-4;return (cbNeed(pH+d,Ka,z0,c,0,0)-cbNeed(pH-d,Ka,z0,c,0,0))/(2*d)}
+const pK=k=>-Math.log10(k);
+
+const CLASS=new URLSearchParams(location.search).get('mode')==='class';
+if(CLASS){document.documentElement.classList.add('classmode');if(!/en/.test(location.hash))LANG='zh'}
+const FS=CLASS?1.3:1;const fz=(x,s,w,m)=>fnt(x,Math.round(s*FS),w,m);
+
+const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · 酸鹼平衡',h1:'酸鹼滴定曲線與指示劑',
+lede:'一滴一滴加入滴定劑，看 pH 慢慢上升、在當量點陡升、再趨於平緩。強酸或弱酸、單質子或二質子、濃或稀，每一點都由電荷平衡式精確解出，錐形瓶也會顯示指示劑實際的顏色。',
+cH:'1 · 滴定曲線',cS:'pH 對滴定劑體積作圖。虛線是當量點（equivalence point），空心圓是半滴定點（pH = pKa）。色帶是指示劑的變色範圍；錐形瓶的顏色由目前體積下的 pH 決定。',
+lAn:'分析物',lCa:'分析物濃度',lVa:'分析物體積',lInd:'指示劑',lDer:'顯示 dpH/dV',lV:'已加入滴定劑',play:'▶ 開始滴定',drop:'+1 滴',rst:'歸零',
+kPH:'目前 pH',kEq:'當量點',kEnd:'指示劑終點',kErr:'滴定誤差',
+c2H:'2 · 錐形瓶裡有什麼',c2S:'分析物各物種的 α 值對滴定劑體積作圖。在緩衝區幾乎隨體積直線變化；每個當量點都由一個物種幾乎獨占。',
+fH:'圖背後的數字',fP:'每一點都考慮稀釋後，以 α 值代入電荷平衡式（含水的解離）求解（Skoog Feature 12-4）。25 °C 常數取自 Skoog 附錄 2：醋酸 1.75 × 10⁻⁵、甲酸 1.80 × 10⁻⁴、NH₄⁺ 5.70 × 10⁻¹⁰、HCN 6.2 × 10⁻¹⁰、順丁烯二酸 1.3 × 10⁻²、5.9 × 10⁻⁷、H₃PO₄ 7.11 × 10⁻³、6.32 × 10⁻⁸、4.5 × 10⁻¹³、H₂CO₃ 4.45 × 10⁻⁷、4.69 × 10⁻¹¹。指示劑變色範圍取自 Table 12-1，終點取指示劑轉換一半（範圍中點）之處。精確解與課本手算近似值可能差在最後一位，例如例 13-9 加 25.50 mL：精確解 4.59，課本近似 4.54。',
+e1H:'四個區段',e1:'未加滴定劑：只有分析物。當量點前：弱酸與共軛鹼形成緩衝。當量點：只剩鹽類，pH 由共軛鹼或共軛酸決定。當量點後：滴定劑過量。',
+e2H:'當量點在哪裡？',e2:'強酸配強鹼：pH 7.00。弱酸配強鹼：大於 7，因為共軛鹼會水解。弱鹼配強酸：小於 7。所以指示劑要在當量點的 pH 附近變色，而不是在 7 附近。',
+e3H:'越弱越稀，跳躍越小',e3:'試試 Ka = 10⁻⁸ 或 0.001 M。陡升段縮小到任何指示劑都抓不到。0.1 M 時的粗略原則：Ka（或 Kb）要大於約 10⁻⁸ 才有銳利終點。',
+e4H:'兩個質子，兩個終點？',e4:'二質子酸要看到兩個分開的終點，Ka1/Ka2 需大於約 10⁴，且較弱那一步的 K 仍大於約 10⁻⁸。順丁烯二酸與磷酸符合；H₃PO₄ 的第三個質子（Ka3 = 4.5 × 10⁻¹³）不符合。',
+smH:'這個模型簡化了什麼',sm1:'以濃度代替活性，溫度 25 °C。',sm2:'假設指示劑用量可忽略，終點取所列範圍的中點；實際上每個人辨色不同。',sm3:'碳酸鹽視為封閉系統，CO₂ 不逸散，所以第二終點比煮沸趕走 CO₂ 後來得不銳利。',sm4:'一滴以 0.05 mL 計，體積可直接相加。',
+hub:'看見分子全部互動模擬',ai:'本頁以 AI 輔助製作。'}};
+
+// analytes: Ka of the fully protonated form, z0 its charge, nNa/nCl spectator ions per mole of analyte, tit = titrant, nEq = visible end points
+const AN={
+ hcl:{en:'HCl (strong acid)',zh:'HCl（強酸）',Ka:[],z0:0,nNa:0,nCl:1,tit:'naoh',nEq:1,sp:[]},
+ hoac:{en:'Acetic acid HOAc',zh:'醋酸 HOAc',Ka:[1.75e-5],z0:0,nNa:0,nCl:0,tit:'naoh',nEq:1,sp:['HOAc','OAc⁻']},
+ formic:{en:'Formic acid HCOOH',zh:'甲酸 HCOOH',Ka:[1.80e-4],z0:0,nNa:0,nCl:0,tit:'naoh',nEq:1,sp:['HCOOH','HCOO⁻']},
+ weak:{en:'Weak acid HA (set pKa)',zh:'弱酸 HA（自訂 pKa）',Ka:[1e-5],z0:0,nNa:0,nCl:0,tit:'naoh',nEq:1,sp:['HA','A⁻']},
+ maleic:{en:'Maleic acid H₂M (diprotic)',zh:'順丁烯二酸 H₂M（二質子）',Ka:[1.3e-2,5.9e-7],z0:0,nNa:0,nCl:0,tit:'naoh',nEq:2,sp:['H₂M','HM⁻','M²⁻']},
+ h3po4:{en:'Phosphoric acid H₃PO₄',zh:'磷酸 H₃PO₄',Ka:[7.11e-3,6.32e-8,4.5e-13],z0:0,nNa:0,nCl:0,tit:'naoh',nEq:2,sp:['H₃PO₄','H₂PO₄⁻','HPO₄²⁻','PO₄³⁻']},
+ naoh:{en:'NaOH (strong base)',zh:'NaOH（強鹼）',Ka:[],z0:0,nNa:1,nCl:0,tit:'hcl',nEq:1,sp:[]},
+ nh3:{en:'Ammonia NH₃',zh:'氨 NH₃',Ka:[5.70e-10],z0:1,nNa:0,nCl:0,tit:'hcl',nEq:1,sp:['NH₄⁺','NH₃']},
+ nacn:{en:'Sodium cyanide NaCN',zh:'氰化鈉 NaCN',Ka:[6.2e-10],z0:0,nNa:1,nCl:0,tit:'hcl',nEq:1,sp:['HCN','CN⁻']},
+ na2co3:{en:'Sodium carbonate Na₂CO₃',zh:'碳酸鈉 Na₂CO₃',Ka:[4.45e-7,4.69e-11],z0:0,nNa:2,nCl:0,tit:'hcl',nEq:2,sp:['H₂CO₃','HCO₃⁻','CO₃²⁻']}};
+const IND={
+ none:{en:'none',zh:'不加',r:[]},
+ tb:{en:'thymol blue',zh:'百里酚藍',r:[[1.2,2.8,'#d7263d','#f2c94c'],[8.0,9.6,'#f2c94c','#2f6fdb']]},
+ mo:{en:'methyl orange',zh:'甲基橙',r:[[3.1,4.4,'#d7263d','#f08a24']]},
+ bcg:{en:'bromocresol green',zh:'溴甲酚綠',r:[[3.8,5.4,'#f2c94c','#2f6fdb']]},
+ mr:{en:'methyl red',zh:'甲基紅',r:[[4.2,6.3,'#d7263d','#f2c94c']]},
+ btb:{en:'bromothymol blue',zh:'溴瑞香草酚藍',r:[[6.2,7.6,'#f2c94c','#2f6fdb']]},
+ pr:{en:'phenol red',zh:'酚紅',r:[[6.8,8.4,'#f2c94c','#d7263d']]},
+ cp:{en:'cresol purple',zh:'甲酚紫',r:[[7.6,9.2,'#f2c94c','#7b3fb5']]},
+ php:{en:'phenolphthalein',zh:'酚酞',r:[[8.3,10.0,'#f7f4ee','#e0457b']]},
+ tp:{en:'thymolphthalein',zh:'百里酚酞',r:[[9.3,10.5,'#f7f4ee','#2f6fdb']]}};
+const SPC=[PAL.blue,PAL.coral,PAL.teal,PAL.purple];
+const PRE={
+ e121:{en:'Ex. 12-1 HCl',zh:'例 12-1 HCl'},f124:{en:'Dilute HCl 0.000500 M',zh:'稀 HCl 0.000500 M'},
+ e123:{en:'Ex. 12-3 acetic acid',zh:'例 12-3 醋酸'},bad:{en:'Acetic acid + BTB',zh:'醋酸配溴瑞香草酚藍'},dil:{en:'0.001 M acetic acid',zh:'0.001 M 醋酸'},
+ p1239:{en:'*12-39 formic acid',zh:'*12-39 甲酸'},e124:{en:'Ex. 12-4 NaCN + HCl',zh:'例 12-4 NaCN 以 HCl 滴定'},nh3:{en:'NH₃ + HCl',zh:'NH₃ 以 HCl 滴定'},
+ e139:{en:'Ex. 13-9 maleic acid',zh:'例 13-9 順丁烯二酸'},h3po4:{en:'H₃PO₄',zh:'H₃PO₄'},co3:{en:'Na₂CO₃ + HCl',zh:'Na₂CO₃ 以 HCl 滴定'},k8:{en:'Ka = 10⁻⁸',zh:'Ka = 10⁻⁸'}};
+const PV={
+ e121:{an:'hcl',ca:0.05,va:50,ct:0.1,ind:'btb'},f124:{an:'hcl',ca:0.0005,va:50,ct:0.001,ind:'bcg'},
+ e123:{an:'hoac',ca:0.1,va:50,ct:0.1,ind:'php'},bad:{an:'hoac',ca:0.1,va:50,ct:0.1,ind:'btb'},dil:{an:'hoac',ca:0.001,va:50,ct:0.001,ind:'php'},
+ p1239:{an:'formic',ca:0.05,va:50,ct:0.1,ind:'cp'},e124:{an:'nacn',ca:0.05,va:50,ct:0.1,ind:'mr'},nh3:{an:'nh3',ca:0.1,va:50,ct:0.1,ind:'mr'},
+ e139:{an:'maleic',ca:0.1,va:25,ct:0.1,ind:'php'},h3po4:{an:'h3po4',ca:0.1,va:25,ct:0.1,ind:'php'},co3:{an:'na2co3',ca:0.1,va:25,ct:0.1,ind:'cp'},k8:{an:'weak',pk:8,ca:0.1,va:50,ct:0.1,ind:'php'}};
+const S={an:'hoac',pk:5,ca:0.1,va:50,ct:0.1,ind:'php',V:0,der:false,pre:'e123'};
+const nm=o=>LANG==='en'?o.en:o.zh;
+const fC=c=>c>=0.01?c.toFixed(4):c.toPrecision(3);
+
+let M={};
+function anal(){const a=AN[S.an];return S.an==='weak'?Object.assign({},a,{Ka:[10**-S.pk]}):a}
+function pHat(V){const a=M.a,Vt=S.va+V,c=S.ca*S.va/Vt;let Na=a.nNa*c,Cl=a.nCl*c;if(a.tit==='naoh')Na+=S.ct*V/Vt;else Cl+=S.ct*V/Vt;return solvePH(a.Ka,a.z0,a.Ka.length?c:0,Na,Cl)}
+// fraction of each species at volume V
+function spAt(V){return alphas(10**-pHat(V),M.a.Ka)}
+// volume at which the pH crosses target (curve is monotonic)
+function vCross(t){const up=M.a.tit==='naoh';let lo=0,hi=M.Vmax;const f=v=>up?pHat(v)-t:t-pHat(v);if(f(lo)>=0)return 0;if(f(hi)<0)return null;for(let k=0;k<50;k++){const m=(lo+hi)/2;if(f(m)<0)lo=m;else hi=m}return (lo+hi)/2}
+function niceMax(v){return Math.ceil(v/5)*5}
+function compute(){const a=anal();M={a};const v1=S.ca*S.va/S.ct;M.veq=[];for(let k=1;k<=a.nEq;k++)M.veq.push(k*v1);
+ M.Vmax=niceMax(M.veq[M.veq.length-1]*(a.nEq===1?1.4:1.3));if(S.V>M.Vmax)S.V=M.Vmax;
+ M.pH=pHat(S.V);M.al=a.Ka.length?alphas(10**-M.pH,a.Ka):[];M.peq=M.veq.map(pHat);
+ M.half=a.Ka.length?M.veq.map((v,k)=>(k===0?v/2:(M.veq[k-1]+v)/2)):[];
+ // indicator end points
+ M.ends=IND[S.ind].r.map(([lo,hi])=>{const mid=(lo+hi)/2,ve=vCross(mid);if(ve==null)return null;const vlo=vCross(M.a.tit==='naoh'?lo:hi),vhi=vCross(M.a.tit==='naoh'?hi:lo);
+  let best=M.veq[0];M.veq.forEach(q=>{if(Math.abs(q-ve)<Math.abs(best-ve))best=q});return {mid,ve,vlo,vhi,veq:best,err:ve-best}}).filter(Boolean)}
+
+function mix(c0,c1,f){const h=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16));const a=h(c0),b=h(c1);return 'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*f)).join(',')+')'}
+function indColor(pH){const r=IND[S.ind].r;if(!r.length)return '#eef3f5';let best=r[0];r.forEach(q=>{if(Math.abs(pH-(q[0]+q[1])/2)<Math.abs(pH-(best[0]+best[1])/2))best=q});
+ const [lo,hi,c0,c1]=best,k=1.908/(hi-lo),f=1/(1+10**(k*((lo+hi)/2-pH)));return mix(c0,c1,f)}
+
+const W1=1100,H1=CLASS?490:470,W2=1100,H2=300;let c1,c2;
+const G1={x:70,y:30,w:760,h:340};
+function grid(x,G,gx,gy,ylo,yhi,ystep,ylab){const mut=css('--cv-muted'),ink=css('--cv-ink');fz(x,11,600);x.fillStyle=mut;x.textAlign='right';
+ for(let v=ylo;v<=yhi+1e-9;v+=ystep){x.strokeStyle='rgba(138,122,102,.2)';x.lineWidth=1;x.beginPath();x.moveTo(G.x,gy(v));x.lineTo(G.x+G.w,gy(v));x.stroke();x.fillText(ylab(v),G.x-8,gy(v)+4)}
+ x.textAlign='center';const st=M.Vmax<=40?5:10;for(let v=0;v<=M.Vmax+1e-9;v+=st)x.fillText(v,gx(v),G.y+G.h+18);
+ x.strokeStyle=ink;x.lineWidth=1.5;x.beginPath();x.moveTo(G.x,G.y);x.lineTo(G.x,G.y+G.h);x.lineTo(G.x+G.w,G.y+G.h);x.stroke()}
+function drawCurve(){const x=c1,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';x.clearRect(0,0,W1,H1);x.fillStyle=css('--cv');x.fillRect(0,0,W1,H1);
+ const G=G1,gx=v=>G.x+v/M.Vmax*G.w,gy=p=>G.y+G.h-Math.max(-0.2,Math.min(14.2,p))/14*G.h;
+ // indicator bands
+ IND[S.ind].r.forEach(([lo,hi,c0,c1])=>{const g=x.createLinearGradient(0,gy(lo),0,gy(hi));g.addColorStop(0,c0);g.addColorStop(1,c1);x.globalAlpha=.28;x.fillStyle=g;x.fillRect(G.x,gy(hi),G.w,gy(lo)-gy(hi));x.globalAlpha=1;
+  fz(x,11,700);x.fillStyle=mut;x.textAlign='right';x.fillText(`${nm(IND[S.ind])} ${lo}–${hi}`,G.x+G.w-6,gy(hi)-5)});
+ grid(x,G,gx,gy,0,14,2,v=>v);fz(x,12,700);x.fillStyle=ink;x.textAlign='center';x.fillText(en?`V of ${fC(S.ct)} M ${M.a.tit==='naoh'?'NaOH':'HCl'} (mL)`:`${fC(S.ct)} M ${M.a.tit==='naoh'?'NaOH':'HCl'} 體積（mL）`,G.x+G.w/2,G.y+G.h+40);
+ x.save();x.translate(26,G.y+G.h/2);x.rotate(-Math.PI/2);x.fillStyle=mut;x.fillText('pH',0,0);x.restore();
+ // equivalence lines
+ M.veq.forEach((v,k)=>{x.strokeStyle='rgba(120,110,95,.8)';x.setLineDash([6,5]);x.lineWidth=1.5;x.beginPath();x.moveTo(gx(v),G.y);x.lineTo(gx(v),G.y+G.h);x.stroke();x.setLineDash([]);
+  fz(x,11,700);x.fillStyle=ink;x.textAlign='left';x.fillText(`${en?'eq.':'當量點'}${M.veq.length>1?' '+(k+1):''} ${v.toFixed(2)} mL · pH ${M.peq[k].toFixed(2)}`,gx(v)+5,G.y+12+k*16)});
+ // derivative
+ if(S.der){const n=600,pts=[];let mx=0;for(let i=1;i<n;i++){const v=i*M.Vmax/n,d=Math.abs(pHat(v+0.01)-pHat(v-0.01))/0.02;pts.push([v,d]);mx=Math.max(mx,d)}
+  x.strokeStyle=PAL.purple;x.lineWidth=1.8;x.beginPath();pts.forEach(([v,d],i)=>{const Y=G.y+G.h-d/mx*G.h*0.95;i?x.lineTo(gx(v),Y):x.moveTo(gx(v),Y)});x.stroke();
+  fz(x,11,700);x.fillStyle=PAL.purple;x.textAlign='left';x.fillText(`|dpH/dV| (${en?'max':'最大'} ${mx.toFixed(mx>10?0:1)} mL⁻¹)`,G.x+8,G.y+G.h-8)}
+ // curve
+ x.strokeStyle=PAL.teal;x.lineWidth=3.5;x.beginPath();const n=700;for(let i=0;i<=n;i++){const v=i*M.Vmax/n,p=pHat(v);i?x.lineTo(gx(v),gy(p)):x.moveTo(gx(v),gy(p))}x.stroke();
+ // half points
+ M.half.forEach((v,k)=>{x.fillStyle=css('--cv');x.strokeStyle=PAL.teal;x.lineWidth=2;x.beginPath();x.arc(gx(v),gy(pHat(v)),5.5,0,7);x.fill();x.stroke()});
+ // end points
+ M.ends.forEach(e=>{x.strokeStyle=PAL.coral;x.lineWidth=2;x.beginPath();x.moveTo(gx(e.ve)-7,gy(e.mid)-7);x.lineTo(gx(e.ve)+7,gy(e.mid)+7);x.moveTo(gx(e.ve)+7,gy(e.mid)-7);x.lineTo(gx(e.ve)-7,gy(e.mid)+7);x.stroke()});
+ // current
+ x.fillStyle=indColor(M.pH);x.strokeStyle=ink;x.lineWidth=2;x.beginPath();x.arc(gx(S.V),gy(M.pH),8,0,7);x.fill();x.stroke();
+ drawRig(x,ink,mut,en)}
+function drawRig(x,ink,mut,en){const bx=965,top=26,bh=200,cap=Math.ceil(M.Vmax/10)*10,frac=1-S.V/cap;
+ // burette
+ x.strokeStyle=ink;x.lineWidth=2;x.fillStyle='rgba(180,200,215,.25)';x.fillRect(bx-9,top,18,bh);x.strokeRect(bx-9,top,18,bh);
+ x.fillStyle='rgba(120,170,210,.55)';x.fillRect(bx-8,top+bh*(1-frac),16,bh*frac);
+ fz(x,9,600);x.fillStyle=mut;x.textAlign='right';const tk=cap>60?20:10;for(let v=0;v<=cap;v+=tk){const y=top+v/cap*bh;x.beginPath();x.moveTo(bx-9,y);x.lineTo(bx-3,y);x.stroke();x.fillText(v,bx-13,y+3)}
+ x.beginPath();x.moveTo(bx-4,top+bh);x.lineTo(bx-2,top+bh+26);x.lineTo(bx+2,top+bh+26);x.lineTo(bx+4,top+bh);x.stroke();x.fillStyle=ink;x.fillRect(bx-10,top+bh+6,20,6);
+ // flask
+ const fy=top+bh+44,fw=150,fh=150,cx=bx;x.beginPath();x.moveTo(cx-14,fy);x.lineTo(cx-14,fy+40);x.lineTo(cx-fw/2,fy+fh);x.lineTo(cx+fw/2,fy+fh);x.lineTo(cx+14,fy+40);x.lineTo(cx+14,fy);
+ x.save();x.clip();const ly=fy+fh-62-Math.min(30,S.V/M.Vmax*30);x.fillStyle=indColor(M.pH);x.globalAlpha=IND[S.ind].r.length?0.9:0.5;x.fillRect(cx-fw/2,ly,fw,fh);x.globalAlpha=1;x.strokeStyle='rgba(90,110,125,.6)';x.lineWidth=2;x.beginPath();x.moveTo(cx-fw/2,ly);x.lineTo(cx+fw/2,ly);x.stroke();x.restore();
+ x.beginPath();x.moveTo(cx-14,fy);x.lineTo(cx-14,fy+40);x.lineTo(cx-fw/2,fy+fh);x.lineTo(cx+fw/2,fy+fh);x.lineTo(cx+14,fy+40);x.lineTo(cx+14,fy);x.lineWidth=2.5;x.strokeStyle=ink;x.stroke();
+ fz(x,13,800);x.fillStyle=ink;x.textAlign='center';x.fillText(`${S.V.toFixed(2)} mL`,cx,fy+fh+20);x.fillText(`pH ${M.pH.toFixed(2)}`,cx,fy+fh+38)}
+function drawSpecies(){const x=c2,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';x.clearRect(0,0,W2,H2);x.fillStyle=css('--cv');x.fillRect(0,0,W2,H2);
+ const G={x:G1.x,y:20,w:G1.w,h:220},gx=v=>G.x+v/M.Vmax*G.w,gy=a=>G.y+G.h-a*G.h,a=M.a;
+ grid(x,G,gx,gy,0,1,0.25,v=>v.toFixed(2));x.save();x.translate(26,G.y+G.h/2);x.rotate(-Math.PI/2);fz(x,12,700);x.fillStyle=mut;x.textAlign='center';x.fillText('α',0,0);x.restore();
+ fz(x,12,700);x.fillStyle=ink;x.textAlign='center';x.fillText(en?'V titrant (mL)':'滴定劑體積（mL）',G.x+G.w/2,G.y+G.h+40);
+ if(!a.Ka.length){fz(x,14,700);x.fillStyle=mut;x.fillText(en?'Strong acid or base: fully dissociated, no weak-acid species to follow.':'強酸或強鹼完全解離，沒有弱酸物種可追蹤。',G.x+G.w/2,G.y+G.h/2);return}
+ M.veq.forEach(v=>{x.strokeStyle='rgba(120,110,95,.6)';x.setLineDash([6,5]);x.beginPath();x.moveTo(gx(v),G.y);x.lineTo(gx(v),G.y+G.h);x.stroke();x.setLineDash([])});
+ const n=300,data=[];for(let i=0;i<=n;i++){const v=i*M.Vmax/n;data.push([v,spAt(v)])}
+ a.sp.forEach((s,k)=>{x.strokeStyle=SPC[k];x.lineWidth=3;x.beginPath();data.forEach(([v,al],i)=>i?x.lineTo(gx(v),gy(al[k])):x.moveTo(gx(v),gy(al[k])));x.stroke()});
+ // legend
+ let ly=G.y+10;a.sp.forEach((s,k)=>{x.strokeStyle=SPC[k];x.lineWidth=4;x.beginPath();x.moveTo(G.x+G.w+30,ly);x.lineTo(G.x+G.w+56,ly);x.stroke();fz(x,13,700);x.fillStyle=ink;x.textAlign='left';x.fillText(s,G.x+G.w+62,ly+5);ly+=24});
+ x.strokeStyle=ink;x.lineWidth=2;x.setLineDash([5,4]);x.beginPath();x.moveTo(gx(S.V),G.y);x.lineTo(gx(S.V),G.y+G.h);x.stroke();x.setLineDash([]);
+ M.al.forEach((v,k)=>{if(v>0.002){x.fillStyle=SPC[k];x.strokeStyle=ink;x.lineWidth=1.5;x.beginPath();x.arc(gx(S.V),gy(v),6,0,7);x.fill();x.stroke()}})}
+
+function region(){const en=LANG==='en',a=M.a,V=S.V,q=M.veq,tol=Math.max(0.02,q[0]*0.004);
+ const salt={hcl:['NaCl','NaCl'],hoac:['NaOAc','NaOAc'],formic:['HCOONa','HCOONa'],weak:['NaA','NaA'],maleic:['NaHM','Na₂M'],h3po4:['NaH₂PO₄','Na₂HPO₄'],naoh:['NaCl','NaCl'],nh3:['NH₄Cl','NH₄Cl'],nacn:['HCN + NaCl','HCN + NaCl'],na2co3:['NaHCO₃','H₂CO₃ (CO₂)']}[S.an];
+ if(V<0.005)return en?'No titrant yet: the pH is set by the analyte alone.':'尚未加入滴定劑：pH 只由分析物決定。';
+ for(let k=0;k<q.length;k++){if(Math.abs(V-q[k])<=tol)return en?`At the equivalence point${q.length>1?' '+(k+1):''}: the flask holds essentially ${salt[k]}, so pH = ${M.peq[k].toFixed(2)}${!a.Ka.length?'.':M.peq[k]>7.05?', above 7 because the conjugate base hydrolyses.':M.peq[k]<6.95?', below 7 because the conjugate acid dissociates.':'.'}`:`在${q.length>1?'第 '+(k+1)+' ':''}當量點：瓶中基本上只有 ${salt[k]}，pH = ${M.peq[k].toFixed(2)}${!a.Ka.length?'。':M.peq[k]>7.05?'，大於 7，因為共軛鹼水解。':M.peq[k]<6.95?'，小於 7，因為共軛酸解離。':'。'}`;
+  if(V<q[k])return !a.Ka.length?(en?`Before the equivalence point: excess ${a.tit==='naoh'?'H₃O⁺':'OH⁻'} sets the pH.`:`當量點前：由過量的 ${a.tit==='naoh'?'H₃O⁺':'OH⁻'} 決定 pH。`)
+   :(en?`Buffer region${q.length>1?' '+(k+1):''}: the acid form and its conjugate base are both present; pH ≈ pKa + log(base/acid).`:`${q.length>1?'第 '+(k+1)+' ':''}緩衝區：酸形與鹼形同時存在，pH ≈ pKa + log(鹼形/酸形)。`)}
+ return en?`After the last equivalence point: excess ${a.tit==='naoh'?'NaOH':'HCl'} controls the pH.`:`最後一個當量點之後：由過量 ${a.tit==='naoh'?'NaOH':'HCl'} 決定 pH。`}
+function fill(){const en=LANG==='en';
+ $('presets').innerHTML=Object.keys(PRE).map(k=>`<button class="btn" type="button" data-p="${k}" aria-pressed="${k===S.pre}">${nm(PRE[k])}</button>`).join('');
+ $('presets').querySelectorAll('button').forEach(b=>b.onclick=()=>set(Object.assign({pre:b.dataset.p,V:0},PV[b.dataset.p])));
+ $('an').innerHTML=Object.keys(AN).map(k=>`<option value="${k}"${k===S.an?' selected':''}>${nm(AN[k])}</option>`).join('');
+ const opts=(id,list,v)=>{$(id).innerHTML=list.map(c=>`<option value="${c}"${c===v?' selected':''}>${fC(c)} M</option>`).join('')};
+ opts('ca',[0.1,0.05,0.01,0.005,0.001,0.0005],S.ca);opts('ct',[0.1,0.05,0.01,0.001],S.ct);
+ $('ind').innerHTML=Object.keys(IND).map(k=>`<option value="${k}"${k===S.ind?' selected':''}>${nm(IND[k])}${IND[k].r.length?' ('+IND[k].r.map(r=>r[0]+'–'+r[1]).join('; ')+')':''}</option>`).join('');
+ $('vas').innerHTML=[25,50].map(v=>`<button type="button" data-v="${v}" aria-pressed="${S.va===v}">${v}.00 mL</button>`).join('');$('vas').querySelectorAll('button').forEach(b=>b.onclick=()=>set({va:+b.dataset.v,pre:null}));
+ $('lCt').textContent=(en?'Titrant ':'滴定劑 ')+(M.a.tit==='naoh'?'NaOH':'HCl');$('pkBox').hidden=S.an!=='weak';$('rK').value=S.pk;$('vK').textContent=S.pk.toFixed(1);
+ $('rV').max=M.Vmax;$('rV').value=S.V;$('vV').textContent=S.V.toFixed(2)+' mL';$('der').checked=S.der}
+function stats(){const en=LANG==='en',a=M.a;$('sPH').textContent=M.pH.toFixed(2);
+ $('sEq').innerHTML=M.veq.map((v,k)=>`${v.toFixed(2)} mL <span style="font-weight:400;color:var(--muted);font-size:12px">(pH ${M.peq[k].toFixed(2)})</span>`).join('<br>');
+ if(!M.ends.length){$('sEnd').textContent=S.ind==='none'?'—':(en?'never reached':'未到達');$('sErr').textContent='—'}
+ else{$('sEnd').innerHTML=M.ends.map(e=>`${e.ve.toFixed(2)} mL`).join('<br>');
+  $('sErr').innerHTML=M.ends.map(e=>{const rel=Math.abs(e.err)/e.veq*100;const c=rel<0.2?'ok':rel<1?'mid':'warn';return `${e.err>=0?'+':'−'}${Math.abs(e.err).toFixed(2)} mL <span class="pill ${c}">${rel<0.01?'<0.01':rel.toFixed(rel<1?2:1)}%</span>`}).join('<br>')}
+ $('astat').innerHTML=a.Ka.length?a.sp.map((n,k)=>`<div class="stat"><span class="k">α<sub>${k}</sub> [${n}]</span><span class="v">${M.al[k]<1e-3?M.al[k].toExponential(1):M.al[k].toFixed(3)}</span></div>`).join(''):'';
+ const o=[region()];
+ M.ends.forEach(e=>{const rel=Math.abs(e.err)/e.veq*100,span=(e.vlo!=null&&e.vhi!=null)?Math.abs(e.vhi-e.vlo):null;
+  o.push(en?`${nm(IND[S.ind])} turns at ${e.ve.toFixed(2)} mL (pH ${e.mid.toFixed(2)}), ${Math.abs(e.err).toFixed(2)} mL ${e.err>=0?'after':'before'} the equivalence point at ${e.veq.toFixed(2)} mL${span!=null?`; its colour changes over ${span.toFixed(2)} mL`:''}. ${rel<0.2?'A good choice.':rel<1?'Usable, with a small systematic error.':'A poor choice here.'}`
+   :`${nm(IND[S.ind])}在 ${e.ve.toFixed(2)} mL（pH ${e.mid.toFixed(2)}）變色，比當量點 ${e.veq.toFixed(2)} mL ${e.err>=0?'晚':'早'} ${Math.abs(e.err).toFixed(2)} mL${span!=null?`；顏色在 ${span.toFixed(2)} mL 內完成轉變`:''}。${rel<0.2?'合適。':rel<1?'可用，但有小的系統誤差。':'在這裡不合適。'}`)});
+ if(S.ind!=='none'&&!M.ends.length)o.push(en?'The pH never reaches the middle of this indicator\'s range in this titration.':'這個滴定的 pH 從頭到尾都沒有到達此指示劑變色範圍的中點。');
+ if(a.Ka.length>=2){const r=a.Ka[0]/a.Ka[1];o.push(en?`Ka1/Ka2 = ${r.toExponential(1)}${r>1e4?' > 10⁴, so the first end point is separate from the second':' < 10⁴, so the two steps merge into one end point'}.`:`Ka1/Ka2 = ${r.toExponential(1)}${r>1e4?' > 10⁴，第一終點與第二終點分得開':' < 10⁴，兩步合併成一個終點'}。`)}
+ if(S.an==='weak')o.push(en?`Ka = 10⁻${S.pk.toFixed(1)}: ${S.pk>8?'the jump is too small for a sharp visual end point.':'the jump at 0.1 M is still clear.'}`:`Ka = 10⁻${S.pk.toFixed(1)}：${S.pk>8?'跳躍太小，目視終點不銳利。':'0.1 M 時跳躍仍明顯。'}`);
+ $('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${o.map(t=>`<li>${t}</li>`).join('')}</ul>`}
+function set(o){Object.assign(S,o);compute();fill();drawCurve();drawSpecies();stats()}
+function refresh(){c1=setup($('curve'),W1,H1);c2=setup($('species'),W2,H2);drawCurve();drawSpecies()}
+function applyLang(){applyI18n(TX);fill();refresh();stats()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+$('an').onchange=e=>set({an:e.target.value,V:0,pre:null});$('ca').onchange=e=>set({ca:+e.target.value,V:0,pre:null});$('ct').onchange=e=>set({ct:+e.target.value,V:0,pre:null});
+$('ind').onchange=e=>set({ind:e.target.value,pre:null});$('der').onchange=e=>set({der:e.target.checked});
+$('rK').oninput=e=>set({pk:+e.target.value,pre:null});$('rV').oninput=e=>{stop();set({V:+e.target.value})};
+const add=d=>{stop();set({V:Math.min(M.Vmax,Math.round((S.V+d)*100)/100)})};$('d1').onclick=()=>add(1);$('d01').onclick=()=>add(0.1);$('dd').onclick=()=>add(0.05);$('rst').onclick=()=>{stop();set({V:0})};
+let raf=null,last=0;function stop(){if(raf){cancelAnimationFrame(raf);raf=null}}
+function step(t){const dt=Math.min(0.05,(t-last)/1000);last=t;const near=M.veq.some(q=>Math.abs(S.V-q)<q*0.04);const rate=M.Vmax/(near?40:12);
+ const V=Math.min(M.Vmax,S.V+rate*dt);set({V});if(V<M.Vmax)raf=requestAnimationFrame(step);else raf=null}
+$('play').onclick=()=>{if(raf){stop();return}if(S.V>=M.Vmax-1e-6)S.V=0;last=performance.now();raf=requestAnimationFrame(step)};
+window.__sim={S,set,PRE,PV,refresh,M:()=>M,pHat:v=>pHat(v),setLang(l){LANG=l;applyLang()}};
+compute();applyLang();addEventListener('resize',refresh);matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);
+
+})();</script></body></html>

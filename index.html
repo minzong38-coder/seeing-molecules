@@ -9,15 +9,15 @@
    To add a category: append to CATS. To add a simulation: append to SIMS with cat + group. */
 :root{
   --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
-  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --sep:#6a8f3a; --sepchip:#edf3e4; --prep:#8a4f7d; --prepchip:#f3e8f0; --org:#b5651d; --orgchip:#f6ebe0; --dv:#6b5b95; --dvchip:#ece8f4; --ta:#a0522d; --tachip:#f5e9e1; --ec:#3d6fb0; --ecchip:#e6eef8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --sep:#6a8f3a; --sepchip:#edf3e4; --prep:#8a4f7d; --prepchip:#f3e8f0; --org:#b5651d; --orgchip:#f6ebe0; --dv:#6b5b95; --dvchip:#ece8f4; --ta:#a0522d; --tachip:#f5e9e1; --ec:#3d6fb0; --ecchip:#e6eef8; --eq:#2a8a6e; --eqchip:#e3f2ec;
   --display:"Fraunces",Georgia,"Noto Sans TC",serif; --body:"Inter","Noto Sans TC",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
-  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --sep:#a6cf72; --sepchip:#26331d; --prep:#d99ac8; --prepchip:#3a2535; --org:#f0b07a; --orgchip:#3a2a1d; --dv:#b3a6d6; --dvchip:#2a2438; --ta:#e0a07a; --tachip:#3a261c; --ec:#8fb4e8; --ecchip:#1e2a3a; color-scheme:dark}}
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --sep:#a6cf72; --sepchip:#26331d; --prep:#d99ac8; --prepchip:#3a2535; --org:#f0b07a; --orgchip:#3a2a1d; --dv:#b3a6d6; --dvchip:#2a2438; --ta:#e0a07a; --tachip:#3a261c; --ec:#8fb4e8; --ecchip:#1e2a3a; --eq:#7fd1b5; --eqchip:#1d3229; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
-  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --sep:#a6cf72; --sepchip:#26331d; --prep:#d99ac8; --prepchip:#3a2535; --org:#f0b07a; --orgchip:#3a2a1d; --dv:#b3a6d6; --dvchip:#2a2438; --ta:#e0a07a; --tachip:#3a261c; --ec:#8fb4e8; --ecchip:#1e2a3a; color-scheme:dark}
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --sep:#a6cf72; --sepchip:#26331d; --prep:#d99ac8; --prepchip:#3a2535; --org:#f0b07a; --orgchip:#3a2a1d; --dv:#b3a6d6; --dvchip:#2a2438; --ta:#e0a07a; --tachip:#3a261c; --ec:#8fb4e8; --ecchip:#1e2a3a; --eq:#7fd1b5; --eqchip:#1d3229; color-scheme:dark}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font:16px/1.6 var(--body);overflow-x:clip}
 html[lang="zh-Hant"] body{line-height:1.7}
@@ -143,6 +143,11 @@ const CATS = [
     zh:{name:"有機化學", text:"有機反應中電子怎麼移動：彎箭頭、取代、加成、縮合等反應機構。"},
     groups:[
       {id:"mech", en:"Reaction mechanisms", zh:"反應機構"} ] },
+  { id:"eq", color:"var(--eq)", chip:"var(--eqchip)",
+    en:{name:"Solution Equilibria & Titration", text:"Acids, bases and buffers in water, and how a titration curve reveals them."},
+    zh:{name:"溶液平衡與滴定", text:"水中的酸、鹼與緩衝溶液，以及滴定曲線如何把它們顯現出來。"},
+    groups:[
+      {id:"ab", en:"Acid–base equilibria & titration", zh:"酸鹼平衡與滴定"} ] },
   { id:"ec", color:"var(--ec)", chip:"var(--ecchip)",
     en:{name:"Electroanalysis", text:"How electrodes turn chemistry into volts and amps: potentiometry, voltammetry and sensors."},
     zh:{name:"電化學分析", text:"電極如何把化學變成電壓與電流：電位法、伏安法與感測器。"},
@@ -690,7 +695,13 @@ const SIMS = [
     zh:{name:"粉末 XRD 指紋", full:"粉末 XRD：晶體的指紋", text:"疊上參考卡、分辨多晶型、鑑定未知物，並定量銳鈦礦與金紅石。", tags:["XRD","晶相鑑定","多晶型","TiO2"]} },
   { cat:"spec", group:"xray", url:A+"scherrer/", added:"2026-12", bi:true,
     en:{name:"Peak Width: Scherrer", full:"What Peak Width Tells You: Scherrer and Williamson–Hall", text:"Shrink crystallites, add strain and instrument width, and separate size from strain in a Williamson–Hall plot.", tags:["XRD","Scherrer","crystallite size","strain"]},
-    zh:{name:"峰寬：Scherrer", full:"峰寬告訴你什麼：Scherrer 與 Williamson–Hall", text:"縮小晶粒、加上應變與儀器寬度，用 Williamson–Hall 圖把大小與應變分開。", tags:["XRD","Scherrer","晶粒大小","應變"]} }
+    zh:{name:"峰寬：Scherrer", full:"峰寬告訴你什麼：Scherrer 與 Williamson–Hall", text:"縮小晶粒、加上應變與儀器寬度，用 Williamson–Hall 圖把大小與應變分開。", tags:["XRD","Scherrer","晶粒大小","應變"]} },
+  { cat:"eq", group:"ab", url:A+"buffer-ph/", added:"2026-12", bi:true,
+    en:{name:"Buffers & Alpha Values", full:"Buffer Solutions: pH, Buffer Capacity and Alpha Values", text:"Build an acetate, ammonia, phosphate or carbonate buffer, add strong acid or base, dilute it, and compare the exact charge-balance pH with Henderson–Hasselbalch; read alpha values and buffer capacity against pH.", tags:["buffer","Henderson–Hasselbalch","buffer capacity","alpha values"]},
+    zh:{name:"緩衝溶液與 α 值", full:"緩衝溶液：pH、緩衝容量與 α 值", text:"配製醋酸、氨、磷酸鹽或碳酸鹽緩衝，加入強酸強鹼或稀釋，比較電荷平衡精確解與 Henderson-Hasselbalch；對 pH 看 α 值與緩衝容量。", tags:["緩衝溶液","Henderson-Hasselbalch","緩衝容量","α 值"]} },
+  { cat:"eq", group:"ab", url:A+"acid-base-titration/", added:"2026-12", bi:true,
+    en:{name:"Acid–Base Titration", full:"Acid–Base Titration Curves and Indicators", text:"Titrate strong and weak acids and bases, maleic acid, phosphoric acid and carbonate; watch the indicator change colour in the flask, measure the end-point error and follow the species fractions.", tags:["titration curve","indicator","diprotic acid","equivalence point"]},
+    zh:{name:"酸鹼滴定", full:"酸鹼滴定曲線與指示劑", text:"滴定強弱酸鹼、順丁烯二酸、磷酸與碳酸鈉；看錐形瓶中指示劑變色、算終點誤差，並追蹤各物種分率。", tags:["滴定曲線","指示劑","二質子酸","當量點"]} }
 ];
 
 const UI = {
