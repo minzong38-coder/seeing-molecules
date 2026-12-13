@@ -148,7 +148,8 @@ const CATS = [
     zh:{name:"溶液平衡與滴定", text:"水中的酸、鹼與緩衝溶液，以及滴定曲線如何把它們顯現出來。"},
     groups:[
       {id:"ab", en:"Acid–base equilibria & titration", zh:"酸鹼平衡與滴定"},
-      {id:"eqb", en:"Chemical equilibrium basics", zh:"化學平衡基礎"} ] },
+      {id:"eqb", en:"Chemical equilibrium basics", zh:"化學平衡基礎"},
+      {id:"tit", en:"Titration", zh:"滴定分析"} ] },
   { id:"ec", color:"var(--ec)", chip:"var(--ecchip)",
     en:{name:"Electroanalysis", text:"How electrodes turn chemistry into volts and amps: potentiometry, voltammetry and sensors."},
     zh:{name:"電化學分析", text:"電極如何把化學變成電壓與電流：電位法、伏安法與感測器。"},
@@ -717,7 +718,10 @@ const SIMS = [
     zh:{name:"多質子酸分率圖", full:"多質子酸與等電點", text:"磷酸、碳酸、檸檬酸、草酸與胺基酸的 α 分率圖。讀出主要形式、平均電荷與等電點。附挑戰模式。", tags:["α 分率","多質子酸","等電點","胺基酸"]} },
   { cat:"eq", group:"eqb", url:A+"solubility-lab/", added:"2026-12", bi:true,
     en:{name:"Solubility Lab", full:"Ksp, common-ion effect, pH and salt effects", text:"Compare eight sparingly soluble salts, see why Ksp is not solubility, add a common ion, change the pH or add inert salt. Challenge mode included.", tags:["solubility product","Ksp","common ion effect","molar solubility"]},
-    zh:{name:"溶解度實驗室", full:"Ksp、共同離子、pH 與鹽效應", text:"比較八種難溶鹽，看懂 Ksp 不等於溶解度；加入共同離子、改變 pH 或加入惰性鹽。附挑戰模式。", tags:["溶度積","Ksp","共同離子效應","莫耳溶解度"]} }
+    zh:{name:"溶解度實驗室", full:"Ksp、共同離子、pH 與鹽效應", text:"比較八種難溶鹽，看懂 Ksp 不等於溶解度；加入共同離子、改變 pH 或加入惰性鹽。附挑戰模式。", tags:["溶度積","Ksp","共同離子效應","莫耳溶解度"]} },
+  { cat:"eq", group:"tit", url:A+"titration-basics/", added:"2026-12", bi:true,
+    en:{name:"Titration Bench", full:"End point vs equivalence point", text:"Titrate vinegar, HCl or KHP with NaOH drop by drop, choose an indicator, mark the end point and see the titration error. Challenge mode included.", tags:["titration","end point","equivalence point","primary standard"]},
+    zh:{name:"虛擬滴定台", full:"終點與當量點", text:"用 NaOH 一滴一滴滴定食醋、鹽酸或 KHP，選指示劑、記錄終點，看滴定誤差。附挑戰模式。", tags:["滴定","終點","當量點","一級標準品"]} }
 ];
 
 const UI = {

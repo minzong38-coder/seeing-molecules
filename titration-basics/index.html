@@ -1,0 +1,320 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Virtual titration bench: end point vs equivalence point | Seeing Molecules</title>
+<meta name="description" content="Interactive simulation: titrate vinegar, hydrochloric acid or KHP with NaOH from a virtual burette, choose an indicator, mark your end point and see the titration error and the result worked out. Includes a challenge mode.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+#cv1{min-width:760px}
+.stat .v.warn{color:#e76f51}.stat .v.ok{color:#2a9d8f}
+.btn.go{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn.go[disabled]{opacity:.45;cursor:default}
+.acts{display:flex;flex-wrap:wrap;gap:6px}
+.quiz{padding:14px 16px 18px}
+.qbox{display:flex;flex-direction:column;gap:10px}
+.qn{margin:0;font:500 12px/1 var(--mono);color:var(--muted);letter-spacing:.06em}
+.qq{margin:0;font:600 17px/1.45 var(--body)}
+.qrow{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.qfb{margin:0;padding:10px 12px;border-radius:8px;background:var(--chip)}
+.qfb.ok{border-left:4px solid #2a9d8f}.qfb.warn{border-left:4px solid #e76f51}
+input[type=range]{width:260px}
+.steps{display:flex;flex-direction:column;gap:8px;padding:14px 16px 18px}
+.step{display:flex;flex-wrap:wrap;gap:6px 14px;padding:10px 12px;border-radius:8px;background:var(--chip)}
+.step b{min-width:200px;font:700 14px var(--body)}.step span{font:500 13px/1.5 var(--mono)}
+.hint{padding:14px 16px;margin:0;color:var(--muted)}
+
+</style></head><body>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · Classical analysis</span>
+      <h1 data-i="h1">Virtual Titration Bench</h1>
+      <p class="lede" data-i="lede">The end point is the colour change you see; the equivalence point is where the stoichiometry is exactly complete. The closer they are, the smaller the titration error. Pick a sample and an indicator, add drop by drop, and see where you stop.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card" id="sec1">
+    <div class="card-h"><h2 data-i="cH">1 · Titrate</h2><span class="sub" data-i="cS">Burette and flask on the left, pH against volume added on the right. Press "Mark end point" when you see the colour change.</span></div>
+    <div class="controls first">
+      <div class="ctl"><label data-i="lSam">Sample</label><div class="seg" id="sam"></div></div>
+      <div class="ctl"><label data-i="lInd">Indicator</label><div class="seg" id="ind"></div></div>
+    </div>
+    <div class="controls">
+      <div class="ctl"><label data-i="lAdd">Add NaOH</label><div class="acts" id="acts"></div></div>
+      <div class="ctl"><label><span data-i="lV">Volume added</span> <b id="vv"></b></label><input type="range" id="vs" min="0" max="60" step="0.05" value="0" aria-label="volume"></div>
+      <div class="ctl"><label data-i="lCurve">Show full curve</label><div class="seg" id="cv"></div></div>
+    </div>
+    <div class="cv-scroll"><canvas id="cv1" aria-label="burette, flask and titration curve"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="kV">NaOH added</span><span class="v" id="sV"></span></div>
+      <div class="stat"><span class="k" data-i="kPH">Flask pH</span><span class="v" id="sPH"></span></div>
+      <div class="stat"><span class="k" data-i="kEnd">Your end point</span><span class="v" id="sEnd"></span></div>
+      <div class="stat"><span class="k" data-i="kErr">Titration error</span><span class="v" id="sErr"></span></div>
+    </div>
+  </section>
+
+  <section class="card" id="sec2">
+    <div class="card-h"><h2 data-i="c2H">2 · From volume to answer</h2><span class="sub" data-i="c2S">After you mark an end point, the result is worked out step by step and compared with the equivalence point.</span></div>
+    <div class="steps" id="steps"></div>
+  </section>
+
+  <section class="card" id="sec3">
+    <div class="card-h"><h2 data-i="c3H">3 · Challenge: end point and equivalence point</h2><span class="sub" data-i="c3S">Five random questions: primary standards, standardization, end point versus equivalence point, titration error.</span></div>
+    <div class="quiz" id="quiz"></div>
+  </section>
+
+  <section class="detail">
+    <div class="card notes" id="notes"></div>
+    <section class="card formula">
+      <h3 data-i="fH">Numbers behind the picture</h3>
+      <div class="row"><span class="eqb">n(NaOH) = c · V</span><span class="eqb">error = (V_end − V_eq) / V_eq</span><span class="eqb">c(NaOH) = m(KHP) / (204.22 · V)</span></div>
+      <p data-i="fP">True NaOH concentration 0.1006 M (standardized with KHP). Vinegar: 5.00 mL (0.833 M acetic acid, about 5% w/v) plus 20 mL water; hydrochloric acid: 25.00 mL, about 0.1 M; KHP: 0.5105 g (2.500 mmol) in 25 mL water. pH from the exact charge balance at 25 °C, concentrations in place of activities; acetic acid pKa 4.76, phthalic acid pKa 2.95 and 5.41. Indicator colours follow their pKa.</p>
+    </section>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">Equivalence point</h3><p data-i="e1">The moles of NaOH added exactly match the moles of acid in the sample (by stoichiometry). It is a theoretical point you cannot see.</p></div>
+    <div class="card"><h3 data-i="e2H">End point</h3><p data-i="e2">The signal you actually observe: an indicator colour change or a jump in potential. End point minus equivalence point is the titration error.</p></div>
+    <div class="card"><h3 data-i="e3H">Primary standard</h3><p data-i="e3">Very pure, stable after drying, not hygroscopic, and with a large molar mass (small weighing error). KHP (204.22 g/mol) standardizes bases; Na₂CO₃ standardizes acids.</p></div>
+    <div class="card"><h3 data-i="e4H">Why NaOH must be standardized</h3><p data-i="e4">Solid NaOH picks up water and CO₂ from the air, so its weighed mass is not all NaOH. A primary standard fixes its true concentration.</p></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">The NaOH contains no carbonate; in practice use freshly boiled, cooled water and limit CO₂ uptake.</li>
+      <li data-i="sm2">The indicator is itself a weak acid and consumes a tiny amount of titrant; ignored here.</li>
+      <li data-i="sm3">One drop is taken as 0.05 mL; a burette reading is uncertain by about ±0.02 mL.</li>
+      <li data-i="sm4">Concentrations replace activities; colour changes follow the indicator pKa, and the eye varies between people.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol id="refs"><li>Taylor, J. K.; Smith, S. W. Precise Coulometric Titration of Acids and Bases. J. Res. Natl. Bur. Stand. 1959, 63A, 153–159. doi:10.6028/jres.063A.008</li></ol>
+  </footer>
+</div>
+
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+// t distribution helpers
+function lgam(x){const c=[76.18009172947146,-86.50532032941677,24.01409824083091,-1.231739572450155,0.1208650973866179e-2,-0.5395239384953e-5];let y=x,t=x+5.5;t-=(x+0.5)*Math.log(t);let s=1.000000000190015;for(let j=0;j<6;j++)s+=c[j]/++y;return -t+Math.log(2.5066282746310005*s/x)}
+function betacf(a,b,x){let qab=a+b,qap=a+1,qam=a-1,c=1,d=1-qab*x/qap;if(Math.abs(d)<1e-30)d=1e-30;d=1/d;let h=d;for(let m=1;m<=200;m++){const m2=2*m;let aa=m*(b-m)*x/((qam+m2)*(a+m2));d=1+aa*d;if(Math.abs(d)<1e-30)d=1e-30;c=1+aa/c;if(Math.abs(c)<1e-30)c=1e-30;d=1/d;h*=d*c;aa=-(a+m)*(qab+m)*x/((a+m2)*(qap+m2));d=1+aa*d;if(Math.abs(d)<1e-30)d=1e-30;c=1+aa/c;if(Math.abs(c)<1e-30)c=1e-30;d=1/d;const del=d*c;h*=del;if(Math.abs(del-1)<3e-12)break}return h}
+function ibeta(a,b,x){if(x<=0)return 0;if(x>=1)return 1;const bt=Math.exp(lgam(a+b)-lgam(a)-lgam(b)+a*Math.log(x)+b*Math.log(1-x));return x<(a+1)/(a+b+2)?bt*betacf(a,b,x)/a:1-bt*betacf(b,a,1-x)/b}
+function tcdf(t,df){const x=df/(df+t*t);const p=0.5*ibeta(df/2,0.5,x);return t>0?1-p:p}
+function tinv(p,df){let lo=-1e3,hi=1e3;for(let i=0;i<200;i++){const m=(lo+hi)/2;tcdf(m,df)<p?lo=m:hi=m}return (lo+hi)/2}
+function fcdf(F,d1,d2){return ibeta(d1/2,d2/2,d1*F/(d1*F+d2))}
+function finv(p,d1,d2){let lo=0,hi=1e4;for(let i=0;i<200;i++){const m=(lo+hi)/2;fcdf(m,d1,d2)<p?lo=m:hi=m}return (lo+hi)/2}
+function ncdf(z){return 0.5*(1+erf(z/Math.SQRT2))}
+function erf(x){const s=Math.sign(x);x=Math.abs(x);const t=1/(1+0.3275911*x);const y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x);return s*y}
+function mul(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · 古典分析',h1:'虛擬滴定台',
+lede:'終點是你看到的顏色變化，當量點是化學計量剛好完成的那一點。兩者越接近，滴定誤差越小。選樣品、選指示劑，一滴一滴加，看你停在哪裡。',
+cH:'1 · 滴定',cS:'左邊是滴定管與錐形瓶，右邊是 pH 對加入體積的曲線。顏色開始改變時按「記錄終點」。',
+lSam:'樣品',lInd:'指示劑',lAdd:'加入 NaOH',lV:'已加入體積',lCurve:'顯示完整曲線',
+bMark:'記錄終點',bReset:'重來',
+kV:'已加入 NaOH',kPH:'錐形瓶 pH',kEnd:'你的終點',kErr:'滴定誤差',
+c2H:'2 · 從體積算出答案',c2S:'記錄終點後，這裡一步一步算出結果，並和當量點比較。',
+c3H:'3 · 挑戰：終點與當量點',c3S:'隨機五題：一級標準品、標定、終點與當量點、滴定誤差。',
+fH:'圖背後的數字',fP:'NaOH 真實濃度 0.1006 M（以 KHP 標定）。食醋：5.00 mL（含醋酸 0.833 M，約 5% w/v）加水 20 mL；鹽酸：25.00 mL 約 0.1 M；KHP：0.5105 g（2.500 mmol）溶於 25 mL 水。pH 由電荷平衡精確計算，25 °C，以濃度代替活性度；醋酸 pKa 4.76、苯二甲酸 pKa 2.95、5.41。指示劑顏色依其 pKa 計算。',
+e1H:'當量點',e1:'加入的 NaOH 莫耳數剛好等於樣品中酸的莫耳數（依化學計量）。這是理論上的一點，看不見。',
+e2H:'終點',e2:'你實際觀察到的訊號：指示劑變色、電位突跳。終點減當量點，就是滴定誤差。',
+e3H:'一級標準品',e3:'純度極高、乾燥後穩定、不吸濕、莫耳質量大（稱量誤差小）。KHP（204.22 g/mol）用來標定鹼；Na₂CO₃ 用來標定酸。',
+e4H:'為什麼 NaOH 要標定',e4:'固體 NaOH 會吸水、也會吸收空氣中的 CO₂，秤出來的質量不等於 NaOH 的量，所以要用一級標準品定出真正濃度。',
+smH:'這個模型簡化了什麼',sm1:'NaOH 不含碳酸根；實際上要用新煮沸冷卻的水，並盡量避免吸收 CO₂。',sm2:'指示劑本身是弱酸，會消耗極少量滴定劑，這裡忽略。',sm3:'一滴以 0.05 mL 計；滴定管讀數不確定度約 ±0.02 mL。',sm4:'以濃度代替活性度；變色點以指示劑 pKa 計算，人眼判斷因人而異。',
+hub:'看見分子全部互動模擬',ai:'本頁由 AI 輔助製作。'}};
+const nm=o=>LANG==='en'?o.en:o.zh;
+const CB=0.1006,KW=1e-14;
+const SAM={
+ vin:{en:'Vinegar (acetic acid)',zh:'食醋（醋酸）',n:0.8326*5,pK:[4.76],cat:0,V0:25,res:'pct'},
+ hcl:{en:'Hydrochloric acid',zh:'鹽酸',n:2.500,pK:null,cat:0,V0:25,res:'M'},
+ khp:{en:'KHP (standardize NaOH)',zh:'KHP（標定 NaOH）',n:0.5105/204.22*1000,pK:[2.95,5.41],cat:1,V0:25,res:'std'}};
+// indicators: pKin, colours acid -> base (null = colourless), range
+const IND={
+ mo:{en:'Methyl orange',zh:'甲基橙',pK:3.7,a:'#d9412b',b:'#f0b429',r:[3.1,4.4]},
+ mr:{en:'Methyl red',zh:'甲基紅',pK:5.1,a:'#d63a3a',b:'#efc531',r:[4.4,6.2]},
+ btb:{en:'Bromothymol blue',zh:'溴瑞香草酚藍',pK:7.1,a:'#e7cd34',b:'#2f63c8',r:[6.0,7.6]},
+ pp:{en:'Phenolphthalein',zh:'酚酞',pK:9.4,a:null,b:'#e0389a',r:[8.0,9.6]},
+ tp:{en:'Thymolphthalein',zh:'瑞香草酚酞',pK:9.9,a:null,b:'#3459c8',r:[9.3,10.5]}};
+const S={sam:'vin',ind:'pp',V:0,end:null,curve:0};let W1=1100,H1=460,VERT=0;let c1;
+function pHat(V,s){const Vt=s.V0+V,Ca=s.n/Vt,Cb=CB*V/Vt,Cc=s.cat*Ca;let lo=0,hi=14;
+ for(let i=0;i<80;i++){const p=(lo+hi)/2,H=Math.pow(10,-p),OH=KW/H;let A;if(s.pK==null)A=Ca;else{const t=[1];for(let j=0;j<s.pK.length;j++)t.push(t[j]*Math.pow(10,-s.pK[j])/H);const d=t.reduce((a,b)=>a+b,0);A=Ca*t.reduce((q,v,j)=>q+j*v/d,0)}
+  if(H+Cb+Cc-OH-A>0)lo=p;else hi=p}return (lo+hi)/2}
+const Veq=s=>s.n/CB;
+function fInd(p,k){return 1/(1+Math.pow(10,k.pK-p))}
+function hex(c){return [1,3,5].map(i=>parseInt(c.slice(i,i+2),16))}
+function flaskCol(p){const k=IND[S.ind],f=fInd(p,k),W=[236,242,246];if(k.a==null){const B=hex(k.b),al=Math.min(1,f*2.2);return `rgb(${W.map((w,i)=>Math.round(w+(B[i]-w)*al)).join(',')})`}
+ const A=hex(k.a),B=hex(k.b);let m=A.map((a,i)=>a+(B[i]-a)*f);if(S.ind==='btb'){const g=4*f*(1-f);m=m.map((v,i)=>v*(1-g*0.5)+[70,170,90][i]*g*0.5)}return `rgb(${m.map(Math.round).join(',')})`}
+function draw1(){const x=c1,ink=css('--cv-ink'),en=LANG==='en',s=SAM[S.sam],ve=Veq(s);x.clearRect(0,0,W1,H1);x.fillStyle=css('--cv');x.fillRect(0,0,W1,H1);
+ const P=pHat(S.V,s);
+ // burette
+ const bx=VERT?150:80,by=30,bh=VERT?380:250,bw=34;x.fillStyle='rgba(74,127,181,.08)';x.fillRect(bx,by,bw,bh);const lv=Math.min(1,S.V/50);x.fillStyle='rgba(120,170,220,.55)';x.fillRect(bx+2,by+bh*lv,bw-4,bh*(1-lv));
+ x.strokeStyle=ink;x.lineWidth=2;x.strokeRect(bx,by,bw,bh);fnt(x,9,600,true);x.fillStyle=css('--cv-muted');x.textAlign='right';for(let v=0;v<=50;v+=5){const y=by+bh*v/50;x.beginPath();x.moveTo(bx,y);x.lineTo(bx+(v%10?8:14),y);x.stroke();if(v%10===0)x.fillText(v,bx-4,y+3)}
+ x.beginPath();x.moveTo(bx+bw/2-5,by+bh);x.lineTo(bx+bw/2-2,by+bh+34);x.lineTo(bx+bw/2+2,by+bh+34);x.lineTo(bx+bw/2+5,by+bh);x.stroke();x.fillStyle=ink;x.fillRect(bx-6,by+bh+10,bw+12,7);
+ fnt(x,12,800);x.fillStyle=ink;x.textAlign='center';x.fillText('NaOH',bx+bw/2,by-10+ (VERT?0:0));
+ // flask
+ const fx=bx+bw/2,fy=by+bh+(VERT?210:150),fw=VERT?220:150;x.beginPath();x.moveTo(fx-16,fy-fw*0.85);x.lineTo(fx-16,fy-fw*0.55);x.lineTo(fx-fw/2,fy);x.lineTo(fx+fw/2,fy);x.lineTo(fx+16,fy-fw*0.55);x.lineTo(fx+16,fy-fw*0.85);
+ x.save();x.clip();x.fillStyle=flaskCol(P);x.fillRect(fx-fw/2,fy-fw*0.42,fw,fw*0.42);x.restore();x.lineWidth=3;x.strokeStyle=ink;x.stroke();
+ fnt(x,12,700);x.fillStyle=ink;x.fillText(nm(s),fx,fy+20);
+ // curve
+ const G=VERT?{x:430,y:40,w:520,h:620}:{x:330,y:30,w:560,h:H1-90},vmax=Math.max(50,Math.ceil(ve*1.4/10)*10),X=v=>G.x+v/vmax*G.w,Y=p=>G.y+G.h-p/14*G.h;
+ const grid=css('--cv-grid'),mut=css('--cv-muted');x.strokeStyle=grid;x.lineWidth=1;fnt(x,11,500,true);x.fillStyle=mut;for(let p=0;p<=14;p+=2){x.beginPath();x.moveTo(G.x,Y(p));x.lineTo(G.x+G.w,Y(p));x.stroke();x.textAlign='right';x.fillText(p,G.x-6,Y(p)+4)}
+ x.textAlign='center';for(let v=0;v<=vmax;v+=10)x.fillText(v,X(v),G.y+G.h+16);fnt(x,12,600);x.fillText(en?'NaOH added / mL':'加入 NaOH / mL',G.x+G.w/2,G.y+G.h+36);x.save();x.translate(G.x-36,G.y+G.h/2);x.rotate(-Math.PI/2);x.fillText('pH',0,0);x.restore();
+ const k=IND[S.ind];x.fillStyle=(k.a?k.b:k.b)+'26';x.fillRect(G.x,Y(k.r[1]),G.w,Y(k.r[0])-Y(k.r[1]));fnt(x,11,700);x.fillStyle=k.b;x.textAlign='left';x.fillText(nm(k)+' '+k.r[0].toFixed(1)+'–'+k.r[1].toFixed(1),G.x+6,Y(k.r[1])-4);
+ const path=(v1,col,w,dash)=>{x.strokeStyle=col;x.lineWidth=w;if(dash)x.setLineDash(dash);x.beginPath();const n=240;for(let i=0;i<=n;i++){const v=v1*i/n,p=pHat(v,s);i?x.lineTo(X(v),Y(p)):x.moveTo(X(v),Y(p))}x.stroke();x.setLineDash([])};
+ if(S.curve)path(vmax,'rgba(138,122,102,.5)',2,[5,4]);path(Math.min(S.V,vmax),PAL.purple,3);ball(x,X(Math.min(S.V,vmax)),Y(P),6,flaskCol(P),ink);
+ if(S.end!=null||S.curve){x.strokeStyle=PAL.teal;x.setLineDash([6,4]);x.lineWidth=2;x.beginPath();x.moveTo(X(ve),G.y);x.lineTo(X(ve),G.y+G.h);x.stroke();x.setLineDash([]);fnt(x,11,800);x.fillStyle=PAL.teal;x.textAlign='left';x.fillText((en?'equivalence ':'當量點 ')+ve.toFixed(2)+' mL',X(ve)+5,G.y+12)}
+ if(S.end!=null){x.strokeStyle=PAL.coral;x.lineWidth=2;x.beginPath();x.moveTo(X(S.end),G.y+20);x.lineTo(X(S.end),G.y+G.h);x.stroke();fnt(x,11,800);x.fillStyle=PAL.coral;x.textAlign='right';x.fillText((en?'your end point ':'你的終點 ')+S.end.toFixed(2)+' mL',X(S.end)-5,G.y+30)}}
+function err(){const s=SAM[S.sam],ve=Veq(s);return S.end==null?null:(S.end-ve)/ve*100}
+function stats(){const s=SAM[S.sam];$('sV').textContent=S.V.toFixed(2)+' mL';$('sPH').textContent=pHat(S.V,s).toFixed(2);$('sEnd').textContent=S.end==null?'—':S.end.toFixed(2)+' mL';const e=err();$('sErr').textContent=e==null?'—':(e>0?'+':'')+e.toFixed(2)+'%';$('sErr').className='v '+(e==null?'':Math.abs(e)<0.3?'ok':'warn');$('vv').textContent=S.V.toFixed(2)+' mL';$('vs').value=S.V}
+function result(V){const s=SAM[S.sam],n=CB*V;if(s.res==='pct')return {n,txt:(n*60.05/5/10).toFixed(2)+'% w/v',t:(Veq(s)*CB*60.05/5/10).toFixed(2)+'% w/v'};if(s.res==='M')return {n,txt:(n/25).toFixed(4)+' M',t:(s.n/25).toFixed(4)+' M'};
+ const c=s.n/V;return {n:s.n,txt:c.toFixed(4)+' M',t:CB.toFixed(4)+' M'}}
+function steps(){const en=LANG==='en',s=SAM[S.sam],el=$('steps');if(S.end==null){el.innerHTML=`<p class="hint">${en?'Mark an end point first.':'請先記錄終點。'}</p>`;return}const V=S.end,r=result(V),e=err();let rows;
+ if(s.res==='pct')rows=[[en?'mol NaOH':'NaOH 莫耳數',`${CB} M × ${V.toFixed(2)} mL = ${(CB*V).toFixed(3)} mmol`],[en?'mol acetic acid (1 : 1)':'醋酸莫耳數（1 : 1）',`${(CB*V).toFixed(3)} mmol`],[en?'mass in 5.00 mL':'5.00 mL 中的質量',`${(CB*V).toFixed(3)} × 60.05 = ${(CB*V*60.05).toFixed(1)} mg`],[en?'result':'結果',`${r.txt}  (${en?'true':'真值'} ${r.t})`]];
+ else if(s.res==='M')rows=[[en?'mol NaOH':'NaOH 莫耳數',`${CB} M × ${V.toFixed(2)} mL = ${(CB*V).toFixed(3)} mmol`],[en?'mol HCl (1 : 1)':'HCl 莫耳數（1 : 1）',`${(CB*V).toFixed(3)} mmol`],[en?'concentration':'濃度',`${(CB*V).toFixed(3)} / 25.00 mL = ${r.txt}  (${en?'true':'真值'} ${r.t})`]];
+ else rows=[[en?'mol KHP':'KHP 莫耳數',`0.5105 g / 204.22 = ${s.n.toFixed(3)} mmol`],[en?'mol NaOH (1 : 1)':'NaOH 莫耳數（1 : 1）',`${s.n.toFixed(3)} mmol`],[en?'NaOH concentration':'NaOH 濃度',`${s.n.toFixed(3)} / ${V.toFixed(2)} mL = ${r.txt}  (${en?'true':'真值'} ${r.t})`]];
+ rows.push([en?'titration error':'滴定誤差',`${V.toFixed(2)} − ${Veq(s).toFixed(2)} mL → ${(e>0?'+':'')+e.toFixed(2)}%`]);
+ el.innerHTML=rows.map(([a,b])=>`<div class="step"><b>${a}</b><span>${b}</span></div>`).join('')}
+const BANK=[
+ {q:{en:'Which statement is right?',zh:'哪一句正確？'},o:{en:['The end point is calculated; the equivalence point is observed','The equivalence point is calculated; the end point is observed','They are always identical'],zh:['終點是算出來的，當量點是看到的','當量點是算出來的，終點是看到的','兩者永遠相同']},a:1,why:{en:'Equivalence is set by stoichiometry; the end point is the signal you see. Their difference is the titration error.',zh:'當量點由化學計量決定；終點是你看到的訊號，兩者之差就是滴定誤差。'}},
+ {q:{en:'Why is solid NaOH not a primary standard?',zh:'為什麼固體 NaOH 不能當一級標準品？'},o:{en:['Its molar mass is too large','It absorbs water and CO₂','It is too expensive'],zh:['莫耳質量太大','會吸水和 CO₂','太貴']},a:1,why:{en:'Its weighed mass is not all NaOH, so the solution must be standardized.',zh:'秤到的質量不全是 NaOH，所以溶液要標定。'}},
+ {q:{en:'0.5105 g KHP (204.22 g/mol) needs 24.85 mL NaOH. The NaOH concentration is…',zh:'0.5105 g KHP（204.22 g/mol）用掉 24.85 mL NaOH，NaOH 濃度為？'},o:['0.0995 M','0.1006 M','0.1050 M'],a:1,why:{en:'2.500 mmol / 24.85 mL = 0.1006 M.',zh:'2.500 mmol / 24.85 mL = 0.1006 M。'}},
+ {q:{en:'Titrating vinegar with NaOH, methyl orange (3.1–4.4) changes at about 12.6 mL instead of 41.4 mL. The error is…',zh:'用 NaOH 滴定食醋，甲基橙（3.1–4.4）在約 12.6 mL 就變色，當量點是 41.4 mL。誤差約？'},o:['−0.1%','−3%','−70%'],a:2,why:{en:'The equivalence pH of acetic acid is about 8.8; methyl orange changes far too early.',zh:'醋酸的當量點 pH 約 8.8，甲基橙變色太早。'}},
+ {q:{en:'For HCl titrated with NaOH, methyl red, bromothymol blue and phenolphthalein all give errors below…',zh:'NaOH 滴定 HCl 時，甲基紅、溴瑞香草酚藍和酚酞的誤差都小於？'},o:['0.1%','1%','5%'],a:0,why:{en:'The pH jump at the equivalence point of a strong acid spans about pH 4 to 10, so any of them works.',zh:'強酸的當量點突跳大約從 pH 4 跨到 10，三種都適用。'}},
+ {q:{en:'Which property is NOT required of a primary standard?',zh:'哪一項不是一級標準品必備的條件？'},o:{en:['High purity','Not hygroscopic','Coloured'],zh:['高純度','不吸濕','有顏色']},a:2,why:{en:'Purity, stability, low hygroscopicity and a large molar mass matter; colour does not.',zh:'需要的是純度、穩定、不吸濕與大莫耳質量，顏色無關。'}},
+ {q:{en:'Why is a large molar mass useful for a primary standard?',zh:'為什麼一級標準品的莫耳質量大比較好？'},o:{en:['It dissolves faster','The same weighing error is a smaller relative error','It reacts faster'],zh:['溶得比較快','同樣的稱量誤差，相對誤差較小','反應比較快']},a:1,why:{en:'For 2.5 mmol, KHP is 0.51 g; ±0.1 mg is only 0.02%.',zh:'2.5 mmol 的 KHP 是 0.51 g，±0.1 mg 只占 0.02%。'}},
+ {q:{en:'Phenolphthalein in vinegar titration: end point 41.38 mL, equivalence 41.38 mL. Acetic acid in 5.00 mL vinegar is…',zh:'食醋滴定用酚酞：終點 41.38 mL（≈ 當量點）。5.00 mL 食醋中的醋酸是？'},o:['2.5% w/v','5.0% w/v','8.3% w/v'],a:1,why:{en:'41.38 × 0.1006 = 4.163 mmol × 60.05 = 250 mg in 5 mL = 5.0 g per 100 mL.',zh:'41.38 × 0.1006 = 4.163 mmol × 60.05 = 250 mg／5 mL = 5.0 g／100 mL。'}},
+ {q:{en:'You overshoot by 2 drops (0.10 mL) with a 25 mL titration. The relative error is about…',zh:'25 mL 的滴定多加了 2 滴（0.10 mL），相對誤差約？'},o:['+0.04%','+0.4%','+4%'],a:1,why:{en:'0.10 / 25 = 0.4%. Near the end point, add one drop at a time.',zh:'0.10 / 25 = 0.4%。接近終點時要一滴一滴加。'}},
+ {q:{en:'Which is used to standardize an HCl solution?',zh:'標定 HCl 溶液常用哪一種一級標準品？'},o:['KHP','Na₂CO₃','NaOH'],a:1,why:{en:'Na₂CO₃ is a primary standard base; KHP is a primary standard acid.',zh:'Na₂CO₃ 是鹼性一級標準品；KHP 是酸性一級標準品。'}}];
+const QZ={set:[],i:0,score:0,sel:null,done:false,checked:false};
+function opts(B){return Array.isArray(B.o)?B.o:B.o[LANG]}
+function newQuiz(seed){const R=seed==null?Math.random:mul(seed);const idx=BANK.map((_,i)=>i).sort(()=>R()-.5).slice(0,5);Object.assign(QZ,{set:idx,i:0,score:0,sel:null,done:false,checked:false});drawQuiz()}
+function drawQuiz(){const en=LANG==='en',el=$('quiz');if(QZ.done){el.innerHTML=`<div class="qbox"><p class="qq">${en?'Score':'得分'}: ${QZ.score} / 5</p><p>${QZ.score===5?(en?'Perfect. You know where to stop.':'全對，你知道該停在哪裡。'):(en?'Review the cards below, then try another set.':'複習下方說明卡，再挑戰一組。')}</p><button class="btn go" type="button" id="qnew">${en?'New set':'再來一組'}</button></div>`;$('qnew').onclick=()=>newQuiz();return}
+ const B=BANK[QZ.set[QZ.i]],O=opts(B);
+ el.innerHTML=`<div class="qbox"><p class="qn">${en?'Question':'第'} ${QZ.i+1}${en?' of 5':' / 5 題'} · ${en?'score':'得分'} ${QZ.score}</p><p class="qq">${nm(B.q)}</p>
+ <div class="qrow"><div class="acts">${O.map((t,i)=>`<button type="button" class="btn" data-v="${i}" aria-pressed="${QZ.sel===i}">${t}</button>`).join('')}</div></div>
+ <div class="qrow"><button class="btn go" type="button" id="qchk" ${QZ.sel!==null?'':'disabled'}>${QZ.checked?(en?'Next':'下一題'):(en?'Check':'對答案')}</button></div>
+ ${QZ.checked?`<p class="qfb ${QZ.ok?'ok':'warn'}">${QZ.ok?(en?'Correct. ':'答對了。'):(en?'Not quite. Answer: ':'再想想。答案：')+O[B.a]+'. '}${nm(B.why)}</p>`:''}</div>`;
+ el.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{if(QZ.checked)return;QZ.sel=+b.dataset.v;drawQuiz()});
+ $('qchk').onclick=()=>{if(!QZ.checked){QZ.ok=QZ.sel===B.a;if(QZ.ok)QZ.score++;QZ.checked=true}else{QZ.i++;QZ.sel=null;QZ.checked=false;if(QZ.i>=5)QZ.done=true}drawQuiz()}}
+function segs(id,list,key){$(id).innerHTML=list.map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${String(S[key])===String(v)}">${l}</button>`).join('');$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{const o={};o[key]=isNaN(+b.dataset.v)?b.dataset.v:+b.dataset.v;if(key==='sam'){o.V=0;o.end=null}set(o)})}
+function fill(){const en=LANG==='en';segs('sam',Object.keys(SAM).map(k=>[k,nm(SAM[k])]),'sam');segs('ind',Object.keys(IND).map(k=>[k,nm(IND[k])]),'ind');segs('cv',[[0,en?'off':'關'],[1,en?'on':'開']],'curve');
+ $('acts').innerHTML=[['1',1],['0.1',0.1],['drop',0.05]].map(([l,v])=>`<button type="button" class="btn" data-a="${v}">+${l==='drop'?(en?'1 drop':'1 滴'):l+' mL'}</button>`).join('')+`<button type="button" class="btn go" id="bMark">${en?'Mark end point':'記錄終點'}</button><button type="button" class="btn" id="bReset">${en?'Reset':'重來'}</button>`;
+ $('acts').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>set({V:Math.min(60,+(S.V+ +b.dataset.a).toFixed(2))}));$('bMark').onclick=()=>set({end:S.V});$('bReset').onclick=()=>set({V:0,end:null})}
+$('vs').oninput=e=>set({V:+e.target.value});
+function set(o){Object.assign(S,o);fill();draw1();stats();steps();notes()}
+function notes(){const en=LANG==='en',s=SAM[S.sam],ve=Veq(s),k=IND[S.ind],o=[],pe=pHat(ve,s);
+ o.push(en?`${nm(s)}: equivalence at ${ve.toFixed(2)} mL of 0.1006 M NaOH, where the pH is ${pe.toFixed(2)}.`:`${nm(s)}：當量點在 ${ve.toFixed(2)} mL（0.1006 M NaOH），此時 pH 為 ${pe.toFixed(2)}。`);
+ const ok=pe>=k.r[0]-0.6&&pe<=k.r[1]+0.9;o.push(en?`${nm(k)} changes between pH ${k.r[0]} and ${k.r[1]}. ${ok?'That brackets the equivalence pH: a good choice.':'That is far from the equivalence pH: expect a large titration error.'}`:`${nm(k)}在 pH ${k.r[0]}–${k.r[1]} 變色。${ok?'這涵蓋當量點 pH，是好的選擇。':'這離當量點 pH 很遠，滴定誤差會很大。'}`);
+ if(S.end!=null){const e=err();o.push(en?`Your end point is ${S.end.toFixed(2)} mL: titration error ${(e>0?'+':'')+e.toFixed(2)}%.${Math.abs(e)>1?' Check the indicator and add drop by drop near the end.':''}`:`你的終點是 ${S.end.toFixed(2)} mL：滴定誤差 ${(e>0?'+':'')+e.toFixed(2)}%。${Math.abs(e)>1?'檢查指示劑選擇，接近終點時一滴一滴加。':''}`)}
+ $('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${o.map(s=>`<li>${s}</li>`).join('')}</ul>`}
+function refresh(){c1=setup($('cv1'),W1,H1);draw1()}
+function applyLang(){applyI18n(TX);fill();refresh();stats();steps();notes();drawQuiz()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+const RAMP=[];function tick(dt){if(RAMP.length){const r=RAMP[0];r.t+=dt;const k=Math.min(1,r.t/r.d);const o={};o[r.key]=r.lin?r.a+(r.b-r.a)*k:r.a+(r.b-r.a)*(k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2);set(o);if(k>=1)RAMP.shift()}}
+let lastT=performance.now();function loop(now){const dt=Math.max(0,Math.min(0.05,(now-lastT)/1000));lastT=now;if(!window.__simManual)tick(dt);requestAnimationFrame(loop)}
+window.__sim={S,set,tick,refresh,pHat:(V,k)=>pHat(V,SAM[k||S.sam]),Veq:k=>Veq(SAM[k||S.sam]),ramp(key,b,d,lin){RAMP.push({key,a:S[key],b,d,t:0,lin})},vert(v){VERT=v?1:0;W1=v?1000:1100;H1=v?900:460;refresh()},setLang(l){LANG=l;applyLang()},
+ ro(){const s=SAM[S.sam],e=err();return {V:S.V.toFixed(2)+' mL',PH:pHat(S.V,s).toFixed(2),END:S.end==null?'—':S.end.toFixed(2)+' mL',ERR:e==null?'—':(e>0?'+':'')+e.toFixed(1)+'%',RES:S.end==null?'—':result(S.end).txt}},quiz:QZ,newQuiz,drawQuiz,answer(j){QZ.sel=j;drawQuiz()}};
+newQuiz(7);applyLang();addEventListener('resize',refresh);matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);requestAnimationFrame(loop);
+
+})();</script></body></html>
