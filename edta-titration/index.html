@@ -1,0 +1,352 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>EDTA titration: water hardness, conditional formation constant and pH | Seeing Molecules</title>
+<meta name="description" content="Interactive simulation: titrate Ca2+, Mg2+, Zn2+, Fe3+ or mineral water with EDTA, change the pH and ammonia buffer, see how alpha(Y4-) and the conditional formation constant control the curve, watch Eriochrome Black T change colour, and work out total hardness. Includes a challenge mode.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+#cv1{min-width:760px}
+.stat .v.warn{color:#e76f51}.stat .v.ok{color:#2a9d8f}
+.btn.go{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn.go[disabled]{opacity:.45;cursor:default}
+.acts{display:flex;flex-wrap:wrap;gap:6px}
+.quiz{padding:14px 16px 18px}
+.qbox{display:flex;flex-direction:column;gap:10px}
+.qn{margin:0;font:500 12px/1 var(--mono);color:var(--muted);letter-spacing:.06em}
+.qq{margin:0;font:600 17px/1.45 var(--body)}
+.qrow{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.qfb{margin:0;padding:10px 12px;border-radius:8px;background:var(--chip)}
+.qfb.ok{border-left:4px solid #2a9d8f}.qfb.warn{border-left:4px solid #e76f51}
+input[type=range]{width:260px}
+.steps{display:flex;flex-direction:column;gap:8px;padding:14px 16px 18px}
+.step{display:flex;flex-wrap:wrap;gap:6px 14px;padding:10px 12px;border-radius:8px;background:var(--chip)}
+.step b{min-width:200px;font:700 14px var(--body)}.step span{font:500 13px/1.5 var(--mono)}
+.hint{padding:14px 16px;margin:0;color:var(--muted)}
+
+</style></head><body>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · Classical analysis</span>
+      <h1 data-i="h1">EDTA Titration: Measuring Water Hardness</h1>
+      <p class="lede" data-i="lede">EDTA grabs a metal ion with six arms, one to one. How tightly it grabs depends on pH: only the fully deprotonated Y⁴⁻ binds, so the conditional formation constant K′f = αY⁴⁻ · Kf sets the size of the jump. Titrate, change the pH, and watch the indicator.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card" id="sec1">
+    <div class="card-h"><h2 data-i="cH">1 · Titrate with EDTA</h2><span class="sub" data-i="cS">Burette and flask on the left, pM = −log[Mⁿ⁺] against EDTA volume on the right. With Eriochrome Black T the flask turns from wine red to blue when the free metal is used up.</span></div>
+    <div class="controls first">
+      <div class="ctl"><label data-i="lSam">Sample (50.00 mL)</label><div class="seg" id="sam"></div></div>
+    </div>
+    <div class="controls">
+      <div class="ctl"><label><span data-i="lPH">pH (buffered)</span> <b id="vph"></b></label><input type="range" id="rph" min="2" max="12" step="0.1" aria-label="pH"></div>
+      <div class="ctl"><label><span data-i="lNH">Total NH₃ + NH₄⁺</span> <b id="vnh"></b></label><input type="range" id="rnh" min="0" max="1" step="0.01" aria-label="ammonia"></div>
+      <div class="ctl"><label data-i="lInd">Indicator</label><div class="seg" id="ind"></div></div>
+    </div>
+    <div class="controls">
+      <div class="ctl"><label data-i="lAdd">Add 0.0100 M EDTA</label><div class="acts" id="acts"></div></div>
+      <div class="ctl"><label><span data-i="lV">Volume added</span> <b id="vv"></b></label><input type="range" id="vs" min="0" max="15" step="0.01" value="0" aria-label="volume"></div>
+    </div>
+    <div class="cv-scroll"><canvas id="cv1" aria-label="burette, flask and EDTA titration curve"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="kV">EDTA added</span><span class="v" id="sV"></span></div>
+      <div class="stat"><span class="k" data-i="kPM">pM in flask</span><span class="v" id="sPM"></span></div>
+      <div class="stat"><span class="k" data-i="kEq">Equivalence</span><span class="v" id="sEq"></span></div>
+      <div class="stat"><span class="k" data-i="kEnd">Your end point</span><span class="v" id="sEnd"></span></div>
+    </div>
+  </section>
+
+  <section class="card" id="sec2">
+    <div class="card-h"><h2 data-i="c2H">2 · pH decides how strong EDTA is</h2><span class="sub" data-i="c2S">log K′f = log Kf + log αY⁴⁻ (+ log αM with an auxiliary ligand). Below the dashed line (log K′f ≈ 8) the jump is too small for a sharp end point at these concentrations.</span></div>
+    <div class="cv-scroll"><canvas id="cv2" aria-label="conditional formation constant versus pH"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k">α<sub>Y⁴⁻</sub></span><span class="v" id="sAY"></span></div>
+      <div class="stat"><span class="k" data-i="kKf">log K′f</span><span class="v" id="sKf"></span></div>
+      <div class="stat"><span class="k" data-i="kAM">α<sub>M</sub> (NH₃)</span><span class="v" id="sAM"></span></div>
+      <div class="stat"><span class="k" data-i="kErr">Titration error</span><span class="v" id="sErr"></span></div>
+    </div>
+  </section>
+
+  <section class="card" id="sec3">
+    <div class="card-h"><h2 data-i="c3H">3 · From volume to hardness</h2><span class="sub" data-i="c3S">Mark an end point, and the result is worked out step by step. Total hardness is reported as mg CaCO₃ per litre.</span></div>
+    <div class="steps" id="steps"></div>
+  </section>
+
+  <section class="card" id="sec4">
+    <div class="card-h"><h2 data-i="c4H">4 · Challenge</h2><span class="sub" data-i="c4S">Five questions drawn from a bank of ten. Use the simulator above to check your answer.</span></div>
+    <div class="quiz" id="quiz"></div>
+  </section>
+
+  <section class="detail">
+    <div class="card notes" id="notes"></div>
+    <section class="card formula">
+      <h3 data-i="fH">Numbers behind the picture</h3>
+      <div class="row"><span class="eqb">K′f = αY⁴⁻ · αM · Kf</span><span class="eqb">[Y′] + Σ [MY] = C(EDTA)</span><span class="eqb">hardness = c·V·100.09 / V(sample)</span></div>
+      <p data-i="fP">EDTA pKa 0.0, 1.5, 2.00, 2.69, 6.13, 10.37; log Kf (25 °C, ionic strength 0.1 M): Mg²⁺ 8.79, Ca²⁺ 10.65, Zn²⁺ 16.50, Cu²⁺ 18.78, Fe³⁺ 25.1. Zn²⁺–NH₃ log β 2.18, 4.43, 6.74, 8.70; NH₄⁺ pKa 9.24. Eriochrome Black T pKa 6.3 and 11.6; log K(MgIn) 7.0, log K(CaIn) 5.4. Values as tabulated in standard analytical chemistry textbooks. Every point solves the full mass balance for EDTA shared among all metals, after dilution.</p>
+    </section>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">Why EDTA titrations are 1 : 1</h3><p data-i="e1">EDTA wraps one metal ion with two nitrogens and four carboxylates, whatever the charge. One mole of EDTA per mole of metal makes the calculation simple.</p></div>
+    <div class="card"><h3 data-i="e2H">Why pH matters</h3><p data-i="e2">Only Y⁴⁻ binds strongly. At pH 10 about a third of free EDTA is Y⁴⁻; at pH 5 only about one in three million. Weakly bound metals such as Mg²⁺ and Ca²⁺ need a basic buffer; Fe³⁺ binds so strongly it can be titrated at pH 2.</p></div>
+    <div class="card"><h3 data-i="e3H">Why ammonia in the buffer</h3><p data-i="e3">The NH₃/NH₄⁺ buffer holds pH 10. For Zn²⁺, ammonia is also an auxiliary complexing agent: it keeps Zn(OH)₂ from precipitating, at the cost of a smaller K′f.</p></div>
+    <div class="card"><h3 data-i="e4H">Why Mg makes the Ca end point work</h3><p data-i="e4">Eriochrome Black T binds Ca²⁺ weakly, so with Ca²⁺ alone it turns blue far too early. Mg²⁺ binds the indicator more strongly and is titrated last, so the colour change marks the end of all hardness. Labs add a little Mg–EDTA to the buffer for this reason.</p></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">Concentrations replace activities; constants are for ionic strength 0.1 M and 25 °C.</li>
+      <li data-i="sm2">Metal hydroxide precipitation and hydroxo complexes are ignored (Mg(OH)₂ forms above about pH 11; Fe³⁺ hydrolyses strongly).</li>
+      <li data-i="sm3">The indicator is present at trace level; its colour is taken from the fraction bound to metal. EBT is modelled only for Ca²⁺ and Mg²⁺.</li>
+      <li data-i="sm4">MHY and MOHY complexes are neglected. One drop is 0.05 mL.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol id="refs"><li>Betz, J. D.; Noll, C. A. Total-Hardness Determination by Direct Colorimetric Titration. J. Am. Water Works Assoc. 1950, 42, 49–56. doi:10.1002/j.1551-8833.1950.tb18800.x</li></ol>
+  </footer>
+</div>
+
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+// t distribution helpers
+function lgam(x){const c=[76.18009172947146,-86.50532032941677,24.01409824083091,-1.231739572450155,0.1208650973866179e-2,-0.5395239384953e-5];let y=x,t=x+5.5;t-=(x+0.5)*Math.log(t);let s=1.000000000190015;for(let j=0;j<6;j++)s+=c[j]/++y;return -t+Math.log(2.5066282746310005*s/x)}
+function betacf(a,b,x){let qab=a+b,qap=a+1,qam=a-1,c=1,d=1-qab*x/qap;if(Math.abs(d)<1e-30)d=1e-30;d=1/d;let h=d;for(let m=1;m<=200;m++){const m2=2*m;let aa=m*(b-m)*x/((qam+m2)*(a+m2));d=1+aa*d;if(Math.abs(d)<1e-30)d=1e-30;c=1+aa/c;if(Math.abs(c)<1e-30)c=1e-30;d=1/d;h*=d*c;aa=-(a+m)*(qab+m)*x/((a+m2)*(qap+m2));d=1+aa*d;if(Math.abs(d)<1e-30)d=1e-30;c=1+aa/c;if(Math.abs(c)<1e-30)c=1e-30;d=1/d;const del=d*c;h*=del;if(Math.abs(del-1)<3e-12)break}return h}
+function ibeta(a,b,x){if(x<=0)return 0;if(x>=1)return 1;const bt=Math.exp(lgam(a+b)-lgam(a)-lgam(b)+a*Math.log(x)+b*Math.log(1-x));return x<(a+1)/(a+b+2)?bt*betacf(a,b,x)/a:1-bt*betacf(b,a,1-x)/b}
+function tcdf(t,df){const x=df/(df+t*t);const p=0.5*ibeta(df/2,0.5,x);return t>0?1-p:p}
+function tinv(p,df){let lo=-1e3,hi=1e3;for(let i=0;i<200;i++){const m=(lo+hi)/2;tcdf(m,df)<p?lo=m:hi=m}return (lo+hi)/2}
+function fcdf(F,d1,d2){return ibeta(d1/2,d2/2,d1*F/(d1*F+d2))}
+function finv(p,d1,d2){let lo=0,hi=1e4;for(let i=0;i<200;i++){const m=(lo+hi)/2;fcdf(m,d1,d2)<p?lo=m:hi=m}return (lo+hi)/2}
+function ncdf(z){return 0.5*(1+erf(z/Math.SQRT2))}
+function erf(x){const s=Math.sign(x);x=Math.abs(x);const t=1/(1+0.3275911*x);const y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x);return s*y}
+function mul(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · 古典分析',h1:'EDTA 錯合滴定：量水的硬度',
+lede:'EDTA 用六隻手臂抓住一個金屬離子，一比一結合。抓得多緊取決於 pH：只有完全去質子化的 Y⁴⁻ 會結合，所以條件形成常數 K′f = αY⁴⁻ · Kf 決定突躍的大小。動手滴定、改變 pH，看指示劑怎麼變。',
+cH:'1 · 用 EDTA 滴定',cS:'左邊是滴定管與錐形瓶，右邊是 pM = −log[Mⁿ⁺] 對 EDTA 體積的曲線。用 EBT（鉻黑 T）時，自由金屬用完，溶液就從酒紅色變成藍色。',
+lSam:'樣品（50.00 mL）',lPH:'pH（緩衝）',lNH:'NH₃ + NH₄⁺ 總濃度',lInd:'指示劑',lAdd:'加入 0.0100 M EDTA',lV:'已加入體積',
+kV:'已加入 EDTA',kPM:'錐形瓶 pM',kEq:'當量點',kEnd:'你的終點',
+c2H:'2 · pH 決定 EDTA 有多強',c2S:'log K′f = log Kf + log αY⁴⁻（有輔助錯合劑時再加 log αM）。低於虛線（log K′f ≈ 8）時，在這樣的濃度下突躍太小，終點不銳利。',
+kKf:'log K′f',kAM:'α<sub>M</sub>（NH₃）',kErr:'滴定誤差',
+c3H:'3 · 從體積算出硬度',c3S:'記錄終點後，這裡一步一步算出結果。總硬度以每公升相當的 CaCO₃ 毫克數表示。',
+c4H:'4 · 挑戰',c4S:'從十題題庫抽五題，可以用上面的模擬器驗證答案。',
+fH:'圖背後的數字',fP:'EDTA pKa 0.0、1.5、2.00、2.69、6.13、10.37；log Kf（25 °C，離子強度 0.1 M）：Mg²⁺ 8.79、Ca²⁺ 10.65、Zn²⁺ 16.50、Cu²⁺ 18.78、Fe³⁺ 25.1。Zn²⁺–NH₃ log β 2.18、4.43、6.74、8.70；NH₄⁺ pKa 9.24。EBT pKa 6.3、11.6；log K(MgIn) 7.0、log K(CaIn) 5.4。數值取自分析化學教科書常用表。每一點都在稀釋後解出 EDTA 分配給所有金屬的完整質量平衡。',
+e1H:'為什麼 EDTA 滴定是一比一',e1:'不論金屬離子帶幾價，EDTA 都用兩個氮和四個羧酸根包住一個金屬離子。一莫耳 EDTA 對一莫耳金屬，計算很單純。',
+e2H:'為什麼 pH 很重要',e2:'只有 Y⁴⁻ 結合得強。pH 10 時自由 EDTA 約三分之一是 Y⁴⁻；pH 5 時只有約三百萬分之一。結合較弱的 Mg²⁺、Ca²⁺ 要用鹼性緩衝；Fe³⁺ 結合極強，在 pH 2 就能滴定。',
+e3H:'緩衝液為什麼用氨',e3:'NH₃/NH₄⁺ 緩衝把 pH 固定在 10。對 Zn²⁺ 來說，氨還是輔助錯合劑，防止 Zn(OH)₂ 沉澱，代價是 K′f 變小。',
+e4H:'為什麼加 Mg 才測得準 Ca',e4:'EBT 和 Ca²⁺ 結合很弱，只有 Ca²⁺ 時會太早變藍。Mg²⁺ 和指示劑結合較強、又最後才被滴定，所以變色剛好標出全部硬度的終點。實驗室因此會在緩衝液裡加一點 Mg–EDTA。',
+smH:'這個模型簡化了什麼',sm1:'以濃度代替活性；常數為 25 °C、離子強度 0.1 M。',sm2:'忽略金屬氫氧化物沉澱與羥基錯合物（Mg(OH)₂ 約在 pH 11 以上生成；Fe³⁺ 水解很強）。',sm3:'指示劑只有微量；顏色依指示劑與金屬結合的比例計算。EBT 只模擬 Ca²⁺ 與 Mg²⁺。',sm4:'忽略 MHY 與 MOHY 錯合物。一滴以 0.05 mL 計。',
+hub:'看見分子全部互動模擬',ai:'本頁由 AI 輔助製作。'}};
+const nm=o=>LANG==='en'?o.en:o.zh;
+const CE=0.0100,V0=50,PKY=[0.0,1.5,2.00,2.69,6.13,10.37];
+const MET={ca:{f:'Ca²⁺',lk:10.65,col:'#2a9d8f',ind:5.4},mg:{f:'Mg²⁺',lk:8.79,col:'#7a5cc4',ind:7.0},zn:{f:'Zn²⁺',lk:16.50,col:'#4a7fb5',nh:[2.18,4.43,6.74,8.70]},fe:{f:'Fe³⁺',lk:25.1,col:'#c0603a'}};
+const SAM={
+ water:{en:'Mineral water (Ca + Mg)',zh:'礦泉水（Ca + Mg）',m:{ca:1.00,mg:0.40},ph:10},
+ ca:{en:'Ca²⁺ only',zh:'只有 Ca²⁺',m:{ca:1.00},ph:10},
+ mg:{en:'Mg²⁺ only',zh:'只有 Mg²⁺',m:{mg:1.00},ph:10},
+ zn:{en:'Zn²⁺',zh:'Zn²⁺',m:{zn:1.00},ph:10},
+ fe:{en:'Fe³⁺',zh:'Fe³⁺',m:{fe:1.00},ph:2}};
+const IND={ebt:{en:'Eriochrome Black T',zh:'EBT（鉻黑 T）'},none:{en:'none',zh:'不加'}};
+const S={sam:'water',ph:10,nh:0.1,ind:'ebt',V:0,end:null};let W1=1100,H1=460,VERT=0;let c1,c2;const W2=1100,H2=360;
+function aY(ph){const H=Math.pow(10,-ph);let t=[1],k=1;for(let i=PKY.length-1;i>=0;i--){} // build from fully protonated
+ const Ka=PKY.map(p=>Math.pow(10,-p));let terms=[],prod=1;terms.push(Math.pow(H,6));for(let i=0;i<6;i++){prod*=Ka[i];terms.push(Math.pow(H,5-i)*prod)}const s=terms.reduce((a,b)=>a+b,0);return terms[6]/s}
+function nh3free(ph,ct){const Ka=Math.pow(10,-9.24),H=Math.pow(10,-ph);return ct*Ka/(Ka+H)}
+function aM(k,ph,ct){const m=MET[k];if(!m.nh)return 1;const L=nh3free(ph,ct);let s=1;m.nh.forEach((lb,i)=>s+=Math.pow(10,lb)*Math.pow(L,i+1));return 1/s}
+function aIn(ph){const H=Math.pow(10,-ph),K2=Math.pow(10,-6.3),K3=Math.pow(10,-11.6);const t0=H*H,t1=H*K2,t2=K2*K3,s=t0+t1+t2;return [t0/s,t1/s,t2/s]}
+function lKc(k,ph,ct){return MET[k].lk+Math.log10(aY(ph))+Math.log10(aM(k,ph,ct))}
+function keys(){return Object.keys(SAM[S.sam].m)}
+function Veq(){const m=SAM[S.sam].m;return V0*Object.values(m).reduce((a,b)=>a+b,0)/1000/CE}
+// solve at volume V: returns {free:{k:[M]}, Mp:{k:M'}}
+function solve(V){const m=SAM[S.sam].m,Vt=V0+V,CY=CE*V/Vt,ks=keys(),C={},K={};ks.forEach(k=>{C[k]=m[k]/1000*V0/Vt;K[k]=Math.pow(10,lKc(k,S.ph,S.nh))});
+ let lo=-40,hi=Math.log10(Math.max(CY,1e-30))+0.5;const f=ly=>{const y=Math.pow(10,ly);let s=y;ks.forEach(k=>s+=C[k]*K[k]*y/(1+K[k]*y));return s-CY};
+ if(CY<=0){const free={},Mp={};ks.forEach(k=>{Mp[k]=C[k];free[k]=C[k]*aM(k,S.ph,S.nh)});return {free,Mp,y:0}}
+ for(let i=0;i<90;i++){const mid=(lo+hi)/2;f(mid)>0?hi=mid:lo=mid}const y=Math.pow(10,(lo+hi)/2),free={},Mp={};ks.forEach(k=>{Mp[k]=C[k]/(1+K[k]*y);free[k]=Mp[k]*aM(k,S.ph,S.nh)});return {free,Mp,y}}
+function pM(V,k){const r=solve(V);return -Math.log10(Math.max(1e-40,r.free[k]))}
+function mainK(){const ks=keys();return ks.includes('mg')?'mg':ks[0]}
+// indicator: fraction bound
+function bound(V){if(S.ind!=='ebt')return 0;const r=solve(V),ai=aIn(S.ph)[2];let s=0;['ca','mg'].forEach(k=>{if(r.free[k]!=null)s+=Math.pow(10,MET[k].ind)*ai*r.free[k]});return s/(1+s)}
+function indOK(){return S.ind==='ebt'&&keys().every(k=>k==='ca'||k==='mg')}
+function vEnd(){if(!indOK())return null;let lo=0,hi=Veq()*1.6;if(bound(lo)<0.5)return 0;if(bound(hi)>0.5)return null;for(let i=0;i<60;i++){const m=(lo+hi)/2;bound(m)>0.5?lo=m:hi=m}return (lo+hi)/2}
+function hexc(c){return [1,3,5].map(i=>parseInt(c.slice(i,i+2),16))}
+function mixc(cs,ws){const s=ws.reduce((a,b)=>a+b,0)||1;const r=[0,0,0];cs.forEach((c,j)=>{const h=hexc(c);for(let i=0;i<3;i++)r[i]+=h[i]*ws[j]/s});return `rgb(${r.map(Math.round).join(',')})`}
+function flaskCol(V){if(S.ind!=='ebt')return 'rgb(236,242,246)';if(!indOK())return 'rgb(236,242,246)';const b=bound(V),fr=aIn(S.ph);const freeCol=mixc(['#c8323c','#2f5fc4','#e08a2c'],fr);return mixc(['#9c1f4f',freeCol.replace(/rgb\(|\)/g,'').split(',').map(v=>(+v).toString(16).padStart(2,'0')).reduce((a,b)=>a+b,'#')],[b,1-b])}
+function draw1(){const x=c1,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en',ve=Veq();x.clearRect(0,0,W1,H1);x.fillStyle=css('--cv');x.fillRect(0,0,W1,H1);
+ const bx=VERT?95:80,by=30,bh=VERT?330:250,bw=34;x.fillStyle='rgba(74,127,181,.08)';x.fillRect(bx,by,bw,bh);const lv=Math.min(1,S.V/15);x.fillStyle='rgba(120,170,220,.55)';x.fillRect(bx+2,by+bh*lv,bw-4,bh*(1-lv));
+ x.strokeStyle=ink;x.lineWidth=2;x.strokeRect(bx,by,bw,bh);fnt(x,9,600,true);x.fillStyle=mut;x.textAlign='right';for(let v=0;v<=15;v+=1){const y=by+bh*v/15;x.beginPath();x.moveTo(bx,y);x.lineTo(bx+(v%5?8:14),y);x.stroke();if(v%5===0)x.fillText(v,bx-4,y+3)}
+ x.beginPath();x.moveTo(bx+bw/2-5,by+bh);x.lineTo(bx+bw/2-2,by+bh+34);x.lineTo(bx+bw/2+2,by+bh+34);x.lineTo(bx+bw/2+5,by+bh);x.stroke();x.fillStyle=ink;x.fillRect(bx-6,by+bh+10,bw+12,7);
+ fnt(x,12,800);x.fillStyle=ink;x.textAlign='center';x.fillText('EDTA',bx+bw/2,by-10);
+ const fx=bx+bw/2,fy=by+bh+(VERT?170:150),fw=VERT?170:150;x.beginPath();x.moveTo(fx-16,fy-fw*0.85);x.lineTo(fx-16,fy-fw*0.55);x.lineTo(fx-fw/2,fy);x.lineTo(fx+fw/2,fy);x.lineTo(fx+16,fy-fw*0.55);x.lineTo(fx+16,fy-fw*0.85);
+ x.save();x.clip();x.fillStyle=flaskCol(S.V);x.fillRect(fx-fw/2,fy-fw*0.42,fw,fw*0.42);x.restore();x.lineWidth=3;x.strokeStyle=ink;x.stroke();fnt(x,12,700);x.fillStyle=ink;x.fillText(nm(SAM[S.sam]),fx,fy+20);
+ const ks=keys(),vmax=Math.max(10,Math.ceil(ve*1.5/5)*5);let ymax=12;ks.forEach(k=>{ymax=Math.max(ymax,pM(vmax,k))});ymax=Math.min(30,Math.ceil(ymax/2)*2);
+ const G=VERT?{x:250,y:40,w:360,h:640}:{x:330,y:30,w:560,h:H1-90},X=v=>G.x+v/vmax*G.w,Y=p=>G.y+G.h-p/ymax*G.h;
+ x.strokeStyle=css('--cv-grid');x.lineWidth=1;fnt(x,11,500,true);x.fillStyle=mut;for(let p=0;p<=ymax;p+=2){x.beginPath();x.moveTo(G.x,Y(p));x.lineTo(G.x+G.w,Y(p));x.stroke();x.textAlign='right';x.fillText(p,G.x-6,Y(p)+4)}
+ x.textAlign='center';for(let v=0;v<=vmax;v+=vmax>20?5:1)if(v%(vmax>20?5:(vmax>10?2:1))===0)x.fillText(v,X(v),G.y+G.h+16);fnt(x,12,600);x.fillText(en?'EDTA added / mL':'加入 EDTA / mL',G.x+G.w/2,G.y+G.h+36);x.save();x.translate(G.x-36,G.y+G.h/2);x.rotate(-Math.PI/2);x.fillText('pM',0,0);x.restore();
+ if(indOK()){const ai=aIn(S.ph)[2],pe=MET[mainK()].ind+Math.log10(ai);if(pe>0){x.fillStyle='rgba(47,95,196,.12)';x.fillRect(G.x,Y(pe+1),G.w,Y(pe-1)-Y(pe+1));fnt(x,11,700);x.fillStyle='#2f5fc4';x.textAlign='left';x.fillText((en?'EBT colour change pMg ≈ ':'EBT 變色 pM ≈ ').replace('pMg',mainK()==='mg'?'pMg':'pCa')+pe.toFixed(1),G.x+6,Y(pe+1)-4)}}
+ x.strokeStyle=PAL.teal;x.setLineDash([6,4]);x.lineWidth=2;x.beginPath();x.moveTo(X(ve),G.y);x.lineTo(X(ve),G.y+G.h);x.stroke();x.setLineDash([]);fnt(x,11,800);x.fillStyle=PAL.teal;x.textAlign='left';x.fillText((en?'equivalence ':'當量點 ')+ve.toFixed(2)+' mL',X(ve)+5,G.y+12);
+ ks.forEach(k=>{x.strokeStyle=MET[k].col;x.lineWidth=3;x.beginPath();const n=240;for(let i=0;i<=n;i++){const v=vmax*i/n,p=pM(v,k);i?x.lineTo(X(v),Y(p)):x.moveTo(X(v),Y(p))}x.stroke();fnt(x,12,800);x.fillStyle=MET[k].col;x.textAlign='right';x.fillText('p'+MET[k].f.replace(/[²³⁺]/g,''),G.x+G.w-4,Y(pM(vmax,k))-6)});
+ const k0=mainK(),P=pM(S.V,k0);ball(x,X(Math.min(S.V,vmax)),Y(P),6,flaskCol(S.V),ink);
+ if(S.end!=null){x.strokeStyle=PAL.coral;x.lineWidth=2;x.beginPath();x.moveTo(X(S.end),G.y+20);x.lineTo(X(S.end),G.y+G.h);x.stroke();fnt(x,11,800);x.fillStyle=PAL.coral;x.textAlign='right';x.fillText((en?'your end point ':'你的終點 ')+S.end.toFixed(2)+' mL',X(S.end)-5,G.y+30)}}
+function draw2(){const x=c2,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';x.clearRect(0,0,W2,H2);x.fillStyle=css('--cv');x.fillRect(0,0,W2,H2);
+ const G={x:90,y:24,w:760,h:H2-80},X=p=>G.x+(p-2)/10*G.w,ymin=-4,ymax=26,Y=v=>G.y+G.h-(v-ymin)/(ymax-ymin)*G.h;
+ x.strokeStyle=css('--cv-grid');x.lineWidth=1;fnt(x,11,500,true);x.fillStyle=mut;for(let v=ymin;v<=ymax;v+=4){x.beginPath();x.moveTo(G.x,Y(v));x.lineTo(G.x+G.w,Y(v));x.stroke();x.textAlign='right';x.fillText(v,G.x-6,Y(v)+4)}
+ x.textAlign='center';for(let p=2;p<=12;p++)x.fillText(p,X(p),G.y+G.h+16);fnt(x,12,600);x.fillText('pH',G.x+G.w/2,G.y+G.h+36);x.save();x.translate(G.x-40,G.y+G.h/2);x.rotate(-Math.PI/2);x.fillText('log K′f',0,0);x.restore();
+ x.strokeStyle=PAL.coral;x.setLineDash([7,5]);x.beginPath();x.moveTo(G.x,Y(8));x.lineTo(G.x+G.w,Y(8));x.stroke();x.setLineDash([]);fnt(x,11,700);x.fillStyle=PAL.coral;x.textAlign='left';x.fillText(en?'≈ 8: sharp end point':'≈ 8：終點銳利',G.x+6,Y(8)-5);
+ const ks=Object.keys(MET);ks.forEach(k=>{x.strokeStyle=MET[k].col;x.lineWidth=keys().includes(k)?3.5:1.6;x.globalAlpha=keys().includes(k)?1:0.55;x.beginPath();for(let i=0;i<=200;i++){const p=2+10*i/200,v=lKc(k,p,S.nh);i?x.lineTo(X(p),Y(v)):x.moveTo(X(p),Y(v))}x.stroke();x.globalAlpha=1});
+ const lb=ks.map(k=>[k,Y(lKc(k,12,S.nh))+4]).sort((p,q)=>p[1]-q[1]);for(let i=1;i<lb.length;i++)if(lb[i][1]-lb[i-1][1]<15)lb[i][1]=lb[i-1][1]+15;lb.forEach(([k,yy])=>{fnt(x,12,800);x.fillStyle=MET[k].col;x.textAlign='left';x.fillText(MET[k].f,G.x+G.w+8,yy)});
+ x.strokeStyle=ink;x.lineWidth=1.5;x.setLineDash([4,4]);x.beginPath();x.moveTo(X(S.ph),G.y);x.lineTo(X(S.ph),G.y+G.h);x.stroke();x.setLineDash([]);
+ keys().forEach(k=>{ball(x,X(S.ph),Y(lKc(k,S.ph,S.nh)),6,MET[k].col,ink)});
+ fnt(x,11,700);x.fillStyle=mut;x.textAlign='left';x.fillText((en?'log αY⁴⁻ at pH ':'pH ')+S.ph.toFixed(1)+(en?': ':' 時 log αY⁴⁻：')+Math.log10(aY(S.ph)).toFixed(2),G.x+G.w+8,G.y+G.h-4)}
+function err(){if(S.end==null)return null;const ve=Veq();return (S.end-ve)/ve*100}
+function stats(){const ve=Veq(),k=mainK();$('sV').textContent=S.V.toFixed(2)+' mL';$('sPM').textContent='p'+MET[k].f.replace(/[²³⁺]/g,'')+' '+pM(S.V,k).toFixed(2);$('sEq').textContent=ve.toFixed(2)+' mL';$('sEnd').textContent=S.end==null?'—':S.end.toFixed(2)+' mL';
+ const e=err();$('sErr').textContent=e==null?'—':(e>0?'+':'')+e.toFixed(2)+'%';$('sErr').className='v '+(e==null?'':Math.abs(e)<0.5?'ok':'warn');
+ const ay=aY(S.ph);$('sAY').textContent=ay<1e-3?ay.toExponential(2):ay.toFixed(3);$('sKf').textContent=keys().map(q=>MET[q].f+' '+lKc(q,S.ph,S.nh).toFixed(2)).join(' · ');const am=aM(keys()[0],S.ph,S.nh);$('sAM').textContent=MET[keys()[0]].nh?am.toExponential(2):'1';
+ $('vv').textContent=S.V.toFixed(2)+' mL';$('vs').value=S.V;$('vph').textContent=S.ph.toFixed(1);$('rph').value=S.ph;$('vnh').textContent=S.nh.toFixed(2)+' M';$('rnh').value=S.nh}
+function hard(V){return CE*V/V0*100.09*1000}
+function steps(){const en=LANG==='en',el=$('steps');if(S.end==null){el.innerHTML=`<p class="hint">${en?'Mark an end point first.':'請先記錄終點。'}</p>`;return}const V=S.end,n=CE*V,ve=Veq(),e=err();
+ const rows=[[en?'mol EDTA':'EDTA 莫耳數',`0.0100 M × ${V.toFixed(2)} mL = ${(n*1000).toFixed(4)} µmol ×10³ = ${n.toFixed(5)} mmol`.replace(/ µmol ×10³ = [^ ]+ mmol/,'')+` = ${(n*1000).toFixed(2)} µmol`],[en?'mol metal (1 : 1)':'金屬莫耳數（1 : 1）',`${(n*1000).toFixed(2)} µmol`],[en?'total metal in sample':'樣品中金屬總濃度',`${(n*1000).toFixed(2)} µmol / 50.00 mL = ${(n/V0*1000).toFixed(3)} mM`]];
+ if(S.sam==='water'||S.sam==='ca'||S.sam==='mg')rows.push([en?'total hardness':'總硬度',`${(n/V0*1000).toFixed(3)} mM × 100.09 = ${hard(V).toFixed(1)} mg CaCO₃/L  (${en?'true':'真值'} ${hard(ve).toFixed(1)})`]);
+ rows.push([en?'titration error':'滴定誤差',`${V.toFixed(2)} − ${ve.toFixed(2)} mL → ${(e>0?'+':'')+e.toFixed(2)}%`]);
+ el.innerHTML=rows.map(([a,b])=>`<div class="step"><b>${a}</b><span>${b}</span></div>`).join('')}
+const BANK=[
+ {q:{en:'EDTA binds a metal ion in what ratio?',zh:'EDTA 和金屬離子以什麼比例結合？'},o:['1 : 1','1 : 2','depends on charge'],a:0,why:{en:'One EDTA wraps one metal ion, whatever its charge.',zh:'一個 EDTA 包住一個金屬離子，與電荷無關。'}},
+ {q:{en:'Which EDTA species binds metals strongly?',zh:'EDTA 的哪一種形式和金屬結合最強？'},o:['H₄Y','H₂Y²⁻','Y⁴⁻'],a:2,why:{en:'Only the fully deprotonated Y⁴⁻ binds strongly; that is why αY⁴⁻ enters K′f.',zh:'只有完全去質子化的 Y⁴⁻ 結合強，所以 K′f 裡有 αY⁴⁻。'}},
+ {q:{en:'Lowering the pH from 10 to 6 makes K′f for Ca²⁺…',zh:'pH 從 10 降到 6，Ca²⁺ 的 K′f 會…'},o:{en:['larger','smaller','unchanged'],zh:['變大','變小','不變']},a:1,why:{en:'αY⁴⁻ falls by more than four orders of magnitude, and K′f falls with it.',zh:'αY⁴⁻ 下降超過四個數量級，K′f 跟著變小。'}},
+ {q:{en:'Which metal can be titrated with EDTA at pH 2?',zh:'哪一種金屬可以在 pH 2 用 EDTA 滴定？'},o:['Mg²⁺','Ca²⁺','Fe³⁺'],a:2,why:{en:'log Kf 25.1 is large enough that K′f stays high even when αY⁴⁻ is tiny.',zh:'log Kf 高達 25.1，即使 αY⁴⁻ 很小，K′f 仍然夠大。'}},
+ {q:{en:'Why is ammonia added when titrating Zn²⁺ at pH 10?',zh:'pH 10 滴定 Zn²⁺ 時為什麼要加氨？'},o:{en:['To keep Zn(OH)₂ from precipitating','To raise K′f','To colour the indicator'],zh:['防止 Zn(OH)₂ 沉澱','提高 K′f','讓指示劑顯色']},a:0,why:{en:'NH₃ is an auxiliary complexing agent; it lowers K′f a little but keeps zinc in solution.',zh:'NH₃ 是輔助錯合劑，雖讓 K′f 略降，但讓鋅留在溶液中。'}},
+ {q:{en:'At the end point with Eriochrome Black T, the colour changes from…',zh:'用 EBT 時，終點顏色由…'},o:{en:['wine red to blue','blue to wine red','colourless to pink'],zh:['酒紅變藍','藍變酒紅','無色變粉紅']},a:0,why:{en:'Metal–EBT is wine red; when EDTA takes the last metal, free HIn²⁻ is blue.',zh:'金屬–EBT 是酒紅色；EDTA 搶走最後的金屬後，自由的 HIn²⁻ 是藍色。'}},
+ {q:{en:'With Ca²⁺ alone and EBT, the end point comes…',zh:'只有 Ca²⁺ 時用 EBT，終點會…'},o:{en:['too early','exactly at equivalence','too late'],zh:['太早','剛好在當量點','太晚']},a:0,why:{en:'EBT binds Ca²⁺ weakly, so it turns blue before all Ca²⁺ is titrated. A little Mg–EDTA fixes this.',zh:'EBT 和 Ca²⁺ 結合弱，Ca²⁺ 還沒滴完就變藍。加一點 Mg–EDTA 就能解決。'}},
+ {q:{en:'50.00 mL of water needs 7.00 mL of 0.0100 M EDTA. Total hardness is…',zh:'50.00 mL 水樣用掉 7.00 mL 0.0100 M EDTA，總硬度為？'},o:['70 mg/L','140 mg/L','280 mg/L'],a:1,why:{en:'7.00 × 0.0100 / 50.00 = 1.40 mM; × 100.09 = 140 mg CaCO₃/L.',zh:'7.00 × 0.0100 / 50.00 = 1.40 mM；× 100.09 = 140 mg CaCO₃/L。'}},
+ {q:{en:'In a Ca²⁺ + Mg²⁺ mixture at pH 10, which is titrated first?',zh:'pH 10 的 Ca²⁺ + Mg²⁺ 混合液，哪一個先被滴定？'},o:['Ca²⁺','Mg²⁺','both equally'],a:0,why:{en:'log Kf: Ca²⁺ 10.65 > Mg²⁺ 8.79, so EDTA takes calcium first.',zh:'log Kf：Ca²⁺ 10.65 > Mg²⁺ 8.79，EDTA 先抓鈣。'}},
+ {q:{en:'A rough requirement for a sharp EDTA end point at about 1 mM is…',zh:'約 1 mM 時，EDTA 終點要銳利，大致需要…'},o:['log K′f ≥ 8','log K′f ≥ 2','log Kf ≥ 30'],a:0,why:{en:'Watch the curve shrink as log K′f falls toward 8 in the plot above.',zh:'在上面的圖中把 log K′f 降到 8 附近，看曲線怎麼縮小。'}}];
+const QZ={set:[],i:0,score:0,sel:null,done:false,checked:false};
+function opts(B){return Array.isArray(B.o)?B.o:B.o[LANG]}
+function newQuiz(seed){const R=seed==null?Math.random:mul(seed);const idx=BANK.map((_,i)=>i).sort(()=>R()-.5).slice(0,5);Object.assign(QZ,{set:idx,i:0,score:0,sel:null,done:false,checked:false});drawQuiz()}
+function drawQuiz(){const en=LANG==='en',el=$('quiz');if(QZ.done){el.innerHTML=`<div class="qbox"><p class="qq">${en?'Score':'得分'}: ${QZ.score} / 5</p><p>${QZ.score===5?(en?'Perfect. You can read an EDTA titration.':'全對，你會判讀 EDTA 滴定了。'):(en?'Review the cards below, then try another set.':'複習下方說明卡，再挑戰一組。')}</p><button class="btn go" type="button" id="qnew">${en?'New set':'再來一組'}</button></div>`;$('qnew').onclick=()=>newQuiz();return}
+ const B=BANK[QZ.set[QZ.i]],O=opts(B);
+ el.innerHTML=`<div class="qbox"><p class="qn">${en?'Question':'第'} ${QZ.i+1}${en?' of 5':' / 5 題'} · ${en?'score':'得分'} ${QZ.score}</p><p class="qq">${nm(B.q)}</p><div class="qrow"><div class="acts">${O.map((t,i)=>`<button type="button" class="btn" data-v="${i}" aria-pressed="${QZ.sel===i}">${t}</button>`).join('')}</div></div><div class="qrow"><button class="btn go" type="button" id="qchk" ${QZ.sel!==null?'':'disabled'}>${QZ.checked?(en?'Next':'下一題'):(en?'Check':'對答案')}</button></div>${QZ.checked?`<p class="qfb ${QZ.ok?'ok':'warn'}">${QZ.ok?(en?'Correct. ':'答對了。'):(en?'Not quite. Answer: ':'再想想。答案：')+O[B.a]+'. '}${nm(B.why)}</p>`:''}</div>`;
+ el.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{if(QZ.checked)return;QZ.sel=+b.dataset.v;drawQuiz()});
+ $('qchk').onclick=()=>{if(!QZ.checked){QZ.ok=QZ.sel===B.a;if(QZ.ok)QZ.score++;QZ.checked=true}else{QZ.i++;QZ.sel=null;QZ.checked=false;if(QZ.i>=5)QZ.done=true}drawQuiz()}}
+function segs(id,list,key){$(id).innerHTML=list.map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${String(S[key])===String(v)}">${l}</button>`).join('');$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{const o={};o[key]=b.dataset.v;if(key==='sam'){o.V=0;o.end=null;o.ph=SAM[b.dataset.v].ph}set(o)})}
+function fill(){const en=LANG==='en';segs('sam',Object.keys(SAM).map(k=>[k,nm(SAM[k])]),'sam');segs('ind',Object.keys(IND).map(k=>[k,nm(IND[k])]),'ind');
+ $('acts').innerHTML=[['1',1],['0.1',0.1],['drop',0.05]].map(([l,v])=>`<button type="button" class="btn" data-a="${v}">+${l==='drop'?(en?'1 drop':'1 滴'):l+' mL'}</button>`).join('')+`<button type="button" class="btn go" id="bMark">${en?'Mark end point':'記錄終點'}</button><button type="button" class="btn" id="bReset">${en?'Reset':'重來'}</button>`;
+ $('acts').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>set({V:Math.min(15,+(S.V+ +b.dataset.a).toFixed(2))}));$('bMark').onclick=()=>set({end:S.V});$('bReset').onclick=()=>set({V:0,end:null})}
+$('vs').oninput=e=>set({V:+e.target.value});$('rph').oninput=e=>set({ph:+e.target.value});$('rnh').oninput=e=>set({nh:+e.target.value});
+function set(o){Object.assign(S,o);fill();draw1();draw2();stats();steps();notes()}
+function notes(){const en=LANG==='en',o=[],ve=Veq(),ks=keys();
+ ks.forEach(k=>{const l=lKc(k,S.ph,S.nh);o.push(en?`${MET[k].f}: log Kf ${MET[k].lk.toFixed(2)}, log K′f at pH ${S.ph.toFixed(1)} = ${l.toFixed(2)}. ${l>=8?'Large enough for a sharp jump.':l>=6?'The jump is shrinking.':'Too small for a usable end point.'}`:`${MET[k].f}：log Kf ${MET[k].lk.toFixed(2)}，pH ${S.ph.toFixed(1)} 時 log K′f = ${l.toFixed(2)}。${l>=8?'夠大，突躍銳利。':l>=6?'突躍正在縮小。':'太小，終點不可用。'}`)});
+ const ve2=vEnd();if(indOK()&&ve2!=null){const e=(ve2-ve)/ve*100;o.push(en?`Eriochrome Black T turns blue at ${ve2.toFixed(2)} mL (${(e>0?'+':'')+e.toFixed(1)}% from equivalence).${Math.abs(e)>2&&S.sam==='ca'?' Too early: EBT binds Ca²⁺ weakly. Labs add a little Mg–EDTA.':''}`:`EBT 在 ${ve2.toFixed(2)} mL 變藍（與當量點差 ${(e>0?'+':'')+e.toFixed(1)}%）。${Math.abs(e)>2&&S.sam==='ca'?'太早：EBT 和 Ca²⁺ 結合弱，實驗室會加一點 Mg–EDTA。':''}`)}
+ else if(S.ind==='ebt'&&!indOK())o.push(en?'EBT is modelled only for Ca²⁺ and Mg²⁺ here; for this metal use the curve, or another indicator in practice.':'這裡 EBT 只模擬 Ca²⁺、Mg²⁺；這個金屬請看曲線，實務上改用其他指示劑。');
+ if(S.end!=null){const e=err();o.push(en?`Your end point ${S.end.toFixed(2)} mL: error ${(e>0?'+':'')+e.toFixed(2)}%.`:`你的終點 ${S.end.toFixed(2)} mL：誤差 ${(e>0?'+':'')+e.toFixed(2)}%。`)}
+ $('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${o.map(s=>`<li>${s}</li>`).join('')}</ul>`}
+function refresh(){c1=setup($('cv1'),W1,H1);c2=setup($('cv2'),W2,H2);draw1();draw2()}
+function applyLang(){applyI18n(TX);fill();refresh();stats();steps();notes();drawQuiz()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+const RAMP=[];function tick(dt){if(RAMP.length){const r=RAMP[0];r.t+=dt;const k=Math.min(1,r.t/r.d);const o={};o[r.key]=r.lin?r.a+(r.b-r.a)*k:r.a+(r.b-r.a)*(k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2);set(o);if(k>=1)RAMP.shift()}}
+let lastT=performance.now();function loop(now){const dt=Math.max(0,Math.min(0.05,(now-lastT)/1000));lastT=now;if(!window.__simManual)tick(dt);requestAnimationFrame(loop)}
+window.__sim={S,set,tick,refresh,ramp(key,b,d,lin){RAMP.push({key,a:S[key],b,d,t:0,lin})},vert(v){VERT=v?1:0;W1=v?640:1100;H1=v?780:460;refresh()},setLang(l){LANG=l;applyLang()},
+ aY,lKc,Veq,vEnd,pM:(V,k)=>pM(V,k||mainK()),
+ ro(){const e=err(),k=mainK(),ve2=vEnd();return {V:S.V.toFixed(2)+' mL',PM:pM(S.V,k).toFixed(2),PH:S.ph.toFixed(1),KF:lKc(k,S.ph,S.nh).toFixed(2),AY:aY(S.ph).toExponential(2),EQ:Veq().toFixed(2)+' mL',END:S.end==null?'—':S.end.toFixed(2)+' mL',ERR:e==null?'—':(e>0?'+':'')+e.toFixed(1)+'%',EBT:ve2==null?'—':ve2.toFixed(2)+' mL',HARD:S.end==null?'—':hard(S.end).toFixed(0)+' mg/L'}},quiz:QZ,newQuiz,drawQuiz,answer(j){QZ.sel=j;drawQuiz()}};
+newQuiz(5);applyLang();addEventListener('resize',refresh);matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);requestAnimationFrame(loop);
+
+})();</script></body></html>
