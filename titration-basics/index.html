@@ -248,16 +248,16 @@ function flaskCol(p){const k=IND[S.ind],f=fInd(p,k),W=[236,242,246];if(k.a==null
 function draw1(){const x=c1,ink=css('--cv-ink'),en=LANG==='en',s=SAM[S.sam],ve=Veq(s);x.clearRect(0,0,W1,H1);x.fillStyle=css('--cv');x.fillRect(0,0,W1,H1);
  const P=pHat(S.V,s);
  // burette
- const bx=VERT?150:80,by=30,bh=VERT?380:250,bw=34;x.fillStyle='rgba(74,127,181,.08)';x.fillRect(bx,by,bw,bh);const lv=Math.min(1,S.V/50);x.fillStyle='rgba(120,170,220,.55)';x.fillRect(bx+2,by+bh*lv,bw-4,bh*(1-lv));
+ const bx=VERT?95:80,by=30,bh=VERT?330:250,bw=34;x.fillStyle='rgba(74,127,181,.08)';x.fillRect(bx,by,bw,bh);const lv=Math.min(1,S.V/50);x.fillStyle='rgba(120,170,220,.55)';x.fillRect(bx+2,by+bh*lv,bw-4,bh*(1-lv));
  x.strokeStyle=ink;x.lineWidth=2;x.strokeRect(bx,by,bw,bh);fnt(x,9,600,true);x.fillStyle=css('--cv-muted');x.textAlign='right';for(let v=0;v<=50;v+=5){const y=by+bh*v/50;x.beginPath();x.moveTo(bx,y);x.lineTo(bx+(v%10?8:14),y);x.stroke();if(v%10===0)x.fillText(v,bx-4,y+3)}
  x.beginPath();x.moveTo(bx+bw/2-5,by+bh);x.lineTo(bx+bw/2-2,by+bh+34);x.lineTo(bx+bw/2+2,by+bh+34);x.lineTo(bx+bw/2+5,by+bh);x.stroke();x.fillStyle=ink;x.fillRect(bx-6,by+bh+10,bw+12,7);
  fnt(x,12,800);x.fillStyle=ink;x.textAlign='center';x.fillText('NaOH',bx+bw/2,by-10+ (VERT?0:0));
  // flask
- const fx=bx+bw/2,fy=by+bh+(VERT?210:150),fw=VERT?220:150;x.beginPath();x.moveTo(fx-16,fy-fw*0.85);x.lineTo(fx-16,fy-fw*0.55);x.lineTo(fx-fw/2,fy);x.lineTo(fx+fw/2,fy);x.lineTo(fx+16,fy-fw*0.55);x.lineTo(fx+16,fy-fw*0.85);
+ const fx=bx+bw/2,fy=by+bh+(VERT?170:150),fw=VERT?170:150;x.beginPath();x.moveTo(fx-16,fy-fw*0.85);x.lineTo(fx-16,fy-fw*0.55);x.lineTo(fx-fw/2,fy);x.lineTo(fx+fw/2,fy);x.lineTo(fx+16,fy-fw*0.55);x.lineTo(fx+16,fy-fw*0.85);
  x.save();x.clip();x.fillStyle=flaskCol(P);x.fillRect(fx-fw/2,fy-fw*0.42,fw,fw*0.42);x.restore();x.lineWidth=3;x.strokeStyle=ink;x.stroke();
  fnt(x,12,700);x.fillStyle=ink;x.fillText(nm(s),fx,fy+20);
  // curve
- const G=VERT?{x:430,y:40,w:520,h:620}:{x:330,y:30,w:560,h:H1-90},vmax=Math.max(50,Math.ceil(ve*1.4/10)*10),X=v=>G.x+v/vmax*G.w,Y=p=>G.y+G.h-p/14*G.h;
+ const G=VERT?{x:250,y:40,w:360,h:640}:{x:330,y:30,w:560,h:H1-90},vmax=Math.max(50,Math.ceil(ve*1.4/10)*10),X=v=>G.x+v/vmax*G.w,Y=p=>G.y+G.h-p/14*G.h;
  const grid=css('--cv-grid'),mut=css('--cv-muted');x.strokeStyle=grid;x.lineWidth=1;fnt(x,11,500,true);x.fillStyle=mut;for(let p=0;p<=14;p+=2){x.beginPath();x.moveTo(G.x,Y(p));x.lineTo(G.x+G.w,Y(p));x.stroke();x.textAlign='right';x.fillText(p,G.x-6,Y(p)+4)}
  x.textAlign='center';for(let v=0;v<=vmax;v+=10)x.fillText(v,X(v),G.y+G.h+16);fnt(x,12,600);x.fillText(en?'NaOH added / mL':'加入 NaOH / mL',G.x+G.w/2,G.y+G.h+36);x.save();x.translate(G.x-36,G.y+G.h/2);x.rotate(-Math.PI/2);x.fillText('pH',0,0);x.restore();
  const k=IND[S.ind];x.fillStyle=(k.a?k.b:k.b)+'26';x.fillRect(G.x,Y(k.r[1]),G.w,Y(k.r[0])-Y(k.r[1]));fnt(x,11,700);x.fillStyle=k.b;x.textAlign='left';x.fillText(nm(k)+' '+k.r[0].toFixed(1)+'–'+k.r[1].toFixed(1),G.x+6,Y(k.r[1])-4);
@@ -313,7 +313,7 @@ function applyLang(){applyI18n(TX);fill();refresh();stats();steps();notes();draw
 $('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
 const RAMP=[];function tick(dt){if(RAMP.length){const r=RAMP[0];r.t+=dt;const k=Math.min(1,r.t/r.d);const o={};o[r.key]=r.lin?r.a+(r.b-r.a)*k:r.a+(r.b-r.a)*(k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2);set(o);if(k>=1)RAMP.shift()}}
 let lastT=performance.now();function loop(now){const dt=Math.max(0,Math.min(0.05,(now-lastT)/1000));lastT=now;if(!window.__simManual)tick(dt);requestAnimationFrame(loop)}
-window.__sim={S,set,tick,refresh,pHat:(V,k)=>pHat(V,SAM[k||S.sam]),Veq:k=>Veq(SAM[k||S.sam]),ramp(key,b,d,lin){RAMP.push({key,a:S[key],b,d,t:0,lin})},vert(v){VERT=v?1:0;W1=v?1000:1100;H1=v?900:460;refresh()},setLang(l){LANG=l;applyLang()},
+window.__sim={S,set,tick,refresh,pHat:(V,k)=>pHat(V,SAM[k||S.sam]),Veq:k=>Veq(SAM[k||S.sam]),ramp(key,b,d,lin){RAMP.push({key,a:S[key],b,d,t:0,lin})},vert(v){VERT=v?1:0;W1=v?640:1100;H1=v?780:460;refresh()},setLang(l){LANG=l;applyLang()},
  ro(){const s=SAM[S.sam],e=err();return {V:S.V.toFixed(2)+' mL',PH:pHat(S.V,s).toFixed(2),END:S.end==null?'—':S.end.toFixed(2)+' mL',ERR:e==null?'—':(e>0?'+':'')+e.toFixed(1)+'%',RES:S.end==null?'—':result(S.end).txt}},quiz:QZ,newQuiz,drawQuiz,answer(j){QZ.sel=j;drawQuiz()}};
 newQuiz(7);applyLang();addEventListener('resize',refresh);matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);requestAnimationFrame(loop);
 
