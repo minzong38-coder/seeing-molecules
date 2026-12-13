@@ -259,7 +259,7 @@ function mixc(cs,ws){const s=ws.reduce((a,b)=>a+b,0)||1;const r=[0,0,0];cs.forEa
 function flaskCol(V){const E=solveE(V),I=IND[S.ind];let base='#e4ecc6';
  if(I.E!=null){const p=1/(1+Math.pow(10,I.n*(I.E-E)/K));base=mixc([I.red,I.ox],[1-p,p])}
  if(S.ox==='mn'){const k=Math.min(1,mnFree(V)/4e-5);return mixc([base,'#c0399a'],[1-k*0.85,k*0.85])}
- const k=Math.min(1,ceFree(V)/2e-3);return mixc([base,'#f0c419'],[1-k*0.6,k*0.6])}
+ const k=Math.min(1,ceFree(V)/1.5e-2);return mixc([base,'#f0c419'],[1-k*0.45,k*0.45])}
 function ball(x,X,Y,r,f,s){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=f;x.fill();x.lineWidth=2;x.strokeStyle=s;x.stroke()}
 const EMIN=0.3,EMAX=1.7;
 function draw1(){const x=c1,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en',ve=Veq(),o=OX[S.ox];x.clearRect(0,0,W1,H1);x.fillStyle=css('--cv');x.fillRect(0,0,W1,H1);
