@@ -288,7 +288,7 @@ const S={salt:'ba',vol:'200',T:'90',acid:'on',rate:'drop',dig:'60',tt:1,cop:'ads
 let R=null,RK='';
 function opt(){return {salt:S.salt,vol:+S.vol,T:+S.T,acid:S.acid==='on'&&S.salt==='ba',rate:RATE[S.rate].v,homog:S.rate==='homog',dig:+S.dig}}
 function res(){const k=JSON.stringify(opt());if(k!==RK){R=sim(opt());RK=k}return R}
-function fmtD(d){return d>=10?d.toFixed(0)+' µm':d>=1?d.toFixed(1)+' µm':d>=0.1?d.toFixed(2)+' µm':(d*1000).toFixed(0)+' nm'}
+function fmtD(d){return d>=10?d.toFixed(0)+' µm':d>=1?d.toFixed(2)+' µm':d>=0.1?d.toFixed(2)+' µm':(d*1000).toFixed(0)+' nm'}
 function fmtN(n){const e=Math.floor(Math.log10(n)),m=n/10**e;return m.toFixed(1)+' × 10'+String(e).split('').map(c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'['0123456789'.indexOf(c)]).join('')}
 function fmtT(s){return s<120?s.toFixed(0)+' s':(s/60).toFixed(s<600?1:0)+' min'}
 function draw1(){const x=c1,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en',r=res();x.clearRect(0,0,W1,H1);x.fillStyle=css('--cv');x.fillRect(0,0,W1,H1);
