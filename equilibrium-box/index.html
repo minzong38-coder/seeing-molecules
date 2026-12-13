@@ -129,7 +129,7 @@ footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(
     <div class="cv-scroll"><canvas id="bx" aria-label="Molecule box, count graph and Q versus K gauge"></canvas></div>
     <div class="status">
       <div class="stat"><span class="k" data-i="kN">Free A · free B · C</span><span class="v" id="sN"></span></div>
-      <div class="stat"><span class="k" data-i="kQ">Q (2-s average)</span><span class="v" id="sQ"></span></div>
+      <div class="stat"><span class="k" data-i="kQ">Q (4-s average)</span><span class="v" id="sQ"></span></div>
       <div class="stat"><span class="k" data-i="kK">K (this temperature)</span><span class="v" id="sK"></span></div>
       <div class="stat"><span class="k" data-i="kV">Which way?</span><span class="v" id="sV"></span></div>
     </div>
@@ -161,7 +161,7 @@ footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(
     <section class="card formula">
       <h3 data-i="fH">Numbers behind the picture</h3>
       <div class="row"><span class="eqb">K = [C] / ([A][B])</span><span class="eqb">Q = same ratio, right now</span><span class="eqb">Q &lt; K → forward</span><span class="eqb">Q &gt; K → backward</span><span class="eqb">ΔG° = −RT ln K</span></div>
-      <p data-i="fP">Box: particles move randomly; a free A and a free B that touch combine with a fixed probability, and each C breaks apart with a fixed probability per step. Concentrations are particles per box area, so diluting doubles the area. K in the box (about 0.15 at room temperature) was estimated by running the same model for a long time; with only a few dozen particles, Q always fluctuates around K. Fe³⁺/SCN⁻ panel: illustrative K = 100 M⁻¹ (measured values are of order 10²; Frank &amp; Oswalt, 1947), concentrations used in place of activities, side reactions ignored; Ag⁺ is treated as removing the same amount of free SCN⁻ as solid AgSCN.</p>
+      <p data-i="fP">Box: particles move randomly; a free A and a free B that touch combine with a fixed probability, and each C breaks apart with a fixed probability per step. Concentrations are particles per box area, so diluting doubles the area. K in the box (about 0.14 at room temperature) was estimated by running the same model for a long time; with only about eighty particles, Q always fluctuates around K. Fe³⁺/SCN⁻ panel: illustrative K = 100 M⁻¹ (measured values are of order 10²; Frank &amp; Oswalt, 1947), concentrations used in place of activities, side reactions ignored; Ag⁺ is treated as removing the same amount of free SCN⁻ as solid AgSCN.</p>
     </section>
   </section>
 
@@ -175,7 +175,7 @@ footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(
   <section class="card simp">
     <h3 data-i="smH">What this model simplifies</h3>
     <ul>
-      <li data-i="sm1">A real solution has around 10²⁰ particles, so its Q sits essentially exactly on K. The box has a few dozen, so you see Q wander around K.</li>
+      <li data-i="sm1">A real solution has around 10²⁰ particles, so its Q sits essentially exactly on K. The box has about eighty, so you see Q wander around K.</li>
       <li data-i="sm2">The box reaction is a single step. Real reactions often have several steps; K is still defined by thermodynamics.</li>
       <li data-i="sm3">Concentrations are used instead of activities. Why that matters, and why added salt changes the colour, is the topic of the next episode.</li>
     </ul>
@@ -208,8 +208,8 @@ function mul(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t
 // live A + B <=> C box (page)
 function Box(seed){this.R=mul(seed||1);this.reset('ab')}
 Box.prototype.reset=function(kind){const R=this.R;this.wx=1;this.wy=1;this.A=[];this.B=[];this.hist=[];this.ev=[];this.ppt=0;this.t=0;this.acc=0;
- const nA=24,nB=24;for(let i=0;i<nA;i++)this.A.push(this.np());for(let i=0;i<nB;i++)this.B.push(this.np());this.A.forEach(a=>a.b=-1);this.B.forEach(b=>b.b=-1);
- if(kind==='c'){for(let i=0;i<nA;i++){this.A[i].b=i;this.B[i].b=i}}else if(kind==='mix'){for(let i=0;i<12;i++){this.A[i].b=i;this.B[i].b=i}}};
+ const nA=40,nB=40;for(let i=0;i<nA;i++)this.A.push(this.np());for(let i=0;i<nB;i++)this.B.push(this.np());this.A.forEach(a=>a.b=-1);this.B.forEach(b=>b.b=-1);
+ if(kind==='c'){for(let i=0;i<nA;i++){this.A[i].b=i;this.B[i].b=i}}else if(kind==='mix'){for(let i=0;i<20;i++){this.A[i].b=i;this.B[i].b=i}}};
 Box.prototype.np=function(){const R=this.R,an=R()*6.283;return {x:R()*this.wx,y:R()*this.wy,vx:Math.cos(an)*BX.sp,vy:Math.sin(an)*BX.sp,b:-1}};
 const BX={sp:0.3,d:0.055,pf:0.1,pr:0.006,dt:1/30};
 Box.prototype.counts=function(){const c=this.A.filter(a=>a.b>=0).length;return {a:this.A.length-c,b:this.B.filter(b=>!b.dead).length-c,c,area:this.wx*this.wy}};
@@ -228,42 +228,44 @@ Box.prototype.dilute=function(){if(this.wx*this.wy>=4)return false;if(this.wx===
 const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · 古典分析',h1:'平衡盒子',
 lede:'A 和 B 碰撞、結合成 C；C 又會分解回去。看兩個反應如何平衡成動態平衡，再去擾動它。每一種擾動，其實都是 Q 離開了 K。',
 cH:'1 · 盒子裡的 A + B ⇌ C',cS:'青綠 = A，珊瑚 = B，連在一起 = C。金色圈是正反應，紫色圈是逆反應。右邊：數量隨時間變化，以及 Q 相對於 K 的位置。',
-lAct:'擾動它',lT:'溫度（生成 C 為放熱）',lC:'催化劑',kN:'自由 A · 自由 B · C',kQ:'Q（2 秒平均）',kK:'K（此溫度）',kV:'往哪邊走？',
+lAct:'擾動它',lT:'溫度（生成 C 為放熱）',lC:'催化劑',kN:'自由 A · 自由 B · C',kQ:'Q（4 秒平均）',kK:'K（此溫度）',kV:'往哪邊走？',
 c2H:'2 · 紅色錯合物：Fe³⁺ + SCN⁻ ⇌ FeSCN²⁺',c2S:'從平衡混合物出發，做一個改變，比較改變後瞬間的 Q 和 K，再看新的平衡停在哪裡。顏色深淺依 [FeSCN²⁺]。',
 lFe:'起始總 Fe³⁺',lS:'起始總 SCN⁻',lDo:'做一個改變',k2a:'改變後瞬間的 Q',k2b:'移動方向',k2c:'[FeSCN²⁺] 之前 → 之後',k2d:'顏色 vs 單純稀釋',
 c3H:'3 · 挑戰：先預測，再看答案',c3S:'隨機五個情境。每題判斷 Q（或 K）怎麼變，以及反應往哪邊移動。',
-fH:'圖背後的數字',fP:'盒子：粒子隨機運動；自由的 A 與自由的 B 碰到時，以固定機率結合，每個 C 每一步也以固定機率分解。濃度是粒子數除以盒子面積，所以稀釋就是面積加倍。盒子的 K（室溫約 0.15）是把同一模型長時間跑出來估計的；粒子只有幾十個，所以 Q 一直在 K 附近擾動。Fe³⁺/SCN⁻ 面板：示意 K = 100 M⁻¹（實測值約 10² 數量級；Frank 與 Oswalt，1947），以濃度代替活性度、忽略副反應；Ag⁺ 視為以 AgSCN 固體移除等量的自由 SCN⁻。',
+fH:'圖背後的數字',fP:'盒子：粒子隨機運動；自由的 A 與自由的 B 碰到時，以固定機率結合，每個 C 每一步也以固定機率分解。濃度是粒子數除以盒子面積，所以稀釋就是面積加倍。盒子的 K（室溫約 0.14）是把同一模型長時間跑出來估計的；粒子只有八十個左右，所以 Q 一直在 K 附近擾動。Fe³⁺/SCN⁻ 面板：示意 K = 100 M⁻¹（實測值約 10² 數量級；Frank 與 Oswalt，1947），以濃度代替活性度、忽略副反應；Ag⁺ 視為以 AgSCN 固體移除等量的自由 SCN⁻。',
 e1H:'是動態，不是停止',e1:'平衡時正逆反應持續以相同速率進行。數量不再改變，分子沒有停止反應。',
 e2H:'K 說的是終點，不是速度',e2:'催化劑讓兩個方向同樣加速，所以更快達到同一個平衡。打開催化劑開關，看 K 值維持不變。',
 e3H:'勒沙特列 = Q 比 K',e3:'加入或移除某物種、或稀釋，都改變 Q。反應接著移動，直到 Q 再等於 K。稀釋會往溶解粒子數較多的一邊移動。',
 e4H:'只有溫度會移動 K',e4:'對一個反應而言，K 隨溫度改變。放熱反應加熱時 K 變小，吸熱反應加熱時 K 變大（van ’t Hoff）。',
-smH:'這個模型簡化了什麼',sm1:'真實溶液約有 10²⁰ 個粒子，所以 Q 幾乎完全等於 K。盒子只有幾十個粒子，所以你會看到 Q 在 K 附近游移。',sm2:'盒子裡的反應只有一步。真實反應常有好幾步；K 仍由熱力學定義。',sm3:'這裡以濃度代替活性度。為什麼這很重要、為什麼加鹽會改變顏色，是下一集的主題。',
+smH:'這個模型簡化了什麼',sm1:'真實溶液約有 10²⁰ 個粒子，所以 Q 幾乎完全等於 K。盒子只有約八十個粒子，所以你會看到 Q 在 K 附近游移。',sm2:'盒子裡的反應只有一步。真實反應常有好幾步；K 仍由熱力學定義。',sm3:'這裡以濃度代替活性度。為什麼這很重要、為什麼加鹽會改變顏色，是下一集的主題。',
 hub:'看見分子全部互動模擬',ai:'本頁由 AI 輔助製作。'}};
 const nm=o=>LANG==='en'?o.en:o.zh;const PRE={ab:{en:'Start: only A + B',zh:'起點：只有 A + B'},c:{en:'Start: only C',zh:'起點：只有 C'},mix:{en:'Start: a mixture',zh:'起點：混合物'}};
-const ACT={addA:{en:'+ 6 A',zh:'+ 6 個 A'},addB:{en:'+ 6 B',zh:'+ 6 個 B'},rmB:{en:'Remove 6 free B (precipitate)',zh:'移除 6 個自由 B（沉澱）'},dil:{en:'Dilute ×2',zh:'稀釋 ×2'}};
-const K0=0.15,HF={cool:{f:0.6,k:1.47,en:'cool',zh:'冷'},room:{f:1,k:1,en:'room',zh:'室溫'},hot:{f:1.8,k:0.53,en:'hot',zh:'熱'}};
-const S={pre:'ab',temp:'room',cat:0,fe:2,scn:2,chg:null};const box=new Box(7);let Qh=[];const W1=1100,H1=470,W2=1100,H2=330;let c1,c2,LOG=[];
+const ACT={addA:{en:'+ 10 A',zh:'+ 10 個 A'},addB:{en:'+ 10 B',zh:'+ 10 個 B'},rmB:{en:'Remove 10 free B (precipitate)',zh:'移除 10 個自由 B（沉澱）'},dil:{en:'Dilute ×2',zh:'稀釋 ×2'}};
+const K0=0.14,HF={cool:{f:0.6,k:1.5,en:'cool',zh:'冷'},room:{f:1,k:1,en:'room',zh:'室溫'},hot:{f:1.8,k:0.54,en:'hot',zh:'熱'}};
+const S={pre:'ab',temp:'room',cat:0,fe:2,scn:2,chg:null};const box=new Box(7);let Qh=[];let W1=1100,H1=470,VERT=0;const W2=1100,H2=330;let c1,c2,LOG=[];//W2=1100,H2=330;let c1,c2,LOG=[];
 function Kbox(){return K0*HF[S.temp].k}
+function qRec(){const k=box.counts();return [k.a,k.b,k.c,k.area]}
 function qNow(){const k=box.counts();return k.a>0&&k.b>0?k.c*k.area/(k.a*k.b):Infinity}
-function qAvg(){if(!Qh.length)return qNow();const v=Qh.filter(x=>isFinite(x));return v.length?v.reduce((a,b)=>a+b,0)/v.length:Infinity}
+function qAvg(){if(!Qh.length)return qNow();let a=0,b=0,c=0,ar=0;Qh.forEach(h=>{a+=h[0];b+=h[1];c+=h[2];ar+=h[3]});return a>0&&b>0?c*ar/Qh.length/(a*b/Qh.length):Infinity}
 function drawBox(){const x=c1,ink=css('--cv-ink'),mut=css('--cv-muted'),grid=css('--cv-grid'),en=LANG==='en';x.clearRect(0,0,W1,H1);x.fillStyle=css('--cv');x.fillRect(0,0,W1,H1);
- const U=400/Math.max(box.wx,box.wy),bw=U*box.wx,bh=U*box.wy,ox=50+(400-bw)/2,oy=40+(400-bh)/2;x.fillStyle='rgba(255,255,255,.55)';rr(x,ox-14,oy-14,bw+28,bh+28,14);x.fill();x.lineWidth=2;x.strokeStyle=ink;x.stroke();
+ const BS=VERT?900:400,U=BS/Math.max(box.wx,box.wy),bw=U*box.wx,bh=U*box.wy,ox=(VERT?50:50)+(BS-bw)/2,oy=40+(BS-bh)/2;const RS=VERT?2:1;x.fillStyle='rgba(255,255,255,.55)';rr(x,ox-14,oy-14,bw+28,bh+28,14);x.fill();x.lineWidth=2;x.strokeStyle=ink;x.stroke();
  const P=p=>[ox+p.x*U*bw/(U*box.wx),oy+p.y*U*bh/(U*box.wy)];
- box.ev.forEach(e=>{const k=(box.t-e[0])/0.45;const [px,py]=P({x:e[1],y:e[2]});x.globalAlpha=Math.max(0,1-k);x.strokeStyle=e[3]==1?'#c9a227':PAL.purple;x.lineWidth=2.5;x.beginPath();x.arc(px+5,py,10+16*k,0,7);x.stroke();x.globalAlpha=1});
- box.B.forEach(b=>{if(b.dead||b.b>=0)return;const [px,py]=P(b);ball(x,px,py,5.5,PAL.coral,ink)});
- box.A.forEach(a=>{const [px,py]=P(a);if(a.b>=0){const [qx,qy]=P(box.B[a.b]);x.strokeStyle=ink;x.lineWidth=2.5;x.beginPath();x.moveTo(px,py);x.lineTo(qx,qy);x.stroke();ball(x,qx,qy,5.5,PAL.coral,ink)}ball(x,px,py,7.5,PAL.teal,ink)});
+ box.ev.forEach(e=>{const k=(box.t-e[0])/0.45;const [px,py]=P({x:e[1],y:e[2]});x.globalAlpha=Math.max(0,1-k);x.strokeStyle=e[3]==1?'#c9a227':PAL.purple;x.lineWidth=2.5;x.beginPath();x.arc(px+5*RS,py,(10+16*k)*RS,0,7);x.stroke();x.globalAlpha=1});
+ box.B.forEach(b=>{if(b.dead||b.b>=0)return;const [px,py]=P(b);ball(x,px,py,5.5*RS,PAL.coral,ink)});
+ box.A.forEach(a=>{const [px,py]=P(a);if(a.b>=0){const [qx,qy]=P(box.B[a.b]);x.strokeStyle=ink;x.lineWidth=2.5*RS;x.beginPath();x.moveTo(px,py);x.lineTo(qx,qy);x.stroke();ball(x,qx,qy,5.5*RS,PAL.coral,ink)}ball(x,px,py,7.5*RS,PAL.teal,ink)});
  if(box.ppt){fnt(x,12,700);x.fillStyle=mut;x.textAlign='left';x.fillText((en?'precipitated B: ':'沉澱的 B：')+box.ppt,ox-10,oy+bh+34)}
  fnt(x,12,700);x.fillStyle=mut;x.textAlign='center';x.fillText((en?'box area ×':'盒子面積 ×')+box.wx*box.wy,ox+bw/2,22);
+ if(VERT){drawGauge(x,ink,mut,en,50,1040,900);return}
  // graph
  const G={x:520,y:30,w:540,h:220};x.strokeStyle=grid;x.lineWidth=1;for(let v=0;v<=40;v+=10){const Y=G.y+G.h-G.h*v/40;x.beginPath();x.moveTo(G.x,Y);x.lineTo(G.x+G.w,Y);x.stroke();fnt(x,11,500,true);x.fillStyle=mut;x.textAlign='right';x.fillText(v,G.x-6,Y+4)}
  fnt(x,12,600);x.textAlign='center';x.fillText(en?'last 40 s':'最近 40 秒',G.x+G.w/2,G.y+G.h+18);
  const H=box.hist,t1=box.t,X=t=>G.x+G.w*(1-(t1-t)/40);[[1,PAL.teal,en?'free A':'自由 A'],[2,'#c9a227','C']].forEach(([k,col,lab])=>{x.strokeStyle=col;x.lineWidth=2.5;x.beginPath();let st=0;H.forEach(h=>{if(t1-h[0]>40)return;const px=X(h[0]),py=G.y+G.h-G.h*Math.min(40,h[k])/40;st?x.lineTo(px,py):x.moveTo(px,py);st=1});x.stroke();if(H.length){const h=H[H.length-1];fnt(x,12,800);x.fillStyle=col;x.textAlign='left';x.fillText(lab,G.x+G.w+6,G.y+G.h-G.h*Math.min(40,h[k])/40+4)}});
- // gauge (log Q/K)
- const gy=360,gx=520,gw=540,K=Kbox(),Q=qAvg(),lr=isFinite(Q)&&Q>0?Math.log10(Q/K):(Q===0?-2:2);const gr=x.createLinearGradient(gx,0,gx+gw,0);gr.addColorStop(0,'#cfe9e4');gr.addColorStop(.5,'#fffaf0');gr.addColorStop(1,'#e7def7');x.fillStyle=gr;rr(x,gx,gy-16,gw,32,16);x.fill();x.strokeStyle=ink;x.lineWidth=1.5;x.stroke();
+ drawGauge(x,ink,mut,en,520,360,540)}
+function drawGauge(x,ink,mut,en,gx,gy,gw){const K=Kbox(),Q=qAvg(),lr=isFinite(Q)&&Q>0?Math.log10(Q/K):(Q===0?-2:2);const gr=x.createLinearGradient(gx,0,gx+gw,0);gr.addColorStop(0,'#cfe9e4');gr.addColorStop(.5,'#fffaf0');gr.addColorStop(1,'#e7def7');x.fillStyle=gr;rr(x,gx,gy-16,gw,32,16);x.fill();x.strokeStyle=ink;x.lineWidth=1.5;x.stroke();
  x.lineWidth=3;x.beginPath();x.moveTo(gx+gw/2,gy-26);x.lineTo(gx+gw/2,gy+26);x.stroke();fnt(x,12,800);x.fillStyle=ink;x.textAlign='center';x.fillText('Q = K',gx+gw/2,gy+44);x.textAlign='left';x.fillStyle=PAL.teal;x.fillText(en?'Q < K → forward':'Q < K → 正向',gx,gy+44);x.textAlign='right';x.fillStyle=PAL.purple;x.fillText(en?'Q > K → backward':'Q > K → 逆向',gx+gw,gy+44);
  const px=gx+gw/2+Math.max(-1,Math.min(1,lr/1.2))*gw/2;x.fillStyle=PAL.coral;x.beginPath();x.moveTo(px,gy-18);x.lineTo(px-10,gy-36);x.lineTo(px+10,gy-36);x.closePath();x.fill();x.strokeStyle=ink;x.lineWidth=1.2;x.stroke();fnt(x,12,800);x.textAlign='center';x.fillStyle=PAL.coral;x.fillText('Q',px,gy-42);
- fnt(x,11,600);x.fillStyle=mut;x.fillText(en?'log scale · Q is a 2-second average':'對數尺度 · Q 為 2 秒平均',gx+gw/2,gy+66);x.textAlign='left'}
-function verdict(){const en=LANG==='en',K=Kbox(),Q=qAvg();const r=Q/K;if(!isFinite(Q))return [en?'only C: Q is infinite → backward':'只有 C：Q 為無限大 → 逆向','warn'];if(r<0.7)return [en?'Q < K → forward (more C)':'Q < K → 正向（C 變多）','fw'];if(r>1.4)return [en?'Q > K → backward (less C)':'Q > K → 逆向（C 變少）','bk'];return [en?'Q ≈ K → at equilibrium (fluctuating)':'Q ≈ K → 平衡（有擾動）','ok']}
+ fnt(x,11,600);x.fillStyle=mut;x.fillText(en?'log scale · Q is a 4-second average':'對數尺度 · Q 為 4 秒平均',gx+gw/2,gy+66);x.textAlign='left'}
+function verdict(){const en=LANG==='en',K=Kbox(),Q=qAvg();const r=Q/K;if(!isFinite(Q))return [en?'only C: Q is infinite → backward':'只有 C：Q 為無限大 → 逆向','warn'];if(r<0.6)return [en?'Q < K → forward (more C)':'Q < K → 正向（C 變多）','fw'];if(r>1.6)return [en?'Q > K → backward (less C)':'Q > K → 逆向（C 變少）','bk'];return [en?'Q ≈ K → at equilibrium (fluctuating)':'Q ≈ K → 平衡（有擾動）','ok']}
 function stats(){const k=box.counts(),Q=qAvg();$('sN').textContent=`${k.a} · ${k.b} · ${k.c}`;$('sQ').textContent=isFinite(Q)?Q.toFixed(3):'∞';$('sK').textContent=Kbox().toFixed(2);const [v,c]=verdict();$('sV').textContent=v;$('sV').className='v '+(c==='ok'?'ok':c==='warn'?'warn':'')}
 // ---- Fe/SCN panel
 const KF=100;function eqx(F,Sc){const a=1,b=-(F+Sc+1/KF),c=F*Sc;return (-b-Math.sqrt(b*b-4*a*c))/2}
@@ -315,7 +317,7 @@ function fill(){const en=LANG==='en';$('presets').innerHTML=Object.keys(PRE).map
  $('cs').innerHTML=[[0,en?'off':'關'],[1,en?'on (×3 both ways)':'開（雙向 ×3）']].map(([v,t])=>`<button type="button" data-v="${v}" aria-pressed="${S.cat===v}">${t}</button>`).join('');$('cs').querySelectorAll('button').forEach(b=>b.onclick=()=>set({cat:+b.dataset.v}));
  const seg=(id,opts,key)=>{$(id).innerHTML=opts.map(v=>`<button type="button" data-v="${v}" aria-pressed="${S[key]===v}">${v} mM</button>`).join('');$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>set({[key]:+b.dataset.v,chg:null}))};seg('fe',[1,2,5],'fe');seg('sc',[1,2,5],'scn');
  $('chg').innerHTML=Object.keys(CHG).map(k=>`<button class="btn" type="button" data-c="${k}" aria-pressed="${S.chg===k}">${nm(CHG[k])}</button>`).join('');$('chg').querySelectorAll('button').forEach(b=>b.onclick=()=>set({chg:b.dataset.c}))}
-function act(a){if(a==='addA')box.add('A',6);else if(a==='addB')box.add('B',6);else if(a==='rmB')box.removeB(6);else if(a==='dil')box.dilute();Qh=[];LOG.push(a)}
+function act(a){if(a==='addA')box.add('A',10);else if(a==='addB')box.add('B',10);else if(a==='rmB')box.removeB(10);else if(a==='dil')box.dilute();Qh=[];LOG.push(a)}
 function set(o){const r=o.reset;delete o.reset;Object.assign(S,o);if(r){box.reset(S.pre);Qh=[]}fill();drawBox();drawFS();stats();fsStats();notes()}
 function notes(){const en=LANG==='en',k=box.counts(),[v]=verdict();const o=[];
  o.push(en?`The box now has ${k.a} free A, ${k.b} free B and ${k.c} C in an area of ${k.area}. ${v}.`:`盒子現在有自由 A ${k.a} 個、自由 B ${k.b} 個、C ${k.c} 個，面積 ${k.area}。${v}。`);
@@ -325,9 +327,9 @@ function notes(){const en=LANG==='en',k=box.counts(),[v]=verdict();const o=[];
 function refresh(){c1=setup($('bx'),W1,H1);c2=setup($('fs'),W2,H2);drawBox();drawFS()}
 function applyLang(){applyI18n(TX);fill();refresh();stats();fsStats();notes();drawQuiz()}
 $('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
-let acc=0,nT=0;function tick(dt){acc+=dt;while(acc>=BX.dt){box.step(HF[S.temp].f,S.cat?3:1);acc-=BX.dt;Qh.push(qNow());if(Qh.length>60)Qh.shift()}drawBox();nT+=dt;if(nT>0.25){nT=0;stats();notes()}}
+let acc=0,nT=0;function tick(dt){acc+=dt;while(acc>=BX.dt){box.step(HF[S.temp].f,S.cat?3:1);acc-=BX.dt;Qh.push(qRec());if(Qh.length>120)Qh.shift()}drawBox();nT+=dt;if(nT>0.25){nT=0;stats();notes()}}
 let lastT=performance.now();function loop(now){const dt=Math.max(0,Math.min(0.05,(now-lastT)/1000));lastT=now;if(!window.__simManual)tick(dt);requestAnimationFrame(loop)}
-window.__sim={S,set,tick,act,refresh,box,setLang(l){LANG=l;applyLang()},warm(sec){for(let i=0;i<sec*30;i++){box.step(HF[S.temp].f,S.cat?3:1);Qh.push(qNow());if(Qh.length>60)Qh.shift()}drawBox();stats()},
+window.__sim={S,set,tick,act,refresh,box,vert(v){VERT=v?1:0;W1=v?1000:1100;H1=v?1120:470;refresh()},setLang(l){LANG=l;applyLang()},warm(sec){for(let i=0;i<sec*30;i++){box.step(HF[S.temp].f,S.cat?3:1);Qh.push(qRec());if(Qh.length>120)Qh.shift()}drawBox();stats()},
  ro(){const k=box.counts(),Q=qAvg(),R=fsCalc();return {N:$('sN').textContent,Q:isFinite(Q)?Q.toFixed(2):'∞',K:Kbox().toFixed(2),C:''+k.c,V:$('sV').textContent,FS:(R.x1*1000).toFixed(2)+' mM',FQ:R.Qa.toFixed(0)}},quiz:QZ,newQuiz,drawQuiz};
 newQuiz();applyLang();addEventListener('resize',refresh);matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);requestAnimationFrame(loop);
 
