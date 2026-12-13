@@ -360,7 +360,7 @@ function draw2(){const x=c2,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG===
 function noisy(){const r=found(S.cmp,S.imp),o={C:r.C,H:r.H,N:r.N};if(S.noise==='on'){const R=mul(S.run*7919+3);for(const k of ['C','H','N'])if(r.t[k]>0)o[k]+=NOISE[k]*gauss(R)}return {r,o}}
 function verdict(){const {r,o}=noisy(),els=['C','H'].concat(r.t.N>0&&S.mode==='chn'?['N']:[]);const bad=els.filter(k=>Math.abs(o[k]-r.t[k])>0.4);return {r,o,els,bad,pass:!bad.length}}
 function draw3(){const x=c3,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en',v=verdict(),r=v.r,o=v.o;x.clearRect(0,0,W3,H3);x.fillStyle=css('--cv');x.fillRect(0,0,W3,H3);
- const lieb=S.mode==='lieb';const TY=VERT?40:40,TX0=VERT?20:30,TW=VERT?600:520;
+ const lieb=S.mode==='lieb';const TY=VERT?540:40,TX0=VERT?20:30,TW=VERT?600:520;
  // furnace
  x.fillStyle='#e9c46a33';rr(x,TX0,TY+20,TW*0.3,70,10);x.fill();x.lineWidth=2;x.strokeStyle=ink;x.stroke();fnt(x,12,700);x.fillStyle=ink;x.textAlign='center';x.fillText(en?'furnace + O₂':'燃燒爐 + O₂',TX0+TW*0.15,TY+12);
  x.fillStyle='#b8b2a5';rr(x,TX0+TW*0.1,TY+62,TW*0.1,12,3);x.fill();const fl=[PAL.coral,PAL.gold];for(let i=0;i<5;i++){x.beginPath();x.moveTo(TX0+TW*0.1+i*TW*0.025,TY+62);x.quadraticCurveTo(TX0+TW*0.11+i*TW*0.025,TY+36-(i%2)*8,TX0+TW*0.12+i*TW*0.025,TY+62);x.fillStyle=fl[i%2];x.fill()}
@@ -376,7 +376,7 @@ function draw3(){const x=c3,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG===
   const px=TX0+TW*0.3,pw=TW*0.7,py=TY+150;x.strokeStyle=mut;x.lineWidth=1;x.beginPath();x.moveTo(px,py);x.lineTo(px+pw,py);x.stroke();const pk=[['N₂',0.2,o.N],['CO₂',0.5,o.C],['H₂O',0.8,o.H*3]];x.strokeStyle=PAL.purple;x.lineWidth=2;x.beginPath();for(let i=0;i<=200;i++){const t=i/200;let yv=0;pk.forEach(([_,c,h])=>{yv+=Math.max(0,h)*Math.exp(-(((t-c)/0.035)**2))});const yy=py-yv*1.1;i?x.lineTo(px+t*pw,yy):x.moveTo(px+t*pw,yy)}x.stroke();fnt(x,11,700);x.fillStyle=ink;x.textAlign='center';pk.forEach(([l,c])=>x.fillText(l,px+c*pw,py+14));
   fnt(x,11,500);x.fillStyle=mut;x.textAlign='left';x.fillText(en?'about 2 mg in a tin capsule; calibrated with acetanilide':'約 2 mg 裝在錫囊；以乙醯苯胺校正',TX0,py+40)}
  // bars
- const BX=VERT?60:620,BY=VERT?430:60,BW=VERT?540:440,BH=VERT?300:300;fnt(x,13,700);x.fillStyle=ink;x.textAlign='left';x.fillText(en?'Found − calculated (absolute %)':'實測 − 理論（絕對 %）',BX,BY-14);
+ const BX=VERT?60:620,BY=VERT?70:60,BW=VERT?540:440,BH=VERT?330:300;fnt(x,13,700);x.fillStyle=ink;x.textAlign='left';x.fillText(en?'Found − calculated (absolute %)':'實測 − 理論（絕對 %）',BX,BY-14);
  const rng=Math.max(1.0,...v.els.map(k=>Math.abs(o[k]-r.t[k])+0.45)),Y=d=>BY+BH/2-d/rng*(BH/2-20);
  x.fillStyle='rgba(42,157,143,.13)';x.fillRect(BX,Y(0.4),BW,Y(-0.4)-Y(0.4));x.strokeStyle=PAL.teal;x.setLineDash([5,4]);[0.4,-0.4].forEach(d=>{x.beginPath();x.moveTo(BX,Y(d));x.lineTo(BX+BW,Y(d));x.stroke()});x.setLineDash([]);
  x.strokeStyle=ink;x.lineWidth=1.5;x.beginPath();x.moveTo(BX,Y(0));x.lineTo(BX+BW,Y(0));x.stroke();fnt(x,11,600,true);x.fillStyle=PAL.teal;x.textAlign='right';x.fillText('+0.4',BX+BW,Y(0.4)-4);x.fillText('−0.4',BX+BW,Y(-0.4)+14);
