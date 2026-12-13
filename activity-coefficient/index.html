@@ -306,9 +306,9 @@ function notes(){const en=LANG==='en',mu=MU(),s0=solub(S.sp,S.k,0),s1=solub(S.sp
 function refresh(){c1=setup($('cv1'),W1,H1);c2=setup($('cv2'),W2,H2);draw1();draw2()}
 function applyLang(){applyI18n(TX);fill();refresh();stats1();stats2();notes();drawQuiz()}
 $('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
-function tick(dt){TT+=dt;draw1()}
+const RAMP=[];function tick(dt){TT+=dt;if(RAMP.length){const r=RAMP[0];r.t+=dt;const k=Math.min(1,r.t/r.d);const o={};o[r.key]=r.a+(r.b-r.a)*(k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2);set(o);if(k>=1)RAMP.shift()}draw1()}
 let lastT=performance.now();function loop(now){const dt=Math.max(0,Math.min(0.05,(now-lastT)/1000));lastT=now;if(!window.__simManual)tick(dt);requestAnimationFrame(loop)}
-window.__sim={S,set,tick,refresh,vert(v){VERT=v?1:0;W1=v?1000:1100;H1=v?960:470;refresh()},setLang(l){LANG=l;applyLang()},
+window.__sim={S,set,tick,ramp(key,b,d){RAMP.push({key,a:S[key],b,d,t:0})},refresh,vert(v){VERT=v?1:0;W1=v?1000:1100;H1=v?960:470;refresh()},setLang(l){LANG=l;applyLang()},
  ro(){const mu=MU();return {MU:mu.toFixed(3),G1:gEx(1,mu,300).toFixed(2),G2:gEx(2,mu,600).toFixed(2),G3:gEx(3,mu,900).toFixed(2),S0:fmt(solub(S.sp,S.k,0)),S1:fmt(solub(S.sp,S.k,1)),UP:((solub(S.sp,S.k,1)/solub(S.sp,S.k,0)-1)*100).toFixed(0)+'%'}},quiz:QZ,newQuiz,drawQuiz};
 newQuiz();applyLang();addEventListener('resize',refresh);matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);requestAnimationFrame(loop);
 
