@@ -102,6 +102,10 @@ footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(
 .classmode .btn,.classmode select,.classmode .seg button,.classmode .ctl{font-size:17px}
 .classmode .notes li{font-size:18px}
 .classmode input[type=range]{width:220px}
+.quiz{display:grid;gap:12px}.qq{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--chip)}
+.qq p{margin:0 0 8px;font-weight:600}.qq .opts{display:flex;flex-wrap:wrap;gap:8px}.qq .opts button{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--card,#fff);color:var(--ink);padding:6px 12px;border-radius:8px;cursor:pointer}
+.qq .opts button.right{background:color-mix(in srgb,var(--ok) 20%,transparent);border-color:var(--ok)}.qq .opts button.wrong{background:color-mix(in srgb,var(--warn) 18%,transparent);border-color:var(--warn)}
+.qq .fb{margin-top:8px;font-size:14px;color:var(--muted)}.qbar{display:flex;align-items:center;gap:12px;margin-top:6px}
 </style></head><body>
 <div class="wrap">
   <header>
@@ -143,6 +147,12 @@ footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(
     <div class="status" id="astat"></div>
   </section>
 
+  <section class="card" id="sec3">
+    <div class="card-h"><h2 data-i="qH">3 · Challenge: five quick buffer questions</h2><span class="sub" data-i="qS">Answer, read the feedback, then check it with the simulator above. A new set draws five questions from a bank of ten.</span></div>
+    <div class="quiz" id="quiz"></div>
+    <div class="qbar"><button class="btn primary" type="button" id="qNew" data-i="qNew">New set</button><span id="qScore" class="sub"></span></div>
+  </section>
+
   <section class="detail">
     <div class="card notes" id="notes"></div>
     <section class="card formula">
@@ -174,6 +184,8 @@ footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(
       <li>Skoog, D. A.; West, D. M.; Holler, F. J.; Crouch, S. R. Fundamentals of Analytical Chemistry, 10th ed.; Cengage Learning: Boston, 2022; Ch. 7 (buffer solutions, Examples 7-11 to 7-14), Ch. 9 (charge balance), Appendix 2.</li>
       <li>Urbansky, E. T.; Schock, M. R. Understanding, deriving, and computing buffer capacity. J. Chem. Educ. 2000, 77, 1640–1644. doi:10.1021/ed077p1640</li>
       <li>de Levie, R. The Henderson–Hasselbalch equation: its history and limitations. J. Chem. Educ. 2003, 80, 146. doi:10.1021/ed080p146</li>
+    <li>Po, H. N.; Senozan, N. M. The Henderson–Hasselbalch equation: its history and limitations. J. Chem. Educ. 2001, 78, 1499–1503. doi:10.1021/ed078p1499</li>
+      <li>Konermann, L. Addressing a common misconception: ammonium acetate as neutral pH “buffer” for native electrospray mass spectrometry. J. Am. Soc. Mass Spectrom. 2017, 28, 1827–1835. doi:10.1007/s13361-017-1739-3</li>
     </ol>
   </footer>
 </div>
@@ -223,7 +235,7 @@ e2H:'稀釋',e2:'稀釋不改變比值，所以 pH 不動。但太稀的緩衝�
 e3H:'緩衝容量',e3:'緩衝容量（buffer capacity, β）是使 1 L 溶液 pH 上升 1 單位所需強鹼的莫耳數。在 pH = pKa（比值 1）時最大，總濃度越高越大；超出 pKa ± 1 就迅速下降，所以選緩衝要看 pKa。',
 e4H:'α 值',e4:'α 值告訴你任何 pH 下哪個物種占多數，不需要知道濃度。同一對的兩條曲線在 pH = pKa 交叉。多質子酸與 EDTA 錯合滴定都會再用到 α 值。',
 smH:'這個模型簡化了什麼',sm1:'以濃度代替活性；離子強度約 0.1 M 時，實際緩衝 pH 約偏 0.1，所以配好的緩衝最後要用 pH 計微調。',sm2:'溫度固定 25 °C。碳酸對視為封閉系統，不考慮 CO₂ 逸散到空氣。',sm3:'假設體積可以直接相加。',
-hub:'看見分子全部互動模擬',ai:'本頁以 AI 輔助製作。'}};
+qH:'3 · 挑戰：五題緩衝溶液快問',qS:'先作答、看回饋，再用上面的模擬器驗證。每次從十題題庫抽五題。',qNew:'換一組',hub:'看見分子全部互動模擬',ai:'本頁以 AI 輔助製作。'}};
 
 // buffer pairs. j = index (protons removed) of the acid form; na/cl = Na+ or Cl- carried per mole of each salt
 const SYS={
@@ -241,7 +253,8 @@ const PRE={
  e714:{en:'Ex. 7-14 pH 4.50 acetate',zh:'例 7-14 pH 4.50 醋酸緩衝'},
  dil:{en:'Dilute formic buffer 1/1000',zh:'甲酸緩衝稀釋 1/1000'},
  blood:{en:'Phosphate pH 7.2 (equal)',zh:'磷酸鹽 pH 7.2（等量）'},
- lop:{en:'Lopsided 10 : 1',zh:'比值偏到 10 : 1'}};
+ lop:{en:'Lopsided 10 : 1',zh:'比值偏到 10 : 1'},
+ eq4:{en:'1.0 mL 1.0 M HCl into 100 mL acetate',zh:'100 mL 醋酸緩衝加 1.0 mL 1.0 M HCl'}};
 const L=Math.log10;
 const PV={
  e711:{sys:'formic',lgA:L(0.400),lgB:L(1.00),dil:1,vol:100,vR:0,add:'naoh',cR:0.05},
@@ -251,7 +264,8 @@ const PV={
  e714:{sys:'hoac',lgA:L(1.0),lgB:L(0.5534),dil:1,vol:500,vR:0,add:'naoh',cR:0.05},
  dil:{sys:'formic',lgA:L(0.400),lgB:L(1.00),dil:1000,vol:100,vR:0,add:'naoh',cR:0.05},
  blood:{sys:'phos',lgA:L(0.100),lgB:L(0.100),dil:1,vol:100,vR:20,add:'hcl',cR:0.1},
- lop:{sys:'hoac',lgA:L(0.100),lgB:L(0.0100),dil:1,vol:100,vR:20,add:'hcl',cR:0.05}};
+ lop:{sys:'hoac',lgA:L(0.100),lgB:L(0.0100),dil:1,vol:100,vR:20,add:'hcl',cR:0.05},
+ eq4:{sys:'hoac',lgA:L(0.100),lgB:L(0.100),dil:1,vol:100,vR:1,add:'hcl',cR:1}};
 const S={sys:'nh4',lgA:L(0.300),lgB:L(0.200),dil:1,vol:400,vR:100,add:'naoh',cR:0.05,pre:'e713b'};
 const nm=o=>LANG==='en'?o.en:o.zh;
 const fmtC=c=>c>=0.1?c.toFixed(3):c>=0.01?c.toFixed(4):c.toPrecision(3);
@@ -339,11 +353,36 @@ function stats(){const en=LANG==='en',s=M.s;$('sP0').textContent=M.r0.pH.toFixed
  $('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${o.map(t=>`<li>${t}</li>`).join('')}</ul>`}
 function set(o){Object.assign(S,o);compute();fill();drawPlot();drawAlpha();stats()}
 function refresh(){c1=setup($('plot'),W1,H1);c2=setup($('alpha'),W2,H2);drawPlot();drawAlpha()}
-function applyLang(){applyI18n(TX);fill();refresh();stats()}
+function applyLang(){applyI18n(TX);fill();refresh();stats();if(typeof drawQuiz==='function'&&QS.length)drawQuiz()}
 $('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
 $('sys').onchange=e=>set({sys:e.target.value,pre:null});
 $('rA').oninput=e=>set({lgA:+e.target.value,pre:null});$('rB').oninput=e=>set({lgB:+e.target.value,pre:null});$('rV').oninput=e=>set({vR:+e.target.value,pre:null});
-window.__sim={S,set,PRE,PV,refresh,M:()=>M,setLang(l){LANG=l;applyLang()}};
-compute();applyLang();addEventListener('resize',refresh);matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);
+
+/* ---------- challenge mode ---------- */
+const QB=[
+ {en:'You need a buffer at pH 7.4. Which pair?',zh:'需要 pH 7.4 的緩衝溶液，選哪一對？',o:[['Acetate (pKa 4.76)','醋酸鹽（pKa 4.76）'],['Phosphate (pKa₂ 7.20)','磷酸鹽（pKa₂ 7.20）'],['Ammonia (pKa 9.25)','氨（pKa 9.25）']],a:1,f:['7.4 is within pKa ± 1 only for phosphate.','只有磷酸鹽的 pKa ± 1 涵蓋 7.4。']},
+ {en:'Buffer capacity β is largest when…',zh:'緩衝容量 β 在什麼時候最大？',o:[['pH = pKa (ratio 1 : 1)','pH = pKa（比值 1 : 1）'],['the ratio is 10 : 1','比值 10 : 1'],['the buffer is very dilute','緩衝溶液很稀']],a:0,f:['β peaks at pH = pKa, about 0.58 × total concentration.','β 在 pH = pKa 最大，約為總濃度的 0.58 倍。']},
+ {en:'A 0.10 M / 0.10 M acetate buffer is diluted 10×. The pH changes by about…',zh:'0.10 M／0.10 M 醋酸緩衝稀釋 10 倍，pH 大約變化多少？',o:[['0','0'],['+1','+1'],['−1','−1']],a:0,f:['The ratio is unchanged, so the pH barely moves (4.757 → 4.758). Try Dilute 1/10.','比值不變，pH 幾乎不動（4.757 → 4.758）。試試「稀釋 1/10」。']},
+ {en:'Formate buffer, 0.1 mM of each form. Henderson–Hasselbalch says 3.74. The real pH is…',zh:'甲酸緩衝，兩種形式各 0.1 mM。Henderson–Hasselbalch 算出 3.74，真正的 pH 是？',o:[['3.74','3.74'],['about 4.27','約 4.27'],['about 3.21','約 3.21']],a:1,f:['At 0.1 mM, [H⁺] is no longer small next to C, so the equation fails.','在 0.1 mM 時 [H⁺] 已不遠小於 C，方程式失效。']},
+ {en:'100 mL of 0.10 M HOAc + 0.10 M NaOAc, plus 1.0 mmol HCl. New pH?',zh:'100 mL 0.10 M HOAc + 0.10 M NaOAc，加入 1.0 mmol HCl，新 pH？',o:[['4.67','4.67'],['4.85','4.85'],['2.00','2.00']],a:0,f:['Acid 11 mmol, base 9 mmol: 4.76 + log(9/11) = 4.67. Try the preset.','酸 11 mmol、鹼 9 mmol：4.76 + log(9/11) = 4.67。試試預設組。']},
+ {en:'LC-MS mobile phase at pH 3.5. Best choice?',zh:'LC-MS 流動相 pH 3.5，最好選？',o:[['Sodium phosphate','磷酸鈉'],['Ammonium formate / formic acid','甲酸銨／甲酸'],['Ammonium bicarbonate','碳酸氫銨']],a:1,f:['Formate pKa 3.75 is within ±1 and it is volatile; phosphate fouls the MS source.','甲酸 pKa 3.75 在 ±1 內且具揮發性；磷酸鹽會污染質譜離子源。']},
+ {en:'10 mM ammonium acetate adjusted to pH 7. Is it a good buffer?',zh:'10 mM 醋酸銨調到 pH 7，是好的緩衝溶液嗎？',o:[['Yes, it is neutral','是，它是中性的'],['No, pH 7 is far from both pKa values','不是，pH 7 離兩個 pKa 都很遠']],a:1,f:['pKa 4.76 and 9.25: β at pH 7 is about 20× lower than at 4.76 (Konermann 2017).','pKa 為 4.76 與 9.25：pH 7 的 β 約比 4.76 時低 20 倍（Konermann 2017）。']},
+ {en:'The useful range of a buffer is about…',zh:'緩衝溶液的可用範圍大約是？',o:[['pKa ± 1','pKa ± 1'],['pKa ± 3','pKa ± 3'],['pH 0 to 14','pH 0 到 14']],a:0,f:['Outside ratio 0.1–10, β drops below one third of its peak.','比值超出 0.1 到 10，β 降到峰值的三分之一以下。']},
+ {en:'β of a 0.20 M acetate buffer at pH 4.76 is about…',zh:'0.20 M 醋酸緩衝在 pH 4.76 的 β 約為？',o:[['0.115 M per pH','每 pH 0.115 M'],['0.20 M per pH','每 pH 0.20 M'],['0.58 M per pH','每 pH 0.58 M']],a:0,f:['β max = 2.303 × C / 4 ≈ 0.576 × 0.20 = 0.115.','β 最大值 = 2.303 × C / 4 ≈ 0.576 × 0.20 = 0.115。']},
+ {en:'[A⁻] / [HA] = 10. The pH is…',zh:'[A⁻] / [HA] = 10，pH 是？',o:[['pKa + 1','pKa + 1'],['pKa − 1','pKa − 1'],['pKa + 10','pKa + 10']],a:0,f:['pH = pKa + log 10 = pKa + 1.','pH = pKa + log 10 = pKa + 1。']}];
+let QS=[],QA={};
+function newQuiz(seed){let r=seed==null?Math.random:(()=>{let x=seed;return()=>{x=(x*9301+49297)%233280;return x/233280}})();const ix=QB.map((_,i)=>i).sort(()=>r()-0.5).slice(0,5);QS=ix;QA={};drawQuiz()}
+function drawQuiz(){const en=LANG==='en',q=$('quiz');if(!q)return;q.innerHTML=QS.map((k,n)=>{const Q=QB[k],ans=QA[n];return `<div class="qq"><p>${n+1}. ${en?Q.en:Q.zh}</p><div class="opts">${Q.o.map((o,j)=>`<button type="button" data-n="${n}" data-j="${j}" class="${ans==null?'':j===Q.a?'right':j===ans?'wrong':''}">${en?o[0]:o[1]}</button>`).join('')}</div>${ans==null?'':`<div class="fb">${ans===Q.a?(en?'✓ Correct. ':'✓ 答對了。'):(en?'✗ Not quite. ':'✗ 再想想。')}${en?Q.f[0]:Q.f[1]}</div>`}</div>`}).join('');
+ q.querySelectorAll('button').forEach(b=>b.onclick=()=>{const n=+b.dataset.n;if(QA[n]!=null)return;QA[n]=+b.dataset.j;drawQuiz()});
+ const done=Object.keys(QA).length,ok=QS.filter((k,n)=>QA[n]===QB[k].a).length;$('qScore').textContent=done?(en?`Score: ${ok} / ${done}`:`得分：${ok} / ${done}`):''}
+function answer(n,j){QA[n]=j;drawQuiz()}
+$('qNew').onclick=()=>newQuiz();
+/* ---------- recording hooks ---------- */
+const RAMPS=[];function ramp(k,to,sec){RAMPS.push({k,from:S[k],to,d:sec,t:0})}
+function tick(dt){if(!RAMPS.length)return;const o={pre:null};for(const r of RAMPS){r.t+=dt;const f=Math.min(1,r.t/r.d),e=f<.5?2*f*f:1-2*(1-f)**2;o[r.k]=r.from+(r.to-r.from)*e}for(let i=RAMPS.length-1;i>=0;i--)if(RAMPS[i].t>=RAMPS[i].d)RAMPS.splice(i,1);set(o)}
+{let last=performance.now();const loop=n=>{const dt=Math.min(.1,(n-last)/1000);last=n;if(!window.__simManual)tick(dt);requestAnimationFrame(loop)};requestAnimationFrame(loop)}
+function ro(){return {PH:M.r.pH.toFixed(2),PH0:M.r0.pH.toFixed(2),DPH:sgn(M.r.pH-M.r0.pH),HH:M.r.hh==null?'—':M.r.hh.toFixed(2),UNB:S.vR>0?M.u.toFixed(2):'—',DU:S.vR>0?sgn(M.u-M.r0.pH):'—',BETA:M.b.toPrecision(3)}}
+window.__sim={S,set,PRE,PV,refresh,M:()=>M,setLang(l){LANG=l;applyLang()},ramp,tick,ro,newQuiz,answer};
+compute();newQuiz(3);applyLang();addEventListener('resize',refresh);matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);
 
 })();</script></body></html>
