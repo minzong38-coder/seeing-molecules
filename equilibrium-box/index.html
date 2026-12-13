@@ -1,0 +1,334 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Chemical equilibrium box: K, Q and Le Chatelier | Seeing Molecules</title>
+<meta name="description" content="Interactive simulation: watch A + B ⇌ C reach dynamic equilibrium, then add reactant, precipitate it, dilute, heat or add a catalyst and see Q move away from K and come back. Includes an iron(III) thiocyanate calculator and a challenge mode.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+#bx,#fs{min-width:760px}
+.stat .v.warn{color:#e76f51}.stat .v.ok{color:#2a9d8f}
+.btn.go{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn.go[disabled]{opacity:.45;cursor:default}
+.acts{display:flex;flex-wrap:wrap;gap:6px}
+.quiz{padding:14px 16px 18px}
+.qbox{display:flex;flex-direction:column;gap:10px}
+.qn{margin:0;font:500 12px/1 var(--mono);color:var(--muted);letter-spacing:.06em}
+.qq{margin:0;font:600 17px/1.45 var(--body)}
+.qrow{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.ql{font-size:14px;font-weight:600;min-width:200px}
+.qfb{margin:0;padding:10px 12px;border-radius:8px;background:var(--chip)}
+.qfb.ok{border-left:4px solid #2a9d8f}.qfb.warn{border-left:4px solid #e76f51}
+
+</style></head><body>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · Classical analysis</span>
+      <h1 data-i="h1">The Equilibrium Box</h1>
+      <p class="lede" data-i="lede">A and B collide and stick to make C; C falls apart again. Watch the two reactions balance into a dynamic equilibrium, then disturb it. Every disturbance is just Q moving away from K.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card" id="sec1">
+    <div class="card-h"><h2 data-i="cH">1 · A + B ⇌ C in a box</h2><span class="sub" data-i="cS">Teal = A, coral = B, linked pair = C. Gold rings mark forward reactions, purple rings mark reverse reactions. Right: counts over time and where Q sits compared with K.</span></div>
+    <div class="controls first"><div class="ctl presets" id="presets"></div></div>
+    <div class="controls">
+      <div class="ctl"><label data-i="lAct">Disturb it</label><div class="acts" id="acts"></div></div>
+      <div class="ctl"><label data-i="lT">Temperature (C forms exothermically)</label><div class="seg" id="ts"></div></div>
+      <div class="ctl"><label data-i="lC">Catalyst</label><div class="seg" id="cs"></div></div>
+    </div>
+    <div class="cv-scroll"><canvas id="bx" aria-label="Molecule box, count graph and Q versus K gauge"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="kN">Free A · free B · C</span><span class="v" id="sN"></span></div>
+      <div class="stat"><span class="k" data-i="kQ">Q (2-s average)</span><span class="v" id="sQ"></span></div>
+      <div class="stat"><span class="k" data-i="kK">K (this temperature)</span><span class="v" id="sK"></span></div>
+      <div class="stat"><span class="k" data-i="kV">Which way?</span><span class="v" id="sV"></span></div>
+    </div>
+  </section>
+
+  <section class="card" id="sec2">
+    <div class="card-h"><h2 data-i="c2H">2 · The red complex: Fe³⁺ + SCN⁻ ⇌ FeSCN²⁺</h2><span class="sub" data-i="c2S">Start from an equilibrium mixture, make one change, and compare Q right after the change with K. Then see where the new equilibrium settles. Colour depth follows [FeSCN²⁺].</span></div>
+    <div class="controls first">
+      <div class="ctl"><label data-i="lFe">Total Fe³⁺ at start</label><div class="seg" id="fe"></div></div>
+      <div class="ctl"><label data-i="lS">Total SCN⁻ at start</label><div class="seg" id="sc"></div></div>
+      <div class="ctl"><label data-i="lDo">Make one change</label><div class="acts" id="chg"></div></div>
+    </div>
+    <div class="cv-scroll"><canvas id="fs" aria-label="Before, just after and new equilibrium for the iron thiocyanate complex"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="k2a">Q right after the change</span><span class="v" id="s2a"></span></div>
+      <div class="stat"><span class="k" data-i="k2b">Shift</span><span class="v" id="s2b"></span></div>
+      <div class="stat"><span class="k" data-i="k2c">[FeSCN²⁺] before → after</span><span class="v" id="s2c"></span></div>
+      <div class="stat"><span class="k" data-i="k2d">Colour vs dilution alone</span><span class="v" id="s2d"></span></div>
+    </div>
+  </section>
+
+  <section class="card" id="sec3">
+    <div class="card-h"><h2 data-i="c3H">3 · Challenge: predict before you look</h2><span class="sub" data-i="c3S">Five random situations. For each, decide what happens to Q (or K) and which way the reaction shifts.</span></div>
+    <div class="quiz" id="quiz"></div>
+  </section>
+
+  <section class="detail">
+    <div class="card notes" id="notes"></div>
+    <section class="card formula">
+      <h3 data-i="fH">Numbers behind the picture</h3>
+      <div class="row"><span class="eqb">K = [C] / ([A][B])</span><span class="eqb">Q = same ratio, right now</span><span class="eqb">Q &lt; K → forward</span><span class="eqb">Q &gt; K → backward</span><span class="eqb">ΔG° = −RT ln K</span></div>
+      <p data-i="fP">Box: particles move randomly; a free A and a free B that touch combine with a fixed probability, and each C breaks apart with a fixed probability per step. Concentrations are particles per box area, so diluting doubles the area. K in the box (about 0.15 at room temperature) was estimated by running the same model for a long time; with only a few dozen particles, Q always fluctuates around K. Fe³⁺/SCN⁻ panel: illustrative K = 100 M⁻¹ (measured values are of order 10²; Frank &amp; Oswalt, 1947), concentrations used in place of activities, side reactions ignored; Ag⁺ is treated as removing the same amount of free SCN⁻ as solid AgSCN.</p>
+    </section>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">Dynamic, not stopped</h3><p data-i="e1">At equilibrium the forward and reverse reactions keep running at equal rates. The amounts stop changing; the molecules do not stop reacting.</p></div>
+    <div class="card"><h3 data-i="e2H">K says where, not how fast</h3><p data-i="e2">A catalyst speeds up both directions equally, so equilibrium arrives sooner at the same place. Try the catalyst switch and watch the K value stay the same.</p></div>
+    <div class="card"><h3 data-i="e3H">Le Chatelier = Q vs K</h3><p data-i="e3">Adding or removing a species, or diluting, changes Q. The reaction then moves until Q equals K again. Dilution shifts toward the side with more dissolved particles.</p></div>
+    <div class="card"><h3 data-i="e4H">Only temperature moves K</h3><p data-i="e4">For a given reaction, K depends on temperature. Heating lowers K for an exothermic reaction and raises K for an endothermic one (van ’t Hoff).</p></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul>
+      <li data-i="sm1">A real solution has around 10²⁰ particles, so its Q sits essentially exactly on K. The box has a few dozen, so you see Q wander around K.</li>
+      <li data-i="sm2">The box reaction is a single step. Real reactions often have several steps; K is still defined by thermodynamics.</li>
+      <li data-i="sm3">Concentrations are used instead of activities. Why that matters, and why added salt changes the colour, is the topic of the next episode.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div><a href="https://minzong38-coder.github.io/seeing-molecules/" target="_blank" rel="noopener" data-i="hub">All Seeing Molecules simulations</a> · <a href="https://www.youtube.com/@SeeingMolecules" target="_blank" rel="noopener">YouTube @SeeingMolecules</a> · <span data-i="ai">Made with AI assistance.</span></div>
+    <ol id="refs">
+      <li>Frank, H. S.; Oswalt, R. L. The stability and light absorption of the complex ion FeSCN⁺⁺. J. Am. Chem. Soc. 1947, 69, 1321. doi:10.1021/ja01198a026</li>
+      <li>Quílez-Pardo, J.; Solaz-Portolés, J. J. Students’ and teachers’ misapplication of Le Chatelier’s principle: implications for the teaching of chemical equilibrium. J. Res. Sci. Teach. 1995, 32, 939–957. doi:10.1002/tea.3660320906</li>
+      <li>IUPAC. Compendium of Chemical Terminology (Gold Book): equilibrium constant. doi:10.1351/goldbook.E02177</li>
+    </ol>
+  </footer>
+</div>
+
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+function mul(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+// live A + B <=> C box (page)
+function Box(seed){this.R=mul(seed||1);this.reset('ab')}
+Box.prototype.reset=function(kind){const R=this.R;this.wx=1;this.wy=1;this.A=[];this.B=[];this.hist=[];this.ev=[];this.ppt=0;this.t=0;this.acc=0;
+ const nA=24,nB=24;for(let i=0;i<nA;i++)this.A.push(this.np());for(let i=0;i<nB;i++)this.B.push(this.np());this.A.forEach(a=>a.b=-1);this.B.forEach(b=>b.b=-1);
+ if(kind==='c'){for(let i=0;i<nA;i++){this.A[i].b=i;this.B[i].b=i}}else if(kind==='mix'){for(let i=0;i<12;i++){this.A[i].b=i;this.B[i].b=i}}};
+Box.prototype.np=function(){const R=this.R,an=R()*6.283;return {x:R()*this.wx,y:R()*this.wy,vx:Math.cos(an)*BX.sp,vy:Math.sin(an)*BX.sp,b:-1}};
+const BX={sp:0.3,d:0.055,pf:0.1,pr:0.006,dt:1/30};
+Box.prototype.counts=function(){const c=this.A.filter(a=>a.b>=0).length;return {a:this.A.length-c,b:this.B.filter(b=>!b.dead).length-c,c,area:this.wx*this.wy}};
+Box.prototype.step=function(heat,cat){const R=this.R,dt=BX.dt,wx=this.wx,wy=this.wy;
+ const mv=p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.x<0){p.x=-p.x;p.vx=-p.vx}if(p.x>wx){p.x=2*wx-p.x;p.vx=-p.vx}if(p.y<0){p.y=-p.y;p.vy=-p.vy}if(p.y>wy){p.y=2*wy-p.y;p.vy=-p.vy}const an=(R()-.5)*0.5,c=Math.cos(an),s=Math.sin(an);const vx=p.vx*c-p.vy*s;p.vy=p.vx*s+p.vy*c;p.vx=vx};
+ this.A.forEach(mv);this.B.forEach(p=>{if(p.b<0&&!p.dead)mv(p)});this.B.forEach(p=>{if(p.b>=0){const a=this.A[p.b];p.x=Math.min(wx,a.x+0.028);p.y=a.y}});
+ const pr=BX.pr*heat*cat,pf=BX.pf*cat;
+ this.A.forEach(a=>{if(a.b>=0&&R()<pr){const b=this.B[a.b];a.b=-1;b.b=-1;const an=R()*6.283;a.vx=Math.cos(an)*BX.sp;a.vy=Math.sin(an)*BX.sp;b.vx=-a.vx;b.vy=-a.vy;this.ev.push([this.t,a.x,a.y,2])}});
+ this.A.forEach((a,i)=>{if(a.b>=0)return;for(let j=0;j<this.B.length;j++){const b=this.B[j];if(b.b>=0||b.dead)continue;const dx=a.x-b.x,dy=a.y-b.y;if(dx*dx+dy*dy<BX.d*BX.d){if(R()<pf){a.b=j;b.b=i;this.ev.push([this.t,a.x,a.y,1])}break}}});
+ this.t+=dt;this.ev=this.ev.filter(e=>this.t-e[0]<0.5);if(Math.round(this.t*30)%3===0){const k=this.counts();this.hist.push([this.t,k.a,k.c]);if(this.hist.length>400)this.hist.shift()}};
+Box.prototype.add=function(kind,n){for(let i=0;i<n;i++){const p=this.np();p.b=-1;(kind==='A'?this.A:this.B).push(p)}};
+Box.prototype.removeB=function(n){let k=0;for(let j=this.B.length-1;j>=0&&k<n;j--){const b=this.B[j];if(b.b<0&&!b.dead){b.dead=true;k++}}this.ppt=(this.ppt||0)+k;return k};
+Box.prototype.dilute=function(){if(this.wx*this.wy>=4)return false;if(this.wx===this.wy)this.wx*=2;else this.wy*=2;return true};
+
+
+const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · 古典分析',h1:'平衡盒子',
+lede:'A 和 B 碰撞、結合成 C；C 又會分解回去。看兩個反應如何平衡成動態平衡，再去擾動它。每一種擾動，其實都是 Q 離開了 K。',
+cH:'1 · 盒子裡的 A + B ⇌ C',cS:'青綠 = A，珊瑚 = B，連在一起 = C。金色圈是正反應，紫色圈是逆反應。右邊：數量隨時間變化，以及 Q 相對於 K 的位置。',
+lAct:'擾動它',lT:'溫度（生成 C 為放熱）',lC:'催化劑',kN:'自由 A · 自由 B · C',kQ:'Q（2 秒平均）',kK:'K（此溫度）',kV:'往哪邊走？',
+c2H:'2 · 紅色錯合物：Fe³⁺ + SCN⁻ ⇌ FeSCN²⁺',c2S:'從平衡混合物出發，做一個改變，比較改變後瞬間的 Q 和 K，再看新的平衡停在哪裡。顏色深淺依 [FeSCN²⁺]。',
+lFe:'起始總 Fe³⁺',lS:'起始總 SCN⁻',lDo:'做一個改變',k2a:'改變後瞬間的 Q',k2b:'移動方向',k2c:'[FeSCN²⁺] 之前 → 之後',k2d:'顏色 vs 單純稀釋',
+c3H:'3 · 挑戰：先預測，再看答案',c3S:'隨機五個情境。每題判斷 Q（或 K）怎麼變，以及反應往哪邊移動。',
+fH:'圖背後的數字',fP:'盒子：粒子隨機運動；自由的 A 與自由的 B 碰到時，以固定機率結合，每個 C 每一步也以固定機率分解。濃度是粒子數除以盒子面積，所以稀釋就是面積加倍。盒子的 K（室溫約 0.15）是把同一模型長時間跑出來估計的；粒子只有幾十個，所以 Q 一直在 K 附近擾動。Fe³⁺/SCN⁻ 面板：示意 K = 100 M⁻¹（實測值約 10² 數量級；Frank 與 Oswalt，1947），以濃度代替活性度、忽略副反應；Ag⁺ 視為以 AgSCN 固體移除等量的自由 SCN⁻。',
+e1H:'是動態，不是停止',e1:'平衡時正逆反應持續以相同速率進行。數量不再改變，分子沒有停止反應。',
+e2H:'K 說的是終點，不是速度',e2:'催化劑讓兩個方向同樣加速，所以更快達到同一個平衡。打開催化劑開關，看 K 值維持不變。',
+e3H:'勒沙特列 = Q 比 K',e3:'加入或移除某物種、或稀釋，都改變 Q。反應接著移動，直到 Q 再等於 K。稀釋會往溶解粒子數較多的一邊移動。',
+e4H:'只有溫度會移動 K',e4:'對一個反應而言，K 隨溫度改變。放熱反應加熱時 K 變小，吸熱反應加熱時 K 變大（van ’t Hoff）。',
+smH:'這個模型簡化了什麼',sm1:'真實溶液約有 10²⁰ 個粒子，所以 Q 幾乎完全等於 K。盒子只有幾十個粒子，所以你會看到 Q 在 K 附近游移。',sm2:'盒子裡的反應只有一步。真實反應常有好幾步；K 仍由熱力學定義。',sm3:'這裡以濃度代替活性度。為什麼這很重要、為什麼加鹽會改變顏色，是下一集的主題。',
+hub:'看見分子全部互動模擬',ai:'本頁由 AI 輔助製作。'}};
+const nm=o=>LANG==='en'?o.en:o.zh;const PRE={ab:{en:'Start: only A + B',zh:'起點：只有 A + B'},c:{en:'Start: only C',zh:'起點：只有 C'},mix:{en:'Start: a mixture',zh:'起點：混合物'}};
+const ACT={addA:{en:'+ 6 A',zh:'+ 6 個 A'},addB:{en:'+ 6 B',zh:'+ 6 個 B'},rmB:{en:'Remove 6 free B (precipitate)',zh:'移除 6 個自由 B（沉澱）'},dil:{en:'Dilute ×2',zh:'稀釋 ×2'}};
+const K0=0.15,HF={cool:{f:0.6,k:1.47,en:'cool',zh:'冷'},room:{f:1,k:1,en:'room',zh:'室溫'},hot:{f:1.8,k:0.53,en:'hot',zh:'熱'}};
+const S={pre:'ab',temp:'room',cat:0,fe:2,scn:2,chg:null};const box=new Box(7);let Qh=[];const W1=1100,H1=470,W2=1100,H2=330;let c1,c2,LOG=[];
+function Kbox(){return K0*HF[S.temp].k}
+function qNow(){const k=box.counts();return k.a>0&&k.b>0?k.c*k.area/(k.a*k.b):Infinity}
+function qAvg(){if(!Qh.length)return qNow();const v=Qh.filter(x=>isFinite(x));return v.length?v.reduce((a,b)=>a+b,0)/v.length:Infinity}
+function drawBox(){const x=c1,ink=css('--cv-ink'),mut=css('--cv-muted'),grid=css('--cv-grid'),en=LANG==='en';x.clearRect(0,0,W1,H1);x.fillStyle=css('--cv');x.fillRect(0,0,W1,H1);
+ const U=400/Math.max(box.wx,box.wy),bw=U*box.wx,bh=U*box.wy,ox=50+(400-bw)/2,oy=40+(400-bh)/2;x.fillStyle='rgba(255,255,255,.55)';rr(x,ox-14,oy-14,bw+28,bh+28,14);x.fill();x.lineWidth=2;x.strokeStyle=ink;x.stroke();
+ const P=p=>[ox+p.x*U*bw/(U*box.wx),oy+p.y*U*bh/(U*box.wy)];
+ box.ev.forEach(e=>{const k=(box.t-e[0])/0.45;const [px,py]=P({x:e[1],y:e[2]});x.globalAlpha=Math.max(0,1-k);x.strokeStyle=e[3]==1?'#c9a227':PAL.purple;x.lineWidth=2.5;x.beginPath();x.arc(px+5,py,10+16*k,0,7);x.stroke();x.globalAlpha=1});
+ box.B.forEach(b=>{if(b.dead||b.b>=0)return;const [px,py]=P(b);ball(x,px,py,5.5,PAL.coral,ink)});
+ box.A.forEach(a=>{const [px,py]=P(a);if(a.b>=0){const [qx,qy]=P(box.B[a.b]);x.strokeStyle=ink;x.lineWidth=2.5;x.beginPath();x.moveTo(px,py);x.lineTo(qx,qy);x.stroke();ball(x,qx,qy,5.5,PAL.coral,ink)}ball(x,px,py,7.5,PAL.teal,ink)});
+ if(box.ppt){fnt(x,12,700);x.fillStyle=mut;x.textAlign='left';x.fillText((en?'precipitated B: ':'沉澱的 B：')+box.ppt,ox-10,oy+bh+34)}
+ fnt(x,12,700);x.fillStyle=mut;x.textAlign='center';x.fillText((en?'box area ×':'盒子面積 ×')+box.wx*box.wy,ox+bw/2,22);
+ // graph
+ const G={x:520,y:30,w:540,h:220};x.strokeStyle=grid;x.lineWidth=1;for(let v=0;v<=40;v+=10){const Y=G.y+G.h-G.h*v/40;x.beginPath();x.moveTo(G.x,Y);x.lineTo(G.x+G.w,Y);x.stroke();fnt(x,11,500,true);x.fillStyle=mut;x.textAlign='right';x.fillText(v,G.x-6,Y+4)}
+ fnt(x,12,600);x.textAlign='center';x.fillText(en?'last 40 s':'最近 40 秒',G.x+G.w/2,G.y+G.h+18);
+ const H=box.hist,t1=box.t,X=t=>G.x+G.w*(1-(t1-t)/40);[[1,PAL.teal,en?'free A':'自由 A'],[2,'#c9a227','C']].forEach(([k,col,lab])=>{x.strokeStyle=col;x.lineWidth=2.5;x.beginPath();let st=0;H.forEach(h=>{if(t1-h[0]>40)return;const px=X(h[0]),py=G.y+G.h-G.h*Math.min(40,h[k])/40;st?x.lineTo(px,py):x.moveTo(px,py);st=1});x.stroke();if(H.length){const h=H[H.length-1];fnt(x,12,800);x.fillStyle=col;x.textAlign='left';x.fillText(lab,G.x+G.w+6,G.y+G.h-G.h*Math.min(40,h[k])/40+4)}});
+ // gauge (log Q/K)
+ const gy=360,gx=520,gw=540,K=Kbox(),Q=qAvg(),lr=isFinite(Q)&&Q>0?Math.log10(Q/K):(Q===0?-2:2);const gr=x.createLinearGradient(gx,0,gx+gw,0);gr.addColorStop(0,'#cfe9e4');gr.addColorStop(.5,'#fffaf0');gr.addColorStop(1,'#e7def7');x.fillStyle=gr;rr(x,gx,gy-16,gw,32,16);x.fill();x.strokeStyle=ink;x.lineWidth=1.5;x.stroke();
+ x.lineWidth=3;x.beginPath();x.moveTo(gx+gw/2,gy-26);x.lineTo(gx+gw/2,gy+26);x.stroke();fnt(x,12,800);x.fillStyle=ink;x.textAlign='center';x.fillText('Q = K',gx+gw/2,gy+44);x.textAlign='left';x.fillStyle=PAL.teal;x.fillText(en?'Q < K → forward':'Q < K → 正向',gx,gy+44);x.textAlign='right';x.fillStyle=PAL.purple;x.fillText(en?'Q > K → backward':'Q > K → 逆向',gx+gw,gy+44);
+ const px=gx+gw/2+Math.max(-1,Math.min(1,lr/1.2))*gw/2;x.fillStyle=PAL.coral;x.beginPath();x.moveTo(px,gy-18);x.lineTo(px-10,gy-36);x.lineTo(px+10,gy-36);x.closePath();x.fill();x.strokeStyle=ink;x.lineWidth=1.2;x.stroke();fnt(x,12,800);x.textAlign='center';x.fillStyle=PAL.coral;x.fillText('Q',px,gy-42);
+ fnt(x,11,600);x.fillStyle=mut;x.fillText(en?'log scale · Q is a 2-second average':'對數尺度 · Q 為 2 秒平均',gx+gw/2,gy+66);x.textAlign='left'}
+function verdict(){const en=LANG==='en',K=Kbox(),Q=qAvg();const r=Q/K;if(!isFinite(Q))return [en?'only C: Q is infinite → backward':'只有 C：Q 為無限大 → 逆向','warn'];if(r<0.7)return [en?'Q < K → forward (more C)':'Q < K → 正向（C 變多）','fw'];if(r>1.4)return [en?'Q > K → backward (less C)':'Q > K → 逆向（C 變少）','bk'];return [en?'Q ≈ K → at equilibrium (fluctuating)':'Q ≈ K → 平衡（有擾動）','ok']}
+function stats(){const k=box.counts(),Q=qAvg();$('sN').textContent=`${k.a} · ${k.b} · ${k.c}`;$('sQ').textContent=isFinite(Q)?Q.toFixed(3):'∞';$('sK').textContent=Kbox().toFixed(2);const [v,c]=verdict();$('sV').textContent=v;$('sV').className='v '+(c==='ok'?'ok':c==='warn'?'warn':'')}
+// ---- Fe/SCN panel
+const KF=100;function eqx(F,Sc){const a=1,b=-(F+Sc+1/KF),c=F*Sc;return (-b-Math.sqrt(b*b-4*a*c))/2}
+const CHG={scn:{en:'+ 1 mM SCN⁻',zh:'+ 1 mM SCN⁻'},fe:{en:'+ 1 mM Fe³⁺',zh:'+ 1 mM Fe³⁺'},ag:{en:'+ Ag⁺ (removes 1 mM SCN⁻)',zh:'+ Ag⁺（移除 1 mM SCN⁻）'},dil:{en:'Dilute ×2 with water',zh:'加水稀釋 ×2'}};
+function fsCalc(){const F=S.fe/1000,Sc=S.scn/1000;const x0=eqx(F,Sc);const R={F,Sc,x0,f0:F-x0,s0:Sc-x0};const c=S.chg;let F1=F,S1=Sc,x=x0,f=F-x0,s=Sc-x0;
+ if(c==='scn'){S1+=1e-3;s+=1e-3}else if(c==='fe'){F1+=1e-3;f+=1e-3}else if(c==='ag'){const rm=Math.min(1e-3,s*0.999);S1-=rm;s-=rm}else if(c==='dil'){F1/=2;S1/=2;x/=2;f/=2;s/=2}
+ R.c=c;R.Qa=c?x/(f*s):x0/(R.f0*R.s0);R.x1=c?eqx(F1,S1):x0;R.xd=c==='dil'?x0/2:null;return R}
+function col(x){const k=Math.min(1,x/0.45e-3);const a=[250,240,226],b=[160,24,18];return `rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*k)).join(',')})`}
+function drawFS(){const x=c2,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';x.clearRect(0,0,W2,H2);x.fillStyle=css('--cv');x.fillRect(0,0,W2,H2);const R=fsCalc();
+ const beak=(cx,lvl,fill,lab,sub)=>{const w=120,h=170,by=230;x.fillStyle='rgba(255,255,255,.6)';x.fillRect(cx-w/2,by-h,w,h);x.fillStyle=fill;x.fillRect(cx-w/2,by-h*lvl,w,h*lvl);x.strokeStyle=ink;x.lineWidth=2;x.beginPath();x.moveTo(cx-w/2,by-h);x.lineTo(cx-w/2,by);x.lineTo(cx+w/2,by);x.lineTo(cx+w/2,by-h);x.stroke();fnt(x,13,800);x.fillStyle=ink;x.textAlign='center';x.fillText(lab,cx,by+22);fnt(x,12,600);x.fillStyle=mut;x.fillText(sub,cx,by+40)};
+ const dil=R.c==='dil';beak(150,0.45,col(R.x0),en?'before':'之前',(R.x0*1000).toFixed(2)+' mM');
+ if(R.c){const xa=dil?R.x0/2:R.x0;beak(430,dil?0.9:0.5,col(xa),en?'just after the change':'改變後瞬間',(xa*1000).toFixed(2)+' mM');beak(710,dil?0.9:0.5,col(R.x1),en?'new equilibrium':'新的平衡',(R.x1*1000).toFixed(2)+' mM');
+  x.strokeStyle=mut;x.lineWidth=2;[[225,355],[505,635]].forEach(([a,b])=>{x.beginPath();x.moveTo(a,140);x.lineTo(b,140);x.stroke();x.beginPath();x.moveTo(b,140);x.lineTo(b-10,134);x.lineTo(b-10,146);x.closePath();x.fillStyle=mut;x.fill()});
+  const r=R.Qa/KF;fnt(x,14,800);x.textAlign='left';x.fillStyle=r<0.98?PAL.teal:r>1.02?PAL.purple:ink;x.fillText(`Q = ${R.Qa.toFixed(0)} M⁻¹`,830,90);x.fillStyle=ink;x.fillText(`K = ${KF} M⁻¹`,830,116);
+  fnt(x,13,700);x.fillStyle=r<0.98?PAL.teal:PAL.purple;x.fillText(r<0.98?(en?'Q < K → forward':'Q < K → 正向'):(en?'Q > K → backward':'Q > K → 逆向'),830,150);
+  if(dil){fnt(x,12,600);x.fillStyle=mut;x.fillText(en?'(dilution alone would give':'（單純稀釋應為',830,190);x.fillText((R.x0/2*1000).toFixed(2)+(en?' mM)':' mM）'),830,208)}}
+ else{fnt(x,15,700);x.fillStyle=mut;x.textAlign='left';x.fillText(en?'Pick a change above.':'在上方選一個改變。',330,140)}x.textAlign='left'}
+function fsStats(){const R=fsCalc(),en=LANG==='en';if(!R.c){['s2a','s2b','s2c','s2d'].forEach(i=>$(i).textContent='–');return}
+ const r=R.Qa/KF;$('s2a').textContent=`${R.Qa.toFixed(0)} M⁻¹ (${r<1?'<':'>'} K)`;$('s2b').textContent=r<1?(en?'forward: more FeSCN²⁺':'正向：FeSCN²⁺ 變多'):(en?'backward: less FeSCN²⁺':'逆向：FeSCN²⁺ 變少');
+ $('s2c').textContent=`${(R.x0*1000).toFixed(2)} → ${(R.x1*1000).toFixed(2)} mM`;$('s2d').textContent=R.c==='dil'?`${(R.x1/(R.x0/2)*100).toFixed(0)}% ${en?'of dilution-only':'（相對單純稀釋）'}`:(en?'n/a':'不適用')}
+// ---- challenge
+const BANK=[
+ {q:{en:'Fe³⁺ + SCN⁻ ⇌ FeSCN²⁺ at equilibrium. You add more SCN⁻.',zh:'Fe³⁺ + SCN⁻ ⇌ FeSCN²⁺ 已平衡。再加入 SCN⁻。'},qa:'down',sh:'fw',why:{en:'SCN⁻ is in the denominator, so Q drops below K and more complex forms.',zh:'SCN⁻ 在分母，Q 降到 K 以下，生成更多錯合物。'}},
+ {q:{en:'Fe³⁺ + SCN⁻ ⇌ FeSCN²⁺ at equilibrium. You add Ag⁺, which precipitates AgSCN.',zh:'Fe³⁺ + SCN⁻ ⇌ FeSCN²⁺ 已平衡。加入 Ag⁺，生成 AgSCN 沉澱。'},qa:'up',sh:'bk',why:{en:'Free SCN⁻ is removed from the denominator, so Q rises above K and the complex falls apart.',zh:'分母的自由 SCN⁻ 被移除，Q 升到 K 以上，錯合物分解。'}},
+ {q:{en:'Fe³⁺ + SCN⁻ ⇌ FeSCN²⁺ at equilibrium. You dilute it twofold with water.',zh:'Fe³⁺ + SCN⁻ ⇌ FeSCN²⁺ 已平衡。加水稀釋兩倍。'},qa:'up',sh:'bk',why:{en:'Q = (½)/(½·½) = 2K. Dilution favours the side with more dissolved particles.',zh:'Q = (½)/(½·½) = 2K。稀釋有利於溶解粒子數多的一邊。'}},
+ {q:{en:'A weak acid HA ⇌ H⁺ + A⁻ at equilibrium. You dilute it twofold.',zh:'弱酸 HA ⇌ H⁺ + A⁻ 已平衡。稀釋兩倍。'},qa:'down',sh:'fw',why:{en:'Q = (½·½)/(½) = ½K, so the acid dissociates more: dilute weak acids are more ionised.',zh:'Q = (½·½)/(½) = ½K，所以酸解離更多：稀的弱酸解離度較大。'}},
+ {q:{en:'Cu²⁺ + 4 NH₃ ⇌ Cu(NH₃)₄²⁺ at equilibrium. You dilute it twofold.',zh:'Cu²⁺ + 4 NH₃ ⇌ Cu(NH₃)₄²⁺ 已平衡。稀釋兩倍。'},qa:'up',sh:'bk',why:{en:'Q = (½)/(½·(½)⁴) = 16K: a big jump, so some complex falls apart.',zh:'Q = (½)/(½·(½)⁴) = 16K，跳很大，部分錯合物分解。'}},
+ {q:{en:'An exothermic reaction at equilibrium. You heat it.',zh:'一個放熱反應已平衡。加熱。'},qa:'kdown',sh:'bk',why:{en:'Temperature changes K, not Q. For an exothermic reaction K falls, so now Q > K and the reaction shifts backward.',zh:'溫度改變的是 K，不是 Q。放熱反應 K 變小，此時 Q > K，反應逆向移動。'}},
+ {q:{en:'An endothermic reaction at equilibrium. You heat it.',zh:'一個吸熱反應已平衡。加熱。'},qa:'kup',sh:'fw',why:{en:'K rises with temperature for an endothermic reaction, so Q < K and the reaction shifts forward.',zh:'吸熱反應 K 隨溫度上升，Q < K，反應正向移動。'}},
+ {q:{en:'A reaction at equilibrium. You add a catalyst.',zh:'一個已平衡的反應。加入催化劑。'},qa:'same',sh:'none',why:{en:'A catalyst speeds both directions equally. Q and K stay the same; nothing shifts.',zh:'催化劑讓兩個方向同樣加速，Q 與 K 都不變，不會移動。'}},
+ {q:{en:'Fe³⁺ + SCN⁻ ⇌ FeSCN²⁺ at equilibrium. You add more Fe³⁺.',zh:'Fe³⁺ + SCN⁻ ⇌ FeSCN²⁺ 已平衡。再加入 Fe³⁺。'},qa:'down',sh:'fw',why:{en:'Fe³⁺ is in the denominator: Q < K, the colour darkens.',zh:'Fe³⁺ 在分母：Q < K，顏色變深。'}}];
+const QA={down:{en:'Q decreases',zh:'Q 變小'},up:{en:'Q increases',zh:'Q 變大'},kdown:{en:'K decreases',zh:'K 變小'},kup:{en:'K increases',zh:'K 變大'},same:{en:'neither changes',zh:'都不變'}};
+const SH={fw:{en:'forward',zh:'正向'},bk:{en:'backward',zh:'逆向'},none:{en:'no shift',zh:'不移動'}};
+const QZ={set:[],i:0,score:0,a1:null,a2:null,done:false,seed:1};
+function newQuiz(){const R=mul(QZ.seed++*31+7);const idx=BANK.map((_,i)=>i).sort(()=>R()-.5).slice(0,5);Object.assign(QZ,{set:idx,i:0,score:0,a1:null,a2:null,done:false,checked:false});drawQuiz()}
+function drawQuiz(){const en=LANG==='en',el=$('quiz');if(QZ.done){el.innerHTML=`<div class="qbox"><p class="qq">${en?'Score':'得分'}: ${QZ.score} / 5</p><p>${QZ.score===5?(en?'Perfect. You are reading Q and K like an analyst.':'全對，你已經像分析化學家一樣在看 Q 和 K 了。'):(en?'Review the cards below, then try another set.':'複習下方說明卡，再挑戰一組。')}</p><button class="btn go" type="button" id="qnew">${en?'New set':'再來一組'}</button></div>`;$('qnew').onclick=newQuiz;return}
+ const B=BANK[QZ.set[QZ.i]];const opt=(k,o,sel)=>Object.keys(o).filter(x=>k==='a1'?true:true).map(v=>`<button type="button" class="btn" data-k="${k}" data-v="${v}" aria-pressed="${sel===v}">${nm(o[v])}</button>`).join('');
+ el.innerHTML=`<div class="qbox"><p class="qn">${en?'Question':'第'} ${QZ.i+1}${en?' of 5':' / 5 題'} · ${en?'score':'得分'} ${QZ.score}</p><p class="qq">${nm(B.q)}</p>
+ <div class="qrow"><span class="ql">${en?'1. What changes?':'1. 什麼改變了？'}</span><div class="acts">${opt('a1',QA,QZ.a1)}</div></div>
+ <div class="qrow"><span class="ql">${en?'2. Which way does it shift?':'2. 往哪邊移動？'}</span><div class="acts">${opt('a2',SH,QZ.a2)}</div></div>
+ <div class="qrow"><button class="btn go" type="button" id="qchk" ${QZ.a1&&QZ.a2?'':'disabled'}>${QZ.checked?(en?'Next':'下一題'):(en?'Check':'對答案')}</button></div>
+ ${QZ.checked?`<p class="qfb ${QZ.ok?'ok':'warn'}">${QZ.ok?(en?'Correct. ':'答對了。'):(en?'Not quite. Answer: ':'再想想。答案：')+nm(QA[B.qa])+' · '+nm(SH[B.sh])+'. '}${nm(B.why)}</p>`:''}</div>`;
+ el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{if(QZ.checked)return;QZ[b.dataset.k]=b.dataset.v;drawQuiz()});
+ $('qchk').onclick=()=>{if(!QZ.checked){QZ.ok=QZ.a1===B.qa&&QZ.a2===B.sh;if(QZ.ok)QZ.score++;QZ.checked=true}else{QZ.i++;QZ.a1=QZ.a2=null;QZ.checked=false;if(QZ.i>=5)QZ.done=true}drawQuiz()}}
+// ---- UI
+function fill(){const en=LANG==='en';$('presets').innerHTML=Object.keys(PRE).map(k=>`<button class="btn" type="button" data-p="${k}" aria-pressed="${k===S.pre}">${nm(PRE[k])}</button>`).join('');$('presets').querySelectorAll('button').forEach(b=>b.onclick=()=>set({pre:b.dataset.p,reset:1}));
+ $('acts').innerHTML=Object.keys(ACT).map(k=>`<button class="btn" type="button" data-a="${k}">${nm(ACT[k])}</button>`).join('');$('acts').querySelectorAll('button').forEach(b=>b.onclick=()=>act(b.dataset.a));
+ $('ts').innerHTML=Object.keys(HF).map(k=>`<button type="button" data-v="${k}" aria-pressed="${S.temp===k}">${nm(HF[k])}</button>`).join('');$('ts').querySelectorAll('button').forEach(b=>b.onclick=()=>set({temp:b.dataset.v}));
+ $('cs').innerHTML=[[0,en?'off':'關'],[1,en?'on (×3 both ways)':'開（雙向 ×3）']].map(([v,t])=>`<button type="button" data-v="${v}" aria-pressed="${S.cat===v}">${t}</button>`).join('');$('cs').querySelectorAll('button').forEach(b=>b.onclick=()=>set({cat:+b.dataset.v}));
+ const seg=(id,opts,key)=>{$(id).innerHTML=opts.map(v=>`<button type="button" data-v="${v}" aria-pressed="${S[key]===v}">${v} mM</button>`).join('');$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>set({[key]:+b.dataset.v,chg:null}))};seg('fe',[1,2,5],'fe');seg('sc',[1,2,5],'scn');
+ $('chg').innerHTML=Object.keys(CHG).map(k=>`<button class="btn" type="button" data-c="${k}" aria-pressed="${S.chg===k}">${nm(CHG[k])}</button>`).join('');$('chg').querySelectorAll('button').forEach(b=>b.onclick=()=>set({chg:b.dataset.c}))}
+function act(a){if(a==='addA')box.add('A',6);else if(a==='addB')box.add('B',6);else if(a==='rmB')box.removeB(6);else if(a==='dil')box.dilute();Qh=[];LOG.push(a)}
+function set(o){const r=o.reset;delete o.reset;Object.assign(S,o);if(r){box.reset(S.pre);Qh=[]}fill();drawBox();drawFS();stats();fsStats();notes()}
+function notes(){const en=LANG==='en',k=box.counts(),[v]=verdict();const o=[];
+ o.push(en?`The box now has ${k.a} free A, ${k.b} free B and ${k.c} C in an area of ${k.area}. ${v}.`:`盒子現在有自由 A ${k.a} 個、自由 B ${k.b} 個、C ${k.c} 個，面積 ${k.area}。${v}。`);
+ o.push(en?`K here is ${Kbox().toFixed(2)} (${nm(HF[S.temp])}). ${S.cat?'The catalyst makes everything faster but leaves K unchanged.':'Switch the catalyst on: equilibrium arrives faster, at the same K.'}`:`此溫度（${nm(HF[S.temp])}）K = ${Kbox().toFixed(2)}。${S.cat?'催化劑讓一切變快，但 K 不變。':'打開催化劑：更快到達平衡，K 不變。'}`);
+ const R=fsCalc();if(R.c==='dil')o.push(en?`After diluting the red solution, [FeSCN²⁺] is ${(R.x1*1000).toFixed(2)} mM, only ${(R.x1/(R.x0/2)*100).toFixed(0)}% of what dilution alone would give: the equilibrium shifted backward.`:`紅色溶液稀釋後，[FeSCN²⁺] = ${(R.x1*1000).toFixed(2)} mM，只有單純稀釋的 ${(R.x1/(R.x0/2)*100).toFixed(0)}%：平衡往逆向移動了。`);
+ $('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${o.map(s=>`<li>${s}</li>`).join('')}</ul>`}
+function refresh(){c1=setup($('bx'),W1,H1);c2=setup($('fs'),W2,H2);drawBox();drawFS()}
+function applyLang(){applyI18n(TX);fill();refresh();stats();fsStats();notes();drawQuiz()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+let acc=0,nT=0;function tick(dt){acc+=dt;while(acc>=BX.dt){box.step(HF[S.temp].f,S.cat?3:1);acc-=BX.dt;Qh.push(qNow());if(Qh.length>60)Qh.shift()}drawBox();nT+=dt;if(nT>0.25){nT=0;stats();notes()}}
+let lastT=performance.now();function loop(now){const dt=Math.max(0,Math.min(0.05,(now-lastT)/1000));lastT=now;if(!window.__simManual)tick(dt);requestAnimationFrame(loop)}
+window.__sim={S,set,tick,act,refresh,box,setLang(l){LANG=l;applyLang()},warm(sec){for(let i=0;i<sec*30;i++){box.step(HF[S.temp].f,S.cat?3:1);Qh.push(qNow());if(Qh.length>60)Qh.shift()}drawBox();stats()},
+ ro(){const k=box.counts(),Q=qAvg(),R=fsCalc();return {N:$('sN').textContent,Q:isFinite(Q)?Q.toFixed(2):'∞',K:Kbox().toFixed(2),C:''+k.c,V:$('sV').textContent,FS:(R.x1*1000).toFixed(2)+' mM',FQ:R.Qa.toFixed(0)}},quiz:QZ,newQuiz,drawQuiz};
+newQuiz();applyLang();addEventListener('resize',refresh);matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);requestAnimationFrame(loop);
+
+})();</script></body></html>
