@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Acid-base titration curves and indicators | Seeing Molecules</title>
+<title>Acid-Base Titration Curves, Indicators and Gran Plot | Seeing Molecules</title>
 <meta name="description" content="Interactive simulation: titrate strong and weak acids and bases, diprotic maleic acid, phosphoric acid and carbonate; every point is solved from the charge balance, with indicator colour, end point error and species fractions.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
 <style>
@@ -59,6 +59,7 @@ figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
 .presets{display:flex;flex-wrap:wrap;gap:6px}
 .presets .btn{font-size:13px;padding:4px 10px}
+.quiz{padding:14px 16px 18px}.qbox{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:var(--chip)}.qn{font-size:12px;color:var(--muted);margin:0 0 6px}.qq{font-weight:700;margin:0 0 10px}.qrow{margin:8px 0}.qrow .acts{display:flex;flex-wrap:wrap;gap:8px}.qrow .btn[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset}.qfb{margin:10px 0 0;font-size:14px}.qfb.ok{color:#2a7d4f}.qfb.warn{color:#b3261e}.btn.go{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}.btn:disabled{opacity:.45;cursor:default}
 select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
 input[type=range]{width:160px;accent-color:var(--accent)}
 input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
@@ -108,7 +109,7 @@ footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(
     <div class="t">
       <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · Acid–base equilibria</span>
       <h1 data-i="h1">Acid–Base Titration Curves and Indicators</h1>
-      <p class="lede" data-i="lede">Add titrant drop by drop and watch the pH climb, jump at the equivalence point and level off. Strong or weak, monoprotic or diprotic, concentrated or dilute: every point is solved exactly from the charge balance, and the flask shows what your indicator would really do.</p>
+      <p class="lede" data-i="lede">Add titrant drop by drop and watch the pH climb, jump at the equivalence point and level off. Strong or weak, monoprotic or diprotic, concentrated or dilute: every point is solved exactly from the charge balance, and the flask shows what your indicator would really do. A Gran plot finds the equivalence point from readings taken before it, and a challenge mode tests what you have learned.</p>
     </div>
     <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
   </header>
@@ -146,6 +147,28 @@ footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(
     <div class="status" id="astat"></div>
   </section>
 
+
+  <section class="card" id="sec3">
+    <div class="card-h"><h2 data-i="c3H">3 · Gran plot: find the equivalence point before you reach it</h2><span class="sub" data-i="c3S">Take pH-meter readings before the equivalence point and transform them so they fall on a straight line. Where the line crosses zero is the equivalence volume; for a weak acid the slope is −Ka. No data near the steep jump are needed.</span></div>
+    <div class="controls">
+      <div class="ctl"><label data-i="lW0">Fit window from</label><input type="range" id="rW0" min="5" max="60" step="5"><span class="val" id="vW0"></span></div>
+      <div class="ctl"><label data-i="lW1">to</label><input type="range" id="rW1" min="60" max="98" step="2"><span class="val" id="vW1"></span></div>
+      <div class="ctl"><label><input type="checkbox" id="noise"> <span data-i="lNoise">Real pH meter (±0.02 pH noise)</span></label></div>
+    </div>
+    <div class="cv-scroll"><canvas id="gran" aria-label="Gran plot"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="kGy">Plotted quantity</span><span class="v" id="gY"></span></div>
+      <div class="stat"><span class="k" data-i="kGv">Gran V(eq)</span><span class="v" id="gV"></span></div>
+      <div class="stat"><span class="k" data-i="kGe">vs true V(eq)</span><span class="v" id="gE"></span></div>
+      <div class="stat"><span class="k" data-i="kGk">Slope gives</span><span class="v" id="gK"></span></div>
+    </div>
+  </section>
+
+  <section class="card" id="sec4">
+    <div class="card-h"><h2 data-i="c4H">4 · Challenge</h2><span class="sub" data-i="c4S">Five questions drawn from a bank of ten. Use the simulator above to check your answer.</span></div>
+    <div class="quiz" id="quiz"></div>
+  </section>
+
   <section class="detail">
     <div class="card notes" id="notes"></div>
     <section class="card formula">
@@ -169,6 +192,7 @@ footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(
       <li data-i="sm2">The indicator is assumed to be present in negligible amount, and its end point is the middle of its listed range; real observers vary.</li>
       <li data-i="sm3">Carbonate is treated as a closed system: no CO₂ escapes, so the second end point is less sharp than after boiling off CO₂.</li>
       <li data-i="sm4">One drop is taken as 0.05 mL. Volumes are additive.</li>
+      <li data-i="sm5">Gran functions here use concentrations; real meters read activity, which bends the line slightly unless ionic strength is held constant. Early points of a weak acid and polyprotic steps curve away from the line because the simple Gran equation neglects [H₃O⁺] in the mass balance.</li>
     </ul>
   </section>
 
@@ -177,6 +201,7 @@ footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(
     <ol id="refs">
       <li>Skoog, D. A.; West, D. M.; Holler, F. J.; Crouch, S. R. Fundamentals of Analytical Chemistry, 10th ed.; Cengage Learning: Boston, 2022; Ch. 12 (Examples 12-1, 12-3, 12-4; Table 12-1; Feature 12-4), Ch. 13 (Example 13-9), Appendix 2.</li>
       <li>de Levie, R. The Henderson–Hasselbalch equation: its history and limitations. J. Chem. Educ. 2003, 80, 146. doi:10.1021/ed080p146</li>
+      <li>Gran, G. Determination of the Equivalence Point in Potentiometric Titrations. Part II. Analyst 1952, 77, 661–671. doi:10.1039/AN9527700661</li>
     </ol>
   </footer>
 </div>
@@ -215,7 +240,7 @@ if(CLASS){document.documentElement.classList.add('classmode');if(!/en/.test(loca
 const FS=CLASS?1.3:1;const fz=(x,s,w,m)=>fnt(x,Math.round(s*FS),w,m);
 
 const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · 酸鹼平衡',h1:'酸鹼滴定曲線與指示劑',
-lede:'一滴一滴加入滴定劑，看 pH 慢慢上升、在當量點陡升、再趨於平緩。強酸或弱酸、單質子或二質子、濃或稀，每一點都由電荷平衡式精確解出，錐形瓶也會顯示指示劑實際的顏色。',
+lede:'一滴一滴加入滴定劑，看 pH 慢慢上升、在當量點陡升、再趨於平緩。強酸或弱酸、單質子或二質子、濃或稀，每一點都由電荷平衡式精確解出，錐形瓶也會顯示指示劑實際的顏色。Gran 作圖能用當量點之前的讀數找出當量點，最後還有挑戰模式。',
 cH:'1 · 滴定曲線',cS:'pH 對滴定劑體積作圖。虛線是當量點（equivalence point），空心圓是半滴定點（pH = pKa）。色帶是指示劑的變色範圍；錐形瓶的顏色由目前體積下的 pH 決定。',
 lAn:'分析物',lCa:'分析物濃度',lVa:'分析物體積',lInd:'指示劑',lDer:'顯示 dpH/dV',lV:'已加入滴定劑',play:'▶ 開始滴定',drop:'+1 滴',rst:'歸零',
 kPH:'目前 pH',kEq:'當量點',kEnd:'指示劑終點',kErr:'滴定誤差',
@@ -226,7 +251,7 @@ e2H:'當量點在哪裡？',e2:'強酸配強鹼：pH 7.00。弱酸配強鹼：�
 e3H:'越弱越稀，跳躍越小',e3:'試試 Ka = 10⁻⁸ 或 0.001 M。陡升段縮小到任何指示劑都抓不到。0.1 M 時的粗略原則：Ka（或 Kb）要大於約 10⁻⁸ 才有銳利終點。',
 e4H:'兩個質子，兩個終點？',e4:'二質子酸要看到兩個分開的終點，Ka1/Ka2 需大於約 10⁴，且較弱那一步的 K 仍大於約 10⁻⁸。順丁烯二酸與磷酸符合；H₃PO₄ 的第三個質子（Ka3 = 4.5 × 10⁻¹³）不符合。',
 smH:'這個模型簡化了什麼',sm1:'以濃度代替活性，溫度 25 °C。',sm2:'假設指示劑用量可忽略，終點取所列範圍的中點；實際上每個人辨色不同。',sm3:'碳酸鹽視為封閉系統，CO₂ 不逸散，所以第二終點比煮沸趕走 CO₂ 後來得不銳利。',sm4:'一滴以 0.05 mL 計，體積可直接相加。',
-hub:'看見分子全部互動模擬',ai:'本頁以 AI 輔助製作。'}};
+c3H:'3 · Gran 作圖：還沒到當量點就先找到它',c3S:'用 pH 計在當量點之前取幾點讀數，轉換成會落在直線上的量。直線與零的交點就是當量體積；弱酸時斜率為 −Ka。完全不需要陡升段附近的數據。',lW0:'擬合範圍從',lW1:'到',lNoise:'真實 pH 計（±0.02 pH 雜訊）',kGy:'作圖的量',kGv:'Gran 當量體積',kGe:'與真實當量點比較',kGk:'由斜率得到',c4H:'4 · 挑戰',c4S:'從十題題庫抽五題，可以用上面的模擬器驗證答案。',sm5:'這裡的 Gran 函數用濃度計算；真實 pH 計量的是活性，除非固定離子強度，直線會略為彎曲。弱酸的前幾點與多質子酸會偏離直線，因為簡單的 Gran 式忽略了質量平衡中的 [H₃O⁺]。',hub:'看見分子全部互動模擬',ai:'本頁以 AI 輔助製作。'}};
 
 // analytes: Ka of the fully protonated form, z0 its charge, nNa/nCl spectator ions per mole of analyte, tit = titrant, nEq = visible end points
 const AN={
@@ -262,7 +287,7 @@ const PV={
  e123:{an:'hoac',ca:0.1,va:50,ct:0.1,ind:'php'},bad:{an:'hoac',ca:0.1,va:50,ct:0.1,ind:'btb'},dil:{an:'hoac',ca:0.001,va:50,ct:0.001,ind:'php'},
  p1239:{an:'formic',ca:0.05,va:50,ct:0.1,ind:'cp'},e124:{an:'nacn',ca:0.05,va:50,ct:0.1,ind:'mr'},nh3:{an:'nh3',ca:0.1,va:50,ct:0.1,ind:'mr'},
  e139:{an:'maleic',ca:0.1,va:25,ct:0.1,ind:'php'},h3po4:{an:'h3po4',ca:0.1,va:25,ct:0.1,ind:'php'},co3:{an:'na2co3',ca:0.1,va:25,ct:0.1,ind:'cp'},k8:{an:'weak',pk:8,ca:0.1,va:50,ct:0.1,ind:'php'}};
-const S={an:'hoac',pk:5,ca:0.1,va:50,ct:0.1,ind:'php',V:0,der:false,pre:'e123'};
+const S={an:'hoac',pk:5,ca:0.1,va:50,ct:0.1,ind:'php',V:0,der:false,pre:'e123',w0:10,w1:90,noise:false};let VERT=0;
 const nm=o=>LANG==='en'?o.en:o.zh;
 const fC=c=>c>=0.01?c.toFixed(4):c.toPrecision(3);
 
@@ -286,7 +311,7 @@ function mix(c0,c1,f){const h=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16));con
 function indColor(pH){const r=IND[S.ind].r;if(!r.length)return '#eef3f5';let best=r[0];r.forEach(q=>{if(Math.abs(pH-(q[0]+q[1])/2)<Math.abs(pH-(best[0]+best[1])/2))best=q});
  const [lo,hi,c0,c1]=best,k=1.908/(hi-lo),f=1/(1+10**(k*((lo+hi)/2-pH)));return mix(c0,c1,f)}
 
-const W1=1100,H1=CLASS?490:470,W2=1100,H2=300;let c1,c2;
+let W1=1100,H1=CLASS?490:470;const W2=1100,H2=300;let c1,c2;
 const G1={x:70,y:30,w:760,h:340};
 function grid(x,G,gx,gy,ylo,yhi,ystep,ylab){const mut=css('--cv-muted'),ink=css('--cv-ink');fz(x,11,600);x.fillStyle=mut;x.textAlign='right';
  for(let v=ylo;v<=yhi+1e-9;v+=ystep){x.strokeStyle='rgba(138,122,102,.2)';x.lineWidth=1;x.beginPath();x.moveTo(G.x,gy(v));x.lineTo(G.x+G.w,gy(v));x.stroke();x.fillText(ylab(v),G.x-8,gy(v)+4)}
@@ -315,7 +340,7 @@ function drawCurve(){const x=c1,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LAN
  // current
  x.fillStyle=indColor(M.pH);x.strokeStyle=ink;x.lineWidth=2;x.beginPath();x.arc(gx(S.V),gy(M.pH),8,0,7);x.fill();x.stroke();
  drawRig(x,ink,mut,en)}
-function drawRig(x,ink,mut,en){const bx=965,top=26,bh=200,cap=Math.ceil(M.Vmax/10)*10,frac=1-S.V/cap;
+function drawRig(x,ink,mut,en){const bx=VERT?W1-90:965,top=26,bh=200,cap=Math.ceil(M.Vmax/10)*10,frac=1-S.V/cap;
  // burette
  x.strokeStyle=ink;x.lineWidth=2;x.fillStyle='rgba(180,200,215,.25)';x.fillRect(bx-9,top,18,bh);x.strokeRect(bx-9,top,18,bh);
  x.fillStyle='rgba(120,170,210,.55)';x.fillRect(bx-8,top+bh*(1-frac),16,bh*frac);
@@ -355,7 +380,7 @@ function fill(){const en=LANG==='en';
  $('ind').innerHTML=Object.keys(IND).map(k=>`<option value="${k}"${k===S.ind?' selected':''}>${nm(IND[k])}${IND[k].r.length?' ('+IND[k].r.map(r=>r[0]+'–'+r[1]).join('; ')+')':''}</option>`).join('');
  $('vas').innerHTML=[25,50].map(v=>`<button type="button" data-v="${v}" aria-pressed="${S.va===v}">${v}.00 mL</button>`).join('');$('vas').querySelectorAll('button').forEach(b=>b.onclick=()=>set({va:+b.dataset.v,pre:null}));
  $('lCt').textContent=(en?'Titrant ':'滴定劑 ')+(M.a.tit==='naoh'?'NaOH':'HCl');$('pkBox').hidden=S.an!=='weak';$('rK').value=S.pk;$('vK').textContent=S.pk.toFixed(1);
- $('rV').max=M.Vmax;$('rV').value=S.V;$('vV').textContent=S.V.toFixed(2)+' mL';$('der').checked=S.der}
+ $('rV').max=M.Vmax;$('rV').value=S.V;$('vV').textContent=S.V.toFixed(2)+' mL';$('der').checked=S.der;$('rW0').value=S.w0;$('vW0').textContent=S.w0+'%';$('rW1').value=S.w1;$('vW1').textContent=S.w1+'%';$('noise').checked=S.noise}
 function stats(){const en=LANG==='en',a=M.a;$('sPH').textContent=M.pH.toFixed(2);
  $('sEq').innerHTML=M.veq.map((v,k)=>`${v.toFixed(2)} mL <span style="font-weight:400;color:var(--muted);font-size:12px">(pH ${M.peq[k].toFixed(2)})</span>`).join('<br>');
  if(!M.ends.length){$('sEnd').textContent=S.ind==='none'?'—':(en?'never reached':'未到達');$('sErr').textContent='—'}
@@ -370,19 +395,72 @@ function stats(){const en=LANG==='en',a=M.a;$('sPH').textContent=M.pH.toFixed(2)
  if(a.Ka.length>=2){const r=a.Ka[0]/a.Ka[1];o.push(en?`Ka1/Ka2 = ${r.toExponential(1)}${r>1e4?' > 10⁴, so the first end point is separate from the second':' < 10⁴, so the two steps merge into one end point'}.`:`Ka1/Ka2 = ${r.toExponential(1)}${r>1e4?' > 10⁴，第一終點與第二終點分得開':' < 10⁴，兩步合併成一個終點'}。`)}
  if(S.an==='weak')o.push(en?`Ka = 10⁻${S.pk.toFixed(1)}: ${S.pk>8?'the jump is too small for a sharp visual end point.':'the jump at 0.1 M is still clear.'}`:`Ka = 10⁻${S.pk.toFixed(1)}：${S.pk>8?'跳躍太小，目視終點不銳利。':'0.1 M 時跳躍仍明顯。'}`);
  $('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${o.map(t=>`<li>${t}</li>`).join('')}</ul>`}
-function set(o){Object.assign(S,o);compute();fill();drawCurve();drawSpecies();stats()}
-function refresh(){c1=setup($('curve'),W1,H1);c2=setup($('species'),W2,H2);drawCurve();drawSpecies()}
-function applyLang(){applyI18n(TX);fill();refresh();stats()}
+
+/* ---------- Gran plot (Gran 1952) ---------- */
+const W3=1100,H3=360;let c3;
+function mulb(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function granKind(){const a=M.a;if(a.tit==='naoh')return a.Ka.length?'wa':'sa';return a.Ka.length?'wb':'sb'}
+function granF(V,p){const k=granKind();if(k==='wa')return V*10**-p;if(k==='sa')return (S.va+V)*10**-p;if(k==='wb')return V*10**p;return (S.va+V)*10**(p-14)}
+function granData(){const ve=M.veq[0],R=mulb(7),pts=[];for(let f=0.05;f<=0.981;f+=0.03){const V=Math.round(ve*f*100)/100;let p=pHat(V);if(S.noise)p+=(R()-0.5)*0.04;else R();p=Math.round(p*100)/100;pts.push({V,f,p,g:granF(V,p),use:f*100>=S.w0-1e-6&&f*100<=S.w1+1e-6})}
+ const u=pts.filter(q=>q.use);let fit=null;if(u.length>=2){const n=u.length,mx=u.reduce((a,q)=>a+q.V,0)/n,my=u.reduce((a,q)=>a+q.g,0)/n;let sxx=0,sxy=0;u.forEach(q=>{sxx+=(q.V-mx)**2;sxy+=(q.V-mx)*(q.g-my)});const b=sxy/sxx,a0=my-b*mx;fit={b,a:a0,ve:-a0/b}}
+ return {pts,fit,ve}}
+function drawGran(){const x=c3,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';x.clearRect(0,0,W3,H3);x.fillStyle=css('--cv');x.fillRect(0,0,W3,H3);
+ const D=granData(),k=granKind(),G={x:G1.x+20,y:24,w:G1.w-20,h:H3-90};M.gran=D;const vmax=niceMax(D.ve*1.15),ymax=Math.max(...D.pts.map(q=>q.g))*1.1||1;
+ const gx=v=>G.x+v/vmax*G.w,gy=y=>G.y+G.h-y/ymax*G.h;
+ fz(x,11,600);x.fillStyle=mut;x.textAlign='center';const st=vmax<=40?5:10;for(let v=0;v<=vmax+1e-9;v+=st){x.strokeStyle='rgba(138,122,102,.2)';x.beginPath();x.moveTo(gx(v),G.y);x.lineTo(gx(v),G.y+G.h);x.stroke();x.fillText(v,gx(v),G.y+G.h+18)}
+ x.strokeStyle=ink;x.lineWidth=1.5;x.beginPath();x.moveTo(G.x,G.y);x.lineTo(G.x,G.y+G.h);x.lineTo(G.x+G.w,G.y+G.h);x.stroke();
+ fz(x,12,700);x.fillStyle=ink;x.fillText(en?'V titrant (mL)':'滴定劑體積（mL）',G.x+G.w/2,G.y+G.h+40);
+ const lab={wa:'V × 10^(−pH)',sa:'(Va + V) × 10^(−pH)',wb:'V × 10^(pH)',sb:'(Va + V) × 10^(pH − 14)'}[k];x.save();x.translate(G.x-34,G.y+G.h/2);x.rotate(-Math.PI/2);x.fillStyle=mut;x.fillText(lab,0,0);x.restore();
+ // window shading
+ const v0=D.ve*S.w0/100,v1=D.ve*S.w1/100;x.fillStyle='rgba(42,157,143,.08)';x.fillRect(gx(v0),G.y,gx(v1)-gx(v0),G.h);
+ // true veq
+ x.strokeStyle='rgba(120,110,95,.8)';x.setLineDash([6,5]);x.beginPath();x.moveTo(gx(D.ve),G.y);x.lineTo(gx(D.ve),G.y+G.h);x.stroke();x.setLineDash([]);fz(x,11,700);x.fillStyle=ink;x.textAlign='left';x.fillText((en?'true eq. ':'真實當量點 ')+D.ve.toFixed(2)+' mL',gx(D.ve)+5,G.y+12);
+ if(D.fit){const {a,b,ve}=D.fit;x.strokeStyle=PAL.coral;x.lineWidth=2.5;x.beginPath();x.moveTo(gx(0),gy(a));const xe=Math.min(vmax,Math.max(0,ve));x.lineTo(gx(xe),gy(a+b*xe));x.stroke();
+  x.fillStyle=PAL.coral;x.beginPath();x.arc(gx(xe),gy(0),6,0,7);x.fill();fz(x,12,800);x.textAlign='left';x.fillText('Gran '+ve.toFixed(2)+' mL',gx(xe)+10,G.y+G.h-30)}
+ D.pts.forEach(q=>{x.fillStyle=q.use?PAL.teal:css('--cv');x.strokeStyle=PAL.teal;x.lineWidth=2;x.beginPath();x.arc(gx(q.V),gy(q.g),4.5,0,7);x.fill();x.stroke()});
+ granStats(D)}
+function granStats(D){const en=LANG==='en',k=granKind();$('gY').innerHTML={wa:'V·10<sup>−pH</sup>',sa:'(V<sub>a</sub>+V)·10<sup>−pH</sup>',wb:'V·10<sup>pH</sup>',sb:'(V<sub>a</sub>+V)·10<sup>pH−14</sup>'}[k];
+ if(!D.fit){$('gV').textContent='—';$('gE').textContent='—';$('gK').textContent='—';return}
+ const e=D.fit.ve-D.ve,rel=e/D.ve*100;$('gV').textContent=D.fit.ve.toFixed(2)+' mL';$('gE').innerHTML=`${e>=0?'+':'−'}${Math.abs(e).toFixed(2)} mL <span class="pill ${Math.abs(rel)<0.2?'ok':Math.abs(rel)<1?'mid':'warn'}">${Math.abs(rel)<0.01?'<0.01':Math.abs(rel).toFixed(2)}%</span>`;
+ if(k==='wa'){const Ka=-D.fit.b;$('gK').textContent=Ka>0?`Ka ${Ka.toExponential(2)} (pKa ${(-Math.log10(Ka)).toFixed(2)})`:'—'}else if(k==='wb'){const Ka=-1/D.fit.b;$('gK').textContent=Ka>0?`Ka(BH⁺) ${Ka.toExponential(2)} (pKa ${(-Math.log10(Ka)).toFixed(2)})`:'—'}else $('gK').textContent=en?'strong: slope = −c(titrant)':'強酸鹼：斜率 = −c(滴定劑)'}
+/* ---------- challenge ---------- */
+const BANK=[
+ {q:{en:'Acetic acid titrated with NaOH: the pH at the equivalence point is…',zh:'醋酸以 NaOH 滴定，當量點的 pH…'},o:{en:['above 7','exactly 7','below 7'],zh:['大於 7','剛好 7','小於 7']},a:0,why:{en:'Only acetate is left, and acetate is a weak base (pH 8.7 for 0.05 M).',zh:'瓶中只剩醋酸根，它是弱鹼（0.05 M 時 pH 8.7）。'}},
+ {q:{en:'NH₃ titrated with HCl: the best indicator is…',zh:'NH₃ 以 HCl 滴定，最合適的指示劑是…'},o:{en:['methyl red','phenolphthalein','thymolphthalein'],zh:['甲基紅','酚酞','百里酚酞']},a:0,why:{en:'NH₄⁺ makes the equivalence pH about 5.3, inside methyl red\'s range.',zh:'NH₄⁺ 讓當量點 pH 約 5.3，落在甲基紅的範圍內。'}},
+ {q:{en:'At the half-titration point of a weak acid, pH equals…',zh:'弱酸滴定到一半時，pH 等於…'},o:{en:['pKa','7','pKa / 2'],zh:['pKa','7','pKa / 2']},a:0,why:{en:'[HA] = [A⁻], so the log term in Henderson–Hasselbalch is zero.',zh:'[HA] = [A⁻]，Henderson–Hasselbalch 的對數項為零。'}},
+ {q:{en:'Dilute both acid and titrant 100-fold. The jump at equivalence…',zh:'酸與滴定劑都稀釋 100 倍，當量點的突躍…'},o:{en:['gets smaller','gets larger','stays the same'],zh:['變小','變大','不變']},a:0,why:{en:'Try 0.001 M acetic acid: the steep part shrinks to about two pH units.',zh:'試試 0.001 M 醋酸：陡升段縮到約兩個 pH 單位。'}},
+ {q:{en:'A 0.1 M acid with Ka = 10⁻¹⁰: a visual end point will be…',zh:'0.1 M、Ka = 10⁻¹⁰ 的酸，目視終點會…'},o:{en:['poor','sharp','exactly at pH 7'],zh:['不清楚','很銳利','剛好在 pH 7']},a:0,why:{en:'Rule of thumb at 0.1 M: Ka should be above about 10⁻⁸ for a sharp end point.',zh:'0.1 M 的經驗法則：Ka 需大於約 10⁻⁸ 才有銳利終點。'}},
+ {q:{en:'For a weak acid titrated with NaOH, a Gran plot graphs ___ against V.',zh:'弱酸以 NaOH 滴定，Gran 作圖是把 ___ 對 V 作圖。'},o:{en:['V·10⁻ᵖᴴ','pH','dpH/dV'],zh:['V·10⁻ᵖᴴ','pH','dpH/dV']},a:0,why:{en:'V·[H₃O⁺] = Ka(Ve − V): a straight line that reaches zero at Ve.',zh:'V·[H₃O⁺] = Ka(Ve − V)：一條在 Ve 處歸零的直線。'}},
+ {q:{en:'The slope of that weak-acid Gran line equals…',zh:'那條弱酸 Gran 直線的斜率等於…'},o:{en:['−Ka','Ve','pKa'],zh:['−Ka','Ve','pKa']},a:0,why:{en:'From V·[H₃O⁺] = Ka·Ve − Ka·V.',zh:'由 V·[H₃O⁺] = Ka·Ve − Ka·V 而來。'}},
+ {q:{en:'H₃PO₄ titrated with NaOH shows how many clear end points?',zh:'H₃PO₄ 以 NaOH 滴定，有幾個清楚的終點？'},o:{en:['2','1','3'],zh:['2','1','3']},a:0,why:{en:'Ka3 = 4.5 × 10⁻¹³ is too small for a third jump in water.',zh:'Ka3 = 4.5 × 10⁻¹³ 太小，水中看不到第三個突躍。'}},
+ {q:{en:'Na₂CO₃ with HCl, second end point: which indicator?',zh:'Na₂CO₃ 以 HCl 滴定，第二終點用哪個指示劑？'},o:{en:['bromocresol green','phenolphthalein','thymolphthalein'],zh:['溴甲酚綠','酚酞','百里酚酞']},a:0,why:{en:'The flask holds H₂CO₃ there, so the pH is near 4.',zh:'此時瓶中是 H₂CO₃，pH 約 4。'}},
+ {q:{en:'Main advantage of a Gran plot over reading the steep jump:',zh:'Gran 作圖相對於讀陡升段的主要優點：'},o:{en:['uses points before equivalence','needs no pH meter','needs no titrant'],zh:['只用當量點之前的數據','不需要 pH 計','不需要滴定劑']},a:0,why:{en:'Points far from the jump are stable and easy to read; the line is extrapolated to Ve.',zh:'遠離突躍的讀數穩定好讀，再把直線外推到 Ve。'}}];
+const QZ={set:[],ord:[],i:0,score:0,sel:null,done:false,checked:false};
+function newQuiz(seed){const R=seed==null?Math.random:mulb(seed);const idx=BANK.map((_,i)=>i).sort(()=>R()-.5).slice(0,5);Object.assign(QZ,{set:idx,ord:idx.map(()=>[0,1,2].sort(()=>R()-.5)),i:0,score:0,sel:null,done:false,checked:false});drawQuiz()}
+function drawQuiz(){const en=LANG==='en',el=$('quiz');if(QZ.done){el.innerHTML=`<div class="qbox"><p class="qq">${en?'Score':'得分'}: ${QZ.score} / 5</p><p>${QZ.score===5?(en?'Perfect. You can read a titration curve.':'全對，你會讀滴定曲線了。'):(en?'Check the cards below, then try another set.':'複習下方說明卡，再挑戰一組。')}</p><button class="btn go" type="button" id="qnew">${en?'New set':'再來一組'}</button></div>`;$('qnew').onclick=()=>newQuiz();return}
+ const B=BANK[QZ.set[QZ.i]],ord=QZ.ord[QZ.i],O=ord.map(j=>B.o[LANG]?.[j]??B.o.en[j]),ans=ord.indexOf(B.a);
+ el.innerHTML=`<div class="qbox"><p class="qn">${en?'Question':'第'} ${QZ.i+1}${en?' of 5':' / 5 題'} · ${en?'score':'得分'} ${QZ.score}</p><p class="qq">${nm(B.q)}</p><div class="qrow"><div class="acts">${O.map((t,i)=>`<button type="button" class="btn" data-v="${i}" aria-pressed="${QZ.sel===i}">${t}</button>`).join('')}</div></div><div class="qrow"><button class="btn go" type="button" id="qchk" ${QZ.sel!==null?'':'disabled'}>${QZ.checked?(en?'Next':'下一題'):(en?'Check':'對答案')}</button></div>${QZ.checked?`<p class="qfb ${QZ.ok?'ok':'warn'}">${QZ.ok?(en?'Correct. ':'答對了。'):(en?'Not quite. Answer: ':'再想想。答案：')+O[ans]+'. '}${nm(B.why)}</p>`:''}</div>`;
+ el.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{if(QZ.checked)return;QZ.sel=+b.dataset.v;drawQuiz()});
+ $('qchk').onclick=()=>{if(!QZ.checked){QZ.ok=QZ.sel===ans;if(QZ.ok)QZ.score++;QZ.checked=true}else{QZ.i++;QZ.sel=null;QZ.checked=false;if(QZ.i>=5)QZ.done=true}drawQuiz()}}
+function set(o){Object.assign(S,o);compute();fill();drawCurve();drawSpecies();if(c3)drawGran();stats()}
+function refresh(){c1=setup($('curve'),W1,H1);c2=setup($('species'),W2,H2);c3=setup($('gran'),W3,H3);drawCurve();drawSpecies();drawGran()}
+function applyLang(){applyI18n(TX);fill();refresh();stats();drawQuiz()}
 $('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
 $('an').onchange=e=>set({an:e.target.value,V:0,pre:null});$('ca').onchange=e=>set({ca:+e.target.value,V:0,pre:null});$('ct').onchange=e=>set({ct:+e.target.value,V:0,pre:null});
-$('ind').onchange=e=>set({ind:e.target.value,pre:null});$('der').onchange=e=>set({der:e.target.checked});
+$('ind').onchange=e=>set({ind:e.target.value,pre:null});$('rW0').oninput=e=>set({w0:+e.target.value});$('rW1').oninput=e=>set({w1:+e.target.value});$('noise').onchange=e=>set({noise:e.target.checked});$('der').onchange=e=>set({der:e.target.checked});
 $('rK').oninput=e=>set({pk:+e.target.value,pre:null});$('rV').oninput=e=>{stop();set({V:+e.target.value})};
 const add=d=>{stop();set({V:Math.min(M.Vmax,Math.round((S.V+d)*100)/100)})};$('d1').onclick=()=>add(1);$('d01').onclick=()=>add(0.1);$('dd').onclick=()=>add(0.05);$('rst').onclick=()=>{stop();set({V:0})};
 let raf=null,last=0;function stop(){if(raf){cancelAnimationFrame(raf);raf=null}}
 function step(t){const dt=Math.min(0.05,(t-last)/1000);last=t;const near=M.veq.some(q=>Math.abs(S.V-q)<q*0.04);const rate=M.Vmax/(near?40:12);
  const V=Math.min(M.Vmax,S.V+rate*dt);set({V});if(V<M.Vmax)raf=requestAnimationFrame(step);else raf=null}
 $('play').onclick=()=>{if(raf){stop();return}if(S.V>=M.Vmax-1e-6)S.V=0;last=performance.now();raf=requestAnimationFrame(step)};
-window.__sim={S,set,PRE,PV,refresh,M:()=>M,pHat:v=>pHat(v),setLang(l){LANG=l;applyLang()}};
-compute();applyLang();addEventListener('resize',refresh);matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);
+const RAMP=[];function tick(dt){for(let i=RAMP.length-1;i>=0;i--){const r=RAMP[i];r.t=Math.min(r.d,r.t+dt);const u=r.t/r.d,e=r.lin?u:u*u*(3-2*u);const o={};o[r.key]=r.a+(r.b-r.a)*e;set(o);if(r.t>=r.d)RAMP.splice(i,1)}}
+let lastT=performance.now();function loop(now){const dt=Math.max(0,Math.min(0.05,(now-lastT)/1000));lastT=now;if(!window.__simManual)tick(dt);requestAnimationFrame(loop)}
+window.__sim={S,set,PRE,PV,refresh,tick,M:()=>M,pHat:v=>pHat(v),setLang(l){LANG=l;applyLang()},preset(k){set(Object.assign({pre:k,V:0},PV[k]))},ramp(key,b,d,lin){RAMP.push({key,a:S[key],b,d,t:0,lin})},
+ vert(v){VERT=v?1:0;W1=v?700:1100;H1=v?760:(CLASS?490:470);G1.h=v?620:340;G1.w=v?470:760;refresh()},
+ ro(){const e=M.ends[0];return {V:S.V.toFixed(2)+' mL',PH:M.pH.toFixed(2),EQ:M.veq.map(v=>v.toFixed(2)).join(' / ')+' mL',PEQ:M.peq.map(v=>v.toFixed(2)).join(' / '),END:e?e.ve.toFixed(2)+' mL':'—',ERR:e?((e.err>=0?'+':'−')+Math.abs(e.err/e.veq*100).toFixed(e.err/e.veq*100>1?1:2)+'%'):'—',GV:M.gran&&M.gran.fit?M.gran.fit.ve.toFixed(2)+' mL':'—',GK:(()=>{const F=M.gran&&M.gran.fit,k=granKind();if(!F)return '—';const Ka=k==='wa'?-F.b:k==='wb'?-1/F.b:NaN;return Ka>0?(-Math.log10(Ka)).toFixed(2):'—'})()}},
+ quiz:QZ,newQuiz,drawQuiz,answer(j){QZ.sel=j;drawQuiz()}};
+requestAnimationFrame(loop);
+compute();newQuiz(3);applyLang();addEventListener('resize',refresh);matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);
 
 })();</script></body></html>
