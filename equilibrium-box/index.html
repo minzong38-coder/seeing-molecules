@@ -206,8 +206,8 @@ function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';
 
 function mul(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 // live A + B <=> C box (page)
-function Box(seed){this.R=mul(seed||1);this.reset('ab')}
-Box.prototype.reset=function(kind){const R=this.R;this.wx=1;this.wy=1;this.A=[];this.B=[];this.hist=[];this.ev=[];this.ppt=0;this.t=0;this.acc=0;
+function Box(seed){this.seed=seed||1;this.reset('ab')}
+Box.prototype.reset=function(kind,sd){this.R=mul(sd||this.seed);const R=this.R;this.wx=1;this.wy=1;this.A=[];this.B=[];this.hist=[];this.ev=[];this.ppt=0;this.t=0;this.acc=0;
  const nA=40,nB=40;for(let i=0;i<nA;i++)this.A.push(this.np());for(let i=0;i<nB;i++)this.B.push(this.np());this.A.forEach(a=>a.b=-1);this.B.forEach(b=>b.b=-1);
  if(kind==='c'){for(let i=0;i<nA;i++){this.A[i].b=i;this.B[i].b=i}}else if(kind==='mix'){for(let i=0;i<20;i++){this.A[i].b=i;this.B[i].b=i}}};
 Box.prototype.np=function(){const R=this.R,an=R()*6.283;return {x:R()*this.wx,y:R()*this.wy,vx:Math.cos(an)*BX.sp,vy:Math.sin(an)*BX.sp,b:-1}};
@@ -248,14 +248,14 @@ function qRec(){const k=box.counts();return [k.a,k.b,k.c,k.area]}
 function qNow(){const k=box.counts();return k.a>0&&k.b>0?k.c*k.area/(k.a*k.b):Infinity}
 function qAvg(){if(!Qh.length)return qNow();let a=0,b=0,c=0,ar=0;Qh.forEach(h=>{a+=h[0];b+=h[1];c+=h[2];ar+=h[3]});return a>0&&b>0?c*ar/Qh.length/(a*b/Qh.length):Infinity}
 function drawBox(){const x=c1,ink=css('--cv-ink'),mut=css('--cv-muted'),grid=css('--cv-grid'),en=LANG==='en';x.clearRect(0,0,W1,H1);x.fillStyle=css('--cv');x.fillRect(0,0,W1,H1);
- const BS=VERT?900:400,U=BS/Math.max(box.wx,box.wy),bw=U*box.wx,bh=U*box.wy,ox=(VERT?50:50)+(BS-bw)/2,oy=40+(BS-bh)/2;const RS=VERT?2:1;x.fillStyle='rgba(255,255,255,.55)';rr(x,ox-14,oy-14,bw+28,bh+28,14);x.fill();x.lineWidth=2;x.strokeStyle=ink;x.stroke();
+ const BS=VERT?760:400,U=BS/Math.max(box.wx,box.wy),bw=U*box.wx,bh=U*box.wy,ox=(VERT?120:50)+(BS-bw)/2,oy=40+(BS-bh)/2;const RS=VERT?2:1;x.fillStyle='rgba(255,255,255,.55)';rr(x,ox-14,oy-14,bw+28,bh+28,14);x.fill();x.lineWidth=2;x.strokeStyle=ink;x.stroke();
  const P=p=>[ox+p.x*U*bw/(U*box.wx),oy+p.y*U*bh/(U*box.wy)];
  box.ev.forEach(e=>{const k=(box.t-e[0])/0.45;const [px,py]=P({x:e[1],y:e[2]});x.globalAlpha=Math.max(0,1-k);x.strokeStyle=e[3]==1?'#c9a227':PAL.purple;x.lineWidth=2.5;x.beginPath();x.arc(px+5*RS,py,(10+16*k)*RS,0,7);x.stroke();x.globalAlpha=1});
  box.B.forEach(b=>{if(b.dead||b.b>=0)return;const [px,py]=P(b);ball(x,px,py,5.5*RS,PAL.coral,ink)});
  box.A.forEach(a=>{const [px,py]=P(a);if(a.b>=0){const [qx,qy]=P(box.B[a.b]);x.strokeStyle=ink;x.lineWidth=2.5*RS;x.beginPath();x.moveTo(px,py);x.lineTo(qx,qy);x.stroke();ball(x,qx,qy,5.5*RS,PAL.coral,ink)}ball(x,px,py,7.5*RS,PAL.teal,ink)});
  if(box.ppt){fnt(x,12,700);x.fillStyle=mut;x.textAlign='left';x.fillText((en?'precipitated B: ':'沉澱的 B：')+box.ppt,ox-10,oy+bh+34)}
  fnt(x,12,700);x.fillStyle=mut;x.textAlign='center';x.fillText((en?'box area ×':'盒子面積 ×')+box.wx*box.wy,ox+bw/2,22);
- if(VERT){drawGauge(x,ink,mut,en,50,1040,900);return}
+ if(VERT){drawGauge(x,ink,mut,en,80,880,840);return}
  // graph
  const G={x:520,y:30,w:540,h:220};x.strokeStyle=grid;x.lineWidth=1;for(let v=0;v<=40;v+=10){const Y=G.y+G.h-G.h*v/40;x.beginPath();x.moveTo(G.x,Y);x.lineTo(G.x+G.w,Y);x.stroke();fnt(x,11,500,true);x.fillStyle=mut;x.textAlign='right';x.fillText(v,G.x-6,Y+4)}
  fnt(x,12,600);x.textAlign='center';x.fillText(en?'last 40 s':'最近 40 秒',G.x+G.w/2,G.y+G.h+18);
@@ -318,7 +318,7 @@ function fill(){const en=LANG==='en';$('presets').innerHTML=Object.keys(PRE).map
  const seg=(id,opts,key)=>{$(id).innerHTML=opts.map(v=>`<button type="button" data-v="${v}" aria-pressed="${S[key]===v}">${v} mM</button>`).join('');$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>set({[key]:+b.dataset.v,chg:null}))};seg('fe',[1,2,5],'fe');seg('sc',[1,2,5],'scn');
  $('chg').innerHTML=Object.keys(CHG).map(k=>`<button class="btn" type="button" data-c="${k}" aria-pressed="${S.chg===k}">${nm(CHG[k])}</button>`).join('');$('chg').querySelectorAll('button').forEach(b=>b.onclick=()=>set({chg:b.dataset.c}))}
 function act(a){if(a==='addA')box.add('A',10);else if(a==='addB')box.add('B',10);else if(a==='rmB')box.removeB(10);else if(a==='dil')box.dilute();Qh=[];LOG.push(a)}
-function set(o){const r=o.reset;delete o.reset;Object.assign(S,o);if(r){box.reset(S.pre);Qh=[]}fill();drawBox();drawFS();stats();fsStats();notes()}
+function set(o){const r=o.reset;delete o.reset;Object.assign(S,o);if(r){box.reset(S.pre,o.seed||S.seed);Qh=[]}fill();drawBox();drawFS();stats();fsStats();notes()}
 function notes(){const en=LANG==='en',k=box.counts(),[v]=verdict();const o=[];
  o.push(en?`The box now has ${k.a} free A, ${k.b} free B and ${k.c} C in an area of ${k.area}. ${v}.`:`盒子現在有自由 A ${k.a} 個、自由 B ${k.b} 個、C ${k.c} 個，面積 ${k.area}。${v}。`);
  o.push(en?`K here is ${Kbox().toFixed(2)} (${nm(HF[S.temp])}). ${S.cat?'The catalyst makes everything faster but leaves K unchanged.':'Switch the catalyst on: equilibrium arrives faster, at the same K.'}`:`此溫度（${nm(HF[S.temp])}）K = ${Kbox().toFixed(2)}。${S.cat?'催化劑讓一切變快，但 K 不變。':'打開催化劑：更快到達平衡，K 不變。'}`);
@@ -329,7 +329,7 @@ function applyLang(){applyI18n(TX);fill();refresh();stats();fsStats();notes();dr
 $('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
 let acc=0,nT=0;function tick(dt){acc+=dt;while(acc>=BX.dt){box.step(HF[S.temp].f,S.cat?3:1);acc-=BX.dt;Qh.push(qRec());if(Qh.length>120)Qh.shift()}drawBox();nT+=dt;if(nT>0.25){nT=0;stats();notes()}}
 let lastT=performance.now();function loop(now){const dt=Math.max(0,Math.min(0.05,(now-lastT)/1000));lastT=now;if(!window.__simManual)tick(dt);requestAnimationFrame(loop)}
-window.__sim={S,set,tick,act,refresh,box,vert(v){VERT=v?1:0;W1=v?1000:1100;H1=v?1120:470;refresh()},setLang(l){LANG=l;applyLang()},warm(sec){for(let i=0;i<sec*30;i++){box.step(HF[S.temp].f,S.cat?3:1);Qh.push(qRec());if(Qh.length>120)Qh.shift()}drawBox();stats()},
+window.__sim={S,set,tick,act,refresh,box,vert(v){VERT=v?1:0;W1=v?1000:1100;H1=v?960:470;refresh()},setLang(l){LANG=l;applyLang()},warm(sec){for(let i=0;i<sec*30;i++){box.step(HF[S.temp].f,S.cat?3:1);Qh.push(qRec());if(Qh.length>120)Qh.shift()}drawBox();stats()},
  ro(){const k=box.counts(),Q=qAvg(),R=fsCalc();return {N:$('sN').textContent,Q:isFinite(Q)?Q.toFixed(2):'∞',K:Kbox().toFixed(2),C:''+k.c,V:$('sV').textContent,FS:(R.x1*1000).toFixed(2)+' mM',FQ:R.Qa.toFixed(0)}},quiz:QZ,newQuiz,drawQuiz};
 newQuiz();applyLang();addEventListener('resize',refresh);matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);requestAnimationFrame(loop);
 
