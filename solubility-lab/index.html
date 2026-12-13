@@ -280,7 +280,7 @@ function beaker(x,B,r,t,en){const ink=css('--cv-ink');// r: s relative to pure w
  fnt(x,12,800);x.fillStyle=ink;x.textAlign='center';x.fillText(t.f+(en?'(s)':'(固體)'),B.x+B.w/2,B.y+B.h+18)}
 function draw1(){const x=c1,ink=css('--cv-ink'),en=LANG==='en';x.clearRect(0,0,W1,H1);x.fillStyle=css('--cv');x.fillRect(0,0,W1,H1);const t=SALT[S.salt];
  const G=VERT?{x:100,y:30,w:840,h:480}:{x:90,y:24,w:680,h:330};const ys=sOut(),r=solve(S),ly0=lg(s0(S.salt));
- const yLo=Math.floor(Math.min(ly0,lg(r.s))-4),yHi=Math.ceil(ly0+1.2),X=v=>G.x+(v+8)/8*G.w,Y=v=>G.y+G.h-(v-yLo)/(yHi-yLo)*G.h;
+ const lmin=Math.min(lg(solve(Object.assign({},S,{add:'M',lc:0})).s),lg(solve(Object.assign({},S,{add:'A',lc:0})).s),ly0-3);const yLo=Math.max(ly0-9,Math.floor(lmin)),yHi=Math.ceil(ly0+1.2),X=v=>G.x+(v+8)/8*G.w,Y=v=>G.y+G.h-(v-yLo)/(yHi-yLo)*G.h;
  axesLog(x,G,[-8,0,1],[yLo,yHi,1],en?'log c(added ion) / M':'log c（加入的離子）/ M','log s / M',v=>v,v=>v);
  x.strokeStyle=css('--cv-muted');x.setLineDash([6,5]);x.lineWidth=1.5;x.beginPath();x.moveTo(G.x,Y(ly0));x.lineTo(G.x+G.w,Y(ly0));x.stroke();x.setLineDash([]);fnt(x,11,700);x.fillStyle=css('--cv-muted');x.textAlign='left';x.fillText(en?'pure water':'純水',G.x+6,Y(ly0)-6);
  const cl=v=>Math.max(yLo,Math.min(yHi,v));
@@ -288,7 +288,7 @@ function draw1(){const x=c1,ink=css('--cv-ink'),en=LANG==='en';x.clearRect(0,0,W
   const lab=(en?'add ':'加 ')+(k==='M'?t.M:t.A);fnt(x,12,800);x.fillStyle=col;x.textAlign='right';const yy=cl(lg(solve(Object.assign({},S,{add:k,lc:-0.5})).s));x.fillText(lab,G.x+G.w-4,Y(yy)+(k==='M'?-8:16))});
  if(S.add!=='none'){const px=X(S.lc),py=Y(cl(lg(r.s)));x.strokeStyle=ink;x.setLineDash([4,4]);x.beginPath();x.moveTo(px,G.y);x.lineTo(px,G.y+G.h);x.stroke();x.setLineDash([]);ball(x,px,py,7,S.add==='M'?PAL.coral:PAL.teal,ink)}
  else{ball(x,G.x+6,Y(lg(r.s)),7,PAL.gold,ink)}
- const B=VERT?{x:330,y:600,w:340,h:260}:{x:850,y:60,w:200,h:250};beaker(x,B,lg(r.s/s0(S.salt)),t,en);
+ const B=VERT?{x:350,y:600,w:300,h:220}:{x:850,y:60,w:200,h:250};beaker(x,B,lg(r.s/s0(S.salt)),t,en);
  fnt(x,13,800);x.fillStyle=ink;x.textAlign='center';x.fillText('s = '+fe(r.s)+' M',B.x+B.w/2,B.y+B.h+42)}
 function sOut(){return solve(S).s}
 function draw2(){const x=c2,ink=css('--cv-ink'),en=LANG==='en';x.clearRect(0,0,W2,H2);x.fillStyle=css('--cv');x.fillRect(0,0,W2,H2);const t=SALT[S.salt];
