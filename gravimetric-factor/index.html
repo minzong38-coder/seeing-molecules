@@ -430,7 +430,7 @@ function fill(){const en=LANG==='en';segs('pair',Object.keys(PAIRS).map(k=>[k,PA
  $('ms').value=S.ms;$('mp').value=S.mp;$('tp').value=S.tp}
 $('ms').oninput=e=>set({ms:+e.target.value});$('mp').oninput=e=>set({mp:+e.target.value});$('tp').oninput=e=>set({tp:+e.target.value});$('rerun').onclick=()=>set({run:S.run+1,noise:'on'});
 function set(o){if(o.pair&&o.pair!==S.pair){const p={so4_baso4:[0.5,0.4123],s_baso4:[0.5,0.4123],fe_fe2o3:[1.0,0.25],fe3o4_fe2o3:[1.0,0.25],mg_mg2p2o7:[0.5,0.2],ni_nidmg:[0.4,0.25],cl_agcl:[0.3,0.6],al_al2o3:[0.8,0.15]}[o.pair];if(p&&o.ms==null){o.ms=p[0];o.mp=p[1]}}
- if(o.tp!=null)o.tp=Math.round(o.tp);Object.assign(S,o);fill();draw1();draw2();draw3();draw4();stats();notes()}
+ if(o.tp!=null)o.tp=Math.round(o.tp);if(o.run!=null)o.run=Math.round(o.run);Object.assign(S,o);fill();draw1();draw2();draw3();draw4();stats();notes()}
 function notes(){const en=LANG==='en',r=calc(S.pair,S.ms,S.mp),q=proc(S.mist),v=verdict(),o=[];
  o.push(en?`${S.mp.toFixed(4)} g of ${PAIRS[S.pair].wf_t} × ${r.gf.toFixed(4)} = ${r.man_mg.toFixed(2)} mg ${PAIRS[S.pair].an_t}, or ${r.pct.toFixed(2)}% of the sample. The balance alone contributes ±${r.u.toFixed(3)}%.`:`${S.mp.toFixed(4)} g ${PAIRS[S.pair].wf_t} × ${r.gf.toFixed(4)} = ${r.man_mg.toFixed(2)} mg ${PAIRS[S.pair].an_t}，占樣品 ${r.pct.toFixed(2)}%。天平本身只貢獻 ±${r.u.toFixed(3)}%。`);
  o.push(q.parts.length?(en?`BaSO₄ procedure: ${q.parts.length} mistake(s) give ${q.pct.toFixed(2)}% instead of ${q.tru.toFixed(2)}% (${(q.rel>=0?'+':'')+q.rel.toFixed(2)}% relative).`:`BaSO₄ 流程：${q.parts.length} 個錯誤讓結果變成 ${q.pct.toFixed(2)}%，真值 ${q.tru.toFixed(2)}%（相對 ${(q.rel>=0?'+':'')+q.rel.toFixed(2)}%）。`):(en?'BaSO₄ procedure done correctly: 33.94% sulfate.':'BaSO₄ 流程全部做對：硫酸根 33.94%。'));
