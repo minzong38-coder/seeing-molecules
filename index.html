@@ -9,22 +9,22 @@
    To add a category: append to CATS. To add a simulation: append to SIMS with cat + group. */
 :root{
   --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
-  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --sep:#6a8f3a; --sepchip:#edf3e4; --prep:#8a4f7d; --prepchip:#f3e8f0; --org:#b5651d; --orgchip:#f6ebe0; --dv:#6b5b95; --dvchip:#ece8f4; --ta:#a0522d; --tachip:#f5e9e1; --ec:#3d6fb0; --ecchip:#e6eef8; --eq:#2a8a6e; --eqchip:#e3f2ec;
+  --accent:#1d7484; --accent2:#d9822b; --ytbg:#a85a12; --chip:#e7f1f2; --sep:#6a8f3a; --sepchip:#edf3e4; --prep:#8a4f7d; --prepchip:#f3e8f0; --org:#b5651d; --orgchip:#f6ebe0; --dv:#6b5b95; --dvchip:#ece8f4; --ta:#a0522d; --tachip:#f5e9e1; --ec:#3d6fb0; --ecchip:#e6eef8; --eq:#2a8a6e; --eqchip:#e3f2ec;
   --display:"Fraunces",Georgia,"Noto Sans TC",serif; --body:"Inter","Noto Sans TC",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
-  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --sep:#a6cf72; --sepchip:#26331d; --prep:#d99ac8; --prepchip:#3a2535; --org:#f0b07a; --orgchip:#3a2a1d; --dv:#b3a6d6; --dvchip:#2a2438; --ta:#e0a07a; --tachip:#3a261c; --ec:#8fb4e8; --ecchip:#1e2a3a; --eq:#7fd1b5; --eqchip:#1d3229; color-scheme:dark}}
+  --accent:#5cc2d4; --accent2:#f0a65a; --ytbg:#f0a65a; --chip:#203840; --sep:#a6cf72; --sepchip:#26331d; --prep:#d99ac8; --prepchip:#3a2535; --org:#f0b07a; --orgchip:#3a2a1d; --dv:#b3a6d6; --dvchip:#2a2438; --ta:#e0a07a; --tachip:#3a261c; --ec:#8fb4e8; --ecchip:#1e2a3a; --eq:#7fd1b5; --eqchip:#1d3229; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
-  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --sep:#a6cf72; --sepchip:#26331d; --prep:#d99ac8; --prepchip:#3a2535; --org:#f0b07a; --orgchip:#3a2a1d; --dv:#b3a6d6; --dvchip:#2a2438; --ta:#e0a07a; --tachip:#3a261c; --ec:#8fb4e8; --ecchip:#1e2a3a; --eq:#7fd1b5; --eqchip:#1d3229; color-scheme:dark}
+  --accent:#5cc2d4; --accent2:#f0a65a; --ytbg:#f0a65a; --chip:#203840; --sep:#a6cf72; --sepchip:#26331d; --prep:#d99ac8; --prepchip:#3a2535; --org:#f0b07a; --orgchip:#3a2a1d; --dv:#b3a6d6; --dvchip:#2a2438; --ta:#e0a07a; --tachip:#3a261c; --ec:#8fb4e8; --ecchip:#1e2a3a; --eq:#7fd1b5; --eqchip:#1d3229; color-scheme:dark}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font:16px/1.6 var(--body);overflow-x:clip}
 html[lang="zh-Hant"] body{line-height:1.7}
 .wrap{max-width:1040px;margin:0 auto;padding-block:32px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:28px}
 header{display:grid;gap:12px}
 .actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
-.yt{display:inline-flex;align-items:center;gap:8px;font:600 14px/1 var(--body);text-decoration:none;color:var(--panel);background:var(--accent2);border-radius:999px;padding:11px 16px;min-height:42px}
+.yt{display:inline-flex;align-items:center;gap:8px;font:600 14px/1 var(--body);text-decoration:none;color:var(--panel);background:var(--ytbg);border-radius:999px;padding:11px 16px;min-height:42px}
 .yt:hover{filter:brightness(1.06)}
 .yt svg{width:18px;height:18px;flex:none}
 html[lang="zh-Hant"] .t-en,html:not([lang="zh-Hant"]) .t-zh{display:none}

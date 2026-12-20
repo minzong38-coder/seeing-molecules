@@ -7,9 +7,9 @@
    Top: the solvent program (%B vs time). Middle: the column with the mobile-phase composition drawn along it and the bands moving, then the chromatogram on the same time axis. Bottom: live notes and four short explainers. */
 :root{
   --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
-  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --accent:#1d7484; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
   --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
-  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0; --ni:#3f9a6b;
+  --weak:#e9f1f6; --strong:#1d7484; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0; --ni:#3f9a6b;
   --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
   --display:"Fraunces",Georgia,"Noto Sans TC",serif;
   --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
@@ -232,7 +232,7 @@ let LANG='en';const t=k=>TX[LANG][k];
 /* ---------- systems ---------- */
 const SYS={
  his:{wc:{min:0,max:60,step:1,def:20,fmt:v=>v+' mM'},ec:{min:50,max:500,step:10,def:250,fmt:v=>v+' mM'},m:v=>v,
-   tg:{c0:2,qm:40,ka:5,kd:m=>0.05*(1+Math.pow(m/10,2)),col:'#1f7a8c'},
+   tg:{c0:2,qm:40,ka:5,kd:m=>0.05*(1+Math.pow(m/10,2)),col:'#1d7484'},
    weak:{c0:0.5,qm:4,ka:1,kd:m=>0.3*(1+Math.pow(m/4,1.5)),col:'#b0458f'},hcp:{c0:3,col:'#8795a8'}},
  pa:{wc:{min:60,max:80,step:1,def:74,fmt:v=>(v/10).toFixed(1)},ec:{min:25,max:50,step:1,def:30,fmt:v=>(v/10).toFixed(1)},m:v=>v/10,
    tg:{c0:2,qm:40,ka:5,kd:pH=>0.02*(1+Math.pow(10,2.5*(4.6-pH))),col:'#6a52c4'},

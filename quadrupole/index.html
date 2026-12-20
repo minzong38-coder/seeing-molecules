@@ -7,9 +7,9 @@
 /* Seeing Molecules visual system (hub, LC, GC, MA series). */
 :root{
   --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
-  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --accent:#1d7484; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
   --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
-  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --weak:#e9f1f6; --strong:#1d7484; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
   --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
   --display:"Fraunces",Georgia,"Noto Sans TC",serif;
   --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
@@ -235,7 +235,7 @@ const lamOfK=k=>k<=0?0:LA*(1-Math.pow(10,-k));
 /* ---------- instrument ---------- */
 const KV=1.637;// V per (u) for q=1 with r0 4 mm, 1 MHz : q = V/(KV*m)
 const qOf=(V,m)=>V/(KV*m),aOf=(U,m)=>2*U/(KV*m);
-const IONS=[{m:195.0877,lab:'caffeine 195.09',w:0.6,col:'#6a52c4'},{m:609.2807,lab:'reserpine 609.28',w:1,col:'#1f7a8c'},{m:610.284,lab:'¹³C 610.28',w:0.38,col:'#d9822b'},{m:611.287,lab:'¹³C₂ 611.29',w:0.09,col:'#c0423b'}];
+const IONS=[{m:195.0877,lab:'caffeine 195.09',w:0.6,col:'#6a52c4'},{m:609.2807,lab:'reserpine 609.28',w:1,col:'#1d7484'},{m:610.284,lab:'¹³C 610.28',w:0.38,col:'#d9822b'},{m:611.287,lab:'¹³C₂ 611.29',w:0.09,col:'#c0423b'}];
 const S={V:703.85,lam:0,k:3.05,sel:1,probe:null,zoom:1,unit:false};
 let ST={};
 function setup(id,W,H){const cv=$(id);cv.width=W*2;cv.height=H*2;const g=cv.getContext('2d');g.setTransform(2,0,0,2,0,0);return g}

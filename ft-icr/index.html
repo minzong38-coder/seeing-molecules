@@ -7,9 +7,9 @@
 /* Seeing Molecules visual system (hub, LC, GC, MA series). */
 :root{
   --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
-  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --accent:#1d7484; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
   --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
-  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --weak:#e9f1f6; --strong:#1d7484; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
   --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
   --display:"Fraunces",Georgia,"Noto Sans TC",serif;
   --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
@@ -214,7 +214,7 @@ const c=k=>CV[LANG][k];const fmt=(s,o)=>s.replace(/\{(\w+)\}/g,(_,k)=>o[k]);
 const BS=[7,9.4,12,15,21];
 const S={pre:0,B:12,logT:2.7,logTau:1,logN:3};
 const fOf=m=>1.5356e7*S.B/m,mOf=f=>1.5356e7*S.B/f,fOrb=m=>680e3*Math.sqrt(200/m);
-const COL=['#1f7a8c','#d9822b','#6a52c4','#c0423b','#2f7a4d'];
+const COL=['#1d7484','#d9822b','#6a52c4','#c0423b','#2f7a4d'];
 const ub=[];{const lam=4.9;let p=Math.exp(-lam);for(let k=0;k<=12;k++){if(k>0)p*=lam/k;ub.push({m:856.969+k*0.10034,w:p/0.18,lab:k?'+'+k:'mono'})}}
 const PRE=[{ions:[{m:393.35160,w:1,lab:'C₂₉H₄₅⁺'},{m:393.35497,w:0.7,lab:'C₂₆H₄₉S⁺'}],lo:393.344,hi:393.362,pair:[0,1]},
  {ions:ub,lo:856.8,hi:858.3,pair:[4,5],many:true},

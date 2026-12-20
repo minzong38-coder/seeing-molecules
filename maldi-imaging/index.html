@@ -6,9 +6,9 @@
 /* Seeing Molecules visual system (hub, LC, GC, MA series). */
 :root{
   --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
-  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --accent:#1d7484; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
   --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
-  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --weak:#e9f1f6; --strong:#1d7484; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
   --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
   --display:"Fraunces",Georgia,"Noto Sans TC",serif;
   --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
@@ -236,7 +236,7 @@ function drawOpt(){const x=setup($('opt'),W,H);x.fillStyle='#f4f1ea';x.fillRect(
  if(S.pix>=20){const b=S.pix/TIS.UM;x.strokeStyle='rgba(31,60,80,.28)';x.lineWidth=S.pix>=50?1:0.5;x.beginPath();for(let i=0;i<=W;i+=b){x.moveTo(i,0);x.lineTo(i,H)}for(let j=0;j<=H;j+=b){x.moveTo(0,j);x.lineTo(W,j)}x.stroke()}
  scalebar(x,'#23303a');marker(x)}
 function scalebar(x,col){x.fillStyle=col;x.fillRect(W-150,H-30,100,6);fnt(x,15,700);x.textAlign='center';x.fillText('500 µm',W-100,H-38);x.textAlign='left'}
-function marker(x){const b=S.pix/TIS.UM;const i=Math.floor(S.px/b),j=Math.floor(S.py/b);x.strokeStyle='#1f7a8c';x.lineWidth=3;x.strokeRect(i*b-1,j*b-1,Math.max(b,4)+2,Math.max(b,4)+2);x.beginPath();x.moveTo(i*b+b/2,j*b-14);x.lineTo(i*b+b/2,j*b-4);x.moveTo(i*b+b/2,j*b+b+4);x.lineTo(i*b+b/2,j*b+b+14);x.moveTo(i*b-14,j*b+b/2);x.lineTo(i*b-4,j*b+b/2);x.moveTo(i*b+b+4,j*b+b/2);x.lineTo(i*b+b+14,j*b+b/2);x.stroke()}
+function marker(x){const b=S.pix/TIS.UM;const i=Math.floor(S.px/b),j=Math.floor(S.py/b);x.strokeStyle='#1d7484';x.lineWidth=3;x.strokeRect(i*b-1,j*b-1,Math.max(b,4)+2,Math.max(b,4)+2);x.beginPath();x.moveTo(i*b+b/2,j*b-14);x.lineTo(i*b+b/2,j*b-4);x.moveTo(i*b+b/2,j*b+b+4);x.lineTo(i*b+b/2,j*b+b+14);x.moveTo(i*b-14,j*b+b/2);x.lineTo(i*b-4,j*b+b/2);x.moveTo(i*b+b+4,j*b+b/2);x.lineTo(i*b+b+14,j*b+b/2);x.stroke()}
 function drawIon(){const x=setup($('ion'),W,H);x.fillStyle='#0d0823';x.fillRect(0,0,W,H);const c=TIS.toCanvas(IMG,S.frac);x.imageSmoothingEnabled=false;x.drawImage(c,0,0,W,H);
  if(S.frac<1){const y=H*S.frac;x.fillStyle='rgba(255,255,255,.85)';x.fillRect(0,y-2,W,4)}
  scalebar(x,'#f4e9c8');if(S.frac>=1)marker(x);

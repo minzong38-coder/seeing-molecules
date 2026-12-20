@@ -7,9 +7,9 @@
 /* Seeing Molecules visual system (hub, LC, GC, MA series). */
 :root{
   --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
-  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --accent:#1d7484; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
   --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
-  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --weak:#e9f1f6; --strong:#1d7484; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
   --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
   --display:"Fraunces",Georgia,"Noto Sans TC",serif;
   --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
@@ -124,7 +124,7 @@ const TX={en:{},zh:{"eyebrow": "看見分子 · 互動模擬 · 離子偵測器"
 const S={T:1.3,N:3,k:3,pre:'short'};
 const PRE={short:{en:'Short recording',zh:'短記錄',s:{T:1.3,N:3,k:3}},long:{en:'Long recording',zh:'長記錄',s:{T:2.3,N:3,k:3}},few:{en:'Few ions',zh:'很少的離子',s:{T:2.3,N:0.7,k:3}},one:{en:'One kind',zh:'一種離子',s:{T:1.6,N:3,k:1}}};
 const SL=[['T','T',v=>Math.round(Math.pow(10,v))+L(' cycles',' 週期')],['N','N',v=>sci(Math.pow(10,v))],['k','k',v=>v]];
-const F=[1,1.03,1.25],A=[1,0.7,0.5];const cols=['#b42318','#7b5cc4','#1f7a8c'];let C={},tm=0;
+const F=[1,1.03,1.25],A=[1,0.7,0.5];const cols=['#b42318','#7b5cc4','#1d7484'];let C={},tm=0;
 function onChange(){gen()}
 function dft(sig,M,dtt){const fr=[],sp=[];for(let j=0;j<=500;j++){const f=0.9+0.45*j/500;let re=0,im=0;for(let i=0;i<M;i++){const t=i*dtt;const w=0.5-0.5*Math.cos(2*Math.PI*i/M);re+=sig[i]*w*Math.cos(2*Math.PI*f*t);im+=sig[i]*w*Math.sin(2*Math.PI*f*t)}fr.push(f);sp.push(Math.hypot(re,im)/(M/4))}return [fr,sp]}
 function gen(){const T=Math.pow(10,S.T),N=Math.pow(10,S.N);const M=Math.max(1024,Math.ceil(T*6));const dtt=T/M;const sig=[],nz=[];R=rnd();const noise=60;for(let i=0;i<M;i++){const t=i*dtt;let v=0;for(let k=0;k<S.k;k++)v+=A[k]*N*Math.cos(2*Math.PI*F[k]*t)*Math.exp(-t/2000);const q=noise*gauss();sig.push(v+q);nz.push(noise*gauss())}

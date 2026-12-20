@@ -6,9 +6,9 @@
 /* Same visual system as the Seeing Molecules hub and LC series: cream panels, teal accent, Fraunces headings. GC-04: Golay equation and carrier gas. */
 :root{
   --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
-  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --accent:#1d7484; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
   --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
-  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --weak:#e9f1f6; --strong:#1d7484; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
   --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
   --display:"Fraunces",Georgia,"Noto Sans TC",serif;
   --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
@@ -200,7 +200,7 @@ const CV={en:{u:'average linear velocity u (cm/s)',H:'H (mm)',min:'min',s:'s',no
  zh:{u:'平均線速度 u（cm/s）',H:'H（mm）',min:'分鐘',s:'秒',notesH:'現在發生什麼事',opt:'最佳點',run:'最佳點的 1.5–2 倍',
  tB:'B/u · 沿管方向的擴散',tCm:'C_m·u · 氣體中橫向擴散太慢',tCs:'C_s·u · 薄膜內擴散太慢',gN2:'氮氣',gHe:'氦氣',gH2:'氫氣',fast:'中心流得快',slow:'近壁流得慢'}};
 const c=k=>CV[LANG][k];
-const GAS={N2:{D:0.05,c:'#6a52c4',k:'gN2',f:'N₂'},He:{D:0.108,c:'#1f7a8c',k:'gHe',f:'He'},H2:{D:0.196,c:'#d9822b',k:'gH2',f:'H₂'}};
+const GAS={N2:{D:0.05,c:'#6a52c4',k:'gN2',f:'N₂'},He:{D:0.108,c:'#1d7484',k:'gHe',f:'He'},H2:{D:0.196,c:'#d9822b',k:'gH2',f:'H₂'}};
 const L=3000,DS=3e-6,K0=3,ALPHA=1.04;
 const S={gas:'He',u:30,dc:0.25,df:0.25,ghost:true,prev:null,drag:false};
 const kOf=(s=S)=>K0*(0.25/s.dc)*(s.df/0.25);   // k ∝ 1/β = 2 d_f / r

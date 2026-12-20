@@ -7,9 +7,9 @@
 /* Seeing Molecules visual system (hub, LC, GC, MA series). */
 :root{
   --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
-  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --accent:#1d7484; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
   --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
-  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --weak:#e9f1f6; --strong:#1d7484; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
   --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
   --display:"Fraunces",Georgia,"Noto Sans TC",serif;
   --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
@@ -281,7 +281,7 @@ function setup(id,W,H){const cv=$(id);cv.width=W*2;cv.height=H*2;const g=cv.getC
 const gs=setup('sp',1200,380),gf=setup('fm',640,250),gm=setup('ms',640,460),gc=setup('sc',640,300);
 const F=(s,w=400)=>`${w} ${s}px Inter,"Noto Sans TC",system-ui,sans-serif`;
 function txt(g,s,x,y,col,al='left',sz=13,w=500){g.fillStyle=col;g.font=F(sz,w);g.textAlign=al;g.textBaseline='middle';g.fillText(s,x,y)}
-const COLS=['#1f7a8c','#d9822b','#6a52c4','#c0423b','#2f7a4d'];
+const COLS=['#1d7484','#d9822b','#6a52c4','#c0423b','#2f7a4d'];
 
 /* ---------- 1 spectrum ---------- */
 function specVals(P,lo,hi,N,R,er){const out=new Float64Array(N),dx=(hi-lo)/(N-1);
@@ -359,7 +359,7 @@ function drawFm(){const g=gf,W=640,H=250,X0=40,X1=620,y0=22,y1=200,D=CAND[S.cmp]
   const IN=D.list.filter(q=>(S.rules?q.ok:true)&&Math.abs(q.ppm)<=tol).sort((a,b)=>Math.abs(a.ppm)-Math.abs(b.ppm));ST.in=IN;ST.trueIn=IN.some(q=>q.tru)}
 
 /* ---------- 3 magnetic sector ---------- */
-const MSI=[{m:28,lab:'N₂⁺',w:1,col:'#1f7a8c'},{m:32,lab:'O₂⁺',w:0.55,col:'#d9822b'},{m:40,lab:'Ar⁺',w:0.3,col:'#6a52c4'},{m:44,lab:'CO₂⁺',w:0.45,col:'#c0423b'}];
+const MSI=[{m:28,lab:'N₂⁺',w:1,col:'#1d7484'},{m:32,lab:'O₂⁺',w:0.55,col:'#d9822b'},{m:40,lab:'Ar⁺',w:0.3,col:'#6a52c4'},{m:44,lab:'CO₂⁺',w:0.45,col:'#c0423b'}];
 const R0=150,EX=200,EY=320,CY=EY-R0,SLX=EX+R0,SLW=0.1,V=3000,U=1.66053907e-27,QE=1.602176634e-19;
 const radius=(m,B,eps=0)=>Math.sqrt(2*m*U*V*(1+eps)/QE)/B*1000; // mm == px
 function exitX(r){const cth=1-R0/r;if(cth<-1)return null;return EX+r*Math.sqrt(1-cth*cth)}

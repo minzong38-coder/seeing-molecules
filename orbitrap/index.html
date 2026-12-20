@@ -7,9 +7,9 @@
 /* Seeing Molecules visual system (hub, LC, GC, MA series). */
 :root{
   --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
-  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --accent:#1d7484; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
   --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
-  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --weak:#e9f1f6; --strong:#1d7484; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
   --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
   --display:"Fraunces",Georgia,"Noto Sans TC",serif;
   --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
@@ -197,7 +197,7 @@ const CV={en:{pre:['Three ions far apart','Caffeine M+1: ¹⁵N vs ¹³C','Pepti
  rAt:'m/z {m} 的 R',yes:'分開',no:'沒有，合在一起',part:'部分分開',pause:'暫停運動',play:'繼續運動',notesH:'現在發生什麼事',orb:'Orbitrap',icr:'FT-ICR（m/z 200 處 R 相同）'}};
 const c=k=>CV[LANG][k];const fmt=(s,o)=>s.replace(/\{(\w+)\}/g,(_,k)=>o[k]);
 const F0=680e3,fOf=m=>F0*Math.sqrt(200/m),mOf=f=>200*(F0/f)**2;
-const COL=['#1f7a8c','#d9822b','#6a52c4','#c0423b'];
+const COL=['#1d7484','#d9822b','#6a52c4','#c0423b'];
 const PRE=[{ions:[{m:195.0877,w:1,lab:'195.09'},{m:524.2650,w:0.8,lab:'524.26'},{m:1221.9906,w:0.6,lab:'1221.99'}],lo:150,hi:1300,pair:null},
  {ions:[{m:196.0847,w:0.17,lab:'¹⁵N 196.0847'},{m:196.0911,w:1,lab:'¹³C 196.0911'}],lo:196.076,hi:196.100,pair:[0,1]},
  {ions:[{m:523.7745,w:1,lab:'M 523.77'},{m:524.2762,w:0.68,lab:'M+1 524.28'},{m:524.7778,w:0.25,lab:'M+2 524.78'}],lo:523.5,hi:525.1,pair:[0,1]}];

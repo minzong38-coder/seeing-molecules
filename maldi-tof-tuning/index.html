@@ -6,9 +6,9 @@
 /* Seeing Molecules visual system (hub, LC, GC, MA series). */
 :root{
   --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
-  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --accent:#1d7484; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
   --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
-  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --weak:#e9f1f6; --strong:#1d7484; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
   --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
   --display:"Fraunces",Georgia,"Noto Sans TC",serif;
   --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
@@ -230,7 +230,7 @@ function drawCurve(){const W=1200,H=300,x=setup($('curve'),W,H);x.fillStyle=css(
  fnt(x,12,500,'"JetBrains Mono",monospace');x.fillStyle=css('--cv-muted');x.textAlign='center';for(let k=0;k<=1000;k+=100)x.fillText(k,X0+k/1000*w,Y0+18);
  x.textAlign='right';const ys=ymax>12000?4000:ymax>6000?2000:1000;for(let v=0;v<=ymax;v+=ys){x.fillText(v.toLocaleString('en'),X0-8,Y0-v/ymax*h+4)}
  fnt(x,12,600);x.fillText(L('delay (ns)','延遲（ns）'),X0+w,Y0+36);x.textAlign='left';x.fillText(L('resolution','解析度'),X0+6,Y0-h-8);
- const cols=['#1f7a8c','#3a9a5b','#c98a1b','#d0603f','#7a5cc7'];
+ const cols=['#1d7484','#3a9a5b','#c98a1b','#d0603f','#7a5cc7'];
  keys.forEach((a,j)=>{const c=all[j],on=a===S.a;x.strokeStyle=cols[j];x.globalAlpha=on?1:0.35;x.lineWidth=on?3:1.6;x.beginPath();c.forEach((v,i)=>{const px=X0+TAUS[i]/1000*w,py=Y0-v/ymax*h;i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke();
   const bi=c.indexOf(Math.max(...c));fnt(x,12,700);x.fillStyle=cols[j];x.fillText(AN[a][LANG],X0+TAUS[bi]/1000*w-20,Y0-c[bi]/ymax*h-8-(j%2)*16);x.globalAlpha=1});
  const j=keys.indexOf(S.a);

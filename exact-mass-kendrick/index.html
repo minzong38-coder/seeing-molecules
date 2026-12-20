@@ -8,9 +8,9 @@
 /* Seeing Molecules visual system (hub, LC, GC, MA series). */
 :root{
   --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
-  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --accent:#1d7484; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
   --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
-  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --weak:#e9f1f6; --strong:#1d7484; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
   --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
   --display:"Fraunces",Georgia,"Noto Sans TC",serif;
   --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
@@ -166,7 +166,7 @@ function notes(){const n=[];n.push(L(`At m/z ${S.mz.toFixed(4)}, ±${C.tol.toPre
  if(C.inside.length>1)n.push(L('More than one composition fits. Exact mass alone cannot decide: use isotope patterns and chemical rules (Reading Mass Spectra 4).','不只一個組成符合。只靠精確質量無法決定，還要用同位素型態與化學規則（質譜圖解讀 4）。'));else if(C.inside.length===1)n.push(L(`Only ${fstr(C.inside[0].f)} fits within this window, among C, H, N, O and S compositions.`,`在 C、H、N、O、S 組成中，只有 ${fstr(C.inside[0].f)} 落在這個視窗。`));
  n.push(L(`Kendrick plot base: ${({CH2:'CH₂',CF2:'CF₂',C2H4O:'C₂H₄O',C2H6OSi:'Si(CH₃)₂O'})[S.base]}. Series built from that unit line up horizontally; the others slope or wrap around.`,`Kendrick 圖基準：${({CH2:'CH₂',CF2:'CF₂',C2H4O:'C₂H₄O',C2H6OSi:'Si(CH₃)₂O'})[S.base]}。以這個單位重複的系列排成水平線，其他系列則傾斜或折返。`));return n}
 const FAM=(()=>{const F=[];const e=EMASS;
- [[-6,'#d9822b'],[-8,'#1f7a8c'],[-10,'#7a5cc4'],[-12,'#b8547a']].forEach(([z,col])=>{const pts=[];for(let n=7;n<=50;n++){const f={C:n,H:2*n+z};const m=mass(f)-e;if(m>90&&m<720)pts.push(m)}F.push({en:'CₙH₂ₙ'+(z+'').replace('-','₋').replace(/\d/g,d=>SUBN[+d])+' M⁺•',zh:'CₙH₂ₙ'+(z+'').replace('-','₋').replace(/\d/g,d=>SUBN[+d])+' M⁺•',col,pts})});
+ [[-6,'#d9822b'],[-8,'#1d7484'],[-10,'#7a5cc4'],[-12,'#b8547a']].forEach(([z,col])=>{const pts=[];for(let n=7;n<=50;n++){const f={C:n,H:2*n+z};const m=mass(f)-e;if(m>90&&m<720)pts.push(m)}F.push({en:'CₙH₂ₙ'+(z+'').replace('-','₋').replace(/\d/g,d=>SUBN[+d])+' M⁺•',zh:'CₙH₂ₙ'+(z+'').replace('-','₋').replace(/\d/g,d=>SUBN[+d])+' M⁺•',col,pts})});
  {const pts=[];for(let n=4;n<=16;n++)pts.push(mass({C:n,F:2*n-1,O:2})+e);F.push({en:'Perfluoro acids [M−H]⁻',zh:'全氟羧酸 [M−H]⁻',col:'#2a9d5f',pts})}
  {const pts=[];for(let n=3;n<=16;n++)pts.push(mass({C:2*n,H:4*n+2,O:n+1})+AM.H-e);F.push({en:'PEG [M+H]⁺',zh:'聚乙二醇 [M+H]⁺',col:'#4a7fb5',pts})}
  {const pts=[];for(let n=3;n<=9;n++)pts.push(mass({C:2*n,H:6*n,O:n,Si:n})+AM.H-e);F.push({en:'Cyclic siloxanes [M+H]⁺',zh:'環狀矽氧烷 [M+H]⁺',col:'#6b6b6b',pts})}return F})();

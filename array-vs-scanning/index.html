@@ -7,9 +7,9 @@
 /* Seeing Molecules visual system (hub, LC, GC, MA series). */
 :root{
   --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
-  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --accent:#1d7484; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
   --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
-  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --weak:#e9f1f6; --strong:#1d7484; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
   --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
   --display:"Fraunces",Georgia,"Noto Sans TC",serif;
   --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
@@ -124,7 +124,7 @@ const TX={en:{},zh:{"eyebrow": "看見分子 · 互動模擬 · 離子偵測器"
 const S={w:0.7,tc:0.3,nm:4,pre:'long'};
 const PRE={long:{en:'Steady signal (5 s)',zh:'穩定訊號（5 秒）',s:{w:0.7,tc:0.3,nm:4}},laser:{en:'Laser shot (0.2 s)',zh:'一發雷射（0.2 秒）',s:{w:-0.7,tc:0.3,nm:4}},fast:{en:'Laser shot, fast scan',zh:'一發雷射、快速掃描',s:{w:-0.7,tc:0.05,nm:4}},many:{en:'8 masses',zh:'8 個質量',s:{w:-0.3,tc:0.5,nm:8}}};
 const SL=[['w','w',v=>(+Math.pow(10,v).toPrecision(2))+' s'],['tc','tc',v=>(v*1000).toFixed(0)+' ms'],['nm','nm',v=>v]];
-const AB=[1,0.8,0.6,0.45,0.3,0.2,0.12,0.08];const T0=2.5,TT=5;let C={},tm=0;const cols=['#1f7a8c','#d9822b','#7b5cc4','#b42318','#1f7a4d','#a06d00','#3a6fb0','#8a5a44'];
+const AB=[1,0.8,0.6,0.45,0.3,0.2,0.12,0.08];const T0=2.5,TT=5;let C={},tm=0;const cols=['#1d7484','#d9822b','#7b5cc4','#b42318','#1f7a4d','#a06d00','#3a6fb0','#8a5a44'];
 function sig(t){const w=Math.pow(10,S.w);const s=w/2.355;return Math.exp(-Math.pow(t-T0,2)/(2*s*s))}
 function onChange(){}
 function calc(){const n=S.nm,dt=0.001;const got=new Array(n).fill(0);let tot=0;const off=0.137;for(let t=0;t<TT;t+=dt){const v=sig(t)*dt;tot+=v;const k=Math.floor((((t+off)%S.tc)/S.tc)*n);got[k]+=v}
