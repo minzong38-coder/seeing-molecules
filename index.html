@@ -121,7 +121,8 @@ const CATS = [
       {id:"quant", en:"MS quantitation", zh:"質譜定量"},
       {id:"ims", en:"Ion mobility", zh:"離子遷移率"},
       {id:"icp", en:"ICP-MS", zh:"ICP-MS 元素分析"},
-      {id:"prot", en:"Proteomics workflow", zh:"蛋白質體學流程"} ] },
+      {id:"prot", en:"Proteomics workflow", zh:"蛋白質體學流程"},
+      {id:"met", en:"Metabolomics", zh:"代謝體與脂質體"} ] },
   { id:"sep", color:"var(--sep)", chip:"var(--sepchip)",
     en:{name:"Separation", text:"Why molecules travel at different speeds: liquid and gas chromatography, and capillary electrophoresis."},
     zh:{name:"分離", text:"分子為什麼跑得快慢不同：液相層析、氣相層析與毛細管電泳。"},
@@ -776,7 +777,25 @@ const SIMS = [
     zh:{name:"汙染物獵人", full:"LC-MS 汙染與鬼峰", text:"從峰的間距認出汙染物，用空白找出來源，並了解鬼峰為什麼隨平衡時間長大。附挑戰模式。", tags:["汙染", "PEG", "空白", "LC-MS"]} },
   { cat:"sep", group:"ts", url:A+"gc-blank-lab/", added:"2026-12", bi:true,
     en:{name:"Blank Run Lab", full:"GC-MS ghost peaks and column bleed", text:"Tell column bleed from septum peaks and an air leak, find the dirt with two blanks, and calculate the solvent vapor volume. Challenge mode included.", tags:["GC-MS", "ghost peaks", "column bleed", "septum"]},
-    zh:{name:"空白測試實驗室", full:"GC-MS 鬼峰與管柱流失", text:"分辨管柱流失、隔墊鬼峰與漏氣，用兩次空白找出髒東西，並計算溶劑的蒸氣體積。附挑戰模式。", tags:["GC-MS", "鬼峰", "管柱流失", "隔墊"]} }
+    zh:{name:"空白測試實驗室", full:"GC-MS 鬼峰與管柱流失", text:"分辨管柱流失、隔墊鬼峰與漏氣，用兩次空白找出髒東西，並計算溶劑的蒸氣體積。附挑戰模式。", tags:["GC-MS", "鬼峰", "管柱流失", "隔墊"]} },
+  { cat:"ms", group:"met", url:A+"coffee-metabolome/", added:"2026-12", bi:true,
+    en:{name:"Coffee Metabolome", full:"Targeted vs untargeted metabolomics", text:"See one coffee sample with a list of standards or with a wide net, follow caffeine over time, and correct ion suppression with a labeled twin. Challenge mode included.", tags:["metabolomics", "targeted", "untargeted", "caffeine"]},
+    zh:{name:"咖啡代謝體", full:"標靶與非標靶代謝體學", text:"用標準品清單或大網看同一個咖啡樣品，追蹤咖啡因隨時間的變化，並用標記標準品校正離子抑制。附挑戰模式。", tags:["代謝體學", "標靶", "非標靶", "咖啡因"]} },
+  { cat:"ms", group:"met", url:A+"quench-race/", added:"2026-12", bi:true,
+    en:{name:"Quench Race", full:"Quenching and extraction in metabolomics", text:"Watch ATP disappear while a leaf waits, choose a solvent that stops the enzymes, and see what a second extraction adds. Challenge mode included.", tags:["metabolomics", "quenching", "extraction", "ATP"]},
+    zh:{name:"淬滅賽跑", full:"代謝體學的淬滅與萃取", text:"看葉子等待時 ATP 怎麼消失，選一個能讓酵素停工的溶劑，並比較第二次萃取多拿到多少。附挑戰模式。", tags:["代謝體學", "淬滅", "萃取", "ATP"]} },
+  { cat:"ms", group:"met", url:A+"qc-drift-lab/", added:"2026-12", bi:true,
+    en:{name:"QC Drift Lab", full:"Pooled QC samples and drift correction", text:"Run forty cups of the same tea through a tired instrument. Shuffle the order, correct with pooled QCs, and decide which features to keep. Challenge mode included.", tags:["metabolomics", "pooled QC", "signal drift", "D-ratio"]},
+    zh:{name:"QC 飄移實驗室", full:"混合 QC 與訊號飄移校正", text:"讓四十杯一樣的茶通過疲勞的儀器。打散順序、用混合 QC 校正，再決定哪些特徵要留下。附挑戰模式。", tags:["代謝體學", "混合 QC", "訊號飄移", "D-ratio"]} },
+  { cat:"ms", group:"met", url:A+"feature-merge-lab/", added:"2026-12", bi:true,
+    en:{name:"Feature Merge Lab", full:"Adducts, isotopes and fragments of one molecule", text:"Sort the family of caffeine with two clues, move a whole adduct pattern, and see how 25,000 features shrink to fewer than 1000 molecules. Challenge mode included.", tags:["metabolomics", "adducts", "isotopes", "features"]},
+    zh:{name:"特徵合併實驗室", full:"同一種分子的加成離子、同位素與碎片", text:"用兩條線索找齊咖啡因的家人，移動整組加成離子，看兩萬五千個特徵如何縮成不到一千種分子。附挑戰模式。", tags:["代謝體學", "加成離子", "同位素", "特徵"]} },
+  { cat:"ms", group:"met", url:A+"name-that-molecule/", added:"2026-12", bi:true,
+    en:{name:"Name That Molecule", full:"Identification confidence levels with three isomers", text:"Theobromine, theophylline and paraxanthine share one mass. Add formula, MS/MS and standards, and see which confidence level you reach. Challenge mode included.", tags:["metabolomics", "identification", "isomers", "confidence level"]},
+    zh:{name:"猜猜是誰", full:"用三種異構物認識鑑定信心等級", text:"可可鹼、茶鹼、副黃嘌呤的質量完全相同。加上分子式、MS/MS 與標準品，看你能到第幾級。附挑戰模式。", tags:["代謝體學", "鑑定", "異構物", "信心等級"]} },
+  { cat:"ms", group:"met", url:A+"lipid-hanger/", added:"2026-12", bi:true,
+    en:{name:"Lipid Hanger", full:"Reading lipid names: TG 54:3 and olive oil", text:"Hang three fatty acids on glycerol, read the name and the m/z, then use MS/MS to find the chains. Challenge mode included.", tags:["lipidomics", "triacylglycerol", "nomenclature", "olive oil"]},
+    zh:{name:"脂質衣架", full:"讀懂脂質命名：TG 54:3 與橄欖油", text:"把三條脂肪酸掛上甘油，讀出名稱與 m/z，再用 MS/MS 找出是哪幾條鏈。附挑戰模式。", tags:["脂質體學", "三酸甘油酯", "命名", "橄欖油"]} }
 ];
 
 const UI = {

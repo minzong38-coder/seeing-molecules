@@ -1,0 +1,217 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lipid nomenclature: read TG 54:3 with olive oil | Seeing Molecules</title>
+<meta name="description" content="Interactive simulation: hang three fatty acids on glycerol, read the species name and the m/z, use MS/MS fragments to find the chains, and count how many fats share one lipid name. Includes a challenge mode.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+.stat .v.warn{color:var(--warn)}.stat .v.ok{color:var(--ok)}.stat .v.mid{color:var(--mid)}
+.btn.go{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn.go[disabled]{opacity:.45;cursor:default}
+.acts{display:flex;flex-wrap:wrap;gap:6px}
+.quiz{padding:14px 16px 18px}
+.qbox{display:flex;flex-direction:column;gap:10px}
+.qn{margin:0;font:500 12px/1 var(--mono);color:var(--muted);letter-spacing:.06em}
+.qq{margin:0;font:600 17px/1.45 var(--body)}
+.qrow{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.qfb{margin:0;padding:10px 12px;border-radius:8px;background:var(--chip)}
+.qfb.ok{border-left:4px solid #2a9d8f}.qfb.warn{border-left:4px solid #e76f51}
+.ctl b{font:600 14px var(--mono);min-width:9ch}
+@media(max-width:639px){.ctl{max-width:100%;flex-wrap:wrap}.ctl .seg{flex:0 1 auto;flex-wrap:wrap;max-width:100%}}
+a{overflow-wrap:anywhere}
+
+</style></head><body>
+<div class="wrap">
+<header><div class="t">
+<span class="eyebrow" data-i="x1">Seeing Molecules · Interactive simulation · Metabolomics</span>
+<h1 data-i="x2">Lipid Hanger: What TG 54:3 Really Says</h1>
+<p class="lede" data-i="x3">A triacylglycerol is a hanger with three hooks. The mass gives the sum of the chains. MS/MS tells which chains hang there.</p>
+</div><div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div></header>
+<section class="card" id="sec1"><div class="card-h"><h2 data-i="x4">1 · Hang three fatty acids</h2><span class="sub" data-i="x5">16:0 palmitic, 18:0 stearic, 18:1 oleic, 18:2 linoleic.</span></div>
+<div class="controls first"><div class="ctl"><label data-i="x6">Hook 1</label><div class="seg" id="g_a1" data-k="a1"></div></div><div class="ctl"><label data-i="x7">Hook 2</label><div class="seg" id="g_a2" data-k="a2"></div></div></div>
+<div class="controls"><div class="ctl"><label data-i="x8">Hook 3</label><div class="seg" id="g_a3" data-k="a3"></div></div></div>
+<div class="cv-scroll"><canvas id="cv1" role="img" aria-label="Glycerol hanger with three fatty acid chains"></canvas></div>
+<div class="status"><div class="stat"><span class="k" data-i="x9">Species name</span><span class="v" id="s_sp"></span></div><div class="stat"><span class="k" data-i="x10">[M+NH₄]⁺</span><span class="v" id="s_mz"></span></div><div class="stat"><span class="k" data-i="x11">Carbons : double bonds</span><span class="v" id="s_db"></span></div></div>
+</section>
+<section class="card" id="sec2"><div class="card-h"><h2 data-i="x12">2 · Shake the hanger: MS/MS</h2><span class="sub" data-i="x13">Each peak is what stays after one chain and ammonia leave.</span></div>
+<div class="controls first"><div class="ctl"><label data-i="x14">What do you know?</label><div class="seg" id="g_kn" data-k="kn"></div></div></div>
+<div class="cv-scroll"><canvas id="cv2" role="img" aria-label="MS/MS spectrum with diacylglycerol fragments"></canvas></div>
+<div class="status"><div class="stat"><span class="k" data-i="x15">Name you may write</span><span class="v" id="s_nm2"></span></div><div class="stat"><span class="k" data-i="x16">Fragments</span><span class="v" id="s_fr"></span></div></div>
+</section>
+<section class="card" id="sec3"><div class="card-h"><h2 data-i="x17">3 · How many fats share this name?</h2><span class="sub" data-i="x18">Built from nine common fatty acids, position ignored.</span></div>
+<div class="controls first"><div class="ctl"><label for="r_cc" data-i="x19">Carbons</label><input type="range" id="r_cc" data-k="cc" min="42" max="60" step="2"><b id="v_cc"></b></div><div class="ctl"><label for="r_dd" data-i="x20">Double bonds</label><input type="range" id="r_dd" data-k="dd" min="0" max="9" step="1"><b id="v_dd"></b></div></div>
+<div class="cv-scroll"><canvas id="cv3" role="img" aria-label="List of fatty acid combinations for one species name"></canvas></div>
+<div class="status"><div class="stat"><span class="k" data-i="x21">Combinations</span><span class="v" id="s_nc"></span></div><div class="stat"><span class="k" data-i="x22">[M+NH₄]⁺</span><span class="v" id="s_m3"></span></div></div>
+</section>
+<section class="card" id="sec4"><div class="card-h"><h2 data-i="x23">4 · Challenge</h2><span class="sub" data-i="x24">Five questions drawn from the bank. Use the simulator above to check your answer.</span></div><div class="quiz" id="quiz"></div></section>
+<section class="detail"><div class="card notes" id="notes"></div><section class="card formula"><h3 data-i="x25">Numbers behind the picture</h3><div class="row"><span class="eqb">TG 54:3 = 18:1 + 18:1 + 18:1</span><span class="eqb">[M+NH₄]⁺ = M + 18.034</span><span class="eqb">fragment = [M+NH₄]⁺ − NH₃ − fatty acid</span></div><p data-i="x26">Triolein, C₅₇H₁₀₄O₆, gives 902.817. Losing oleic acid (282.256) and NH₃ (17.027) leaves 603.535.</p></section></section>
+<section class="explain"><div class="card"><h3 data-i="x27">TG 54:3</h3><p data-i="x28">Species level. Only the sum is known.</p></div><div class="card"><h3 data-i="x29">TG 18:0_18:1_18:2</h3><p data-i="x30">Molecular species level. The chains are known from MS/MS, the hooks are not.</p></div><div class="card"><h3 data-i="x31">TG 18:0/18:1/18:2</h3><p data-i="x32">sn-position level. The slash claims that the positions are known.</p></div><div class="card"><h3 data-i="x33">18:1(9Z)</h3><p data-i="x34">Double bond at carbon 9, cis. This needs extra experiments.</p></div></section>
+<section class="card simp"><h3 data-i="x35">What this model simplifies</h3><ul><li data-i="x36">All fragments are drawn with equal height for each chain. Real intensities depend on the hook.</li><li data-i="x37">Only nine fatty acids are used for the count.</li><li data-i="x38">Isotope overlap between fats with different double bonds is ignored.</li></ul></section>
+<footer><ol><li>Liebisch, G.; Fahy, E.; Aoki, J.; et al. Update on LIPID MAPS Classification, Nomenclature, and Shorthand Notation for MS-Derived Lipid Structures. J. Lipid Res. 2020, 61 (12), 1539–1555. DOI 10.1194/jlr.S120001025 <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7707175">https://pmc.ncbi.nlm.nih.gov/articles/PMC7707175</a></li><li>Lukić, I.; Da Ros, A.; Guella, G.; Camin, F.; Masuero, D.; Mulinacci, N.; Vrhovsek, U.; Mattivi, F. Lipid Profiling and Stable Isotopic Data Analysis for Differentiation of Extra Virgin Olive Oils Based on Their Origin. Molecules 2020, 25 (1), 4. DOI 10.3390/molecules25010004 <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6982832">https://pmc.ncbi.nlm.nih.gov/articles/PMC6982832</a></li></ol><span><a href="../" data-i="x39">All Seeing Molecules simulations</a></span><span data-i="x40">Made with AI assistance.</span></footer></div>
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+function mul(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const TX={en:{},zh:{"x1": "看見分子 · 互動模擬 · 代謝體與脂質體", "x2": "脂質衣架：TG 54:3 到底說了什麼", "x3": "三酸甘油酯就像有三個掛鉤的衣架。質量告訴你鏈的總和，MS/MS 才告訴你掛的是哪幾條。", "x4": "1 · 掛上三條脂肪酸", "x5": "16:0 棕櫚酸、18:0 硬脂酸、18:1 油酸、18:2 亞麻油酸。", "x6": "掛鉤 1", "x7": "掛鉤 2", "x8": "掛鉤 3", "x9": "物種名稱", "x10": "[M+NH₄]⁺", "x11": "碳數：雙鍵數", "x12": "2 · 搖一搖衣架：MS/MS", "x13": "每個峰是失去一條鏈和氨之後剩下的部分。", "x14": "你知道多少？", "x15": "可以寫的名字", "x16": "碎片數", "x17": "3 · 有幾種脂肪共用這個名字？", "x18": "由九種常見脂肪酸組成，不計位置。", "x19": "碳數", "x20": "雙鍵數", "x21": "組合數", "x22": "[M+NH₄]⁺", "x23": "4 · 挑戰", "x24": "從題庫抽五題，可以用上面的模擬器驗證答案。", "x25": "圖背後的數字", "x26": "三油酸甘油酯 C₅₇H₁₀₄O₆ 出現在 902.817。失去油酸（282.256）和 NH₃（17.027）後剩 603.535。", "x27": "TG 54:3", "x28": "物種層級，只知道總和。", "x29": "TG 18:0_18:1_18:2", "x30": "分子物種層級。由 MS/MS 知道是哪幾條鏈，但不知道在哪個掛鉤。", "x31": "TG 18:0/18:1/18:2", "x32": "sn 位置層級。斜線表示宣稱知道位置。", "x33": "18:1(9Z)", "x34": "雙鍵在第 9 個碳，順式。這需要額外的實驗。", "x35": "這個模型簡化了什麼", "x36": "每條鏈的碎片畫成一樣高；實際強度與掛鉤位置有關。", "x37": "計算只用九種脂肪酸。", "x38": "忽略不同雙鍵數的脂肪之間的同位素重疊。", "x39": "看見分子全部互動模擬", "x40": "本頁由 AI 輔助製作。"}};const SEGS={"a1": [["16:0", "16:0", "16:0"], ["18:0", "18:0", "18:0"], ["18:1", "18:1", "18:1"], ["18:2", "18:2", "18:2"]], "a2": [["16:0", "16:0", "16:0"], ["18:0", "18:0", "18:0"], ["18:1", "18:1", "18:1"], ["18:2", "18:2", "18:2"]], "a3": [["16:0", "16:0", "16:0"], ["18:0", "18:0", "18:0"], ["18:1", "18:1", "18:1"], ["18:2", "18:2", "18:2"]], "kn": [["1", "only the mass", "只有質量"], ["2", "+ MS/MS", "＋MS/MS"], ["3", "+ position", "＋位置"], ["4", "+ double bond", "＋雙鍵"]]};const CVS={"cv1": [[1100, 360], [640, 520]], "cv2": [[1100, 360], [640, 540]], "cv3": [[1100, 360], [640, 560]]};
+const nm=o=>o==null?'':typeof o!=='object'?o:Array.isArray(o)?(LANG==='en'?o[0]:o[1]):LANG==='en'?o.en:o.zh;
+const sg=(d,n=0)=>(Math.abs(d)<0.5*10**-n?'0':(d<0?'−':'+')+Math.abs(d).toFixed(n));
+const pill=(c,t)=>`<span class="pill ${c}">${t}</span>`;
+let VERT=0,FV=null;const G2={},WH={};let ink,mut,grid,en=true;
+// drawing helpers
+function T(x,s,X,Y,o={}){fnt(x,o.s||15,o.w||700,o.m);x.textAlign=o.a||'left';x.fillStyle=o.c||ink;x.fillText(s,X,Y)}
+function L(x,p,c,w=2,dash){x.save();x.strokeStyle=c||ink;x.lineWidth=w;x.lineJoin='round';x.lineCap='round';if(dash)x.setLineDash(dash);x.beginPath();p.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.stroke();x.restore()}
+function box(x,X,Y,w,h,f,s,r=10,lw=2){rr(x,X,Y,w,h,Math.min(r,w/2,h/2));if(f){x.fillStyle=f;x.fill()}if(s){x.strokeStyle=s;x.lineWidth=lw;x.stroke()}}
+// axes: returns X,Y mappers. o:{x,y,w,h,x0,x1,y0,y1,xt,yt,xl,yl,fx,fy}
+function AX(x,o){const X=v=>o.x+(v-o.x0)/(o.x1-o.x0)*o.w,Y=v=>o.y+o.h-(v-o.y0)/(o.y1-o.y0)*o.h;(o.xt||[]).forEach(v=>{L(x,[[X(v),o.y],[X(v),o.y+o.h]],grid,1);T(x,(o.fx||String)(v),X(v),o.y+o.h+20,{a:'center',c:mut,s:13,w:600,m:1})});(o.yt||[]).forEach(v=>{L(x,[[o.x,Y(v)],[o.x+o.w,Y(v)]],grid,1);T(x,(o.fy||String)(v),o.x-8,Y(v)+5,{a:'right',c:mut,s:13,w:600,m:1})});L(x,[[o.x,o.y],[o.x,o.y+o.h],[o.x+o.w,o.y+o.h]],ink,2);if(o.xl)T(x,o.xl,o.x+o.w/2,o.y+o.h+44,{a:'center',s:14});if(o.yl){x.save();x.translate(o.x-(o.yd||46),o.y+o.h/2);x.rotate(-Math.PI/2);T(x,o.yl,0,0,{a:'center',s:14});x.restore()}return{X,Y}}
+function PL(x,f,m,x0,x1,c,w=3,n=400,dash){const p=[];for(let i=0;i<=n;i++){const v=x0+(x1-x0)*i/n;p.push([m.X(v),m.Y(f(v))])}L(x,p,c,w,dash);return p}
+const S={},D={},ST={},CLICK={},FMT={},BTN={},EXTRA={};let NOTES=()=>[],BANK=[],RO=()=>({}),STEP=null;
+Object.assign(S,{a1:'18:1',a2:'18:1',a3:'18:1',kn:'1',cc:54,dd:3});
+FMT.cc=FMT.dd=v=>v.toFixed(0);
+const mH=1.00782503,mO=15.9949146,mN=14.003074,fam=(c,d)=>c*12+(2*c-2*d)*mH+2*mO,tgm=(c,d)=>36+8*mH+3*mO+c*12+(2*c-2*d)*mH+6*mO-3*(2*mH+mO)+mN+4*mH-.00054858,ch=()=>[S.a1,S.a2,S.a3].map(s=>s.split(':').map(Number)),sumc=()=>ch().reduce((a,q)=>a+q[0],0),sumd=()=>ch().reduce((a,q)=>a+q[1],0),spn=()=>`TG ${sumc()}:${sumd()}`,mzt=()=>tgm(sumc(),sumd()),fcol={'16:0':'#c2873a','18:0':'#4a7fb5','18:1':'#2f8f5b','18:2':'#7a5cc4'};
+const frs=()=>{const m={};[S.a1,S.a2,S.a3].forEach(s=>{const[c,d]=s.split(':').map(Number);m[s]=m[s]||{s,mz:mzt()-fam(c,d)-mN-3*mH,n:0};m[s].n++});return Object.values(m).sort((a,b)=>a.mz-b.mz)};
+ST.sp=()=>spn();ST.mz=()=>mzt().toFixed(3);ST.db=()=>sumc()+' : '+sumd();
+D.cv1=(x,W,H)=>{const V=VERT,x0=V?90:170,gap=V?145:96,y0=V?120:90,st=V?25:42;T(x,spn(),W-26,44,{a:'right',s:V?34:32,w:800,c:'#c2573a'});x.beginPath();x.moveTo(x0,y0-14);x.lineTo(x0,y0+2*gap+14);x.strokeStyle=ink;x.lineWidth=14;x.lineCap='round';x.stroke();T(x,en?'glycerol':'甘油',x0-16,y0+gap*(V?-.45:1)+6,{a:V?'left':'right',s:20,w:800});[S.a1,S.a2,S.a3].forEach((s,i)=>{const[c,d]=s.split(':').map(Number),y=y0+i*gap,P=[];x.beginPath();x.moveTo(x0,y);x.lineTo(x0+34,y);x.lineWidth=8;x.strokeStyle=ink;x.stroke();ball(x,x0+34,y,9,'#e76f51');for(let k=0;k<c;k++)P.push([x0+62+k*st,y+(k%2?-13:13)]);x.beginPath();x.moveTo(x0+34,y);P.forEach(p=>x.lineTo(p[0],p[1]));x.strokeStyle=fcol[s];x.lineWidth=7;x.lineJoin='round';x.stroke();(d===1?[8]:d===2?[8,11]:[]).forEach(k=>{const A=P[k],B=P[k+1],dx=B[0]-A[0],dy=B[1]-A[1],l=Math.hypot(dx,dy),nx=dy/l*11*(dx?1:1),ny=-dx/l*11;x.beginPath();x.moveTo(A[0]+dx*.12+nx,A[1]+dy*.12+ny);x.lineTo(B[0]-dx*.12+nx,B[1]-dy*.12+ny);x.strokeStyle='#e76f51';x.lineWidth=6;x.stroke()});T(x,s,V?x0+62:P[P.length-1][0]+24,V?y+58:y+8,{s:V?28:26,w:800,c:fcol[s]})})};
+const kname=()=>{const a=[S.a1,S.a2,S.a3],so=a.slice().sort(),z=s=>s==='18:1'?'18:1(9Z)':s==='18:2'?'18:2(9Z,12Z)':s;return S.kn==='1'?spn():S.kn==='2'?'TG '+so.join('_'):S.kn==='3'?'TG '+a.join('/'):'TG '+a.map(z).join('/')};
+ST.nm2=()=>kname();ST.fr=()=>frs().length+'';
+D.cv2=(x,W,H)=>{const f=frs(),m=AX(x,{x:50,y:70,w:W-90,h:H-138,x0:565,x1:615,y0:0,y1:1.15,xt:[570,580,590,600,610],yt:[],xl:'m/z'});T(x,kname(),W/2,40,{a:'center',s:VERT?(S.kn==='4'?19:26):28,w:800,c:'#c2573a'});f.forEach((q,i)=>{const h=q.n/3*.9+.1,X=m.X(q.mz),near=f.length>1&&f.some(r=>r!==q&&Math.abs(r.mz-q.mz)<6),al=near?(i===0?'right':i===f.length-1?'left':'center'):'center',dx=al==='right'?-12:al==='left'?12:0,up=near&&al==='center'?-34:0;x.beginPath();x.moveTo(X,m.Y(0));x.lineTo(X,m.Y(h*.8));x.strokeStyle=fcol[q.s];x.lineWidth=8;x.stroke();T(x,q.mz.toFixed(3),X+dx,m.Y(h*.8)-34+up,{a:al,s:VERT?20:19,w:800,m:1});T(x,'− '+q.s,X+dx,m.Y(h*.8)-12+up,{a:al,s:VERT?20:18,w:800,c:fcol[q.s]})})};
+const POOL=[[14,0],[16,0],[16,1],[18,0],[18,1],[18,2],[18,3],[20,0],[20,1]],cmb=()=>{const C=Math.round(S.cc),B=Math.round(S.dd),r=[];for(let i=0;i<9;i++)for(let j=i;j<9;j++)for(let k=j;k<9;k++){const a=[POOL[i],POOL[j],POOL[k]];if(a[0][0]+a[1][0]+a[2][0]===C&&a[0][1]+a[1][1]+a[2][1]===B)r.push(a.map(q=>q.join(':')).join('_'))}return r};
+ST.nc=()=>cmb().length+'';ST.m3=()=>tgm(Math.round(S.cc),Math.round(S.dd)).toFixed(3);
+D.cv3=(x,W,H)=>{const r=cmb(),V=VERT,cl=V?2:4,w=(W-40)/cl;T(x,`TG ${Math.round(S.cc)}:${Math.round(S.dd)}`,30,48,{s:36,w:800,c:'#c2573a'});if(!r.length)T(x,en?'no combination from these nine':'這九種脂肪酸組不出來',W/2,H/2,{a:'center',s:24,c:mut});r.forEach((s,i)=>{const X=20+(i%cl)*w,Y=78+Math.floor(i/cl)*(V?64:62);box(x,X+5,Y,w-10,V?52:50,'#fffdf6','#2f6b4f',10,2.5);T(x,s,X+w/2,Y+33,{a:'center',s:V?21:20,w:800,m:1})})};
+NOTES=()=>[en?`${spn()} appears at m/z ${mzt().toFixed(3)}, whatever the order of the chains.`:`不管鏈的順序如何，${spn()} 都出現在 m/z ${mzt().toFixed(3)}。`,en?`MS/MS shows ${frs().length} fragment${frs().length>1?'s':''}, so ${frs().length} kind${frs().length>1?'s':''} of chain.`:`MS/MS 有 ${frs().length} 個碎片，所以有 ${frs().length} 種鏈。`,en?`${cmb().length} combinations can hide behind TG ${Math.round(S.cc)}:${Math.round(S.dd)}.`:`TG ${Math.round(S.cc)}:${Math.round(S.dd)} 後面可能有 ${cmb().length} 種組合。`];
+RO=()=>({SP:spn(),MZ:mzt().toFixed(3),FR:frs().map(q=>q.mz.toFixed(3)).join(' '),NC:cmb().length});
+const q=(e,z,oe,oz,a,we,wz)=>({q:{en:e,zh:z},o:{en:oe,zh:oz},a,why:{en:we,zh:wz}});
+BANK=[q('In TG 54:3, what is 54?','TG 54:3 裡的 54 是什麼？',['carbons in all three chains','the mass','the number of hydrogens'],['三條鏈的總碳數','質量','氫的數目'],0,'The glycerol carbons are not counted.','甘油的碳不算在內。'),
+q('18:1 means…','18:1 的意思是…',['18 carbons, one double bond','18 double bonds','one chain of 18 g'],['18 個碳、一個雙鍵','18 個雙鍵','一條 18 克的鏈'],0,'Oleic acid is the famous one.','最有名的是油酸。'),
+q('16:0 + 18:1 + 18:1 is…','16:0 + 18:1 + 18:1 是…',['TG 52:2','TG 54:2','TG 52:1'],['TG 52:2','TG 54:2','TG 52:1'],0,'16+18+18 = 52 and 0+1+1 = 2.','16+18+18 = 52，0+1+1 = 2。'),
+q('You have only the accurate mass. Write…','只有精確質量，應該寫…',['TG 54:3','TG 18:1/18:1/18:1','TG 18:1_18:1_18:1'],['TG 54:3','TG 18:1/18:1/18:1','TG 18:1_18:1_18:1'],0,'The mass gives only the sum.','質量只給總和。'),
+q('An underscore between chains means…','鏈之間的底線表示…',['chains known, position unknown','a broken chain','position known'],['知道鏈、不知道位置','斷掉的鏈','知道位置'],0,'Example: TG 16:0_18:1_18:1.','例如 TG 16:0_18:1_18:1。'),
+q('A slash between chains means…','鏈之間的斜線表示…',['the positions are known','the chains are guessed','a mixture'],['知道位置','鏈是猜的','混合物'],0,'It is a stronger claim.','這是比較強的主張。'),
+q('MS/MS of TG 54:3 shows one fragment, 603.535. The chains are…','TG 54:3 的 MS/MS 只有 603.535 一個碎片，鏈是…',['three 18:1','18:0, 18:1, 18:2','three 18:0'],['三條 18:1','18:0、18:1、18:2','三條 18:0'],0,'Every loss is the same chain.','每次掉下來的都是同一種鏈。'),
+q('One more double bond changes the mass by…','多一個雙鍵，質量改變…',['−2.016','+2.016','−1.008'],['−2.016','+2.016','−1.008'],0,'Two hydrogens are missing.','少了兩個氫。'),
+q('18:1(9Z) needs…','寫 18:1(9Z) 需要…',['extra experiments for the double bond','only the mass','only the peak area'],['針對雙鍵的額外實驗','只要質量','只要峰面積'],0,'Normal MS/MS rarely shows the place.','一般 MS/MS 很少看得出位置。'),
+q('The main fats of olive oil are…','橄欖油的主要脂肪是…',['TG 54:3, 52:2 and 54:4','TG 42:0 only','free sugar'],['TG 54:3、52:2 與 54:4','只有 TG 42:0','游離的糖'],0,'Oleic acid is everywhere in them.','裡面到處都是油酸。')];
+
+const QZ={set:[],i:0,score:0,sel:null,done:false,checked:false};
+function opts(B){return Array.isArray(B.o)?B.o:B.o[LANG]}
+function newQuiz(seed){const R=seed==null?Math.random:mul(seed);const idx=BANK.map((_,i)=>i);for(let i=idx.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]]}Object.assign(QZ,{set:idx.slice(0,5),i:0,score:0,sel:null,done:false,checked:false});drawQuiz()}
+function drawQuiz(){const el=$('quiz');if(QZ.done){el.innerHTML=`<div class="qbox"><p class="qq">${en?'Score':'得分'}: ${QZ.score} / 5</p><p>${QZ.score===5?(en?'Perfect. You can explain every step.':'全對，每一步你都說得清楚。'):(en?'Review the cards below, then try another set.':'複習下方說明卡，再挑戰一組。')}</p><button class="btn go" type="button" id="qnew">${en?'New set':'再來一組'}</button></div>`;$('qnew').onclick=()=>newQuiz();return}
+ const B=BANK[QZ.set[QZ.i]],O=opts(B);
+ el.innerHTML=`<div class="qbox"><p class="qn">${en?'Question':'第'} ${QZ.i+1}${en?' of 5':' / 5 題'} · ${en?'score':'得分'} ${QZ.score}</p><p class="qq">${nm(B.q)}</p><div class="qrow"><div class="acts">${O.map((t,i)=>`<button type="button" class="btn" data-v="${i}" aria-pressed="${QZ.sel===i}">${t}</button>`).join('')}</div></div><div class="qrow"><button class="btn go" type="button" id="qchk" ${QZ.sel!==null?'':'disabled'}>${QZ.checked?(en?'Next':'下一題'):(en?'Check':'對答案')}</button></div>${QZ.checked?`<p class="qfb ${QZ.ok?'ok':'warn'}">${QZ.ok?(en?'Correct. ':'答對了。'):(en?'Not quite. Answer: ':'再想想。答案：')+O[B.a]+(en?'. ':'。')}${nm(B.why)}</p>`:''}</div>`;
+ el.querySelectorAll('[data-v]').forEach(b=>{if(QZ.sel===+b.dataset.v){b.style.background='var(--accent)';b.style.color='var(--accent-fg)'}b.onclick=()=>{if(QZ.checked)return;QZ.sel=+b.dataset.v;drawQuiz()}});
+ $('qchk').onclick=()=>{if(!QZ.checked){QZ.ok=QZ.sel===B.a;if(QZ.ok)QZ.score++;QZ.checked=true}else{QZ.i++;QZ.sel=null;QZ.checked=false;if(QZ.i>=5)QZ.done=true}drawQuiz()}}
+function fill(){for(const k in SEGS){const e=$('g_'+k);e.innerHTML=SEGS[k].map(([v,a,b])=>`<button type="button" data-v="${v}" aria-pressed="${String(S[k])===String(v)}">${en?a:(b??a)}</button>`).join('');e.querySelectorAll('button').forEach(b=>b.onclick=()=>{const v=b.dataset.v;pick(k,v);e.querySelector(`[data-v="${v}"]`).focus()})}}
+function pick(k,v){const o={[k]:typeof S[k]==='number'?+v:v};set(EXTRA[k]?Object.assign(o,EXTRA[k](o[k])||{}):o)}
+document.querySelectorAll('input[data-k]').forEach(e=>e.oninput=()=>pick(e.dataset.k,+e.value));
+document.querySelectorAll('[data-b]').forEach(e=>e.onclick=()=>{const o=BTN[e.dataset.b]();if(o)set(o)});
+function draw(){ink=css('--cv-ink');mut=css('--cv-muted');grid=css('--cv-grid');for(const id in CVS){const x=G2[id],[w,h]=WH[id];x.clearRect(0,0,w,h);x.fillStyle=css('--cv');x.fillRect(0,0,w,h);D[id](x,w,h)}}
+function stats(){for(const k in ST)$('s_'+k).innerHTML=ST[k]();document.querySelectorAll('input[data-k]').forEach(e=>{const k=e.dataset.k;e.value=S[k];$('v_'+k).textContent=(FMT[k]||String)(S[k])});$('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${NOTES().map(s=>`<li>${s}</li>`).join('')}</ul>`}
+function set(o){Object.assign(S,o);fill();draw();stats()}
+function refresh(){const v=FV!==null?FV:innerWidth<640;VERT=v?1:0;for(const id in CVS){WH[id]=CVS[id][VERT];G2[id]=setup($(id),...WH[id]);$(id).style.minWidth=v?'0':'720px'}draw()}
+for(const id in CLICK){$(id).style.cursor='pointer';$(id).onclick=e=>{const r=$(id).getBoundingClientRect();const o=CLICK[id]((e.clientX-r.left)/r.width*WH[id][0],(e.clientY-r.top)/r.height*WH[id][1]);if(o)set(o)}}
+function applyLang(){en=LANG==='en';applyI18n(TX);fill();refresh();stats();drawQuiz()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+const RAMP=[];function tick(dt){for(let i=RAMP.length-1;i>=0;i--){const r=RAMP[i];if(r.a==null)r.a=S[r.key];r.t+=dt;const k=Math.min(1,r.t/r.d);set({[r.key]:r.a+(r.b-r.a)*(k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2)});if(k>=1)RAMP.splice(i,1)}if(STEP&&STEP(dt)){draw();stats()}}
+let lastT=performance.now();function loop(now){const dt=Math.max(0,Math.min(0.05,(now-lastT)/1000));lastT=now;if(!window.__simManual)tick(dt);requestAnimationFrame(loop)}
+window.__sim={S,set,tick,refresh,ramp(key,b,d){RAMP.push({key,a:null,b,d,t:0})},vert(v){FV=!!v;refresh()},setLang(l){LANG=l;applyLang()},ro:()=>RO(),btn:k=>{const o=BTN[k]();if(o)set(o)},quiz:QZ,newQuiz,drawQuiz};
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if((innerWidth<640?1:0)!==VERT&&FV===null)refresh()},150)});matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>draw());
+newQuiz();applyLang();document.fonts&&document.fonts.ready.then(()=>draw());requestAnimationFrame(loop);
+
+})();</script></body></html>
