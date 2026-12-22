@@ -259,8 +259,14 @@ function stroke(w=2.5){ctx.lineWidth=w;ctx.strokeStyle=css('--cv-ink');ctx.strok
 function dot(x,y,r,c,a=1){if(a<=0)return;ctx.save();ctx.globalAlpha*=a;ctx.fillStyle=c;ctx.strokeStyle=css('--cv-ink');ctx.lineWidth=1.3;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();ctx.stroke();ctx.restore()}
 function plus(x,y,s,c='#1b1b1b',a=1){ctx.save();ctx.globalAlpha*=a;ctx.fillStyle=c;ctx.font=`800 ${s}px Inter`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('+',x,y+0.5);ctx.restore()}
 function ion(x,y,a=1,z){dot(x,y,7,COL.ion,a);if(z>1){ctx.save();ctx.globalAlpha*=a;ctx.fillStyle=css('--cv-ink');ctx.font='800 10px Inter';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(z+'+',x,y+0.5);ctx.restore()}else plus(x,y,10,css('--cv-ink'),a)}
-function drop(x,y,r,a=1){if(a<=0)return;ctx.save();ctx.globalAlpha*=a;ctx.fillStyle='rgba(42,157,143,.28)';ctx.strokeStyle=COL.teal;ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();ctx.stroke();ctx.restore();if(r>5){plus(x-r*0.35,y-r*0.2,9,'#b42318',a);if(r>8)plus(x+r*0.35,y+r*0.25,9,'#b42318',a)}else plus(x,y,8,'#b42318',a)}
+function drop(x,y,r,a=1){if(a<=0)return;if(MIST){mdrop(x,y,r,a);return}ctx.save();ctx.globalAlpha*=a;ctx.fillStyle='rgba(42,157,143,.28)';ctx.strokeStyle=COL.teal;ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();ctx.stroke();ctx.restore();if(r>5){plus(x-r*0.35,y-r*0.2,9,'#b42318',a);if(r>8)plus(x+r*0.35,y+r*0.25,9,'#b42318',a)}else plus(x,y,8,'#b42318',a)}
 function meta(x,y,a=1){ctx.save();ctx.globalAlpha*=a;const g=ctx.createRadialGradient(x,y,1,x,y,10);g.addColorStop(0,'rgba(170,130,255,.95)');g.addColorStop(1,'rgba(170,130,255,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,10,0,7);ctx.fill();ctx.restore()}
+// evenly dispersed mist: same path as flow(), many fine droplets with jittered low-discrepancy sampling
+let MIST=0;
+function mdrop(x,y,r,a){const q=Math.max(1.3,Math.min(4.2,r*0.36));ctx.save();ctx.globalAlpha*=a*0.07;ctx.fillStyle=COL.teal;ctx.beginPath();ctx.arc(x,y,q*4,0,7);ctx.fill();ctx.globalAlpha*=9.5;ctx.beginPath();ctx.arc(x,y,q,0,7);ctx.fill();ctx.restore()}
+function mion(x,y,a){ctx.save();ctx.globalAlpha*=a*0.9;ctx.fillStyle=COL.ion;ctx.beginPath();ctx.arc(x,y,2.8,0,7);ctx.fill();ctx.restore()}
+const hsh=(i,q)=>{const v=Math.sin((i+1)*q)*43758.5453;return v-Math.floor(v)};
+function mist(n,rate,seed,f,w=1.4){const m0=MIST;MIST=1;for(let i=0;i<n;i++){const s=T*rate+i*0.754877666+seed*0.137+hsh(i,12.9898)*0.11,k=Math.floor(s),u=s-k,j=((i*0.569840291+k*0.618034+seed*0.31+hsh(i+k*3,78.233)*0.17)%1-0.5)*w;f(u,j,hsh(i+k*7,39.425),i)}MIST=m0}
 function flow(n,rate,seed,f){const r=R_(seed);for(let i=0;i<n;i++){const ph=r(),j=r()-.5,q=r();const u=((T*rate+ph)%1+1)%1;f(u,j,q,i)}}
 const AX=480,SY=470,K=18;
 function draw(){const m=model(st);const g=m.g;ctx.clearRect(0,0,AW,AH);ctx.fillStyle=css('--cv');ctx.fillRect(0,0,AW,AH);
@@ -279,8 +285,8 @@ function draw(){const m=model(st);const g=m.g;ctx.clearRect(0,0,AW,AH);ctx.fillS
  txt(t('r'+cap(st.rg)),tx+30,ty-40,{sz:13,w:800,al:'left',c:st.rg==='esi'?COL.teal:st.rg==='he'?COL.pur:COL.coral});
  if(st.rg==='corona'){const gl=ctx.createRadialGradient(tx,ty,1,tx,ty,30);gl.addColorStop(0,'rgba(175,135,255,.8)');gl.addColorStop(1,'rgba(175,135,255,0)');ctx.fillStyle=gl;ctx.beginPath();ctx.arc(tx,ty,30,0,7);ctx.fill()}
  const L=g.path*K;
- flow(22,0.6,5,(u,j,q)=>{const s=u*L*1.25;const x=tx+dir[0]*s-dir[1]*j*(8+s*0.27),y=ty+dir[1]*s+dir[0]*j*(8+s*0.27);if(y>SY-4)return;const smm=s/K;
-  if(st.rg==='esi'){const r=Math.max(0,12*Math.exp(-smm/(m.sd*0.9)));if(r>3)drop(x,y,r,1-u*0.3);else dot(x,y,5,COL.ion,0.8)}else if(st.rg==='corona'){dot(x,y,5,COL.ion,Math.exp(-smm/12))}else meta(x,y,Math.exp(-smm/18))});
+ (st.rg==='esi'?mist:flow)(st.rg==='esi'?170:22,0.6,5,(u,j,q)=>{const s=u*L*1.25;const x=tx+dir[0]*s-dir[1]*j*(8+s*0.27),y=ty+dir[1]*s+dir[0]*j*(8+s*0.27);if(y>SY-4)return;const smm=s/K;
+  if(st.rg==='esi'){const r=Math.max(0,12*Math.exp(-smm/(m.sd*0.9)));if(r>3)drop(x,y,r,1-u*0.3);else if(u<1)mion(x,y,0.9)}else if(st.rg==='corona'){dot(x,y,5,COL.ion,Math.exp(-smm/12))}else meta(x,y,Math.exp(-smm/18))});
  // meeting ring
  ctx.save();ctx.strokeStyle=m.route==='rtNone'?'#b42318':'#1f7a5c';ctx.setLineDash([6,5]);ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(mx,Math.min(my,SY-6),26,0,7);ctx.stroke();ctx.restore();
  // inlet
