@@ -176,7 +176,8 @@ const CATS = [
     en:{name:"Data & Validation", text:"Statistics and method validation every instrument needs: error, confidence, detection limits and uncertainty."},
     zh:{name:"數據與確效", text:"每種儀器都用得到的統計與方法確效：誤差、信賴區間、偵測極限與不確定度。"},
     groups:[
-      {id:"val", en:"Method validation & data", zh:"方法確效與數據"} ] },
+      {id:"val", en:"Method validation & data", zh:"方法確效與數據"},
+      {id:"chm", en:"Chemometrics", zh:"化學計量學"} ] },
   { id:"case", color:"var(--case)", chip:"var(--casechip)",
     en:{name:"Real-World Cases", text:"One real problem per page: what was at stake, how it was analysed and how far the numbers can be trusted."},
     zh:{name:"應用案例", text:"每頁一個真實問題：當時的處境、怎麼分析，以及數字能信到什麼程度。"},
@@ -795,7 +796,22 @@ const SIMS = [
     zh:{name:"猜猜是誰", full:"用三種異構物認識鑑定信心等級", text:"可可鹼、茶鹼、副黃嘌呤的質量完全相同。加上分子式、MS/MS 與標準品，看你能到第幾級。附挑戰模式。", tags:["代謝體學", "鑑定", "異構物", "信心等級"]} },
   { cat:"ms", group:"met", url:A+"lipid-hanger/", added:"2026-12", bi:true,
     en:{name:"Lipid Hanger", full:"Reading lipid names: TG 54:3 and olive oil", text:"Hang three fatty acids on glycerol, read the name and the m/z, then use MS/MS to find the chains. Challenge mode included.", tags:["lipidomics", "triacylglycerol", "nomenclature", "olive oil"]},
-    zh:{name:"脂質衣架", full:"讀懂脂質命名：TG 54:3 與橄欖油", text:"把三條脂肪酸掛上甘油，讀出名稱與 m/z，再用 MS/MS 找出是哪幾條鏈。附挑戰模式。", tags:["脂質體學", "三酸甘油酯", "命名", "橄欖油"]} }
+    zh:{name:"脂質衣架", full:"讀懂脂質命名：TG 54:3 與橄欖油", text:"把三條脂肪酸掛上甘油，讀出名稱與 m/z，再用 MS/MS 找出是哪幾條鏈。附挑戰模式。", tags:["脂質體學", "三酸甘油酯", "命名", "橄欖油"]} },
+  { cat:"dv", group:"chm", url:A+"pca-tea-lab/", added:"2026-12", bi:true,
+    en:{name:"PCA Tea Lab", full:"Scores, loadings and the best angle", text:"Turn a cloud of forty teas, let PCA choose the angle, read scores and loadings, and place an unknown cup. Challenge mode included.", tags:["PCA", "chemometrics", "scores", "loadings"]},
+    zh:{name:"PCA 茶實驗室", full:"得分、負荷量與最好的角度", text:"轉動四十杯茶組成的雲，讓 PCA 選角度，讀懂得分與負荷量，再放進一杯未知的茶。附挑戰模式。", tags:["PCA", "化學計量學", "得分", "負荷量"]} },
+  { cat:"dv", group:"chm", url:A+"scaling-lab/", added:"2026-12", bi:true,
+    en:{name:"Scaling Lab", full:"Centering, autoscaling, Pareto", text:"Change units and watch PCA change its mind, then compare three scalings on orange juice and add noise peaks. Challenge mode included.", tags:["scaling", "autoscaling", "Pareto", "PCA"]},
+    zh:{name:"縮放實驗室", full:"中心化、自動縮放、Pareto", text:"換個單位，PCA 就改變主意；再用柳橙汁比較三種縮放，並加入雜訊峰。附挑戰模式。", tags:["縮放", "自動縮放", "Pareto", "PCA"]} },
+  { cat:"dv", group:"chm", url:A+"sticker-test/", added:"2026-12", bi:true,
+    en:{name:"Sticker Test", full:"Overfitting, cross-validation, permutation", text:"Random stickers on one pot of coffee: PLS-DA still finds two groups. Hide cups and mix labels to catch it. Challenge mode included.", tags:["PLS-DA", "overfitting", "cross-validation", "permutation test"]},
+    zh:{name:"貼紙測試", full:"過度擬合、交叉驗證、置換檢定", text:"同一壺咖啡隨意貼上貼紙，PLS-DA 照樣分成兩組。藏起杯子、打亂標籤，就能抓到它。附挑戰模式。", tags:["PLS-DA", "過度擬合", "交叉驗證", "置換檢定"]} },
+  { cat:"dv", group:"chm", url:A+"sweet-apple-lab/", added:"2026-12", bi:true,
+    en:{name:"Sweet Apple Lab", full:"NIR spectra and PLS regression", text:"Build a PLS model from forty apples, choose the number of factors, and see why a cold apple fools it. Challenge mode included.", tags:["NIR", "PLS", "calibration", "Brix"]},
+    zh:{name:"甜蘋果實驗室", full:"近紅外光譜與 PLS 迴歸", text:"用四十顆蘋果建立 PLS 模型、決定因子數，再看冷蘋果為什麼騙得過它。附挑戰模式。", tags:["近紅外光", "PLS", "校正", "Brix"]} },
+  { cat:"dv", group:"chm", url:A+"volcano-lab/", added:"2026-12", bi:true,
+    en:{name:"Volcano Lab", full:"Multiple testing, Bonferroni, FDR", text:"Test one thousand peaks, watch false hits appear, and compare p < 0.05, Bonferroni and FDR on a volcano plot. Challenge mode included.", tags:["volcano plot", "FDR", "p value", "Bonferroni"]},
+    zh:{name:"火山圖實驗室", full:"多重檢定、Bonferroni、FDR", text:"檢定一千個峰，看假的發現怎麼出現，並在火山圖上比較 p < 0.05、Bonferroni 與 FDR。附挑戰模式。", tags:["火山圖", "FDR", "p 值", "Bonferroni"]} }
 ];
 
 const UI = {

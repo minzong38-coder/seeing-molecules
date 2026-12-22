@@ -1,0 +1,231 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Multiple testing, FDR and the volcano plot | Seeing Molecules</title>
+<meta name="description" content="Interactive simulation: false hits from a thousand tests, a volcano plot of light against dark roast coffee, Bonferroni and FDR correction, and the Benjamini-Hochberg line. Includes a challenge mode.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+.stat .v.warn{color:var(--warn)}.stat .v.ok{color:var(--ok)}.stat .v.mid{color:var(--mid)}
+.btn.go{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn.go[disabled]{opacity:.45;cursor:default}
+.acts{display:flex;flex-wrap:wrap;gap:6px}
+.quiz{padding:14px 16px 18px}
+.qbox{display:flex;flex-direction:column;gap:10px}
+.qn{margin:0;font:500 12px/1 var(--mono);color:var(--muted);letter-spacing:.06em}
+.qq{margin:0;font:600 17px/1.45 var(--body)}
+.qrow{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.qfb{margin:0;padding:10px 12px;border-radius:8px;background:var(--chip)}
+.qfb.ok{border-left:4px solid #2a9d8f}.qfb.warn{border-left:4px solid #e76f51}
+.ctl b{font:600 14px var(--mono);min-width:9ch}
+@media(max-width:639px){.ctl{max-width:100%;flex-wrap:wrap}.ctl .seg{flex:0 1 auto;flex-wrap:wrap;max-width:100%}}
+a{overflow-wrap:anywhere}
+
+</style></head><body>
+<div class="wrap">
+<header><div class="t">
+<span class="eyebrow" data-i="x1">Seeing Molecules · Interactive simulation · Chemometrics</span>
+<h1 data-i="x2">Volcano Lab: Real Peak or Luck?</h1>
+<p class="lede" data-i="x3">Test one thousand peaks and some will look different by chance. Two corrections help you keep the real ones.</p>
+</div><div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div></header>
+<section class="card" id="sec1"><div class="card-h"><h2 data-i="x4">1 · The same coffee, twice</h2><span class="sub" data-i="x5">Each square is one peak. Nothing is really different. Red squares have p < 0.05.</span></div>
+<div class="controls first"><div class="ctl"><label for="r_nt" data-i="x6">Peaks tested</label><input type="range" id="r_nt" data-k="nt" min="20" max="1000" step="20"><b id="v_nt"></b></div></div>
+<div class="cv-scroll"><canvas id="cv1" role="img" aria-label="Grid of tested peaks with false hits"></canvas></div>
+<div class="status"><div class="stat"><span class="k" data-i="x7">False hits</span><span class="v" id="s_fh"></span></div><div class="stat"><span class="k" data-i="x8">Expected (0.05 × tests)</span><span class="v" id="s_ex"></span></div><div class="stat"><span class="k" data-i="x9">After Bonferroni</span><span class="v" id="s_fb"></span></div></div>
+</section>
+<section class="card" id="sec2"><div class="card-h"><h2 data-i="x10">2 · Light roast against dark roast</h2><span class="sub" data-i="x11">Sixty of the 1000 peaks really differ. Teal: real hit. Red: false hit.</span></div>
+<div class="controls first"><div class="ctl"><label data-i="x12">Rule</label><div class="seg" id="g_me" data-k="me"></div></div><div class="ctl"><label for="r_fc" data-i="x13">Smallest change (log₂)</label><input type="range" id="r_fc" data-k="fc" min="0" max="2" step="0.1"><b id="v_fc"></b></div></div>
+<div class="cv-scroll"><canvas id="cv2" role="img" aria-label="Volcano plot"></canvas></div>
+<div class="status"><div class="stat"><span class="k" data-i="x14">Real hits</span><span class="v" id="s_tr"></span></div><div class="stat"><span class="k" data-i="x15">False hits</span><span class="v" id="s_fa"></span></div><div class="stat"><span class="k" data-i="x16">Real peaks missed</span><span class="v" id="s_ms"></span></div></div>
+</section>
+<section class="card" id="sec3"><div class="card-h"><h2 data-i="x17">3 · How FDR draws its line</h2><span class="sub" data-i="x18">Sort the p values from small to large. Keep everything up to the last point below the line.</span></div>
+<div class="controls first"><div class="ctl"><label for="r_al" data-i="x19">Accepted share of false hits</label><input type="range" id="r_al" data-k="al" min="0.01" max="0.2" step="0.01"><b id="v_al"></b></div></div>
+<div class="cv-scroll"><canvas id="cv3" role="img" aria-label="Benjamini-Hochberg procedure"></canvas></div>
+<div class="status"><div class="stat"><span class="k" data-i="x20">Peaks kept</span><span class="v" id="s_kp"></span></div><div class="stat"><span class="k" data-i="x21">False among them</span><span class="v" id="s_kf"></span></div><div class="stat"><span class="k" data-i="x22">p cut-off</span><span class="v" id="s_cu"></span></div></div>
+</section>
+<section class="card" id="sec4"><div class="card-h"><h2 data-i="x23">4 · Challenge</h2><span class="sub" data-i="x24">Five questions drawn from the bank. Use the simulator above to check your answer.</span></div><div class="quiz" id="quiz"></div></section>
+<section class="detail"><div class="card notes" id="notes"></div><section class="card formula"><h3 data-i="x25">Numbers behind the picture</h3><div class="row"><span class="eqb">false hits ≈ 0.05 × tests</span><span class="eqb">Bonferroni: p < 0.05 / m</span><span class="eqb">FDR: p(k) ≤ (k / m) · q</span></div><p data-i="x26">m is the number of tests and k is the rank of a p value. With m = 1000, the Bonferroni limit is 0.00005.</p></section></section>
+<section class="explain"><div class="card"><h3 data-i="x27">What p means</h3><p data-i="x28">The chance of a difference at least this large if nothing is really different.</p></div><div class="card"><h3 data-i="x29">Bonferroni</h3><p data-i="x30">Protects against even one false hit. It loses many real ones.</p></div><div class="card"><h3 data-i="x31">FDR</h3><p data-i="x32">Controls the share of false hits in your list. It suits a first search.</p></div><div class="card"><h3 data-i="x33">Size matters too</h3><p data-i="x34">Read p together with the fold change, then confirm the peak with a standard.</p></div></section>
+<section class="card simp"><h3 data-i="x35">What this model simplifies</h3><ul><li data-i="x36">Data are simulated: six cups for each group, t tests on the log₂ scale, 60 real differences.</li><li data-i="x37">Real peaks are linked to each other. The simple methods still work well in most cases.</li></ul></section>
+<footer><ol><li>Noble, W. S. How Does Multiple Testing Correction Work? Nat. Biotechnol. 2009, 27 (12), 1135–1137. DOI 10.1038/nbt1209-1135 (free: PMC2907892) <a href="https://doi.org/10.1038/nbt1209-1135">10.1038/nbt1209-1135</a></li></ol><span><a href="../" data-i="x38">All Seeing Molecules simulations</a></span><span data-i="x39">Made with AI assistance.</span></footer></div>
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+function mul(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const TX={en:{},zh:{"x1": "看見分子 · 互動模擬 · 化學計量學", "x2": "火山圖實驗室：真的還是運氣？", "x3": "檢定一千個峰，總有一些會因為運氣看起來不同。兩種校正幫你留下真的。", "x4": "1 · 同一種咖啡，量兩次", "x5": "每一格是一個峰，其實什麼都沒有不同；紅色是 p < 0.05。", "x6": "檢定的峰數", "x7": "假的發現", "x8": "預期（0.05 × 次數）", "x9": "Bonferroni 之後", "x10": "2 · 淺焙對深焙", "x11": "一千個峰裡有六十個真的不同。青綠：真的發現；紅色：假的發現。", "x12": "規則", "x13": "最小變化（log₂）", "x14": "真的發現", "x15": "假的發現", "x16": "漏掉的真峰", "x17": "3 · FDR 怎麼畫線", "x18": "把 p 值由小到大排好，保留到最後一個在線下的點為止。", "x19": "可接受的假發現比例", "x20": "保留的峰", "x21": "其中假的", "x22": "p 的門檻", "x23": "4 · 挑戰", "x24": "從題庫抽五題，可以用上面的模擬器驗證答案。", "x25": "圖背後的數字", "x26": "m 是檢定次數，k 是 p 值的排名。m = 1000 時，Bonferroni 的門檻是 0.00005。", "x27": "p 的意思", "x28": "在其實沒有差異時，看到至少這麼大差異的機率。", "x29": "Bonferroni", "x30": "連一個假發現都要避免，但會漏掉許多真的。", "x31": "FDR", "x32": "控制清單中假發現的比例，適合第一輪搜尋。", "x33": "大小也重要", "x34": "p 值要和變化倍數一起看，再用標準品確認。", "x35": "這個模型簡化了什麼", "x36": "數據為模擬：每組六杯，在 log₂ 尺度做 t 檢定，60 個真的差異。", "x37": "真實的峰彼此有關聯，但這些簡單方法多半仍然適用。", "x38": "看見分子全部互動模擬", "x39": "本頁由 AI 輔助製作。"}};const SEGS={"me": [["raw", "p < 0.05", "p < 0.05"], ["bonf", "Bonferroni", "Bonferroni"], ["fdr", "FDR 5%", "FDR 5%"]]};const CVS={"cv1": [[1100, 340], [640, 520]], "cv2": [[1100, 460], [640, 520]], "cv3": [[1100, 420], [640, 520]]};
+const nm=o=>o==null?'':typeof o!=='object'?o:Array.isArray(o)?(LANG==='en'?o[0]:o[1]):LANG==='en'?o.en:o.zh;
+const sg=(d,n=0)=>(Math.abs(d)<0.5*10**-n?'0':(d<0?'−':'+')+Math.abs(d).toFixed(n));
+const pill=(c,t)=>`<span class="pill ${c}">${t}</span>`;
+let VERT=0,FV=null;const G2={},WH={};let ink,mut,grid,en=true;
+// drawing helpers
+function T(x,s,X,Y,o={}){fnt(x,o.s||15,o.w||700,o.m);x.textAlign=o.a||'left';x.fillStyle=o.c||ink;x.fillText(s,X,Y)}
+function L(x,p,c,w=2,dash){x.save();x.strokeStyle=c||ink;x.lineWidth=w;x.lineJoin='round';x.lineCap='round';if(dash)x.setLineDash(dash);x.beginPath();p.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.stroke();x.restore()}
+function box(x,X,Y,w,h,f,s,r=10,lw=2){rr(x,X,Y,w,h,Math.min(r,w/2,h/2));if(f){x.fillStyle=f;x.fill()}if(s){x.strokeStyle=s;x.lineWidth=lw;x.stroke()}}
+// axes: returns X,Y mappers. o:{x,y,w,h,x0,x1,y0,y1,xt,yt,xl,yl,fx,fy}
+function AX(x,o){const X=v=>o.x+(v-o.x0)/(o.x1-o.x0)*o.w,Y=v=>o.y+o.h-(v-o.y0)/(o.y1-o.y0)*o.h;(o.xt||[]).forEach(v=>{L(x,[[X(v),o.y],[X(v),o.y+o.h]],grid,1);T(x,(o.fx||String)(v),X(v),o.y+o.h+20,{a:'center',c:mut,s:13,w:600,m:1})});(o.yt||[]).forEach(v=>{L(x,[[o.x,Y(v)],[o.x+o.w,Y(v)]],grid,1);T(x,(o.fy||String)(v),o.x-8,Y(v)+5,{a:'right',c:mut,s:13,w:600,m:1})});L(x,[[o.x,o.y],[o.x,o.y+o.h],[o.x+o.w,o.y+o.h]],ink,2);if(o.xl)T(x,o.xl,o.x+o.w/2,o.y+o.h+44,{a:'center',s:14});if(o.yl){x.save();x.translate(o.x-(o.yd||46),o.y+o.h/2);x.rotate(-Math.PI/2);T(x,o.yl,0,0,{a:'center',s:14});x.restore()}return{X,Y}}
+function PL(x,f,m,x0,x1,c,w=3,n=400,dash){const p=[];for(let i=0;i<=n;i++){const v=x0+(x1-x0)*i/n;p.push([m.X(v),m.Y(f(v))])}L(x,p,c,w,dash);return p}
+const S={},D={},ST={},CLICK={},FMT={},BTN={},EXTRA={};let NOTES=()=>[],BANK=[],RO=()=>({}),STEP=null;
+// small statistics kit: seeded random numbers, PCA, PLS1, t test, Benjamini-Hochberg
+const zu=s=>{let a=s;return()=>{a=(a*16807)%2147483647;return a/2147483647}},zn=s=>{const u=zu(s);return()=>Math.sqrt(-2*Math.log(u()+1e-12))*Math.cos(6.283185307*u())},zm=a=>a.reduce((x,y)=>x+y,0)/a.length,zs=a=>{const m=zm(a);return Math.sqrt(a.reduce((x,y)=>x+(y-m)*(y-m),0)/(a.length-1))};
+function zpre(X,sc){const p=X[0].length,mu=[],sd=[];for(let j=0;j<p;j++){const c=X.map(r=>r[j]);mu.push(sc==='none'?0:zm(c));const s=zs(c)||1;sd.push(sc==='auto'?s:sc==='pareto'?Math.sqrt(s):1)}return{mu,sd,Z:X.map(r=>r.map((v,j)=>(v-mu[j])/sd[j]))}}
+function zpca(X,sc='auto',k=3){const{mu,sd,Z}=zpre(X,sc),n=Z.length,p=Z[0].length;let E=Z.map(r=>r.slice());const tot=Z.reduce((a,r)=>a+r.reduce((b,v)=>b+v*v,0),0),T=[],P=[],ev=[];for(let c=0;c<Math.min(k,p,n-1);c++){let t=E.map(r=>r.reduce((a,v,j)=>a+v*(1+.37*Math.sin(j*2.3+c)),0)),w;for(let it=0;it<400;it++){w=Array(p).fill(0);for(let i=0;i<n;i++)for(let j=0;j<p;j++)w[j]+=E[i][j]*t[i];const l=Math.hypot(...w)||1;w=w.map(v=>v/l);t=E.map(r=>r.reduce((a,v,j)=>a+v*w[j],0))}let g=0;w.forEach((v,j)=>{if(Math.abs(v)>Math.abs(w[g]))g=j});if(w[g]<0){w=w.map(v=>-v);t=t.map(v=>-v)}E=E.map((r,i)=>r.map((v,j)=>v-t[i]*w[j]));T.push(t);P.push(w);ev.push(t.reduce((a,v)=>a+v*v,0)/tot)}return{T,P,ev,mu,sd,Z}}
+function zproj(m,x){const z=x.map((v,j)=>(v-m.mu[j])/m.sd[j]);return m.P.map(w=>w.reduce((a,v,j)=>a+v*z[j],0))}
+function zpls(X,y,A,sc='center'){const{mu,sd,Z}=zpre(X,sc),n=Z.length,p=Z[0].length,ym=zm(y);let E=Z.map(r=>r.slice()),f=y.map(v=>v-ym);const W=[],P=[],Q=[],T=[];for(let a=0;a<A;a++){let w=Array(p).fill(0);for(let i=0;i<n;i++)for(let j=0;j<p;j++)w[j]+=E[i][j]*f[i];const l=Math.hypot(...w)||1;w=w.map(v=>v/l);const t=E.map(r=>r.reduce((s,v,j)=>s+v*w[j],0)),tt=t.reduce((s,v)=>s+v*v,0)||1e-12,pl=Array(p).fill(0);for(let i=0;i<n;i++)for(let j=0;j<p;j++)pl[j]+=E[i][j]*t[i]/tt;const q=t.reduce((s,v,i)=>s+v*f[i],0)/tt;for(let i=0;i<n;i++){for(let j=0;j<p;j++)E[i][j]-=t[i]*pl[j];f[i]-=t[i]*q}W.push(w);P.push(pl);Q.push(q);T.push(t)}return{W,P,Q,T,mu,sd,ym}}
+function zplsp(m,x,A=m.W.length){let e=x.map((v,j)=>(v-m.mu[j])/m.sd[j]),y=m.ym;const t=[];for(let a=0;a<A;a++){const s=e.reduce((b,v,j)=>b+v*m.W[a][j],0);t.push(s);e=e.map((v,j)=>v-s*m.P[a][j]);y+=s*m.Q[a]}return{y,t}}
+function zcv(X,y,A,K=7,sc='center'){const n=X.length,out=Array(n);for(let k=0;k<K;k++){const tr=[],te=[];for(let i=0;i<n;i++)(i%K===k?te:tr).push(i);const m=zpls(tr.map(i=>X[i]),tr.map(i=>y[i]),A,sc);te.forEach(i=>out[i]=zplsp(m,X[i]).y)}return out}
+const zlg=x=>{const c=[76.18009172947146,-86.50532032941677,24.01409824083091,-1.231739572450155,.001208650973866179,-.000005395239384953];let y=x,t=x+5.5;t-=(x+.5)*Math.log(t);let s=1.000000000190015;c.forEach(v=>s+=v/++y);return-t+Math.log(2.5066282746310005*s/x)};
+function zbi(a,b,x){if(x<=0)return 0;if(x>=1)return 1;const bt=Math.exp(zlg(a+b)-zlg(a)-zlg(b)+a*Math.log(x)+b*Math.log(1-x)),cf=(a,b,x)=>{let c=1,d=1-(a+b)*x/(a+1);d=1/(Math.abs(d)<1e-30?1e-30:d);let h=d;for(let m=1;m<200;m++){let n=m*(b-m)*x/((a+2*m-1)*(a+2*m));d=1/(1+n*d||1e-30);c=1+n/c||1e-30;h*=d*c;n=-(a+m)*(a+b+m)*x/((a+2*m)*(a+2*m+1));d=1/(1+n*d||1e-30);c=1+n/c||1e-30;const q=d*c;h*=q;if(Math.abs(q-1)<1e-10)break}return h};return x<(a+1)/(a+b+2)?bt*cf(a,b,x)/a:1-bt*cf(b,a,1-x)/b}
+const ztp=(t,df)=>zbi(df/2,.5,df/(df+t*t)),ztt=(a,b)=>{const n=a.length,m=b.length,d=zm(b)-zm(a),v=((n-1)*zs(a)**2+(m-1)*zs(b)**2)/(n+m-2);return ztp(d/Math.sqrt(v*(1/n+1/m)),n+m-2)};
+function zbh(p){const n=p.length,o=p.map((v,i)=>i).sort((a,b)=>p[a]-p[b]),q=Array(n);let c=1;for(let k=n-1;k>=0;k--){c=Math.min(c,p[o[k]]*n/(k+1));q[o[k]]=c}return q}
+// 1000 peaks, light roast against dark roast, 6 cups each; the first 60 really differ. Null set: same roast twice.
+const VN=1000,VR=60,VS=(()=>{const mk=(seed,real)=>{const r=zn(seed),u=zu(seed+5),o=[];for(let i=0;i<VN;i++){const d=i<real?(u()<.5?-1:1)*(.9+1.9*u()):0,s=.28+.3*u(),a=[],b=[];for(let k=0;k<6;k++){a.push(s*r());b.push(d+s*r())}o.push({fc:zm(b)-zm(a),p:Math.max(1e-12,ztt(a,b)),real:i<real,px:u(),py:u()})}const q=zbh(o.map(v=>v.p));o.forEach((v,i)=>v.q=q[i]);return o};return{real:mk(9,VR),none:mk(8,0)}})();
+const vhit=(v,m,fc=0)=>(m==='raw'?v.p<.05:m==='bonf'?v.p<.05/VN:v.q<.05)&&Math.abs(v.fc)>=fc,vcount=(D,m,fc=0)=>{let t=0,f=0;D.forEach(v=>{if(vhit(v,m,fc))v.real?t++:f++});return{t,f,n:t+f}};
+Object.assign(S,{nt:200,me:'raw',fc:0,al:.05});FMT.nt=v=>Math.round(v)+'';FMT.fc=v=>v.toFixed(1);FMT.al=v=>(v*100).toFixed(0)+'%';
+const NT=()=>Math.max(1,Math.round(S.nt)),NO=VS.none,RE=VS.real;
+ST.fh=()=>NO.slice(0,NT()).filter(v=>v.p<.05).length+'';ST.ex=()=>(NT()*.05).toFixed(0);ST.fb=()=>NO.slice(0,NT()).filter(v=>v.p<.05/NT()).length+'';
+D.cv1=(x,W,H)=>{const nc=VERT?25:50,nr=1000/nc,s=Math.min((W-40)/nc,(H-20)/nr),x0=(W-s*nc)/2,y0=(H-s*nr)/2;for(let i=0;i<1000;i++){const on=i<NT(),h=on&&NO[i].p<.05;x.fillStyle=h?'#d6453d':on?'#b9c7cf':'rgba(120,130,140,.13)';const X=x0+(i%nc)*s,Y=y0+Math.floor(i/nc)*s;x.fillRect(X+1,Y+1,s-2.5,s-2.5)}};
+const C2=()=>vcount(RE,S.me,S.fc);ST.tr=()=>C2().t+' / 60';ST.fa=()=>C2().f+'';ST.ms=()=>60-C2().t+'';
+const cutp=m=>m==='raw'?.05:m==='bonf'?.05/1000:Math.max(0,...RE.filter(v=>v.q<.05).map(v=>v.p));
+D.cv2=(x,W,H)=>{const L=70,R=W-30,Tp=50,B=H-72,X=v=>(L+R)/2+v/3.4*(R-L)/2,Y=p=>B-Math.min(10,-Math.log10(p))/10*(B-Tp);x.beginPath();x.moveTo(L,Tp);x.lineTo(L,B);x.lineTo(R,B);x.strokeStyle=ink;x.lineWidth=3;x.stroke();[-3,-2,-1,0,1,2,3].forEach(v=>T(x,v,X(v),B+24,{a:'center',s:17,c:mut}));[0,5,10].forEach(v=>T(x,v,L-10,B-v/10*(B-Tp)+6,{a:'right',s:17,c:mut}));T(x,en?'log₂ (dark / light)':'log₂（深焙／淺焙）',(L+R)/2,B+54,{a:'center',s:19,w:800});T(x,'−log₁₀ p',L+12,Tp+4,{s:19,w:800});
+const pc=cutp(S.me);x.setLineDash([12,8]);x.strokeStyle='#4b3b8f';x.lineWidth=3;x.beginPath();x.moveTo(L,Y(pc));x.lineTo(R,Y(pc));if(S.fc>0)[-1,1].forEach(s=>{x.moveTo(X(s*S.fc),Tp);x.lineTo(X(s*S.fc),B)});x.stroke();x.setLineDash([]);
+RE.forEach(v=>{const h=vhit(v,S.me,S.fc);if(!h){x.beginPath();x.arc(X(v.fc),Y(v.p),VERT?4.5:4,0,7);x.fillStyle='rgba(120,130,140,.45)';x.fill()}});RE.forEach(v=>{if(vhit(v,S.me,S.fc))ball(x,X(v.fc),Y(v.p),VERT?8:7,v.real?'#2a9d8f':'#d6453d')});
+[[en?'real hit':'真的','#2a9d8f'],[en?'false hit':'假的','#d6453d']].forEach((q,i)=>{ball(x,W/2-120+i*150,24,9,q[1]);T(x,q[0],W/2-104+i*150,30,{s:19,w:800})})};
+const SP=RE.map(v=>v).sort((a,b)=>a.p-b.p),K=()=>{let k=0;SP.forEach((v,i)=>{if(v.p<=(i+1)/1000*S.al)k=i+1});return k};ST.kp=()=>K()+'';ST.kf=()=>SP.slice(0,K()).filter(v=>!v.real).length+'';ST.cu=()=>(K()/1000*S.al).toFixed(4);
+D.cv3=(x,W,H)=>{const L=86,R=W-30,Tp=30,B=H-72,nmax=110,pm=Math.max(.012,nmax/1000*S.al*1.15),X=i=>L+i/nmax*(R-L),Y=p=>B-Math.min(1,p/pm)*(B-Tp),k=K();if(k)box(x,L,Tp,X(k+.5)-L,B-Tp,'rgba(42,157,143,.13)',null,0,0);x.beginPath();x.moveTo(L,Tp);x.lineTo(L,B);x.lineTo(R,B);x.strokeStyle=ink;x.lineWidth=3;x.stroke();[20,40,60,80,100].forEach(v=>T(x,v,X(v),B+24,{a:'center',s:17,c:mut}));[pm/2,pm].forEach(v=>T(x,v.toFixed(3),L-8,Y(v)+6,{a:'right',s:16,c:mut}));T(x,en?'rank of the p value':'p 值的排名',(L+R)/2,B+54,{a:'center',s:19,w:800});T(x,'p',L+12,Tp+8,{s:20,w:800});x.beginPath();x.moveTo(X(0),Y(0));x.lineTo(X(nmax),Y(nmax/1000*S.al));x.strokeStyle='#4b3b8f';x.lineWidth=4;x.stroke();T(x,en?'FDR line':'FDR 線',X(nmax)-6,Y(nmax/1000*S.al)-12,{a:'right',s:19,w:800,c:'#4b3b8f'});SP.slice(0,nmax).forEach((v,i)=>{if(v.p<=pm)ball(x,X(i+1),Y(v.p),VERT?5:6,i<k?(v.real?'#2a9d8f':'#d6453d'):'#aab4bb')});if(k)T(x,(en?'keep ':'保留 ')+k,X(k/2),Tp+34,{a:'center',s:22,w:800,c:'#1f7a6f'})};
+NOTES=()=>{const c=C2(),nm={raw:'p < 0.05',bonf:'Bonferroni',fdr:'FDR 5%'}[S.me];return[en?`${NT()} tests with no real difference: about ${ST.ex()} false hits expected.`:`檢定 ${NT()} 次而其實沒有差異：預期約 ${ST.ex()} 個假發現。`,en?`${nm}: ${c.t} real and ${c.f} false hits.`:`${nm}：${c.t} 個真的、${c.f} 個假的。`,c.n?(en?`${(c.f/c.n*100).toFixed(0)}% of this list is false.`:`這份清單有 ${(c.f/c.n*100).toFixed(0)}% 是假的。`):(en?'Nothing is left.':'什麼都沒剩下。')]};
+RO=()=>({TR:C2().t+' of 60',FA:C2().f+'',FH:ST.fh(),KP:K()});
+const q=(e,z,oe,oz,a,we,wz)=>({q:{en:e,zh:z},o:{en:oe,zh:oz},a,why:{en:we,zh:wz}});
+BANK=[q('p < 0.05 means: if nothing is different, chance shows this…','p < 0.05 表示：如果沒有差異，靠運氣看到的機會…',['less than 1 time in 20','never','half of the time'],['二十次不到一次','永遠不會','一半的機會'],0,'0.05 = 1/20.','0.05 = 1/20。'),
+q('2000 tests, no real difference. Expected false hits?','檢定 2000 次，其實沒有差異，預期幾個假發現？',['100','20','0'],['100','20','0'],0,'2000 × 0.05.','2000 × 0.05。'),
+q('Bonferroni limit for 1000 tests at 0.05?','檢定 1000 次、水準 0.05，Bonferroni 門檻是？',['0.00005','0.05','50'],['0.00005','0.05','50'],0,'0.05 / 1000.','0.05 / 1000。'),
+q('An FDR of 5% means that about 5% of…','FDR 5% 表示大約 5% 的…',['the reported peaks are false','all peaks are real','the samples are bad'],['報告的峰是假的','所有的峰是真的','樣品有問題'],0,'It is a share of your list.','它是清單中的比例。'),
+q('In a volcano plot, the best candidates are…','火山圖上最好的候選者在…',['high and far from the middle','low and in the middle','at the bottom left'],['又高又遠離中間','又低又在中間','左下角'],0,'Small p and a large change.','p 小、變化大。'),
+q('The vertical axis of a volcano plot is…','火山圖的縱軸是…',['−log₁₀ p','m/z','retention time'],['−log₁₀ p','m/z','滯留時間'],0,'p = 0.001 gives 3.','p = 0.001 對應 3。'),
+q('Which rule loses the most real peaks?','哪一種規則漏掉最多真的峰？',['Bonferroni','p < 0.05','FDR 5%'],['Bonferroni','p < 0.05','FDR 5%'],0,'It is the strictest.','它最嚴格。'),
+q('log₂ change of 1 means…','log₂ 變化為 1 表示…',['two times more','ten times more','no change'],['變成兩倍','變成十倍','沒有變化'],0,'2¹ = 2.','2¹ = 2。'),
+q('You find 40 peaks at 5% FDR. Expect about…','在 FDR 5% 下找到 40 個峰，預期其中約有…',['2 false ones','20 false ones','none at all'],['2 個是假的','20 個是假的','完全沒有假的'],0,'40 × 0.05.','40 × 0.05。'),
+q('After the statistics, a candidate still needs…','統計之後，候選的峰還需要…',['confirmation with a standard','a new color','a smaller p value'],['用標準品確認','換個顏色','更小的 p 值'],0,'Statistics do not give the name.','統計不會告訴你它是誰。')];
+
+const QZ={set:[],i:0,score:0,sel:null,done:false,checked:false};
+function opts(B){return Array.isArray(B.o)?B.o:B.o[LANG]}
+function newQuiz(seed){const R=seed==null?Math.random:mul(seed);const idx=BANK.map((_,i)=>i);for(let i=idx.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]]}Object.assign(QZ,{set:idx.slice(0,5),i:0,score:0,sel:null,done:false,checked:false});drawQuiz()}
+function drawQuiz(){const el=$('quiz');if(QZ.done){el.innerHTML=`<div class="qbox"><p class="qq">${en?'Score':'得分'}: ${QZ.score} / 5</p><p>${QZ.score===5?(en?'Perfect. You can explain every step.':'全對，每一步你都說得清楚。'):(en?'Review the cards below, then try another set.':'複習下方說明卡，再挑戰一組。')}</p><button class="btn go" type="button" id="qnew">${en?'New set':'再來一組'}</button></div>`;$('qnew').onclick=()=>newQuiz();return}
+ const B=BANK[QZ.set[QZ.i]],O=opts(B);
+ el.innerHTML=`<div class="qbox"><p class="qn">${en?'Question':'第'} ${QZ.i+1}${en?' of 5':' / 5 題'} · ${en?'score':'得分'} ${QZ.score}</p><p class="qq">${nm(B.q)}</p><div class="qrow"><div class="acts">${O.map((t,i)=>`<button type="button" class="btn" data-v="${i}" aria-pressed="${QZ.sel===i}">${t}</button>`).join('')}</div></div><div class="qrow"><button class="btn go" type="button" id="qchk" ${QZ.sel!==null?'':'disabled'}>${QZ.checked?(en?'Next':'下一題'):(en?'Check':'對答案')}</button></div>${QZ.checked?`<p class="qfb ${QZ.ok?'ok':'warn'}">${QZ.ok?(en?'Correct. ':'答對了。'):(en?'Not quite. Answer: ':'再想想。答案：')+O[B.a]+(en?'. ':'。')}${nm(B.why)}</p>`:''}</div>`;
+ el.querySelectorAll('[data-v]').forEach(b=>{if(QZ.sel===+b.dataset.v){b.style.background='var(--accent)';b.style.color='var(--accent-fg)'}b.onclick=()=>{if(QZ.checked)return;QZ.sel=+b.dataset.v;drawQuiz()}});
+ $('qchk').onclick=()=>{if(!QZ.checked){QZ.ok=QZ.sel===B.a;if(QZ.ok)QZ.score++;QZ.checked=true}else{QZ.i++;QZ.sel=null;QZ.checked=false;if(QZ.i>=5)QZ.done=true}drawQuiz()}}
+function fill(){for(const k in SEGS){const e=$('g_'+k);e.innerHTML=SEGS[k].map(([v,a,b])=>`<button type="button" data-v="${v}" aria-pressed="${String(S[k])===String(v)}">${en?a:(b??a)}</button>`).join('');e.querySelectorAll('button').forEach(b=>b.onclick=()=>{const v=b.dataset.v;pick(k,v);e.querySelector(`[data-v="${v}"]`).focus()})}}
+function pick(k,v){const o={[k]:typeof S[k]==='number'?+v:v};set(EXTRA[k]?Object.assign(o,EXTRA[k](o[k])||{}):o)}
+document.querySelectorAll('input[data-k]').forEach(e=>e.oninput=()=>pick(e.dataset.k,+e.value));
+document.querySelectorAll('[data-b]').forEach(e=>e.onclick=()=>{const o=BTN[e.dataset.b]();if(o)set(o)});
+function draw(){ink=css('--cv-ink');mut=css('--cv-muted');grid=css('--cv-grid');for(const id in CVS){const x=G2[id],[w,h]=WH[id];x.clearRect(0,0,w,h);x.fillStyle=css('--cv');x.fillRect(0,0,w,h);D[id](x,w,h)}}
+function stats(){for(const k in ST)$('s_'+k).innerHTML=ST[k]();document.querySelectorAll('input[data-k]').forEach(e=>{const k=e.dataset.k;e.value=S[k];$('v_'+k).textContent=(FMT[k]||String)(S[k])});$('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${NOTES().map(s=>`<li>${s}</li>`).join('')}</ul>`}
+function set(o){Object.assign(S,o);fill();draw();stats()}
+function refresh(){const v=FV!==null?FV:innerWidth<640;VERT=v?1:0;for(const id in CVS){WH[id]=CVS[id][VERT];G2[id]=setup($(id),...WH[id]);$(id).style.minWidth=v?'0':'720px'}draw()}
+for(const id in CLICK){$(id).style.cursor='pointer';$(id).onclick=e=>{const r=$(id).getBoundingClientRect();const o=CLICK[id]((e.clientX-r.left)/r.width*WH[id][0],(e.clientY-r.top)/r.height*WH[id][1]);if(o)set(o)}}
+function applyLang(){en=LANG==='en';applyI18n(TX);fill();refresh();stats();drawQuiz()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+const RAMP=[];function tick(dt){for(let i=RAMP.length-1;i>=0;i--){const r=RAMP[i];if(r.a==null)r.a=S[r.key];r.t+=dt;const k=Math.min(1,r.t/r.d);set({[r.key]:r.a+(r.b-r.a)*(k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2)});if(k>=1)RAMP.splice(i,1)}if(STEP&&STEP(dt)){draw();stats()}}
+let lastT=performance.now();function loop(now){const dt=Math.max(0,Math.min(0.05,(now-lastT)/1000));lastT=now;if(!window.__simManual)tick(dt);requestAnimationFrame(loop)}
+window.__sim={S,set,tick,refresh,ramp(key,b,d){RAMP.push({key,a:null,b,d,t:0})},vert(v){FV=!!v;refresh()},setLang(l){LANG=l;applyLang()},ro:()=>RO(),btn:k=>{const o=BTN[k]();if(o)set(o)},quiz:QZ,newQuiz,drawQuiz};
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if((innerWidth<640?1:0)!==VERT&&FV===null)refresh()},150)});matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>draw());
+newQuiz();applyLang();document.fonts&&document.fonts.ready.then(()=>draw());requestAnimationFrame(loop);
+
+})();</script></body></html>

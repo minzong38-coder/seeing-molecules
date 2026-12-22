@@ -1,0 +1,234 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>NIR spectroscopy and PLS regression: fruit sweetness without cutting | Seeing Molecules</title>
+<meta name="description" content="Interactive simulation: near-infrared spectra of apples, a PLS model with one to twelve factors, calibration and cross-validation error, and a cold apple that fools the model. Includes a challenge mode.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+.stat .v.warn{color:var(--warn)}.stat .v.ok{color:var(--ok)}.stat .v.mid{color:var(--mid)}
+.btn.go{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn.go[disabled]{opacity:.45;cursor:default}
+.acts{display:flex;flex-wrap:wrap;gap:6px}
+.quiz{padding:14px 16px 18px}
+.qbox{display:flex;flex-direction:column;gap:10px}
+.qn{margin:0;font:500 12px/1 var(--mono);color:var(--muted);letter-spacing:.06em}
+.qq{margin:0;font:600 17px/1.45 var(--body)}
+.qrow{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.qfb{margin:0;padding:10px 12px;border-radius:8px;background:var(--chip)}
+.qfb.ok{border-left:4px solid #2a9d8f}.qfb.warn{border-left:4px solid #e76f51}
+.ctl b{font:600 14px var(--mono);min-width:9ch}
+@media(max-width:639px){.ctl{max-width:100%;flex-wrap:wrap}.ctl .seg{flex:0 1 auto;flex-wrap:wrap;max-width:100%}}
+a{overflow-wrap:anywhere}
+
+</style></head><body>
+<div class="wrap">
+<header><div class="t">
+<span class="eyebrow" data-i="x1">Seeing Molecules · Interactive simulation · Chemometrics</span>
+<h1 data-i="x2">Sweet Apple Lab: NIR and PLS</h1>
+<p class="lede" data-i="x3">Forty apples teach a model to read sweetness from light. Then you test what it really learned.</p>
+</div><div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div></header>
+<section class="card" id="sec1"><div class="card-h"><h2 data-i="x4">1 · One apple, one spectrum</h2><span class="sub" data-i="x5">Gray lines: the forty apples of the calibration. Purple: your apple.</span></div>
+<div class="controls first"><div class="ctl"><label for="r_br" data-i="x6">Sweetness, °Brix</label><input type="range" id="r_br" data-k="br" min="10" max="16" step="0.1"><b id="v_br"></b></div><div class="ctl"><label for="r_sk" data-i="x7">Scatter in the flesh</label><input type="range" id="r_sk" data-k="sk" min="0.85" max="1.3" step="0.01"><b id="v_sk"></b></div></div>
+<div class="cv-scroll"><canvas id="cv1" role="img" aria-label="Near-infrared spectrum of an apple"></canvas></div>
+<div class="status"><div class="stat"><span class="k" data-i="x8">Absorbance at 910 nm</span><span class="v" id="s_ab"></span></div><div class="stat"><span class="k" data-i="x9">How well 910 nm follows sweetness (r)</span><span class="v" id="s_co"></span></div><div class="stat"><span class="k" data-i="x10">Reading</span><span class="v" id="s_rd"></span></div></div>
+</section>
+<section class="card" id="sec2"><div class="card-h"><h2 data-i="x11">2 · Teach the model</h2><span class="sub" data-i="x12">Left: predicted against true sweetness, for hidden apples. Right: the error for each number of factors.</span></div>
+<div class="controls first"><div class="ctl"><label for="r_nf" data-i="x13">PLS factors</label><input type="range" id="r_nf" data-k="nf" min="1" max="12" step="1"><b id="v_nf"></b></div></div>
+<div class="cv-scroll"><canvas id="cv2" role="img" aria-label="PLS predictions and error curves"></canvas></div>
+<div class="status"><div class="stat"><span class="k" data-i="x14">Error of the fit</span><span class="v" id="s_ec"></span></div><div class="stat"><span class="k" data-i="x15">Error for hidden apples</span><span class="v" id="s_ev"></span></div><div class="stat"><span class="k" data-i="x16">Reading</span><span class="v" id="s_fr"></span></div></div>
+</section>
+<section class="card" id="sec3"><div class="card-h"><h2 data-i="x17">3 · Read a new apple</h2><span class="sub" data-i="x18">The model learned from apples at 17 to 23 °C. Uses the sweetness from section 1 and the factors from section 2.</span></div>
+<div class="controls first"><div class="ctl"><label for="r_T" data-i="x19">Apple temperature</label><input type="range" id="r_T" data-k="T" min="3" max="35" step="1"><b id="v_T"></b></div></div>
+<div class="cv-scroll"><canvas id="cv3" role="img" aria-label="Gauge with predicted and true sweetness"></canvas></div>
+<div class="status"><div class="stat"><span class="k" data-i="x20">Model reads</span><span class="v" id="s_pr"></span></div><div class="stat"><span class="k" data-i="x21">True value</span><span class="v" id="s_tr"></span></div><div class="stat"><span class="k" data-i="x22">Error</span><span class="v" id="s_er"></span></div><div class="stat"><span class="k" data-i="x23">Reading</span><span class="v" id="s_or"></span></div></div>
+</section>
+<section class="card" id="sec4"><div class="card-h"><h2 data-i="x24">4 · Challenge</h2><span class="sub" data-i="x25">Five questions drawn from the bank. Use the simulator above to check your answer.</span></div><div class="quiz" id="quiz"></div></section>
+<section class="detail"><div class="card notes" id="notes"></div><section class="card formula"><h3 data-i="x26">Numbers behind the picture</h3><div class="row"><span class="eqb">°Brix = b₀ + b₁A₁ + b₂A₂ + …</span><span class="eqb">RMSE = √(Σ(ŷ − y)² / n)</span></div><p data-i="x27">PLS combines the absorbances of all wavelengths into a few factors, and uses these factors to predict the sweetness.</p></section></section>
+<section class="explain"><div class="card"><h3 data-i="x28">No single peak</h3><p data-i="x29">Water, sugar and scatter overlap. The answer is in the pattern.</p></div><div class="card"><h3 data-i="x30">Reference values</h3><p data-i="x31">The model can never be better than the juice measurements it learned from.</p></div><div class="card"><h3 data-i="x32">Choose the factors</h3><p data-i="x33">Take the number with the lowest error for hidden samples, or a smaller one that is almost as good.</p></div><div class="card"><h3 data-i="x34">Stay in range</h3><p data-i="x35">New temperature, new variety or new instrument: update the calibration.</p></div></section>
+<section class="card simp"><h3 data-i="x36">What this model simplifies</h3><ul><li data-i="x37">Spectra are simulated with one water pattern, one sugar pattern, scatter and noise. Real fruit has many more components, and errors near 0.5 °Brix are typical.</li><li data-i="x38">Real methods treat the spectra first, for example with derivatives or scatter correction.</li></ul></section>
+<footer><ol><li>Song, D.-J.; Chun, S.-W.; Kim, M.-J.; Park, S.-H.; Ahn, C.-K.; Mo, C. Performance Improvement of Partial Least Squares Regression Soluble Solid Content Prediction Model Based on Adjusting Distance between Light Source and Spectral Sensor according to Apple Size. Sensors 2024, 24 (2), 316. DOI 10.3390/s24020316 (open access) <a href="https://doi.org/10.3390/s24020316">10.3390/s24020316</a></li><li>Eisenstecken, D.; Panarese, A.; Robatscher, P.; Huck, C. W.; Zanella, A.; Oberhuber, M. A Near Infrared Spectroscopy (NIRS) and Chemometric Approach to Improve Apple Fruit Quality Management: A Case Study on the Cultivars “Cripps Pink” and “Braeburn”. Molecules 2015, 20 (8), 13603–13619. DOI 10.3390/molecules200813603 (open access) <a href="https://doi.org/10.3390/molecules200813603">10.3390/molecules200813603</a></li></ol><span><a href="../" data-i="x39">All Seeing Molecules simulations</a></span><span data-i="x40">Made with AI assistance.</span></footer></div>
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+function mul(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const TX={en:{},zh:{"x1": "看見分子 · 互動模擬 · 化學計量學", "x2": "甜蘋果實驗室：近紅外光與 PLS", "x3": "用四十顆蘋果教模型從光讀出甜度，再測試它到底學會了什麼。", "x4": "1 · 一顆蘋果，一條光譜", "x5": "灰線是校正用的四十顆蘋果，紫線是你的蘋果。", "x6": "甜度，°Brix", "x7": "果肉的散射", "x8": "910 nm 的吸光度", "x9": "910 nm 跟甜度的相關（r）", "x10": "判讀", "x11": "2 · 教模型", "x12": "左：藏起來的蘋果，預測值對真實值。右：不同因子數的誤差。", "x13": "PLS 因子數", "x14": "擬合誤差", "x15": "藏起來的蘋果誤差", "x16": "判讀", "x17": "3 · 讀一顆新蘋果", "x18": "模型學過的蘋果都在 17 到 23 °C。使用第 1 部分的甜度與第 2 部分的因子數。", "x19": "蘋果溫度", "x20": "模型讀出", "x21": "真實值", "x22": "誤差", "x23": "判讀", "x24": "4 · 挑戰", "x25": "從題庫抽五題，可以用上面的模擬器驗證答案。", "x26": "圖背後的數字", "x27": "PLS 把所有波長的吸光度組合成少數幾個因子，再用這些因子預測甜度。", "x28": "沒有單一的峰", "x29": "水、糖與散射互相重疊，答案藏在整個圖樣裡。", "x30": "參考值", "x31": "模型不會比它學習時用的果汁測量值更準。", "x32": "決定因子數", "x33": "選藏起來的樣品誤差最低的因子數，或更少但幾乎一樣好的。", "x34": "不要超出範圍", "x35": "換了溫度、品種或儀器，就要更新校正。", "x36": "這個模型簡化了什麼", "x37": "光譜以一組水的圖樣、一組糖的圖樣、散射與雜訊模擬。真實水果成分多得多，常見誤差約 0.5 °Brix。", "x38": "實際方法會先處理光譜，例如微分或散射校正。", "x39": "看見分子全部互動模擬", "x40": "本頁由 AI 輔助製作。"}};const SEGS={};const CVS={"cv1": [[1100, 400], [640, 520]], "cv2": [[1100, 440], [640, 900]], "cv3": [[1100, 360], [640, 520]]};
+const nm=o=>o==null?'':typeof o!=='object'?o:Array.isArray(o)?(LANG==='en'?o[0]:o[1]):LANG==='en'?o.en:o.zh;
+const sg=(d,n=0)=>(Math.abs(d)<0.5*10**-n?'0':(d<0?'−':'+')+Math.abs(d).toFixed(n));
+const pill=(c,t)=>`<span class="pill ${c}">${t}</span>`;
+let VERT=0,FV=null;const G2={},WH={};let ink,mut,grid,en=true;
+// drawing helpers
+function T(x,s,X,Y,o={}){fnt(x,o.s||15,o.w||700,o.m);x.textAlign=o.a||'left';x.fillStyle=o.c||ink;x.fillText(s,X,Y)}
+function L(x,p,c,w=2,dash){x.save();x.strokeStyle=c||ink;x.lineWidth=w;x.lineJoin='round';x.lineCap='round';if(dash)x.setLineDash(dash);x.beginPath();p.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.stroke();x.restore()}
+function box(x,X,Y,w,h,f,s,r=10,lw=2){rr(x,X,Y,w,h,Math.min(r,w/2,h/2));if(f){x.fillStyle=f;x.fill()}if(s){x.strokeStyle=s;x.lineWidth=lw;x.stroke()}}
+// axes: returns X,Y mappers. o:{x,y,w,h,x0,x1,y0,y1,xt,yt,xl,yl,fx,fy}
+function AX(x,o){const X=v=>o.x+(v-o.x0)/(o.x1-o.x0)*o.w,Y=v=>o.y+o.h-(v-o.y0)/(o.y1-o.y0)*o.h;(o.xt||[]).forEach(v=>{L(x,[[X(v),o.y],[X(v),o.y+o.h]],grid,1);T(x,(o.fx||String)(v),X(v),o.y+o.h+20,{a:'center',c:mut,s:13,w:600,m:1})});(o.yt||[]).forEach(v=>{L(x,[[o.x,Y(v)],[o.x+o.w,Y(v)]],grid,1);T(x,(o.fy||String)(v),o.x-8,Y(v)+5,{a:'right',c:mut,s:13,w:600,m:1})});L(x,[[o.x,o.y],[o.x,o.y+o.h],[o.x+o.w,o.y+o.h]],ink,2);if(o.xl)T(x,o.xl,o.x+o.w/2,o.y+o.h+44,{a:'center',s:14});if(o.yl){x.save();x.translate(o.x-(o.yd||46),o.y+o.h/2);x.rotate(-Math.PI/2);T(x,o.yl,0,0,{a:'center',s:14});x.restore()}return{X,Y}}
+function PL(x,f,m,x0,x1,c,w=3,n=400,dash){const p=[];for(let i=0;i<=n;i++){const v=x0+(x1-x0)*i/n;p.push([m.X(v),m.Y(f(v))])}L(x,p,c,w,dash);return p}
+const S={},D={},ST={},CLICK={},FMT={},BTN={},EXTRA={};let NOTES=()=>[],BANK=[],RO=()=>({}),STEP=null;
+// small statistics kit: seeded random numbers, PCA, PLS1, t test, Benjamini-Hochberg
+const zu=s=>{let a=s;return()=>{a=(a*16807)%2147483647;return a/2147483647}},zn=s=>{const u=zu(s);return()=>Math.sqrt(-2*Math.log(u()+1e-12))*Math.cos(6.283185307*u())},zm=a=>a.reduce((x,y)=>x+y,0)/a.length,zs=a=>{const m=zm(a);return Math.sqrt(a.reduce((x,y)=>x+(y-m)*(y-m),0)/(a.length-1))};
+function zpre(X,sc){const p=X[0].length,mu=[],sd=[];for(let j=0;j<p;j++){const c=X.map(r=>r[j]);mu.push(sc==='none'?0:zm(c));const s=zs(c)||1;sd.push(sc==='auto'?s:sc==='pareto'?Math.sqrt(s):1)}return{mu,sd,Z:X.map(r=>r.map((v,j)=>(v-mu[j])/sd[j]))}}
+function zpca(X,sc='auto',k=3){const{mu,sd,Z}=zpre(X,sc),n=Z.length,p=Z[0].length;let E=Z.map(r=>r.slice());const tot=Z.reduce((a,r)=>a+r.reduce((b,v)=>b+v*v,0),0),T=[],P=[],ev=[];for(let c=0;c<Math.min(k,p,n-1);c++){let t=E.map(r=>r.reduce((a,v,j)=>a+v*(1+.37*Math.sin(j*2.3+c)),0)),w;for(let it=0;it<400;it++){w=Array(p).fill(0);for(let i=0;i<n;i++)for(let j=0;j<p;j++)w[j]+=E[i][j]*t[i];const l=Math.hypot(...w)||1;w=w.map(v=>v/l);t=E.map(r=>r.reduce((a,v,j)=>a+v*w[j],0))}let g=0;w.forEach((v,j)=>{if(Math.abs(v)>Math.abs(w[g]))g=j});if(w[g]<0){w=w.map(v=>-v);t=t.map(v=>-v)}E=E.map((r,i)=>r.map((v,j)=>v-t[i]*w[j]));T.push(t);P.push(w);ev.push(t.reduce((a,v)=>a+v*v,0)/tot)}return{T,P,ev,mu,sd,Z}}
+function zproj(m,x){const z=x.map((v,j)=>(v-m.mu[j])/m.sd[j]);return m.P.map(w=>w.reduce((a,v,j)=>a+v*z[j],0))}
+function zpls(X,y,A,sc='center'){const{mu,sd,Z}=zpre(X,sc),n=Z.length,p=Z[0].length,ym=zm(y);let E=Z.map(r=>r.slice()),f=y.map(v=>v-ym);const W=[],P=[],Q=[],T=[];for(let a=0;a<A;a++){let w=Array(p).fill(0);for(let i=0;i<n;i++)for(let j=0;j<p;j++)w[j]+=E[i][j]*f[i];const l=Math.hypot(...w)||1;w=w.map(v=>v/l);const t=E.map(r=>r.reduce((s,v,j)=>s+v*w[j],0)),tt=t.reduce((s,v)=>s+v*v,0)||1e-12,pl=Array(p).fill(0);for(let i=0;i<n;i++)for(let j=0;j<p;j++)pl[j]+=E[i][j]*t[i]/tt;const q=t.reduce((s,v,i)=>s+v*f[i],0)/tt;for(let i=0;i<n;i++){for(let j=0;j<p;j++)E[i][j]-=t[i]*pl[j];f[i]-=t[i]*q}W.push(w);P.push(pl);Q.push(q);T.push(t)}return{W,P,Q,T,mu,sd,ym}}
+function zplsp(m,x,A=m.W.length){let e=x.map((v,j)=>(v-m.mu[j])/m.sd[j]),y=m.ym;const t=[];for(let a=0;a<A;a++){const s=e.reduce((b,v,j)=>b+v*m.W[a][j],0);t.push(s);e=e.map((v,j)=>v-s*m.P[a][j]);y+=s*m.Q[a]}return{y,t}}
+function zcv(X,y,A,K=7,sc='center'){const n=X.length,out=Array(n);for(let k=0;k<K;k++){const tr=[],te=[];for(let i=0;i<n;i++)(i%K===k?te:tr).push(i);const m=zpls(tr.map(i=>X[i]),tr.map(i=>y[i]),A,sc);te.forEach(i=>out[i]=zplsp(m,X[i]).y)}return out}
+const zlg=x=>{const c=[76.18009172947146,-86.50532032941677,24.01409824083091,-1.231739572450155,.001208650973866179,-.000005395239384953];let y=x,t=x+5.5;t-=(x+.5)*Math.log(t);let s=1.000000000190015;c.forEach(v=>s+=v/++y);return-t+Math.log(2.5066282746310005*s/x)};
+function zbi(a,b,x){if(x<=0)return 0;if(x>=1)return 1;const bt=Math.exp(zlg(a+b)-zlg(a)-zlg(b)+a*Math.log(x)+b*Math.log(1-x)),cf=(a,b,x)=>{let c=1,d=1-(a+b)*x/(a+1);d=1/(Math.abs(d)<1e-30?1e-30:d);let h=d;for(let m=1;m<200;m++){let n=m*(b-m)*x/((a+2*m-1)*(a+2*m));d=1/(1+n*d||1e-30);c=1+n/c||1e-30;h*=d*c;n=-(a+m)*(a+b+m)*x/((a+2*m)*(a+2*m+1));d=1/(1+n*d||1e-30);c=1+n/c||1e-30;const q=d*c;h*=q;if(Math.abs(q-1)<1e-10)break}return h};return x<(a+1)/(a+b+2)?bt*cf(a,b,x)/a:1-bt*cf(b,a,1-x)/b}
+const ztp=(t,df)=>zbi(df/2,.5,df/(df+t*t)),ztt=(a,b)=>{const n=a.length,m=b.length,d=zm(b)-zm(a),v=((n-1)*zs(a)**2+(m-1)*zs(b)**2)/(n+m-2);return ztp(d/Math.sqrt(v*(1/n+1/m)),n+m-2)};
+function zbh(p){const n=p.length,o=p.map((v,i)=>i).sort((a,b)=>p[a]-p[b]),q=Array(n);let c=1;for(let k=n-1;k>=0;k--){c=Math.min(c,p[o[k]]*n/(k+1));q[o[k]]=c}return q}
+// simulated short-wave NIR of apples: 700-1100 nm, water band (moves with temperature), sugar C-H and O-H bands, scatter
+const WL=Array.from({length:81},(_,i)=>700+5*i),gb=(x,m,s)=>Math.exp(-((x-m)**2)/(2*s*s));
+const wband=(l,T)=>gb(l,970-.5*(T-20),24)+.32*gb(l,842,26)+.22*gb(l,745,16)+.42*gb(l,1035+30,42),sband=l=>.75*gb(l,912,17)+.55*gb(l,1008,26)+.35*gb(l,765,20)+.5*gb(l,1075,24);
+const nirA=(brix,T,b,c0,c1,r,o={})=>WL.map(l=>b*((1-brix*.012)*.62*wband(l,T)+brix*.0125*sband(l)*(o.s??1))+c0+c1*(l-900)/200+.0042*r());
+const NIRD=(()=>{const mk=(n,seed,br)=>{const u=zu(seed),r=zn(seed+9),X=[],y=[];for(let i=0;i<n;i++){const B=br?br[i]:10+6*u();X.push(nirA(B,20+6*(u()-.5),.85+.3*u(),.25+.3*u(),.10*(u()-.5),r));y.push(B+.28*r())}return{X,y}};return{cal:mk(40,31),test:mk(20,71)}})();
+const rms=(a,b)=>Math.sqrt(a.reduce((s,v,i)=>s+(v-b[i])**2,0)/a.length),corr=(a,b)=>{const x=zm(a),y=zm(b);return a.reduce((s,v,i)=>s+(v-x)*(b[i]-y),0)/((a.length-1)*zs(a)*zs(b))};
+Object.assign(S,{br:13,sk:1,nf:5,T:20});FMT.br=v=>v.toFixed(1);FMT.sk=v=>v.toFixed(2);FMT.nf=v=>Math.round(v)+'';FMT.T=v=>v.toFixed(0)+' °C';
+const {cal,test}=NIRD,PM=zpls(cal.X,cal.y,12,'center'),NF=()=>Math.max(1,Math.min(12,Math.round(S.nf))),EC=[],EV=[],CVP=[];for(let a=1;a<=12;a++){EC.push(rms(cal.X.map(x=>zplsp(PM,x,a).y),cal.y));CVP.push(zcv(cal.X,cal.y,a,10,'center'));EV.push(rms(CVP[a-1],cal.y))}
+const mine=()=>nirA(S.br,S.T,S.sk,.4,0,()=>0),R9=corr(cal.X.map(r=>r[42]),cal.y),pred=()=>zplsp(PM,mine(),NF()).y;
+const ax=(x,L,Tp,R,B,xt,yt,X,Y,xl,yl)=>{x.beginPath();x.moveTo(L,Tp);x.lineTo(L,B);x.lineTo(R,B);x.strokeStyle=ink;x.lineWidth=3;x.stroke();xt.forEach(v=>T(x,v,X(v),B+24,{a:'center',s:17,c:mut}));yt.forEach(v=>T(x,v,L-10,Y(v)+6,{a:'right',s:17,c:mut}));T(x,xl,(L+R)/2,B+54,{a:'center',s:19,w:800});T(x,yl,L+10,Tp+4,{s:19,w:800})};
+const pl=(x,p,c,w,d=[])=>{x.beginPath();p.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.strokeStyle=c;x.lineWidth=w;x.setLineDash(d);x.stroke();x.setLineDash([])};
+ST.ab=()=>mine()[42].toFixed(3);ST.co=()=>R9.toFixed(2);ST.rd=()=>pill('warn',en?'no clear sugar peak':'沒有清楚的糖峰');
+D.cv1=(x,W,H)=>{const L=70,R=W-30,Tp=30,B=H-72,X=l=>L+(l-700)/400*(R-L),Y=a=>B-(a-.2)/1.15*(B-Tp);box(x,X(900),Tp,X(925)-X(900),B-Tp,'rgba(233,196,106,.35)',null,0,0);T(x,'910 nm',X(912),Tp+(VERT?60:22),{a:'center',s:18,w:800,c:'#8a6a10'});cal.X.forEach(r=>pl(x,r.map((a,j)=>[X(WL[j]),Y(a)]),'rgba(120,130,140,.28)',1.6));ax(x,L,Tp,R,B,[700,800,900,1000,1100],['0.4','0.8','1.2'],X,Y,en?'wavelength, nm':'波長（nm）',en?'absorbance':'吸光度');pl(x,mine().map((a,j)=>[X(WL[j]),Y(a)]),'#4b3b8f',5);T(x,en?'water':'水',X(972),Y(1.28)+(VERT?14:0),{a:'center',s:19,w:800,c:'#2f6fd0'})};
+ST.ec=()=>EC[NF()-1].toFixed(2)+' °Brix';ST.ev=()=>EV[NF()-1].toFixed(2)+' °Brix';ST.fr=()=>NF()<4?pill('warn',en?'too simple':'太簡單'):NF()<=6?pill('ok',en?'good choice':'剛剛好'):pill('warn',en?'learning noise':'學到雜訊了');
+D.cv2=(x,W,H)=>{const f=(L,R,Tp,B,k)=>{if(k){const X=v=>L+(v-.5)/12*(R-L),Y=v=>B-v/2*(B-Tp);ax(x,L,Tp,R,B,[1,3,5,7,9,11],[1,2],X,Y,en?'PLS factors':'PLS 因子數',en?'error, °Brix':'誤差，°Brix');pl(x,EC.map((v,i)=>[X(i+1),Y(v)]),'#2a9d8f',5);pl(x,EV.map((v,i)=>[X(i+1),Y(v)]),'#e76f51',5);const a=NF();ball(x,X(a),Y(EC[a-1]),9,'#2a9d8f');ball(x,X(a),Y(EV[a-1]),11,'#e76f51');T(x,en?'hidden apples':'藏起來的蘋果',X(8),Y(.72),{a:'center',s:19,w:800,c:'#c2472b'});T(x,en?'fit':'擬合',X(11),Y(.13),{a:'center',s:19,w:800,c:'#1f7a6f'})}else{const X=v=>L+(v-9)/8*(R-L),Y=v=>B-(v-9)/8*(B-Tp);pl(x,[[X(9),Y(9)],[X(17),Y(17)]],mut,3,[10,8]);ax(x,L,Tp,R,B,[10,12,14,16],[10,12,14,16],X,Y,en?'true °Brix':'真實 °Brix',en?'predicted °Brix':'預測 °Brix');CVP[NF()-1].forEach((v,i)=>ball(x,X(cal.y[i]),Y(Math.max(9.1,Math.min(16.9,v))),VERT?10:9,'#e76f51'))}};if(VERT){f(70,W-30,30,H/2-80,0);f(70,W-30,H/2+30,H-72,1)}else{f(70,W/2-40,30,H-72,0);f(W/2+60,W-30,30,H-72,1)}};
+ST.pr=()=>pred().toFixed(1)+' °Brix';ST.tr=()=>S.br.toFixed(1)+' °Brix';ST.er=()=>{const e=pred()-S.br;return(e>=0?'+':'−')+Math.abs(e).toFixed(1)};ST.or=()=>S.T<15||S.T>25?pill('warn',en?'never seen this temperature':'沒看過這種溫度'):Math.abs(pred()-S.br)<.5?pill('ok',en?'reliable':'可信'):pill('warn',en?'poor model':'模型不好');
+const appleP=(x,X,Y,s,cold)=>{x.save();x.translate(X,Y);x.scale(s,s);x.beginPath();x.moveTo(0,-52);x.bezierCurveTo(-40,-86,-108,-58,-98,14);x.bezierCurveTo(-92,72,-46,106,0,88);x.bezierCurveTo(46,106,92,72,98,14);x.bezierCurveTo(108,-58,40,-86,0,-52);x.closePath();x.fillStyle=cold>0?`rgb(${214-60*cold},${69+60*cold},${61+130*cold})`:'#d6453d';x.fill();x.lineWidth=7;x.strokeStyle=ink;x.stroke();x.beginPath();x.moveTo(0,-52);x.quadraticCurveTo(6,-90,26,-104);x.stroke();x.beginPath();x.ellipse(-46,-14,14,24,.4,0,7);x.fillStyle='rgba(255,255,255,.55)';x.fill();x.restore()};
+D.cv3=(x,W,H)=>{const cold=Math.max(0,Math.min(1,(17-S.T)/12)),V=VERT,ax0=V?W/2:190,ay=V?150:H/2;appleP(x,ax0,ay,V?1.05:1.15,cold);T(x,S.T.toFixed(0)+' °C',ax0,ay+(V?142:160),{a:'center',s:26,w:800,c:cold>.1?'#2f6fd0':ink});const L=V?50:400,R=W-50,y=V?H-120:H/2+20,X=v=>L+(v-9)/9*(R-L);box(x,L,y-14,R-L,28,'rgba(120,130,140,.18)',ink,14,3);[10,12,14,16,18].forEach(v=>T(x,v,X(v),y+46,{a:'center',s:18,c:mut}));T(x,'°Brix',R,y+76,{a:'right',s:18,w:800});const p=pred(),a=X(S.br),b=X(Math.max(9,Math.min(18,p)));if(Math.abs(b-a)>8)box(x,Math.min(a,b),y-7,Math.abs(b-a),14,'#e9c46a',null,0,0);ball(x,a,y,15,'#2a9d8f');ball(x,b,y,15,'#4b3b8f');T(x,(en?'truth ':'真實 ')+S.br.toFixed(1),a,y+(V?76:80),{a:'center',s:22,w:800,c:'#1f7a6f'});T(x,(en?'light says ':'光說 ')+p.toFixed(1),Math.min(b,R-90),y-40,{a:'center',s:26,w:800,c:'#4b3b8f'})};
+NOTES=()=>[en?`At 910 nm alone, r is only ${R9.toFixed(2)}.`:`只看 910 nm，r 只有 ${R9.toFixed(2)}。`,en?`${NF()} factors: fit error ${EC[NF()-1].toFixed(2)}, hidden apples ${EV[NF()-1].toFixed(2)} °Brix.`:`${NF()} 個因子：擬合誤差 ${EC[NF()-1].toFixed(2)}，藏起來的蘋果 ${EV[NF()-1].toFixed(2)} °Brix。`,S.T<15||S.T>25?(en?'This temperature was not in the calibration.':'校正時沒有這種溫度。'):(en?'This temperature is inside the calibration range.':'這個溫度在校正範圍內。')];
+RO=()=>({RE:pred().toFixed(1)+' °Brix',TR:S.br.toFixed(1)+' °Brix',EV:EV[NF()-1].toFixed(2),EC:EC[NF()-1].toFixed(2)});
+const q=(e,z,oe,oz,a,we,wz)=>({q:{en:e,zh:z},o:{en:oe,zh:oz},a,why:{en:we,zh:wz}});
+BANK=[q('Why not use one wavelength for sugar?','為什麼不能只用一個波長測糖？',['water and scatter overlap with it','sugar does not absorb','the lamp is too weak'],['水與散射和它重疊','糖不吸收','燈太弱'],0,'The information is spread over the spectrum.','資訊分散在整條光譜裡。'),
+q('The true sweetness for the calibration comes from…','校正用的真實甜度來自…',['the juice in a refractometer','the NIR spectrum itself','the color of the skin'],['果汁的折射計測量','近紅外光譜本身','果皮的顏色'],0,'The model learns from these answers.','模型就是從這些答案學習的。'),
+q('°Brix is a measure of…','°Brix 表示…',['dissolved solids, mostly sugar','acidity','firmness'],['溶解的固形物，主要是糖','酸度','硬度'],0,'1 °Brix is about 1 g in 100 g of juice.','1 °Brix 約為 100 g 果汁中含 1 g。'),
+q('More factors always lower…','因子越多，一定會降低的是…',['the fit error','the error for new apples','the cost'],['擬合誤差','新蘋果的誤差','成本'],0,'Even when they only learn noise.','即使只是學到雜訊。'),
+q('Choose the number of factors with…','決定因子數要看…',['the hidden samples','the fit','the largest number'],['藏起來的樣品','擬合結果','最大的數字'],0,'Lowest error for samples not in the model.','不在模型裡的樣品，誤差最低。'),
+q('A cold apple reads too high because…','冷蘋果讀數偏高，是因為…',['the water band moves','it became sweeter','light is slower'],['水的吸收帶移動','它變甜了','光變慢了'],0,'The model never learned that change.','模型沒學過這種變化。'),
+q('The model works for apples. For pears you…','模型適用於蘋果，要測梨子時…',['add pears to the calibration','use it as it is','add more factors'],['把梨子加入校正','直接使用','增加因子'],0,'Teach it with scanned and measured pears.','用掃描並測量過的梨子來教它。'),
+q('Fit error 0.03, hidden error 0.50. The model…','擬合誤差 0.03，藏起來的誤差 0.50，這個模型…',['is overfitted','is excellent','has too few factors'],['過度擬合','非常好','因子太少'],0,'It learned the noise.','它把雜訊學進去了。'),
+q('Which apples should teach the model?','應該用哪些蘋果來教模型？',['sweet and sour, warm and cold','only the best ones','only one tree'],['甜的酸的、溫的冷的都要','只用最好的','只用一棵樹的'],0,'Cover everything you will measure later.','要涵蓋以後會測到的情況。'),
+q('In PLS, a factor is…','PLS 的因子是…',['a weighted mix of wavelengths','one wavelength','one apple'],['多個波長的加權組合','一個波長','一顆蘋果'],0,'It is chosen to follow the sweetness.','它是為了跟著甜度變化而選的。')];
+
+const QZ={set:[],i:0,score:0,sel:null,done:false,checked:false};
+function opts(B){return Array.isArray(B.o)?B.o:B.o[LANG]}
+function newQuiz(seed){const R=seed==null?Math.random:mul(seed);const idx=BANK.map((_,i)=>i);for(let i=idx.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]]}Object.assign(QZ,{set:idx.slice(0,5),i:0,score:0,sel:null,done:false,checked:false});drawQuiz()}
+function drawQuiz(){const el=$('quiz');if(QZ.done){el.innerHTML=`<div class="qbox"><p class="qq">${en?'Score':'得分'}: ${QZ.score} / 5</p><p>${QZ.score===5?(en?'Perfect. You can explain every step.':'全對，每一步你都說得清楚。'):(en?'Review the cards below, then try another set.':'複習下方說明卡，再挑戰一組。')}</p><button class="btn go" type="button" id="qnew">${en?'New set':'再來一組'}</button></div>`;$('qnew').onclick=()=>newQuiz();return}
+ const B=BANK[QZ.set[QZ.i]],O=opts(B);
+ el.innerHTML=`<div class="qbox"><p class="qn">${en?'Question':'第'} ${QZ.i+1}${en?' of 5':' / 5 題'} · ${en?'score':'得分'} ${QZ.score}</p><p class="qq">${nm(B.q)}</p><div class="qrow"><div class="acts">${O.map((t,i)=>`<button type="button" class="btn" data-v="${i}" aria-pressed="${QZ.sel===i}">${t}</button>`).join('')}</div></div><div class="qrow"><button class="btn go" type="button" id="qchk" ${QZ.sel!==null?'':'disabled'}>${QZ.checked?(en?'Next':'下一題'):(en?'Check':'對答案')}</button></div>${QZ.checked?`<p class="qfb ${QZ.ok?'ok':'warn'}">${QZ.ok?(en?'Correct. ':'答對了。'):(en?'Not quite. Answer: ':'再想想。答案：')+O[B.a]+(en?'. ':'。')}${nm(B.why)}</p>`:''}</div>`;
+ el.querySelectorAll('[data-v]').forEach(b=>{if(QZ.sel===+b.dataset.v){b.style.background='var(--accent)';b.style.color='var(--accent-fg)'}b.onclick=()=>{if(QZ.checked)return;QZ.sel=+b.dataset.v;drawQuiz()}});
+ $('qchk').onclick=()=>{if(!QZ.checked){QZ.ok=QZ.sel===B.a;if(QZ.ok)QZ.score++;QZ.checked=true}else{QZ.i++;QZ.sel=null;QZ.checked=false;if(QZ.i>=5)QZ.done=true}drawQuiz()}}
+function fill(){for(const k in SEGS){const e=$('g_'+k);e.innerHTML=SEGS[k].map(([v,a,b])=>`<button type="button" data-v="${v}" aria-pressed="${String(S[k])===String(v)}">${en?a:(b??a)}</button>`).join('');e.querySelectorAll('button').forEach(b=>b.onclick=()=>{const v=b.dataset.v;pick(k,v);e.querySelector(`[data-v="${v}"]`).focus()})}}
+function pick(k,v){const o={[k]:typeof S[k]==='number'?+v:v};set(EXTRA[k]?Object.assign(o,EXTRA[k](o[k])||{}):o)}
+document.querySelectorAll('input[data-k]').forEach(e=>e.oninput=()=>pick(e.dataset.k,+e.value));
+document.querySelectorAll('[data-b]').forEach(e=>e.onclick=()=>{const o=BTN[e.dataset.b]();if(o)set(o)});
+function draw(){ink=css('--cv-ink');mut=css('--cv-muted');grid=css('--cv-grid');for(const id in CVS){const x=G2[id],[w,h]=WH[id];x.clearRect(0,0,w,h);x.fillStyle=css('--cv');x.fillRect(0,0,w,h);D[id](x,w,h)}}
+function stats(){for(const k in ST)$('s_'+k).innerHTML=ST[k]();document.querySelectorAll('input[data-k]').forEach(e=>{const k=e.dataset.k;e.value=S[k];$('v_'+k).textContent=(FMT[k]||String)(S[k])});$('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${NOTES().map(s=>`<li>${s}</li>`).join('')}</ul>`}
+function set(o){Object.assign(S,o);fill();draw();stats()}
+function refresh(){const v=FV!==null?FV:innerWidth<640;VERT=v?1:0;for(const id in CVS){WH[id]=CVS[id][VERT];G2[id]=setup($(id),...WH[id]);$(id).style.minWidth=v?'0':'720px'}draw()}
+for(const id in CLICK){$(id).style.cursor='pointer';$(id).onclick=e=>{const r=$(id).getBoundingClientRect();const o=CLICK[id]((e.clientX-r.left)/r.width*WH[id][0],(e.clientY-r.top)/r.height*WH[id][1]);if(o)set(o)}}
+function applyLang(){en=LANG==='en';applyI18n(TX);fill();refresh();stats();drawQuiz()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+const RAMP=[];function tick(dt){for(let i=RAMP.length-1;i>=0;i--){const r=RAMP[i];if(r.a==null)r.a=S[r.key];r.t+=dt;const k=Math.min(1,r.t/r.d);set({[r.key]:r.a+(r.b-r.a)*(k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2)});if(k>=1)RAMP.splice(i,1)}if(STEP&&STEP(dt)){draw();stats()}}
+let lastT=performance.now();function loop(now){const dt=Math.max(0,Math.min(0.05,(now-lastT)/1000));lastT=now;if(!window.__simManual)tick(dt);requestAnimationFrame(loop)}
+window.__sim={S,set,tick,refresh,ramp(key,b,d){RAMP.push({key,a:null,b,d,t:0})},vert(v){FV=!!v;refresh()},setLang(l){LANG=l;applyLang()},ro:()=>RO(),btn:k=>{const o=BTN[k]();if(o)set(o)},quiz:QZ,newQuiz,drawQuiz};
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if((innerWidth<640?1:0)!==VERT&&FV===null)refresh()},150)});matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>draw());
+newQuiz();applyLang();document.fonts&&document.fonts.ready.then(()=>draw());requestAnimationFrame(loop);
+
+})();</script></body></html>
