@@ -178,24 +178,24 @@ function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1
 function font(x,sz,w,fam){x.font=`${w||600} ${sz}px ${fam||'Inter,"Noto Sans TC",sans-serif'}`}
 const MONO='"JetBrains Mono",monospace';
 Object.assign(TX,{zh:{eyebrow:'看見分子 · 互動模擬 · 真空系統',h1:'從一大氣壓開始抽真空',
-lede:'選一台泵，從一大氣壓開始，看壓力怎麼往下掉。一開始泵抽走的是腔體裡的氣體；後來曲線變平，因為牆壁上的水一直慢慢釋放出來。加上渦輪分子泵、把腔體烘烤過，或開一個小漏，看看最後的壓力是被哪一種氣體負載決定的。',
+lede:'選一台幫浦，從一大氣壓開始，看壓力怎麼往下掉。一開始幫浦抽走的是腔體裡的氣體；後來曲線變平，因為牆壁上的水一直慢慢釋放出來。加上渦輪分子幫浦、把腔體烘烤過，或開一個小漏，看看最後的壓力是被哪一種氣體負載決定的。',
 pdH:'1 · 抽氣曲線',pdS:'壓力對時間，兩軸都是對數。曲線下方的色帶是 4 cm 抽氣管中的流動型態。灰色曲線是同一系統沒有烘烤的情形。',
 lblV:'腔體體積',lblBake:'腔體已烘烤',lblLeak:'小漏（10⁻⁶ Torr·L/s）',run:'開始抽氣',
 stT:'時間',stP:'壓力',stF:'流動型態（Knudsen 數）',stG:'目前主要的氣體來源',stR:'抵達 10⁻⁵ Torr 的時間',stU:'24 小時後的壓力',
-chH:'2 · 抽氣管裡面',chS:'黏滯流：分子主要彼此碰撞，一起被推著走。分子流：分子只會撞牆，碰巧飛進泵口才會被抽走。',
+chH:'2 · 抽氣管裡面',chS:'黏滯流：分子主要彼此碰撞，一起被推著走。分子流：分子只會撞牆，碰巧飛進幫浦口才會被抽走。',
 fH:'模型',fP:'V 是腔體體積，S 是抽氣速率，Q 是氣體負載（Torr·L/s）。當腔體內的氣體占主導時，壓力以時間常數 V/S 呈指數下降。之後牆面放氣（主要是水）只會隨 1/t 減少，壓力也就跟著它走。Kn 小於 0.01 是黏滯流，大於 0.5 是分子流。',
-e1H:'旋轉葉片泵',e1:'偏心轉子上有可滑動的葉片，把一團氣體困住、壓縮，再經由油封閥門推出去。兩段串聯可以抽到約 10⁻³ Torr。油負責密封和潤滑，但油蒸氣可能回流到儀器那一側，而且需要定期換油。',
-e2H:'渦卷泵',e2:'兩片互相嵌合的螺旋，一片固定、一片繞行，把月牙形的氣袋一路往中心送並壓縮。氣體不接觸油，所以真空很乾淨。極限壓力比油泵稍高，頂端密封條會磨損。',
-e3H:'為什麼沒有一台泵能包辦',e3:'前級泵靠的是把像流體一樣的氣體「推」出去。低於約 10⁻³ Torr 後，已經沒有足夠的氣體可推；分子只有碰巧飛進泵口才會被抽走。渦輪分子泵這類高真空泵就是在這個區域工作，但它後面一定要接前級泵。',
+e1H:'旋轉葉片幫浦',e1:'偏心轉子上有可滑動的葉片，把一團氣體困住、壓縮，再經由油封閥門推出去。兩段串聯可以抽到約 10⁻³ Torr。油負責密封和潤滑，但油蒸氣可能回流到儀器那一側，而且需要定期換油。',
+e2H:'渦卷幫浦',e2:'兩片互相嵌合的螺旋，一片固定、一片繞行，把月牙形的氣袋一路往中心送並壓縮。氣體不接觸油，所以真空很乾淨。極限壓力比油幫浦稍高，頂端密封條會磨損。',
+e3H:'為什麼沒有一台幫浦能包辦',e3:'前級幫浦靠的是把像流體一樣的氣體「推」出去。低於約 10⁻³ Torr 後，已經沒有足夠的氣體可推；分子只有碰巧飛進幫浦口才會被抽走。渦輪分子幫浦這類高真空幫浦就是在這個區域工作，但它後面一定要接前級幫浦。',
 e4H:'為什麼最後一段要抽一整晚',e4:'水會吸附在金屬牆面上，慢慢才離開。它的放氣速率大約隨 1/t 下降，所以壓力會花好幾個小時慢慢往下爬。把腔體加熱（烘烤）可以把水趕走，讓最終壓力低好幾個數量級。',
-smH:'這個模型簡化了什麼',sm1:'泵只用固定的抽速 S₀ 和極限壓力描述。使用的典型值：隔膜泵 0.5 L/s、1 Torr；渦卷泵 4 L/s、10⁻² Torr；雙段旋轉葉片泵 4 L/s、10⁻³ Torr；渦輪分子泵 250 L/s、10⁻⁹ Torr。真實抽速曲線依型號而異。',
+smH:'這個模型簡化了什麼',sm1:'幫浦只用固定的抽速 S₀ 和極限壓力描述。使用的典型值：隔膜幫浦 0.5 L/s、1 Torr；渦卷幫浦 4 L/s、10⁻² Torr；雙段旋轉葉片幫浦 4 L/s、10⁻³ Torr；渦輪分子幫浦 250 L/s、10⁻⁹ Torr。真實抽速曲線依型號而異。',
 sm2:'牆面放氣：抽 1 小時後 2 × 10⁻⁹ Torr·L s⁻¹ cm⁻²，隨 1/t 下降；腔體表面積隨體積縮放（10 L 對應 2000 cm²）。烘烤後除以 100。實際數值與材料和使用歷史關係很大。',
-sm3:'渦輪分子泵被當成低於 1 Torr 才啟動、並聯的額外抽速。實際上它是串聯，後面由前級泵支撐。',sm4:'Kn 用 25 °C 氮氣的平均自由路徑，抽氣管直徑 4 cm。',
+sm3:'渦輪分子幫浦被當成低於 1 Torr 才啟動、並聯的額外抽速。實際上它是串聯，後面由前級幫浦支撐。',sm4:'Kn 用 25 °C 氮氣的平均自由路徑，抽氣管直徑 4 cm。',
 hub:'看見分子：全部互動模擬',ai:'本頁由 AI 輔助製作。'}});
 const CV={en:{pumps:{dia:'Diaphragm pump',scroll:'Scroll pump',rv:'Rotary vane (2-stage)',turbo:'Rotary vane + turbo'},reg:['viscous','transition','molecular'],
  src:{vol:'gas in the volume',wall:'water from the walls',leak:'the leak',pump:'pump limit (ultimate)'},t:'time',never:'not within 48 h',notesH:'What is happening',hub:''},
- zh:{pumps:{dia:'隔膜泵',scroll:'渦卷泵',rv:'旋轉葉片泵（雙段）',turbo:'旋轉葉片泵＋渦輪泵'},reg:['黏滯流','過渡流','分子流'],
- src:{vol:'腔體裡的氣體',wall:'牆面釋出的水',leak:'漏氣',pump:'泵的極限壓力'},t:'時間',never:'48 小時內達不到',notesH:'現在發生什麼事'}};
+ zh:{pumps:{dia:'隔膜幫浦',scroll:'渦卷幫浦',rv:'旋轉葉片幫浦（雙段）',turbo:'旋轉葉片幫浦＋渦輪幫浦'},reg:['黏滯流','過渡流','分子流'],
+ src:{vol:'腔體裡的氣體',wall:'牆面釋出的水',leak:'漏氣',pump:'幫浦的極限壓力'},t:'時間',never:'48 小時內達不到',notesH:'現在發生什麼事'}};
 const c=k=>CV[LANG][k];
 const PUMP={dia:{S:0.5,pu:1},scroll:{S:4,pu:1e-2},rv:{S:4,pu:1e-3},turbo:{S:4,pu:1e-3,turbo:true}};
 const S={pump:'rv',logV:1,bake:false,leak:false,cur:Math.log10(3600)};let SIM=null,GHOST=null,ST={};
@@ -230,7 +230,7 @@ function drawPD(){const x=px,ink=css('--cv-ink'),mu=css('--cv-muted'),acc=css('-
  font(x,12,600);x.textAlign='left';let lx=PL;c('reg').forEach((r,i)=>{x.fillStyle=cols[i];x.fillRect(lx,PB+52,12,12);x.fillStyle=ink;x.fillText(r,lx+16,PB+62);lx+=x.measureText(r).width+40});
  // ultimate line
  const P=PUMP[S.pump];const pu=P.turbo?1e-9:P.pu;x.setLineDash([6,6]);x.strokeStyle=mu;x.beginPath();x.moveTo(PL,Y(Math.log10(pu)));x.lineTo(PR,Y(Math.log10(pu)));x.stroke();x.setLineDash([]);
- x.fillStyle=mu;font(x,12,500);x.textAlign='right';x.fillText((LANG==='en'?'pump ultimate ':'泵的極限 ')+pStr(pu),PR-4,Y(Math.log10(pu))-6);
+ x.fillStyle=mu;font(x,12,500);x.textAlign='right';x.fillText((LANG==='en'?'pump ultimate ':'幫浦的極限 ')+pStr(pu),PR-4,Y(Math.log10(pu))-6);
  const line=(sim,col,w)=>{x.strokeStyle=col;x.lineWidth=w;x.beginPath();sim.forEach((d,i)=>{const xx=X(Math.log10(d.t)),yy=Y(Math.log10(d.p));i?x.lineTo(xx,yy):x.moveTo(xx,yy)});x.stroke()};
  if(GHOST)line(GHOST,mu,2);
  // drawn up to cursor
@@ -244,7 +244,7 @@ function drawPD(){const x=px,ink=css('--cv-ink'),mu=css('--cv-muted'),acc=css('-
 let mol=[];const R=mulberry(3);for(let i=0;i<160;i++)mol.push({x:R()*560+20,y:R()*200+70,vx:R()-.5,vy:R()-.5});
 function drawCH(dt){const x=cx,ink=css('--cv-ink'),mu=css('--cv-muted'),acc=css('--accent');x.clearRect(0,0,600,330);x.fillStyle=css('--cv');x.fillRect(0,0,600,330);
  x.strokeStyle=ink;x.lineWidth=3;x.strokeRect(10,60,560,220);x.fillStyle=css('--chip');x.fillRect(570,120,26,100);x.strokeRect(570,120,26,100);
- font(x,13,600);x.fillStyle=ink;x.textAlign='center';x.textAlign='right';x.fillText(LANG==='en'?'to pump →':'往泵 →',592,110);
+ font(x,13,600);x.fillStyle=ink;x.textAlign='center';x.textAlign='right';x.fillText(LANG==='en'?'to pump →':'往幫浦 →',592,110);
  const d=at(SIM,10**S.cur),r=regime(d.p);const n=Math.max(2,Math.min(160,Math.round(12*(Math.log10(d.p)+8))));
  const vis=r.i===0;for(let i=0;i<n;i++){const m=mol[i];if(vis){m.x+=dt*(90+20*Math.sin(i))+(R()-.5)*3;m.y+=(R()-.5)*3}else{m.x+=m.vx*dt*260;m.y+=m.vy*dt*260;if(m.y<66||m.y>274)m.vy*=-1;if(m.x<16)m.vx*=-1}
   if(m.x>566){if(m.y>124&&m.y<216){m.x=20;m.y=R()*200+70;m.vx=R()-.5;m.vy=R()-.5}else if(!vis){m.vx=-Math.abs(m.vx)}else m.x=20}
@@ -254,10 +254,10 @@ function lenS(m){if(m>=1000)return sci(m/1000,2)+' km';if(m>=1)return m.toFixed(
 function notes(){const P=PUMP[S.pump],d=at(SIM,10**S.cur),o=[],en=LANG==='en';const tau=10**S.logV/P.S;
  o.push(en?`Time constant V/S = ${tau.toFixed(tau<10?1:0)} s: while the volume gas dominates, the pressure drops by a factor e every ${tau.toFixed(tau<10?1:0)} s.`:`時間常數 V/S = ${tau.toFixed(tau<10?1:0)} 秒：腔體氣體占主導時，壓力每 ${tau.toFixed(tau<10?1:0)} 秒下降 e 倍。`);
  const s=source(d);
- if(s==='wall')o.push(en?'The curve has bent over: the pump is now mainly removing water coming off the walls, which slows as 1/t.':'曲線已經轉平：泵現在主要在抽牆面釋出的水，它隨 1/t 慢慢變少。');
- if(s==='pump')o.push(en?'The pressure has reached the pump’s own limit. A better vacuum needs a different kind of pump.':'壓力已經到了泵本身的極限。要更好的真空，得換另一種泵。');
+ if(s==='wall')o.push(en?'The curve has bent over: the pump is now mainly removing water coming off the walls, which slows as 1/t.':'曲線已經轉平：幫浦現在主要在抽牆面釋出的水，它隨 1/t 慢慢變少。');
+ if(s==='pump')o.push(en?'The pressure has reached the pump’s own limit. A better vacuum needs a different kind of pump.':'壓力已經到了幫浦本身的極限。要更好的真空，得換另一種幫浦。');
  if(s==='leak')o.push(en?'The leak now sets the pressure. Waiting longer will not help; find and fix the leak.':'現在決定壓力的是漏氣。再等也沒用，要找出漏點修好。');
- if(!P.turbo)o.push(en?'No roughing pump alone reaches high vacuum. Choose “Rotary vane + turbo” to see the next stage.':'光靠前級泵到不了高真空。選「旋轉葉片泵＋渦輪泵」看下一階段。');
+ if(!P.turbo)o.push(en?'No roughing pump alone reaches high vacuum. Choose “Rotary vane + turbo” to see the next stage.':'光靠前級幫浦到不了高真空。選「旋轉葉片幫浦＋渦輪幫浦」看下一階段。');
  else if(!S.bake)o.push(en?'Tick “baked” to see how much of the final pressure is water on the walls.':'勾選「已烘烤」，看最終壓力有多少是牆上的水造成的。');
  return o}
 function refresh(){px=setup(pd,1200,440);cx=setup(ch,600,330);SIM=simulate(S);GHOST=S.bake?simulate({...S,bake:false}):null;

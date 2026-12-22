@@ -176,20 +176,20 @@ function pStr(pT,u){u=u||'Torr';const v=u==='Torr'?pT:u==='mbar'?pT*1.33322:pT*T
 function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function font(x,sz,w,fam){x.font=`${w||600} ${sz}px ${fam||'Inter,"Noto Sans TC",sans-serif'}`}
 const MONO='"JetBrains Mono",monospace';
-Object.assign(TX,{zh:{eyebrow:'看見分子 · 互動模擬 · 真空系統',h1:'渦輪分子泵裡面發生什麼事',
-lede:'渦輪分子泵沒有閥門、也沒有油。它斜斜的葉片轉得非常快，葉片邊緣的速度和氣體分子本身差不多。一個分子晃進葉片列之後，被撞向排氣端的機會比被撞回儀器那一側大。換氣體、改轉速和葉片角度，看壓縮比怎麼變。',
+Object.assign(TX,{zh:{eyebrow:'看見分子 · 互動模擬 · 真空系統',h1:'渦輪分子幫浦裡面發生什麼事',
+lede:'渦輪分子幫浦沒有閥門、也沒有油。它斜斜的葉片轉得非常快，葉片邊緣的速度和氣體分子本身差不多。一個分子晃進葉片列之後，被撞向排氣端的機會比被撞回儀器那一側大。換氣體、改轉速和葉片角度，看壓縮比怎麼變。',
 blH:'1 · 從側面看一列轉子葉片',blS:'葉片往右移動。橘色分子來自儀器那一側（上方），青色分子來自排氣那一側（下方）。分子撞到葉片，停留一瞬間，再從移動中的葉片朝隨機方向離開。',
 lblU:'葉片速度',lblA:'葉片角度',lblN:'級數',
 stV:'分子最可能的速度',stR:'速度比（葉片 ÷ 分子）',stW:'往前通過／往回通過',stK:'單一級的壓縮比',stKN:'全部級數的壓縮比（理想）',stL:'畫面中的即時計數',
 kcH:'2 · 重的氣體好抽，輕的氣體難抽',kcS:'在目前轉速與角度下，六種氣體的單級壓縮比。用對數座標時，這些點大致落在一條對 √M 的直線上。',
 fH:'模型',fP:'W₁₂ 是從儀器端進來的分子穿過葉片列的機率，W₂₁ 是從排氣端進來的分子穿過的機率。兩者的比值，就是沒有淨氣流時單一列葉片能維持的最大壓力比。分子速度與 1/√M 成正比，所以葉片給的優勢隨 √M 增加，log K 大約和 √M 乘上葉片速度成正比。',
-e1H:'泵是怎麼組成的',e1:'一疊轉子盤，每片都有斜的葉片，以每分鐘數萬轉的速度在固定的定子盤之間旋轉；定子葉片的斜向和轉子相反。葉片尖端速度約 250 到 450 m/s。一組轉子加定子是一級，多級疊起來，壓縮比就相乘。',
-e2H:'只在分子流中有效',e2:'這招只有在分子先撞到葉片、而不是先撞到別的分子時才有用，所以平均自由路徑必須比葉片間距長。這也是渦輪分子泵需要前級泵的原因：前級泵把排氣端維持在約 10⁻² 到 1 Torr，低於這個壓力再交給渦輪分子泵。',
-e3H:'為什麼氫氣難抽',e3:'輕的分子跑得快。25 °C 時 H₂ 的速度約 1600 m/s，是葉片尖端的四倍，葉片幾乎改變不了它的方向。所以氫氣會從泵回漏，常常成為抽得很好的質譜儀裡最主要的殘餘氣體，出現在 m/z 2。',
-e4H:'渦輪分子泵之前',e4:'早期質譜儀用油擴散泵：一道熱的油蒸氣噴流把氣體分子往下撞。它沒有活動零件，抽輕氣體也不錯，但油蒸氣可能回流到真空裡污染離子源。渦輪分子泵從 1960 年代開始實用，提供乾淨、無油的高真空。',
+e1H:'幫浦是怎麼組成的',e1:'一疊轉子盤，每片都有斜的葉片，以每分鐘數萬轉的速度在固定的定子盤之間旋轉；定子葉片的斜向和轉子相反。葉片尖端速度約 250 到 450 m/s。一組轉子加定子是一級，多級疊起來，壓縮比就相乘。',
+e2H:'只在分子流中有效',e2:'這招只有在分子先撞到葉片、而不是先撞到別的分子時才有用，所以平均自由路徑必須比葉片間距長。這也是渦輪分子幫浦需要前級幫浦的原因：前級幫浦把排氣端維持在約 10⁻² 到 1 Torr，低於這個壓力再交給渦輪分子幫浦。',
+e3H:'為什麼氫氣難抽',e3:'輕的分子跑得快。25 °C 時 H₂ 的速度約 1600 m/s，是葉片尖端的四倍，葉片幾乎改變不了它的方向。所以氫氣會從幫浦回漏，常常成為抽得很好的質譜儀裡最主要的殘餘氣體，出現在 m/z 2。',
+e4H:'渦輪分子幫浦之前',e4:'早期質譜儀用油擴散幫浦：一道熱的油蒸氣噴流把氣體分子往下撞。它沒有活動零件，抽輕氣體也不錯，但油蒸氣可能回流到真空裡污染離子源。渦輪分子幫浦從 1960 年代開始實用，提供乾淨、無油的高真空。',
 smH:'這個模型簡化了什麼',sm1:'二維、無限長、厚度為零的平板葉片列，弦長是葉片間距的 1.4 倍；兩側各用 6000 個分子做蒙地卡羅模擬。',
 sm2:'氣體溫度 25 °C。分子離開葉片時，方向依餘弦分布隨機，速度是葉片本身移動座標中的熱速度。',
-sm3:'N 級的壓縮比直接取 K 的 N 次方。實際各級會互相影響，真實的泵達不到；規格表常見 N₂ 約 10⁸ 以上、H₂ 約 10³ 到 10⁵。',
+sm3:'N 級的壓縮比直接取 K 的 N 次方。實際各級會互相影響，真實的幫浦達不到；規格表常見 N₂ 約 10⁸ 以上、H₂ 約 10³ 到 10⁵。',
 sm4:'動畫是放慢的，裡面的分子只是示意；數字來自蒙地卡羅計算。',
 hub:'看見分子：全部互動模擬',ai:'本頁由 AI 輔助製作。'}});
 const GAS={H2:{M:2.016,en:'H₂',zh:'H₂'},He:{M:4.003,en:'He',zh:'He'},H2O:{M:18.02,en:'H₂O',zh:'H₂O'},N2:{M:28.01,en:'N₂',zh:'N₂'},Ar:{M:39.95,en:'Ar',zh:'Ar'},CO2:{M:44.01,en:'CO₂',zh:'CO₂'}};
@@ -233,7 +233,7 @@ function stepMol(m,dt){const g=geo(),u=S.u*VS,sg=sig(GAS[S.gas].M)*VS;let rem=dt
  m.x=((m.x%1200)+1200)%1200}
 function drawBL(){const x=bx,ink=css('--cv-ink'),mu=css('--cv-muted'),g=geo();x.clearRect(0,0,1200,440);x.fillStyle=css('--cv');x.fillRect(0,0,1200,440);
  x.fillStyle=css('--chip');x.globalAlpha=.6;x.fillRect(0,0,1200,8);x.fillRect(0,432,1200,8);x.globalAlpha=1;
- font(x,13,600);x.fillStyle=mu;x.textAlign='left';x.fillText(LANG==='en'?'↑ instrument side (high vacuum)':'↑ 儀器端（高真空）',14,26);x.fillText(LANG==='en'?'↓ exhaust side, toward the backing pump':'↓ 排氣端，接前級泵',14,424);
+ font(x,13,600);x.fillStyle=mu;x.textAlign='left';x.fillText(LANG==='en'?'↑ instrument side (high vacuum)':'↑ 儀器端（高真空）',14,26);x.fillText(LANG==='en'?'↓ exhaust side, toward the backing pump':'↓ 排氣端，接前級幫浦',14,424);
  x.textAlign='right';x.fillText((LANG==='en'?'blades move → ':'葉片移動 → ')+S.u+' m/s',1186,Y0-12);
  x.strokeStyle=ink;x.lineWidth=6;x.lineCap='round';for(let i=-2;i<1200/SP+4;i++){const xt=off%SP+i*SP;x.beginPath();x.moveTo(xt,Y0);x.lineTo(xt-g.H*g.ct,Y0+g.H);x.stroke()}
  x.setLineDash([4,6]);x.strokeStyle=mu;x.lineWidth=1;x.beginPath();x.moveTo(0,Y0);x.lineTo(1200,Y0);x.moveTo(0,Y0+g.H);x.lineTo(1200,Y0+g.H);x.stroke();x.setLineDash([]);
@@ -252,10 +252,10 @@ function drawKC(){const x=kx,ink=css('--cv-ink'),mu=css('--cv-muted'),grid=css('
 function kStr(k){if(k>1e15)return '> 10¹⁵';return sci(k,2)}
 function notes(){const en=LANG==='en',g=GAS[S.gas],r=S.u/vmp(g.M),m=MC[S.gas],h=MC.H2,n=MC.N2;const o=[];
  o.push(en?`At ${S.u} m/s the blades move at ${r.toFixed(2)} times the most probable speed of ${g.en}.`:`在 ${S.u} m/s 下，葉片速度是 ${g.zh} 最可能速度的 ${r.toFixed(2)} 倍。`);
- if(S.u===0)o.push(en?'With the rotor stopped, both directions pass equally well and K = 1: the pump only works because the blades move.':'轉子停住時，兩個方向一樣容易通過，K = 1：泵之所以能抽，就是因為葉片在動。');
+ if(S.u===0)o.push(en?'With the rotor stopped, both directions pass equally well and K = 1: the pump only works because the blades move.':'轉子停住時，兩個方向一樣容易通過，K = 1：幫浦之所以能抽，就是因為葉片在動。');
  else o.push(en?`One stage: N₂ is compressed ${n.K.toFixed(1)}×, H₂ only ${h.K.toFixed(2)}×. Over ${S.ns} stages that becomes ${kStr(n.K**S.ns)} versus ${kStr(h.K**S.ns)}.`:`單一級：N₂ 被壓縮 ${n.K.toFixed(1)} 倍，H₂ 只有 ${h.K.toFixed(2)} 倍。${S.ns} 級之後分別是 ${kStr(n.K**S.ns)} 和 ${kStr(h.K**S.ns)}。`);
  if(S.ang>45)o.push(en?'Steep blades let more gas through in both directions: more pumping speed, less compression.':'葉片越陡，兩個方向都更容易通過：抽速變大，壓縮比變小。');
- else if(S.ang<25)o.push(en?'Shallow blades block more back-flow: more compression, but less gas gets through. Real pumps use steep blades near the inlet and shallow ones near the exhaust.':'葉片越平，越能擋住回流：壓縮比變大，但能通過的氣體變少。真實的泵在入口端用較陡的葉片，在排氣端用較平的葉片。');
+ else if(S.ang<25)o.push(en?'Shallow blades block more back-flow: more compression, but less gas gets through. Real pumps use steep blades near the inlet and shallow ones near the exhaust.':'葉片越平，越能擋住回流：壓縮比變大，但能通過的氣體變少。真實的幫浦在入口端用較陡的葉片，在排氣端用較平的葉片。');
  return o}
 function refresh(){bx=setup(bl,1200,440);kx=setup(kc,600,330);const m=MC[S.gas],g=GAS[S.gas];
  ST={vmp:vmp(g.M),ratio:S.u/vmp(g.M),w12:m.w12,w21:m.w21,K:m.K,KN:m.K**S.ns};

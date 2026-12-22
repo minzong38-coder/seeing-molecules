@@ -182,11 +182,11 @@ function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';
 const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · 數據與確效',h1:'準確度與精密度',
 lede:'一瓶可樂含咖啡因 96.0 mg/L（參考值）。用 HPLC-UV 反覆測它。調整系統誤差（偏差）與隨機誤差，看結果落在哪裡：在靶上，以及成為一條鐘形曲線。',
 cH:'1 · 結果落在哪裡？',cS:'左：靶只是比喻，中心是參考值。右：同一批結果放在濃度軸上，附直方圖、平均值（珊瑚色）與參考值（金色）。',
-lB:'系統誤差（偏差）',lR:'隨機誤差（RSD）',lN:'重複次數 n',again:'再測一次',kM:'平均值',kS:'SD 與 RSD（精密度）',kB:'偏差（真確度）',kF:'落在 ±1 SD／±2 SD 內',
+lB:'系統誤差（偏差）',lR:'隨機誤差（RSD）',lN:'重複次數 n',again:'再測一次',kM:'平均值',kS:'SD 與 RSD（精密度）',kB:'偏差（正確度）',kF:'落在 ±1 SD／±2 SD 內',
 c2H:'2 · 平均能縮小散布，消不掉偏差',c2S:'測 1、2、3 … 100 次後的累積平均，帶狀區為平均 ± 2·σ/√n。隨機誤差會被平均掉；偏差不會，平均值只是穩穩地停在錯的地方。',
 fH:'圖背後的數字',fP:'每個結果 x = x_ref·(1 + 偏差) + ε，ε 取自標準差為 x_ref·RSD 的常態分布。參考值 96.0 mg/L 與所有結果皆為示意數據。兩個學生預設用固定數據：A = 104.1、104.3、103.9、104.2、104.0；B = 93、99、97、101、95 mg/L。判定採示意標準：|偏差| ≤ 3%、RSD ≤ 2%。',
 e1H:'精密度：隨機誤差',e1:'精密度是重複結果彼此有多接近。它受隨機誤差限制，隨機誤差讓結果往兩個方向散開，用標準差或 RSD 表示。',
-e2H:'真確度：系統誤差',e2:'真確度是許多結果的平均值離參考值有多近。它受系統誤差限制，系統誤差把每個結果推向同一個方向，用偏差表示（Menditto 等，2007）。',
+e2H:'正確度：系統誤差',e2:'正確度是許多結果的平均值離參考值有多近。它受系統誤差限制，系統誤差把每個結果推向同一個方向，用偏差表示（Menditto 等，2007）。',
 e3H:'準確度：兩者一起',e3:'準確度描述單一結果離真值多近。兩種誤差都會影響它，所以一個結果可能因為散布、因為偏差，或兩者一起而不準。',
 e4H:'怎麼找出偏差',e4:'重複測定看不出偏差。需要外部參考：有證標準物質、添加回收實驗，或與獨立方法比對（Thompson 等，2002）。',
 smH:'這個模型簡化了什麼',sm1:'隨機誤差假設為常態且彼此獨立；真實數據可能漂移、按日分群，或偶爾出現重大失誤。',sm2:'偏差設為固定百分比；真實偏差可能隨濃度或基質改變。',sm3:'靶是示意圖，不是數據：只有水平位置代表結果。',
@@ -241,7 +241,7 @@ function stats(){const en=LANG==='en';if(Math.abs(M.bias)<0.05){M.bias=0;M.bp=0}
  $('sB').textContent=`${M.bias>=0?'+':''}${M.bias.toFixed(1)} mg/L (${M.bp>=0?'+':''}${M.bp.toFixed(1)}%)`;$('sB').className='v '+(Math.abs(M.bp)<=3?'ok':'warn');$('sF').textContent=`${Math.round(M.in1*100)}% / ${Math.round(M.in2*100)}%`;
  const P=M.rsd<=2,T=Math.abs(M.bp)<=3;const o=[];
  o.push(en?`${M.n} results, mean ${M.m.toFixed(1)} mg/L, SD ${M.s.toFixed(2)} mg/L (RSD ${M.rsd.toFixed(1)}%).`:`${M.n} 個結果，平均 ${M.m.toFixed(1)} mg/L，SD ${M.s.toFixed(2)} mg/L（RSD ${M.rsd.toFixed(1)}%）。`);
- o.push(en?(P&&T?'Precise and true: the results agree with each other and centre on the reference value.':P?`Precise but biased: the results agree closely, yet their mean is ${Math.abs(M.bp).toFixed(1)}% off. Repeating more will not reveal or fix this.`:T?'True but imprecise: the mean is close to the reference value, but any single result may be far off.':'Neither: scattered and off-centre.'):(P&&T?'精密且真確：結果彼此一致，也集中在參考值。':P?`精密但有偏差：結果彼此很接近，平均卻偏了 ${Math.abs(M.bp).toFixed(1)}%。再多測幾次也看不出、修不好。`:T?'真確但不精密：平均接近參考值，但單一結果可能差很多。':'兩者都差：又散又偏。'));
+ o.push(en?(P&&T?'Precise and true: the results agree with each other and centre on the reference value.':P?`Precise but biased: the results agree closely, yet their mean is ${Math.abs(M.bp).toFixed(1)}% off. Repeating more will not reveal or fix this.`:T?'True but imprecise: the mean is close to the reference value, but any single result may be far off.':'Neither: scattered and off-centre.'):(P&&T?'精密且正確：結果彼此一致，也集中在參考值。':P?`精密但有偏差：結果彼此很接近，平均卻偏了 ${Math.abs(M.bp).toFixed(1)}%。再多測幾次也看不出、修不好。`:T?'正確但不精密：平均接近參考值，但單一結果可能差很多。':'兩者都差：又散又偏。'));
  if(M.n>=100)o.push(en?`For a normal distribution about 68% of results fall within ±1 SD and 95% within ±2 SD; here ${Math.round(M.in1*100)}% and ${Math.round(M.in2*100)}%.`:`常態分布約 68% 的結果落在 ±1 SD、95% 落在 ±2 SD 內；這裡是 ${Math.round(M.in1*100)}% 和 ${Math.round(M.in2*100)}%。`);
  o.push(en?`After 100 measurements the running mean is ${M.run[99].toFixed(1)} mg/L: the scatter shrinks as 1/√n, the bias stays.`:`測 100 次後累積平均是 ${M.run[99].toFixed(1)} mg/L：散布以 1/√n 縮小，偏差留著。`);
  $('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${o.map(s=>`<li>${s}</li>`).join('')}</ul>`}
