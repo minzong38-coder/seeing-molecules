@@ -1,0 +1,218 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>HPLC retention time drift: flow, mobile phase or temperature? | Seeing Molecules</title>
+<meta name="description" content="Interactive simulation: change flow, methanol content and column temperature, watch HPLC retention times move, use the dead time t0 to separate flow problems from chemistry, and test column re-equilibration. Includes a challenge mode.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+.stat .v.warn{color:var(--warn)}.stat .v.ok{color:var(--ok)}.stat .v.mid{color:var(--mid)}
+.btn.go{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn.go[disabled]{opacity:.45;cursor:default}
+.acts{display:flex;flex-wrap:wrap;gap:6px}
+.quiz{padding:14px 16px 18px}
+.qbox{display:flex;flex-direction:column;gap:10px}
+.qn{margin:0;font:500 12px/1 var(--mono);color:var(--muted);letter-spacing:.06em}
+.qq{margin:0;font:600 17px/1.45 var(--body)}
+.qrow{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.qfb{margin:0;padding:10px 12px;border-radius:8px;background:var(--chip)}
+.qfb.ok{border-left:4px solid #2a9d8f}.qfb.warn{border-left:4px solid #e76f51}
+.ctl b{font:600 14px var(--mono);min-width:9ch}
+@media(max-width:639px){.ctl{max-width:100%;flex-wrap:wrap}.ctl .seg{flex:0 1 auto;flex-wrap:wrap;max-width:100%}}
+a{overflow-wrap:anywhere}
+
+</style></head><body>
+<div class="wrap">
+<header><div class="t">
+<span class="eyebrow" data-i="x1">Seeing Molecules · Interactive simulation · Troubleshooting</span>
+<h1 data-i="x2">Retention Lab: Why Did the Peak Move?</h1>
+<p class="lede" data-i="x3">Flow, mobile phase and temperature can all push a peak to the same new time. The dead time t<sub>0</sub> tells them apart: only flow can move it.</p>
+</div><div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div></header>
+<section class="card" id="sec1"><div class="card-h"><h2 data-i="x4">1 · Three knobs, one late peak</h2><span class="sub" data-i="x5">Grey is the reference run: 1.0 mL/min, 60% methanol, 30 °C.</span></div>
+<div class="controls first"><div class="ctl"><label for="r_F" data-i="x6">Flow</label><input type="range" id="r_F" data-k="F" min="0.8" max="1.2" step="0.01"><b id="v_F"></b></div><div class="ctl"><label for="r_B" data-i="x7">Methanol</label><input type="range" id="r_B" data-k="B" min="55" max="65" step="0.1"><b id="v_B"></b></div><div class="ctl"><label for="r_Tc" data-i="x8">Temperature</label><input type="range" id="r_Tc" data-k="Tc" min="20" max="40" step="1"><b id="v_Tc"></b></div></div>
+<div class="controls"><div class="ctl"><button type="button" class="btn go" id="b_r0" data-b="r0" data-i="x9">Reset</button></div></div>
+<div class="cv-scroll"><canvas id="cv1" role="img" aria-label="Chromatogram compared with the reference run"></canvas></div>
+<div class="status"><div class="stat"><span class="k" data-i="x10">Dead time t<sub>0</sub></span><span class="v" id="s_t0"></span></div><div class="stat"><span class="k" data-i="x11">Last peak t<sub>R</sub></span><span class="v" id="s_t3"></span></div><div class="stat"><span class="k" data-i="x12">Retention factor k</span><span class="v" id="s_k3"></span></div><div class="stat"><span class="k" data-i="x13">Change in t<sub>R</sub></span><span class="v" id="s_ch"></span></div></div>
+</section>
+<section class="card" id="sec2"><div class="card-h"><h2 data-i="x14">2 · Flow or chemistry?</h2><span class="sub" data-i="x15">A fault is hidden. Compare t<sub>0</sub> and k with the reference, then choose.</span></div>
+<div class="controls first"><div class="ctl"><button type="button" class="btn go" id="b_nf" data-b="nf" data-i="x16">New hidden fault</button></div><div class="ctl"><label data-i="x17">Your answer</label><div class="seg" id="g_g" data-k="g"></div></div></div>
+<div class="cv-scroll"><canvas id="cv2" role="img" aria-label="Bars comparing dead time and retention factor with the reference"></canvas></div>
+<div class="status"><div class="stat"><span class="k" data-i="x18">t<sub>0</sub> today / reference</span><span class="v" id="s_a0"></span></div><div class="stat"><span class="k" data-i="x19">k today / reference</span><span class="v" id="s_ak"></span></div><div class="stat"><span class="k" data-i="x20">Result</span><span class="v" id="s_v"></span></div></div>
+</section>
+<section class="card" id="sec3"><div class="card-h"><h2 data-i="x21">3 · Wait the same time between gradients</h2><span class="sub" data-i="x22">Ten gradient runs. Change how many column volumes you wait before the next injection.</span></div>
+<div class="controls first"><div class="ctl"><label for="r_cv" data-i="x23">Wait, column volumes</label><input type="range" id="r_cv" data-k="cv" min="0" max="12" step="0.5"><b id="v_cv"></b></div><div class="ctl"><label data-i="x24">Waiting time</label><div class="seg" id="g_w" data-k="w"></div></div></div>
+<div class="cv-scroll"><canvas id="cv3" role="img" aria-label="Retention time of an early peak in ten gradient runs"></canvas></div>
+<div class="status"><div class="stat"><span class="k" data-i="x25">Spread, runs 2 to 10</span><span class="v" id="s_sd"></span></div><div class="stat"><span class="k" data-i="x26">Shift from run 1</span><span class="v" id="s_of"></span></div><div class="stat"><span class="k" data-i="x27">Advice</span><span class="v" id="s_ad"></span></div></div>
+</section>
+<section class="card" id="sec4"><div class="card-h"><h2 data-i="x28">4 · Challenge</h2><span class="sub" data-i="x29">Five questions drawn from the bank. Use the simulator above to check your answer.</span></div><div class="quiz" id="quiz"></div></section>
+<section class="detail"><div class="card notes" id="notes"></div><section class="card formula"><h3 data-i="x30">Numbers behind the picture</h3><div class="row"><span class="eqb">t<sub>R</sub> = t<sub>0</sub> (1 + k)</span><span class="eqb">t<sub>0</sub> = V<sub>m</sub> / F</span><span class="eqb">k × 3 for every −10% organic</span><span class="eqb">k × 0.98 per +1 °C</span></div><p data-i="x31">V<sub>m</sub> is the liquid volume inside the column, here 1.5 mL. Flow changes t<sub>0</sub> and every peak by the same factor and leaves k alone. Organic solvent and temperature change k and leave t<sub>0</sub> alone. The factor 3 is a rule of thumb; real compounds range from about 2 to 4.</p></section></section>
+<section class="explain"><div class="card"><h3 data-i="x32">t<sub>0</sub> moved: check the flow</h3><p data-i="x33">Look for a leak or a pump setting. Measure the flow with a volumetric flask and a stopwatch.</p></div><div class="card"><h3 data-i="x34">t<sub>0</sub> stayed: check the chemistry</h3><p data-i="x35">Make fresh mobile phase first. One percent of methanol is enough to move a late peak by more than a minute.</p></div><div class="card"><h3 data-i="x36">Control the temperature</h3><p data-i="x37">Retention changes about 2% per degree. Set the oven a little above room temperature, 30 to 35 °C or higher, and let it settle.</p></div><div class="card"><h3 data-i="x38">Gradients: be consistent</h3><p data-i="x39">A short wait can still give repeatable times, as long as every run waits the same.</p></div></section>
+<section class="card simp"><h3 data-i="x40">What this model simplifies</h3><ul><li data-i="x41">Every compound follows the same factor of 3 and 2% per degree.</li><li data-i="x42">pH effects are not included; they matter for acids and bases.</li><li data-i="x43">The re-equilibration curve is illustrative.</li></ul></section>
+<footer><ol><li>Dolan, J. W. Troubleshooting Basics, Part III: Retention Problems. LCGC North Am. 2011, 29 (12). <a href="https://chromatographyonline.com/view/troubleshooting-basics-part-iii-retention-problems">https://chromatographyonline.com/view/troubleshooting-basics-part-iii-retention-problems</a></li><li>Dolan, J. W. The Power of Mobile Phase Strength. LCGC North Am. 2006, 24 (6). <a href="https://www.chromatographyonline.com/view/power-mobile-phase-strength">https://www.chromatographyonline.com/view/power-mobile-phase-strength</a></li><li>Stoll, D. R.; Seidl, C. Column Re-equilibration Following Gradient Elution: How Long Is Long Enough? Part I. LCGC North Am. 2019, 37 (11). <a href="https://www.chromatographyonline.com/view/column-re-equilibration-following-gradient-elution-how-long-long-enough-part-i-reversed-phase-and-hi">https://www.chromatographyonline.com/view/column-re-equilibration-following-gradient-elution-how-long-long-enough-part-i-reversed-phase-and-hi</a></li></ol><span><a href="../" data-i="x44">All Seeing Molecules simulations</a></span><span data-i="x45">Made with AI assistance.</span></footer></div>
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+function mul(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const TX={en:{},zh:{"x1": "看見分子 · 互動模擬 · 故障排除", "x2": "滯留時間實驗台：波峰為什麼跑掉？", "x3": "流速、移動相和溫度，都可能把波峰推到同一個新位置。無效時間 t<sub>0</sub> 可以分辨它們：只有流速能移動它。", "x4": "1 · 三個旋鈕，同一個遲到的峰", "x5": "灰色是參考層析圖：1.0 mL/min、60% 甲醇、30 °C。", "x6": "流速", "x7": "甲醇", "x8": "溫度", "x9": "重設", "x10": "無效時間 t<sub>0</sub>", "x11": "最後一個峰 t<sub>R</sub>", "x12": "滯留因子 k", "x13": "t<sub>R</sub> 的變化", "x14": "2 · 流速問題還是化學問題？", "x15": "藏了一個故障。比較 t<sub>0</sub> 和 k 與參考值，再作答。", "x16": "換一個故障", "x17": "你的答案", "x18": "t<sub>0</sub> 今天／參考", "x19": "k 今天／參考", "x20": "結果", "x21": "3 · 每次梯度之間等一樣久", "x22": "連續十次梯度分析。改變每次注射前等待的管柱體積數。", "x23": "等待，管柱體積數", "x24": "等待時間", "x25": "第 2～10 次的散布", "x26": "和第 1 次的差距", "x27": "建議", "x28": "4 · 挑戰", "x29": "從題庫抽五題，可以用上面的模擬器驗證答案。", "x30": "圖背後的數字", "x31": "V<sub>m</sub> 是管柱內的液體體積，這裡是 1.5 mL。流速讓 t<sub>0</sub> 和每個峰以相同倍數改變，k 不變。有機相比例和溫度改變 k，t<sub>0</sub> 不變。3 倍是經驗法則，實際化合物大約在 2 到 4 倍之間。", "x32": "t<sub>0</sub> 動了：檢查流速", "x33": "找漏液、看幫浦設定。用量瓶和碼錶實際量一次流速。", "x34": "t<sub>0</sub> 沒動：檢查化學條件", "x35": "先重新配製移動相。只差 1% 甲醇，就足以讓後面的峰移動超過一分鐘。", "x36": "控制溫度", "x37": "每度大約改變 2%。烘箱設在比室溫略高，30 到 35 °C 以上，並等它穩定。", "x38": "梯度分析：保持一致", "x39": "等待時間短也可以得到重複性很好的結果，前提是每一次都等一樣久。", "x40": "這個模型簡化了什麼", "x41": "所有化合物都套用相同的 3 倍與每度 2%。", "x42": "未計入 pH 的影響；對酸和鹼很重要。", "x43": "再平衡曲線為示意。", "x44": "看見分子全部互動模擬", "x45": "本頁由 AI 輔助製作。"}};const SEGS={"g": [["x", "not yet", "還沒選"], ["f", "flow", "流速"], ["c", "mobile phase or temperature", "移動相或溫度"]], "w": [["s", "same every run", "每次相同"], ["r", "different every run", "每次不同"]]};const CVS={"cv1": [[1100, 400], [640, 520]], "cv2": [[1100, 360], [640, 520]], "cv3": [[1100, 360], [640, 480]]};
+const nm=o=>o==null?'':typeof o!=='object'?o:Array.isArray(o)?(LANG==='en'?o[0]:o[1]):LANG==='en'?o.en:o.zh;
+const sg=(d,n=0)=>(Math.abs(d)<0.5*10**-n?'0':(d<0?'−':'+')+Math.abs(d).toFixed(n));
+const pill=(c,t)=>`<span class="pill ${c}">${t}</span>`;
+let VERT=0,FV=null;const G2={},WH={};let ink,mut,grid,en=true;
+// drawing helpers
+function T(x,s,X,Y,o={}){fnt(x,o.s||15,o.w||700,o.m);x.textAlign=o.a||'left';x.fillStyle=o.c||ink;x.fillText(s,X,Y)}
+function L(x,p,c,w=2,dash){x.save();x.strokeStyle=c||ink;x.lineWidth=w;x.lineJoin='round';x.lineCap='round';if(dash)x.setLineDash(dash);x.beginPath();p.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.stroke();x.restore()}
+function box(x,X,Y,w,h,f,s,r=10,lw=2){rr(x,X,Y,w,h,Math.min(r,w/2,h/2));if(f){x.fillStyle=f;x.fill()}if(s){x.strokeStyle=s;x.lineWidth=lw;x.stroke()}}
+// axes: returns X,Y mappers. o:{x,y,w,h,x0,x1,y0,y1,xt,yt,xl,yl,fx,fy}
+function AX(x,o){const X=v=>o.x+(v-o.x0)/(o.x1-o.x0)*o.w,Y=v=>o.y+o.h-(v-o.y0)/(o.y1-o.y0)*o.h;(o.xt||[]).forEach(v=>{L(x,[[X(v),o.y],[X(v),o.y+o.h]],grid,1);T(x,(o.fx||String)(v),X(v),o.y+o.h+20,{a:'center',c:mut,s:13,w:600,m:1})});(o.yt||[]).forEach(v=>{L(x,[[o.x,Y(v)],[o.x+o.w,Y(v)]],grid,1);T(x,(o.fy||String)(v),o.x-8,Y(v)+5,{a:'right',c:mut,s:13,w:600,m:1})});L(x,[[o.x,o.y],[o.x,o.y+o.h],[o.x+o.w,o.y+o.h]],ink,2);if(o.xl)T(x,o.xl,o.x+o.w/2,o.y+o.h+44,{a:'center',s:14});if(o.yl){x.save();x.translate(o.x-(o.yd||46),o.y+o.h/2);x.rotate(-Math.PI/2);T(x,o.yl,0,0,{a:'center',s:14});x.restore()}return{X,Y}}
+function PL(x,f,m,x0,x1,c,w=3,n=400,dash){const p=[];for(let i=0;i<=n;i++){const v=x0+(x1-x0)*i/n;p.push([m.X(v),m.Y(f(v))])}L(x,p,c,w,dash);return p}
+const S={},D={},ST={},CLICK={},FMT={},BTN={},EXTRA={};let NOTES=()=>[],BANK=[],RO=()=>({}),STEP=null;
+Object.assign(S,{F:1,B:60,Tc:30,hf:'f',hv:.9,g:'x',cv:2,w:'s'});
+const K0=[2,5,9],NMs=[{en:'1',zh:'1'},{en:'2',zh:'2'},{en:'3',zh:'3'}],t0f=o=>1.5/o.F,kf=(i,o)=>K0[i]*Math.pow(3,-(o.B-60)/10)*Math.pow(.98,o.Tc-30),tR=(i,o)=>t0f(o)*(1+kf(i,o)),RF={F:1,B:60,Tc:30};
+const gs=(x,m,s)=>Math.exp(-.5*((x-m)/s)**2),chr=(x,o)=>{let y=.16*gs(x,t0f(o),.05);[.9,.78,.66].forEach((h,i)=>{const t=tR(i,o);y+=h*gs(x,t,.022*t+.02)});return y};
+FMT.F=v=>v.toFixed(2)+' mL/min';FMT.B=v=>v.toFixed(1)+'%';FMT.Tc=v=>v.toFixed(0)+' °C';FMT.cv=v=>v.toFixed(1);BTN.r0=()=>({F:1,B:60,Tc:30});
+ST.t0=()=>t0f(S).toFixed(2)+(en?' min':' 分鐘');ST.t3=()=>tR(2,S).toFixed(1)+(en?' min':' 分鐘');ST.k3=()=>kf(2,S).toFixed(1);ST.ch=()=>{const d=(tR(2,S)/15-1)*100;return (d>=0?'+':'−')+Math.abs(d).toFixed(0)+'%'};
+D.cv1=(x,W,H)=>{const m=AX(x,{x:70,y:34,w:W-110,h:H-104,x0:0,x1:26,y0:0,y1:1.1,xt:[0,5,10,15,20,25],yt:[],xl:en?'time, min':'時間，分鐘',yl:en?'signal':'訊號'});PL(x,v=>chr(v,RF),m,0,26,'rgba(110,125,135,.55)',3,1300);PL(x,v=>chr(v,S),m,0,26,'#e76f51',4,1300);const a=t0f(S);L(x,[[m.X(a),m.Y(0)],[m.X(a),m.Y(.42)]],'#7a5cc4',2,[5,5]);T(x,'t₀',m.X(a),m.Y(.45),{a:'center',s:17,w:800,c:'#7a5cc4'});[.9,.78,.66].forEach((h,i)=>T(x,tR(i,S).toFixed(1),m.X(Math.min(25,tR(i,S))),m.Y(h)-12,{a:'center',s:16,w:800,c:'#c2573a'}))};
+const HF=()=>S.hf==='f'?{F:S.hv,B:60,Tc:30}:S.hf==='b'?{F:1,B:60+S.hv,Tc:30}:{F:1,B:60,Tc:30+S.hv};
+BTN.nf=()=>{const u=Math.random(),s=Math.random()<.5?-1:1;return u<.45?{hf:'f',hv:1+s*(.05+Math.random()*.1),g:'x'}:u<.75?{hf:'b',hv:s*(1+Math.random()*1.5),g:'x'}:{hf:'t',hv:s*(5+Math.random()*4),g:'x'}};
+const r0=()=>t0f(HF())/1.5,rk=()=>kf(2,HF())/9;ST.a0=()=>'× '+r0().toFixed(2);ST.ak=()=>'× '+rk().toFixed(2);const right=()=>(S.hf==='f'?'f':'c')===S.g;ST.v=()=>S.g==='x'?(en?'choose an answer':'請先作答'):right()?pill('ok',en?'correct':'答對了'):pill('warn',en?'look at t₀ again':'再看一次 t₀');
+D.cv2=(x,W,H)=>{const o=HF(),c=[[en?'dead time t₀':'無效時間 t₀',1.5,t0f(o),'min'],[en?'last peak':'最後一個峰',15,tR(2,o),'min'],[en?'retention factor k':'滯留因子 k',9,kf(2,o),'']];const cw=VERT?W-60:(W-80)/3,ch=VERT?(H-20)/3:H-30;c.forEach((q,i)=>{const X0=VERT?30:30+i*(cw+10),Y0=VERT?10+i*ch:14,mv=Math.abs(q[2]/q[1]-1)>.02;box(x,X0,Y0,cw-6,ch-10,css('--panel'),mv?css('--warn'):css('--ok'),12,2.5);T(x,q[0],X0+18,Y0+30,{s:17,w:800});const bw=cw-150,mx=q[1]*1.4,by=Y0+(VERT?46:ch*.3),bh=VERT?34:44,gap=VERT?44:ch*.27;[[en?'ref':'參考',q[1],'#9fb0ba'],[en?'today':'今天',q[2],mv?'#e76f51':'#2f8f5b']].forEach((b,j)=>{T(x,b[0],X0+16,by+j*gap+bh*.65,{s:14,c:mut});box(x,X0+62,by+j*gap,Math.min(1,b[1]/mx)*bw,bh,b[2],ink,6,2);T(x,b[1].toFixed(q[1]<5?2:1),X0+70+Math.min(1,b[1]/mx)*bw,by+j*gap+bh*.68,{s:16,w:800,m:1})});if(!VERT)T(x,mv?(en?'moved':'有變'):(en?'unchanged':'沒變'),X0+18,Y0+ch-34,{s:17,w:800,c:mv?css('--warn'):css('--ok')})})};
+const RN=[.1,.8,.35,.95,.2,.6,.05,.75,.45,.9],sh=c=>.42*Math.exp(-c/1.3),run=i=>i===0?3:3-sh(S.w==='s'?S.cv:Math.max(0,S.cv*(.15+1.7*RN[i])));
+const spr=()=>{const v=[];for(let i=1;i<10;i++)v.push(run(i));return Math.max(...v)-Math.min(...v)};ST.sd=()=>spr().toFixed(2)+(en?' min':' 分鐘');ST.of=()=>'−'+(3-run(1)).toFixed(2)+(en?' min':' 分鐘');ST.ad=()=>S.w==='r'&&spr()>.03?pill('warn',en?'fix the waiting time':'把等待時間固定'):S.cv<1?pill('warn',en?'wait a little longer':'再等久一點'):pill('ok',en?'repeatable':'重複性良好');
+D.cv3=(x,W,H)=>{const m=AX(x,{x:90,y:26,w:W-130,h:H-96,x0:.4,x1:10.6,y0:2.5,y1:3.1,xt:[1,2,3,4,5,6,7,8,9,10],yt:[2.6,2.8,3.0],xl:en?'run number':'第幾次分析',yl:en?'retention time, min':'滯留時間，分鐘'});L(x,[[m.X(.4),m.Y(3)],[m.X(10.6),m.Y(3)]],css('--ok'),2,[8,7]);for(let i=0;i<10;i++)ball(x,m.X(i+1),m.Y(run(i)),11,i?(S.w==='r'?'#e76f51':'#1f7a8c'):'#e9c46a',ink);T(x,en?'run 1: column rested for a long time':'第 1 次：管柱平衡了很久',m.X(1)+18,m.Y(3)-12,{s:14,c:mut})};
+NOTES=()=>{const f=Math.abs(S.F-1)>.004,b=Math.abs(S.B-60)>.04,t=Math.abs(S.Tc-30)>.4,o=[];o.push(!f&&!b&&!t?(en?'Reference conditions. Move one knob at a time.':'目前是參考條件，一次只動一個旋鈕。'):f&&!b&&!t?(en?'Only the flow changed: t₀ moved and k stayed at 9.0.':'只有流速改變：t₀ 動了，k 仍是 9.0。'):!f?(en?'t₀ did not move. The peaks moved because k changed.':'t₀ 沒有動，波峰移動是因為 k 改變了。'):(en?'Several knobs changed. Real troubleshooting changes one thing at a time.':'同時改了好幾個旋鈕。實際排除故障時，一次只改一件事。'));o.push(en?`Last peak: ${tR(2,S).toFixed(1)} min instead of 15.0.`:`最後一個峰：${tR(2,S).toFixed(1)} 分鐘，參考值是 15.0。`);o.push(S.w==='s'?(en?'Same waiting time: runs 2 to 10 agree with each other.':'等待時間相同：第 2 到 10 次彼此一致。'):(en?'Different waiting times scatter the results.':'等待時間不同，結果就分散。'));return o};
+RO=()=>({F:S.F.toFixed(2),B:S.B.toFixed(1)+'%',TC:S.Tc.toFixed(0)+' °C',T3:tR(2,S).toFixed(1)+' min',T0:t0f(S).toFixed(2)+' min'});
+const q=(e,z,oe,oz,a,we,wz)=>({q:{en:e,zh:z},o:{en:oe,zh:oz},a,why:{en:we,zh:wz}});
+BANK=[q('t₀ and every peak are 10% late. Suspect…','t₀ 和每個峰都晚了 10%，要懷疑…',['the flow','the pH','the lamp'],['流速','pH','燈管'],0,'Only flow can move t₀.','只有流速能移動 t₀。'),
+q('t₀ is the same, but the late peaks are later. Suspect…','t₀ 沒變，後面的峰卻更晚，要懷疑…',['a leak','mobile phase or temperature','the detector'],['漏液','移動相或溫度','偵測器'],1,'k changed, so it is chemistry or temperature.','k 改變了，所以是化學條件或溫度。'),
+q('The organic part drops by 10%. k becomes about…','有機相比例少 10%，k 大約變成…',['1.1 times','3 times','10 times'],['1.1 倍','3 倍','10 倍'],1,'This is the rule of three.','這就是三倍法則。'),
+q('The column gets 1 °C warmer. k changes by about…','管柱溫度升高 1 °C，k 大約改變…',['−2%','−20%','+10%'],['−2%','−20%','+10%'],0,'About 2% per degree.','每度大約 2%。'),
+q('t₀ is 1.5 min and k is 9. The peak comes at…','t₀ 是 1.5 分鐘，k 是 9，波峰出現在…',['10.5 min','13.5 min','15.0 min'],['10.5 分鐘','13.5 分鐘','15.0 分鐘'],2,'1.5 × (1 + 9) = 15.0.','1.5 × (1 + 9) = 15.0。'),
+q('How can you check the real flow?','怎麼確認真正的流速？',['volumetric flask and stopwatch','a longer column','a new vial'],['量瓶加碼錶','換長一點的管柱','換樣品瓶'],0,'Collect the eluent for a measured time.','在固定時間內收集流出液。'),
+q('A methanol bottle stood open overnight. The peaks will probably be…','裝甲醇水的瓶子開著放一晚，波峰可能會…',['earlier','later','unchanged'],['提早','延後','不變'],1,'Methanol evaporates first, so the mobile phase gets weaker.','甲醇先揮發，移動相變弱，滯留變長。'),
+q('Gradient runs: what gives repeatable times?','梯度分析：怎樣才有好的重複性？',['the same wait every run','no wait at all','a random wait'],['每次等一樣久','完全不等','隨意等'],0,'Consistency matters more than a very long wait.','一致比等很久更重要。'),
+q('A buffer controls pH best when the pH is…','緩衝液在什麼 pH 範圍效果最好？',['within 1 unit of its pKa','4 units away','exactly 7'],['pKa 上下 1 以內','差 4 個單位','剛好 7'],0,'Away from the pKa, small errors move the pH a lot.','離 pKa 太遠，小誤差就會讓 pH 大幅改變。'),
+q('First step when only k has changed?','只有 k 改變時，第一步是…',['make fresh mobile phase','replace the pump','change the lamp'],['重新配製移動相','換幫浦','換燈管'],0,'It is the cheapest and the most common fix.','這是最便宜也最常見的解法。')];
+
+const QZ={set:[],i:0,score:0,sel:null,done:false,checked:false};
+function opts(B){return Array.isArray(B.o)?B.o:B.o[LANG]}
+function newQuiz(seed){const R=seed==null?Math.random:mul(seed);const idx=BANK.map((_,i)=>i);for(let i=idx.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]]}Object.assign(QZ,{set:idx.slice(0,5),i:0,score:0,sel:null,done:false,checked:false});drawQuiz()}
+function drawQuiz(){const el=$('quiz');if(QZ.done){el.innerHTML=`<div class="qbox"><p class="qq">${en?'Score':'得分'}: ${QZ.score} / 5</p><p>${QZ.score===5?(en?'Perfect. You can explain every step.':'全對，每一步你都說得清楚。'):(en?'Review the cards below, then try another set.':'複習下方說明卡，再挑戰一組。')}</p><button class="btn go" type="button" id="qnew">${en?'New set':'再來一組'}</button></div>`;$('qnew').onclick=()=>newQuiz();return}
+ const B=BANK[QZ.set[QZ.i]],O=opts(B);
+ el.innerHTML=`<div class="qbox"><p class="qn">${en?'Question':'第'} ${QZ.i+1}${en?' of 5':' / 5 題'} · ${en?'score':'得分'} ${QZ.score}</p><p class="qq">${nm(B.q)}</p><div class="qrow"><div class="acts">${O.map((t,i)=>`<button type="button" class="btn" data-v="${i}" aria-pressed="${QZ.sel===i}">${t}</button>`).join('')}</div></div><div class="qrow"><button class="btn go" type="button" id="qchk" ${QZ.sel!==null?'':'disabled'}>${QZ.checked?(en?'Next':'下一題'):(en?'Check':'對答案')}</button></div>${QZ.checked?`<p class="qfb ${QZ.ok?'ok':'warn'}">${QZ.ok?(en?'Correct. ':'答對了。'):(en?'Not quite. Answer: ':'再想想。答案：')+O[B.a]+(en?'. ':'。')}${nm(B.why)}</p>`:''}</div>`;
+ el.querySelectorAll('[data-v]').forEach(b=>{if(QZ.sel===+b.dataset.v){b.style.background='var(--accent)';b.style.color='var(--accent-fg)'}b.onclick=()=>{if(QZ.checked)return;QZ.sel=+b.dataset.v;drawQuiz()}});
+ $('qchk').onclick=()=>{if(!QZ.checked){QZ.ok=QZ.sel===B.a;if(QZ.ok)QZ.score++;QZ.checked=true}else{QZ.i++;QZ.sel=null;QZ.checked=false;if(QZ.i>=5)QZ.done=true}drawQuiz()}}
+function fill(){for(const k in SEGS){const e=$('g_'+k);e.innerHTML=SEGS[k].map(([v,a,b])=>`<button type="button" data-v="${v}" aria-pressed="${String(S[k])===String(v)}">${en?a:(b??a)}</button>`).join('');e.querySelectorAll('button').forEach(b=>b.onclick=()=>{const v=b.dataset.v;pick(k,v);e.querySelector(`[data-v="${v}"]`).focus()})}}
+function pick(k,v){const o={[k]:typeof S[k]==='number'?+v:v};set(EXTRA[k]?Object.assign(o,EXTRA[k](o[k])||{}):o)}
+document.querySelectorAll('input[data-k]').forEach(e=>e.oninput=()=>pick(e.dataset.k,+e.value));
+document.querySelectorAll('[data-b]').forEach(e=>e.onclick=()=>{const o=BTN[e.dataset.b]();if(o)set(o)});
+function draw(){ink=css('--cv-ink');mut=css('--cv-muted');grid=css('--cv-grid');for(const id in CVS){const x=G2[id],[w,h]=WH[id];x.clearRect(0,0,w,h);x.fillStyle=css('--cv');x.fillRect(0,0,w,h);D[id](x,w,h)}}
+function stats(){for(const k in ST)$('s_'+k).innerHTML=ST[k]();document.querySelectorAll('input[data-k]').forEach(e=>{const k=e.dataset.k;e.value=S[k];$('v_'+k).textContent=(FMT[k]||String)(S[k])});$('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${NOTES().map(s=>`<li>${s}</li>`).join('')}</ul>`}
+function set(o){Object.assign(S,o);fill();draw();stats()}
+function refresh(){const v=FV!==null?FV:innerWidth<640;VERT=v?1:0;for(const id in CVS){WH[id]=CVS[id][VERT];G2[id]=setup($(id),...WH[id]);$(id).style.minWidth=v?'0':'720px'}draw()}
+for(const id in CLICK){$(id).style.cursor='pointer';$(id).onclick=e=>{const r=$(id).getBoundingClientRect();const o=CLICK[id]((e.clientX-r.left)/r.width*WH[id][0],(e.clientY-r.top)/r.height*WH[id][1]);if(o)set(o)}}
+function applyLang(){en=LANG==='en';applyI18n(TX);fill();refresh();stats();drawQuiz()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+const RAMP=[];function tick(dt){for(let i=RAMP.length-1;i>=0;i--){const r=RAMP[i];if(r.a==null)r.a=S[r.key];r.t+=dt;const k=Math.min(1,r.t/r.d);set({[r.key]:r.a+(r.b-r.a)*(k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2)});if(k>=1)RAMP.splice(i,1)}if(STEP&&STEP(dt)){draw();stats()}}
+let lastT=performance.now();function loop(now){const dt=Math.max(0,Math.min(0.05,(now-lastT)/1000));lastT=now;if(!window.__simManual)tick(dt);requestAnimationFrame(loop)}
+window.__sim={S,set,tick,refresh,ramp(key,b,d){RAMP.push({key,a:null,b,d,t:0})},vert(v){FV=!!v;refresh()},setLang(l){LANG=l;applyLang()},ro:()=>RO(),btn:k=>{const o=BTN[k]();if(o)set(o)},quiz:QZ,newQuiz,drawQuiz};
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if((innerWidth<640?1:0)!==VERT&&FV===null)refresh()},150)});matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>draw());
+newQuiz();applyLang();document.fonts&&document.fonts.ready.then(()=>draw());requestAnimationFrame(loop);
+
+})();</script></body></html>

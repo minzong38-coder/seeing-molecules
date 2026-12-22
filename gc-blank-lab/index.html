@@ -1,0 +1,217 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>GC-MS ghost peaks and rising baseline: column bleed, septum or leak? | Seeing Molecules</title>
+<meta name="description" content="Interactive simulation: tell column bleed (m/z 207) from septum ghost peaks (m/z 73) in a GC-MS blank, use the cool-night test to locate the dirt, and calculate the vapor volume of a solvent in the liner. Includes a challenge mode.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+.stat .v.warn{color:var(--warn)}.stat .v.ok{color:var(--ok)}.stat .v.mid{color:var(--mid)}
+.btn.go{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn.go[disabled]{opacity:.45;cursor:default}
+.acts{display:flex;flex-wrap:wrap;gap:6px}
+.quiz{padding:14px 16px 18px}
+.qbox{display:flex;flex-direction:column;gap:10px}
+.qn{margin:0;font:500 12px/1 var(--mono);color:var(--muted);letter-spacing:.06em}
+.qq{margin:0;font:600 17px/1.45 var(--body)}
+.qrow{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.qfb{margin:0;padding:10px 12px;border-radius:8px;background:var(--chip)}
+.qfb.ok{border-left:4px solid #2a9d8f}.qfb.warn{border-left:4px solid #e76f51}
+.ctl b{font:600 14px var(--mono);min-width:9ch}
+@media(max-width:639px){.ctl{max-width:100%;flex-wrap:wrap}.ctl .seg{flex:0 1 auto;flex-wrap:wrap;max-width:100%}}
+a{overflow-wrap:anywhere}
+
+</style></head><body>
+<div class="wrap">
+<header><div class="t">
+<span class="eyebrow" data-i="x1">Seeing Molecules · Interactive simulation · Troubleshooting</span>
+<h1 data-i="x2">Blank Run Lab: Why Does an Empty GC Run Show Peaks?</h1>
+<p class="lede" data-i="x3">A smooth rise and a row of sharp peaks are two different problems. The ions tell you which one you have, and two blanks tell you where it comes from.</p>
+</div><div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div></header>
+<section class="card" id="sec1"><div class="card-h"><h2 data-i="x4">1 · A run without injection</h2><span class="sub" data-i="x5">Oven: 40 °C, then 15 °C per minute to the final temperature, then hold.</span></div>
+<div class="controls first"><div class="ctl"><label for="r_tf" data-i="x6">Final temperature</label><input type="range" id="r_tf" data-k="tf" min="220" max="340" step="5"><b id="v_tf"></b></div><div class="ctl"><label data-i="x7">Septum</label><div class="seg" id="g_sp" data-k="sp"></div></div><div class="ctl"><label data-i="x8">Air leak</label><div class="seg" id="g_lk" data-k="lk"></div></div></div>
+<div class="controls"><div class="ctl"><label data-i="x9">Show</label><div class="seg" id="g_io" data-k="io"></div></div></div>
+<div class="cv-scroll"><canvas id="cv1" role="img" aria-label="Blank chromatogram with oven temperature"></canvas></div>
+<div class="status"><div class="stat"><span class="k" data-i="x10">Baseline at the end</span><span class="v" id="s_bl"></span></div><div class="stat"><span class="k" data-i="x11">Sharp peaks</span><span class="v" id="s_gp"></span></div><div class="stat"><span class="k" data-i="x12">Reading</span><span class="v" id="s_rd"></span></div></div>
+</section>
+<section class="card" id="sec2"><div class="card-h"><h2 data-i="x13">2 · The cool-night test</h2><span class="sub" data-i="x14">Let the GC sit at 40 °C, then run two blanks in a row.</span></div>
+<div class="controls first"><div class="ctl"><label for="r_hr" data-i="x15">Hours at 40 °C</label><input type="range" id="r_hr" data-k="hr" min="0" max="16" step="1"><b id="v_hr"></b></div><div class="ctl"><label data-i="x16">Dirt is in</label><div class="seg" id="g_src" data-k="src"></div></div></div>
+<div class="cv-scroll"><canvas id="cv2" role="img" aria-label="Two blank runs after a cool period"></canvas></div>
+<div class="status"><div class="stat"><span class="k" data-i="x17">Blank 1 ÷ blank 2</span><span class="v" id="s_r"></span></div><div class="stat"><span class="k" data-i="x18">Start with</span><span class="v" id="s_fx"></span></div></div>
+</section>
+<section class="card" id="sec3"><div class="card-h"><h2 data-i="x19">3 · How much vapor is one microliter?</h2><span class="sub" data-i="x20">The solvent turns to vapor in the inlet. It has to fit into a 900 µL liner.</span></div>
+<div class="controls first"><div class="ctl"><label data-i="x21">Solvent</label><div class="seg" id="g_ds" data-k="ds"></div></div><div class="ctl"><label for="r_vi" data-i="x22">Injected volume</label><input type="range" id="r_vi" data-k="vi" min="0.1" max="2" step="0.1"><b id="v_vi"></b></div><div class="ctl"><label for="r_Ti" data-i="x23">Inlet temperature</label><input type="range" id="r_Ti" data-k="Ti" min="150" max="300" step="10"><b id="v_Ti"></b></div></div>
+<div class="cv-scroll"><canvas id="cv3" role="img" aria-label="Vapor volume compared with the liner volume"></canvas></div>
+<div class="status"><div class="stat"><span class="k" data-i="x24">Vapor volume</span><span class="v" id="s_vv"></span></div><div class="stat"><span class="k" data-i="x25">Liner filled</span><span class="v" id="s_lf"></span></div><div class="stat"><span class="k" data-i="x26">Result</span><span class="v" id="s_ok"></span></div></div>
+</section>
+<section class="card" id="sec4"><div class="card-h"><h2 data-i="x27">4 · Challenge</h2><span class="sub" data-i="x28">Five questions drawn from the bank. Use the simulator above to check your answer.</span></div><div class="quiz" id="quiz"></div></section>
+<section class="detail"><div class="card notes" id="notes"></div><section class="card formula"><h3 data-i="x29">Numbers behind the picture</h3><div class="row"><span class="eqb">V = n R T / P</span><span class="eqb">n = V<sub>liq</sub> · ρ / M</span><span class="eqb">1 µL water, 250 °C, 10 psi → 1.4 mL</span></div><p data-i="x30">Ideal gas law with a head pressure of 10 psi above air pressure. Water makes so much vapor because its molecules are light: one microliter holds many of them.</p></section></section>
+<section class="explain"><div class="card"><h3 data-i="x31">Column bleed</h3><p data-i="x32">A smooth rise that follows the oven. Main ions 207 and 281, from small siloxane rings of the column film. Normal, as long as it does not grow.</p></div><div class="card"><h3 data-i="x33">Septum crumbs</h3><p data-i="x34">Sharp, evenly spaced peaks late in the run. The base ion is often 73. Change the septum and the liner, and do not overtighten the nut.</p></div><div class="card"><h3 data-i="x35">Air leak</h3><p data-i="x36">Oxygen damages the hot film, and bleed stays high. Check m/z 28 and 32 before you heat the oven.</p></div><div class="card"><h3 data-i="x37">Backflash</h3><p data-i="x38">Vapor that does not fit the liner reaches cooler parts of the inlet and comes back later as carryover.</p></div></section>
+<section class="card simp"><h3 data-i="x39">What this model simplifies</h3><ul><li data-i="x40">Bleed levels and peak heights are illustrative. The column film is assumed to be a polysiloxane.</li><li data-i="x41">The air leak is assumed to raise the bleed four times.</li><li data-i="x42">The vapor volume uses the ideal gas law.</li></ul></section>
+<footer><ol><li>English, C. Understanding the Origins of Siloxane Ghost Peaks in Gas Chromatography. The Column 2022, 18 (6), 10–15. <a href="https://www.chromatographyonline.com/view/understanding-the-origins-of-siloxane-ghost-peaks-in-gas-chromatography">https://www.chromatographyonline.com/view/understanding-the-origins-of-siloxane-ghost-peaks-in-gas-chromatography</a></li><li>Agilent Technologies. Troubleshooting Chromatographic Contamination: Ghost Peaks/Carryover (a16039). <a href="https://agilent.com/cs/library/support/documents/a16039.pdf">https://agilent.com/cs/library/support/documents/a16039.pdf</a></li><li>Ucci, A. Don’t Get Carried Away by Carryover: Troubleshooting GC Chromatography. Agilent Technologies, 2024. <a href="https://www.agilent.com/cs/library/slidepresentation/public/dont-get-carried-away-by-carryover-mar192024.pdf">https://www.agilent.com/cs/library/slidepresentation/public/dont-get-carried-away-by-carryover-mar192024.pdf</a></li></ol><span><a href="../" data-i="x43">All Seeing Molecules simulations</a></span><span data-i="x44">Made with AI assistance.</span></footer></div>
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+function mul(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const TX={en:{},zh:{"x1": "看見分子 · 互動模擬 · 故障排除", "x2": "空白測試實驗室：沒注射，為什麼有峰？", "x3": "平滑的上升和一排尖峰，是兩個不同的問題。離子告訴你是哪一個，兩次空白告訴你它從哪裡來。", "x4": "1 · 沒有注射的一次分析", "x5": "烘箱：40 °C 起，每分鐘升 15 °C 到最高溫，再恆溫。", "x6": "最高溫度", "x7": "隔墊", "x8": "漏氣", "x9": "顯示", "x10": "最後的基線高度", "x11": "尖峰", "x12": "判讀", "x13": "2 · 低溫過夜測試", "x14": "讓 GC 停在 40 °C，再連跑兩次空白。", "x15": "40 °C 的時數", "x16": "髒東西在", "x17": "第一次 ÷ 第二次", "x18": "先處理", "x19": "3 · 1 微升會變成多少蒸氣？", "x20": "溶劑在注射口變成蒸氣，必須裝得進 900 µL 的襯管。", "x21": "溶劑", "x22": "注射體積", "x23": "注射口溫度", "x24": "蒸氣體積", "x25": "襯管裝滿程度", "x26": "結果", "x27": "4 · 挑戰", "x28": "從題庫抽五題，可以用上面的模擬器驗證答案。", "x29": "圖背後的數字", "x30": "理想氣體定律，柱頭壓力為高於大氣壓 10 psi。水的分子很輕，1 微升裡的分子數特別多，所以蒸氣特別多。", "x31": "管柱流失", "x32": "跟著烘箱走的平滑上升。主要離子是 207 和 281，來自管柱薄膜斷下的小矽氧烷環。只要沒有變高，就是正常。", "x33": "隔墊碎屑", "x34": "分析後段出現間隔整齊的尖峰，基峰常是 73。更換隔墊和襯管，螺帽不要鎖太緊。", "x35": "漏氣", "x36": "氧氣會破壞高溫的薄膜，流失就降不回來。升溫之前先檢查 m/z 28 和 32。", "x37": "倒衝", "x38": "裝不進襯管的蒸氣會跑到注射口較冷的地方，之後變成殘留再出現。", "x39": "這個模型簡化了什麼", "x40": "流失高度與峰高為示意，假設管柱薄膜為聚矽氧烷。", "x41": "假設漏氣讓流失變成四倍。", "x42": "蒸氣體積以理想氣體計算。", "x43": "看見分子全部互動模擬", "x44": "本頁由 AI 輔助製作。"}};const SEGS={"sp": [["n", "new", "新的"], ["o", "old", "用舊的"]], "lk": [["n", "no", "沒有"], ["y", "yes", "有"]], "io": [["t", "all ions", "全部離子"], ["b", "m/z 207"], ["s", "m/z 73"]], "src": [["i", "the inlet side", "注射口這一側"], ["c", "the column or detector", "管柱或偵測器"]], "ds": [["w", "water", "水"], ["m", "methanol", "甲醇"], ["e", "ethyl acetate", "乙酸乙酯"], ["h", "hexane", "正己烷"]]};const CVS={"cv1": [[1100, 400], [640, 520]], "cv2": [[1100, 340], [640, 640]], "cv3": [[1100, 360], [640, 490]]};
+const nm=o=>o==null?'':typeof o!=='object'?o:Array.isArray(o)?(LANG==='en'?o[0]:o[1]):LANG==='en'?o.en:o.zh;
+const sg=(d,n=0)=>(Math.abs(d)<0.5*10**-n?'0':(d<0?'−':'+')+Math.abs(d).toFixed(n));
+const pill=(c,t)=>`<span class="pill ${c}">${t}</span>`;
+let VERT=0,FV=null;const G2={},WH={};let ink,mut,grid,en=true;
+// drawing helpers
+function T(x,s,X,Y,o={}){fnt(x,o.s||15,o.w||700,o.m);x.textAlign=o.a||'left';x.fillStyle=o.c||ink;x.fillText(s,X,Y)}
+function L(x,p,c,w=2,dash){x.save();x.strokeStyle=c||ink;x.lineWidth=w;x.lineJoin='round';x.lineCap='round';if(dash)x.setLineDash(dash);x.beginPath();p.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.stroke();x.restore()}
+function box(x,X,Y,w,h,f,s,r=10,lw=2){rr(x,X,Y,w,h,Math.min(r,w/2,h/2));if(f){x.fillStyle=f;x.fill()}if(s){x.strokeStyle=s;x.lineWidth=lw;x.stroke()}}
+// axes: returns X,Y mappers. o:{x,y,w,h,x0,x1,y0,y1,xt,yt,xl,yl,fx,fy}
+function AX(x,o){const X=v=>o.x+(v-o.x0)/(o.x1-o.x0)*o.w,Y=v=>o.y+o.h-(v-o.y0)/(o.y1-o.y0)*o.h;(o.xt||[]).forEach(v=>{L(x,[[X(v),o.y],[X(v),o.y+o.h]],grid,1);T(x,(o.fx||String)(v),X(v),o.y+o.h+20,{a:'center',c:mut,s:13,w:600,m:1})});(o.yt||[]).forEach(v=>{L(x,[[o.x,Y(v)],[o.x+o.w,Y(v)]],grid,1);T(x,(o.fy||String)(v),o.x-8,Y(v)+5,{a:'right',c:mut,s:13,w:600,m:1})});L(x,[[o.x,o.y],[o.x,o.y+o.h],[o.x+o.w,o.y+o.h]],ink,2);if(o.xl)T(x,o.xl,o.x+o.w/2,o.y+o.h+44,{a:'center',s:14});if(o.yl){x.save();x.translate(o.x-(o.yd||46),o.y+o.h/2);x.rotate(-Math.PI/2);T(x,o.yl,0,0,{a:'center',s:14});x.restore()}return{X,Y}}
+function PL(x,f,m,x0,x1,c,w=3,n=400,dash){const p=[];for(let i=0;i<=n;i++){const v=x0+(x1-x0)*i/n;p.push([m.X(v),m.Y(f(v))])}L(x,p,c,w,dash);return p}
+const S={},D={},ST={},CLICK={},FMT={},BTN={},EXTRA={};let NOTES=()=>[],BANK=[],RO=()=>({}),STEP=null;
+Object.assign(S,{tf:300,sp:'n',lk:'n',io:'t',hr:1,src:'i',ds:'w',vi:1,Ti:250});
+FMT.tf=FMT.Ti=v=>v.toFixed(0)+' °C';FMT.hr=v=>v.toFixed(0)+(en?' h':' 小時');FMT.vi=v=>v.toFixed(1)+' µL';
+const TE=30,temp=t=>Math.min(S.tf,40+15*t),bleed=T=>Math.exp((T-300)/27)*(S.lk==='y'?4:1),NP=[0,1,2,3,4,5,6];
+const sept=t=>{let y=0;NP.forEach(i=>{const m=11+i*1.55;if(40+15*m<S.tf+38)y+=(.75-.055*Math.abs(i-2.5))*Math.exp(-.5*((t-m)/.075)**2)});return y},npk=()=>NP.filter(i=>40+15*(11+i*1.55)<S.tf+38).length;
+const sgT=t=>{const b=bleed(temp(t))*.35,s=S.sp==='o'?sept(t):0;return S.io==='b'?b*.8+s*.12:S.io==='s'?b*.12+s*.95:b+s};
+ST.bl=()=>bleed(S.tf).toFixed(1)+' ×';ST.gp=()=>S.sp==='o'?''+npk():'0';ST.rd=()=>S.lk==='y'?pill('warn',en?'too much bleed: find the leak':'流失太高：找漏氣'):S.sp==='o'?pill('warn',en?'septum: change it':'隔墊：該換了'):pill('ok',en?'normal bleed':'正常的流失');
+D.cv1=(x,W,H)=>{const m=AX(x,{x:76,y:30,w:W-150,h:H-100,x0:0,x1:TE,y0:0,y1:1.75,xt:[0,5,10,15,20,25,30],yt:[],xl:en?'time, min':'時間，分鐘',yl:S.io==='t'?(en?'all ions':'全部離子'):S.io==='b'?'m/z 207':'m/z 73'}),Y=T=>m.Y(T/340*1.6);const p=[];for(let i=0;i<=60;i++){const t=i/2;p.push([m.X(t),Y(temp(t))])}L(x,p,'rgba(231,111,81,.55)',3,[9,7]);T(x,S.tf+' °C',m.X(29.8),Y(S.tf)-10,{a:'right',s:15,w:700,c:'#c2573a'});PL(x,t=>Math.min(1.74,.03+sgT(t)),m,0,TE,S.io==='b'?'#7a5cc4':S.io==='s'?'#2f8f5b':'#1f7a8c',4,1400)};
+const b1=()=>S.src==='i'?.12+.075*S.hr:.6,b2=()=>S.src==='i'?.12:.6;ST.r=()=>(b1()/b2()).toFixed(1);ST.fx=()=>b1()/b2()>1.5?pill('warn',en?'septum, liner, gas lines':'隔墊、襯管、氣體管路'):(S.src==='i'?(en?'wait longer':'再放久一點'):pill('warn',en?'column or detector':'管柱或偵測器'));
+D.cv2=(x,W,H)=>{[[b1(),en?'blank 1, after the cool night':'第一次空白（低溫放置後）'],[b2(),en?'blank 2, right after':'第二次空白（緊接著）']].forEach((q,i)=>{const X0=VERT?0:i*(W/2),Y0=VERT?i*320:0,w=VERT?W:W/2,m=AX(x,{x:X0+50,y:Y0+50,w:w-80,h:(VERT?320:H)-110,x0:0,x1:20,y0:0,y1:1.45,xt:[0,10,20],yt:[],xl:en?'time, min':'時間，分鐘',yl:''});T(x,q[1],X0+54,Y0+30,{s:18,w:800});PL(x,t=>{let y=.03+.12*Math.max(0,(t-12)/8)**2;for(let k=0;k<6;k++)y+=q[0]*(1-.09*Math.abs(k-2.5))*Math.exp(-.5*((t-6-k*2)/.1)**2);return y},m,0,20,i?'#1f7a8c':'#e76f51',3.5,900)})};
+const SV={w:[.998,18.02,'#4a7fb5'],m:[.791,32.04,'#7a5cc4'],e:[.9,88.11,'#c2873a'],h:[.659,86.18,'#2f8f5b']},vap=()=>{const q=SV[S.ds];return S.vi*q[0]/q[1]*1e-3*8.314*(S.Ti+273.15)/(170.3e3)*1e9},fill_=()=>vap()/900;
+ST.vv=()=>vap()>=1000?(vap()/1000).toFixed(2)+' mL':vap().toFixed(0)+' µL';ST.lf=()=>(fill_()*100).toFixed(0)+'%';ST.ok=()=>fill_()>1?pill('warn',en?'backflash':'倒衝'):fill_()>.75?pill('warn',en?'very close':'很勉強'):pill('ok',en?'it fits':'裝得下');
+D.cv3=(x,W,H)=>{const f=fill_(),c=SV[S.ds][2],lh=VERT?255:210,lw=VERT?190:150,X0=VERT?90:200,Y0=H-lh-30;box(x,X0-26,18,lw+52,Y0-18+6,'rgba(120,130,140,.18)',grid,12,2);T(x,en?'gas lines':'氣體管路',X0+lw+40,54,{s:17,c:mut,w:700});const fh=Math.min(1,f)*lh;box(x,X0,Y0+lh-fh,lw,fh,c+'99',null,6,0);if(f>1){const ex=Math.min(Y0-24,(f-1)*lh);box(x,X0-20,Y0-ex,lw+40,ex,'#e76f51aa',null,10,0);for(let i=0;i<7;i++)ball(x,X0-10+((i*53)%(lw+20)),Y0-ex*((i*.37)%1)-6,7,'#e76f51')}box(x,X0,Y0,lw,lh,'rgba(0,0,0,0)',ink,8,5);T(x,en?'liner 900 µL':'襯管 900 µL',X0+lw+40,Y0+lh-14,{s:17,c:mut,w:700});const tX=VERT?340:560;T(x,vap()>=1000?(vap()/1000).toFixed(2)+' mL':vap().toFixed(0)+' µL',tX,VERT?190:150,{s:VERT?58:62,w:800,c:f>1?'#c2573a':ink});T(x,en?'vapor':'蒸氣',tX,VERT?230:188,{s:22,c:mut});T(x,(f*100).toFixed(0)+'%',tX,VERT?325:268,{s:VERT?58:62,w:800,c:f>1?'#c2573a':'#2f8f5b'});T(x,en?'of the liner':'的襯管空間',tX,VERT?365:306,{s:22,c:mut})};
+NOTES=()=>[en?`At ${S.tf} °C the bleed is ${bleed(S.tf).toFixed(1)} times the level of a healthy column at 300 °C.`:`在 ${S.tf} °C，流失是健康管柱 300 °C 時的 ${bleed(S.tf).toFixed(1)} 倍。`,S.src==='i'?(en?'Dirt from the inlet piles up on the cool column, so blank 1 is worse.':'注射口來的髒東西堆在低溫的管柱上，所以第一次空白比較糟。'):(en?'Waiting changes nothing, so the inlet is not the source.':'放再久也沒有差，所以來源不是注射口。'),fill_()>1?(en?'The vapor does not fit. Inject less, or use a lower inlet temperature.':'蒸氣裝不下。減少注射量，或降低注射口溫度。'):(en?'The vapor fits into the liner.':'蒸氣裝得進襯管。')];
+RO=()=>({BL:bleed(S.tf).toFixed(1)+'×',R:(b1()/b2()).toFixed(1),VV:(vap()/1000).toFixed(2)+' mL',LN:(fill_()*100).toFixed(0)+'%'});
+const q=(e,z,oe,oz,a,we,wz)=>({q:{en:e,zh:z},o:{en:oe,zh:oz},a,why:{en:we,zh:wz}});
+BANK=[q('The baseline rises smoothly with the oven and shows m/z 207. This is…','基線隨烘箱平滑上升，出現 m/z 207，這是…',['column bleed','septum crumbs','the sample'],['管柱流失','隔墊碎屑','樣品'],0,'Small siloxane rings leave the hot film.','小矽氧烷環從高溫的薄膜脫落。'),
+q('Sharp, evenly spaced late peaks with base ion 73 suggest…','後段出現間隔整齊的尖峰，基峰是 73，可能是…',['the septum','a dead filament','low vacuum'],['隔墊','燈絲斷了','真空不足'],0,'Larger siloxanes from septum crumbs.','來自隔墊碎屑的較大矽氧烷。'),
+q('Bleed is suddenly much higher. First look for…','流失突然變高很多，先找…',['an air leak','a new sample','a longer column'],['漏氣','新樣品','更長的管柱'],0,'Oxygen damages the hot film.','氧氣會破壞高溫的薄膜。'),
+q('m/z 28 and 32 at about 4 : 1 means…','m/z 28 與 32 約 4 比 1，代表…',['air','column bleed','water'],['空氣','管柱流失','水'],0,'Nitrogen and oxygen in the ratio of air.','氮和氧，正是空氣的比例。'),
+q('After a cool night, blank 1 is much worse than blank 2. The dirt is…','低溫過夜後，第一次空白比第二次糟很多，髒東西在…',['on the inlet side','in the detector','in the oven'],['注射口這一側','偵測器','烘箱'],0,'It piled up at the front of the cool column.','它堆在低溫管柱的前端。'),
+q('Both blanks look the same after the cool night. Next, check…','低溫過夜後兩次空白一樣，接著檢查…',['the column and detector','the septum only','the syringe'],['管柱和偵測器','只看隔墊','注射針'],0,'Nothing collected from the inlet.','注射口沒有東西累積過來。'),
+q('Which solvent makes the most vapor per microliter?','每微升產生最多蒸氣的溶劑是…',['hexane','ethyl acetate','water'],['正己烷','乙酸乙酯','水'],2,'Light molecules: more moles per microliter.','分子輕，每微升的莫耳數多。'),
+q('Vapor larger than the liner causes…','蒸氣比襯管大，會造成…',['backflash and carryover','better resolution','lower bleed'],['倒衝與殘留','更好的解析度','較低的流失'],0,'It reaches the gas lines and returns later.','它跑到氣體管路，之後再回來。'),
+q('When should you fix an air leak?','什麼時候修漏氣？',['before heating the oven','after 100 samples','never'],['升溫之前','跑完 100 個樣品後','不用修'],0,'Hot film plus oxygen means lasting damage.','高溫薄膜遇到氧氣，損傷無法復原。'),
+q('A rising baseline is…','基線上升…',['normal, if it does not grow over time','always a fault','a sign of a clean blank'],['只要不隨時間變高就正常','一定是故障','代表空白很乾淨'],0,'Compare with last month at the same temperature.','和上個月同溫度的高度比較。')];
+
+const QZ={set:[],i:0,score:0,sel:null,done:false,checked:false};
+function opts(B){return Array.isArray(B.o)?B.o:B.o[LANG]}
+function newQuiz(seed){const R=seed==null?Math.random:mul(seed);const idx=BANK.map((_,i)=>i);for(let i=idx.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]]}Object.assign(QZ,{set:idx.slice(0,5),i:0,score:0,sel:null,done:false,checked:false});drawQuiz()}
+function drawQuiz(){const el=$('quiz');if(QZ.done){el.innerHTML=`<div class="qbox"><p class="qq">${en?'Score':'得分'}: ${QZ.score} / 5</p><p>${QZ.score===5?(en?'Perfect. You can explain every step.':'全對，每一步你都說得清楚。'):(en?'Review the cards below, then try another set.':'複習下方說明卡，再挑戰一組。')}</p><button class="btn go" type="button" id="qnew">${en?'New set':'再來一組'}</button></div>`;$('qnew').onclick=()=>newQuiz();return}
+ const B=BANK[QZ.set[QZ.i]],O=opts(B);
+ el.innerHTML=`<div class="qbox"><p class="qn">${en?'Question':'第'} ${QZ.i+1}${en?' of 5':' / 5 題'} · ${en?'score':'得分'} ${QZ.score}</p><p class="qq">${nm(B.q)}</p><div class="qrow"><div class="acts">${O.map((t,i)=>`<button type="button" class="btn" data-v="${i}" aria-pressed="${QZ.sel===i}">${t}</button>`).join('')}</div></div><div class="qrow"><button class="btn go" type="button" id="qchk" ${QZ.sel!==null?'':'disabled'}>${QZ.checked?(en?'Next':'下一題'):(en?'Check':'對答案')}</button></div>${QZ.checked?`<p class="qfb ${QZ.ok?'ok':'warn'}">${QZ.ok?(en?'Correct. ':'答對了。'):(en?'Not quite. Answer: ':'再想想。答案：')+O[B.a]+(en?'. ':'。')}${nm(B.why)}</p>`:''}</div>`;
+ el.querySelectorAll('[data-v]').forEach(b=>{if(QZ.sel===+b.dataset.v){b.style.background='var(--accent)';b.style.color='var(--accent-fg)'}b.onclick=()=>{if(QZ.checked)return;QZ.sel=+b.dataset.v;drawQuiz()}});
+ $('qchk').onclick=()=>{if(!QZ.checked){QZ.ok=QZ.sel===B.a;if(QZ.ok)QZ.score++;QZ.checked=true}else{QZ.i++;QZ.sel=null;QZ.checked=false;if(QZ.i>=5)QZ.done=true}drawQuiz()}}
+function fill(){for(const k in SEGS){const e=$('g_'+k);e.innerHTML=SEGS[k].map(([v,a,b])=>`<button type="button" data-v="${v}" aria-pressed="${String(S[k])===String(v)}">${en?a:(b??a)}</button>`).join('');e.querySelectorAll('button').forEach(b=>b.onclick=()=>{const v=b.dataset.v;pick(k,v);e.querySelector(`[data-v="${v}"]`).focus()})}}
+function pick(k,v){const o={[k]:typeof S[k]==='number'?+v:v};set(EXTRA[k]?Object.assign(o,EXTRA[k](o[k])||{}):o)}
+document.querySelectorAll('input[data-k]').forEach(e=>e.oninput=()=>pick(e.dataset.k,+e.value));
+document.querySelectorAll('[data-b]').forEach(e=>e.onclick=()=>{const o=BTN[e.dataset.b]();if(o)set(o)});
+function draw(){ink=css('--cv-ink');mut=css('--cv-muted');grid=css('--cv-grid');for(const id in CVS){const x=G2[id],[w,h]=WH[id];x.clearRect(0,0,w,h);x.fillStyle=css('--cv');x.fillRect(0,0,w,h);D[id](x,w,h)}}
+function stats(){for(const k in ST)$('s_'+k).innerHTML=ST[k]();document.querySelectorAll('input[data-k]').forEach(e=>{const k=e.dataset.k;e.value=S[k];$('v_'+k).textContent=(FMT[k]||String)(S[k])});$('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${NOTES().map(s=>`<li>${s}</li>`).join('')}</ul>`}
+function set(o){Object.assign(S,o);fill();draw();stats()}
+function refresh(){const v=FV!==null?FV:innerWidth<640;VERT=v?1:0;for(const id in CVS){WH[id]=CVS[id][VERT];G2[id]=setup($(id),...WH[id]);$(id).style.minWidth=v?'0':'720px'}draw()}
+for(const id in CLICK){$(id).style.cursor='pointer';$(id).onclick=e=>{const r=$(id).getBoundingClientRect();const o=CLICK[id]((e.clientX-r.left)/r.width*WH[id][0],(e.clientY-r.top)/r.height*WH[id][1]);if(o)set(o)}}
+function applyLang(){en=LANG==='en';applyI18n(TX);fill();refresh();stats();drawQuiz()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+const RAMP=[];function tick(dt){for(let i=RAMP.length-1;i>=0;i--){const r=RAMP[i];if(r.a==null)r.a=S[r.key];r.t+=dt;const k=Math.min(1,r.t/r.d);set({[r.key]:r.a+(r.b-r.a)*(k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2)});if(k>=1)RAMP.splice(i,1)}if(STEP&&STEP(dt)){draw();stats()}}
+let lastT=performance.now();function loop(now){const dt=Math.max(0,Math.min(0.05,(now-lastT)/1000));lastT=now;if(!window.__simManual)tick(dt);requestAnimationFrame(loop)}
+window.__sim={S,set,tick,refresh,ramp(key,b,d){RAMP.push({key,a:null,b,d,t:0})},vert(v){FV=!!v;refresh()},setLang(l){LANG=l;applyLang()},ro:()=>RO(),btn:k=>{const o=BTN[k]();if(o)set(o)},quiz:QZ,newQuiz,drawQuiz};
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if((innerWidth<640?1:0)!==VERT&&FV===null)refresh()},150)});matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>draw());
+newQuiz();applyLang();document.fonts&&document.fonts.ready.then(()=>draw());requestAnimationFrame(loop);
+
+})();</script></body></html>
