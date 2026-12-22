@@ -1,0 +1,319 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Egg residue verdict: fipronil, fipronil sulfone and measurement uncertainty | Seeing Molecules</title>
+<meta name="description" content="Interactive simulation: decide whether an egg exceeds the fipronil limit. Add fipronil sulfone with its molecular-weight factor, change recovery, uncertainty and the legal limit, check the ion ratio of two MRM transitions, and explore the decision map. Includes a challenge mode.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+.stat .v.warn{color:var(--warn)}.stat .v.ok{color:var(--ok)}.stat .v.mid{color:var(--mid)}
+.btn.go{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn.go[disabled]{opacity:.45;cursor:default}
+.acts{display:flex;flex-wrap:wrap;gap:6px}
+.quiz{padding:14px 16px 18px}
+.qbox{display:flex;flex-direction:column;gap:10px}
+.qn{margin:0;font:500 12px/1 var(--mono);color:var(--muted);letter-spacing:.06em}
+.qq{margin:0;font:600 17px/1.45 var(--body)}
+.qrow{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.qfb{margin:0;padding:10px 12px;border-radius:8px;background:var(--chip)}
+.qfb.ok{border-left:4px solid #2a9d8f}.qfb.warn{border-left:4px solid #e76f51}
+#cv1,#cv2,#cv3{min-width:720px}@media(max-width:639px){#cv1{min-width:0}}
+.ctl b{font:600 14px var(--mono);min-width:9ch}
+
+</style></head><body>
+<div class="wrap">
+  <header>
+    <div class="t">
+      <span class="eyebrow" data-i="eyebrow">Seeing Molecules · Interactive simulation · Real-world cases</span>
+      <h1 data-i="h1">Egg Verdict: Does This Sample Break the Fipronil Limit?</h1>
+      <p class="lede" data-i="lede">In 2017 fipronil turned up in eggs across Europe. The limit counts two molecules, fipronil and its oxidation product fipronil sulfone, and every result carries an uncertainty. Set the sample, the method and the limit, then see which verdict the numbers can support.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div>
+  </header>
+
+  <section class="card" id="sec1">
+    <div class="card-h"><h2 data-i="cH">1 · The verdict</h2><span class="sub" data-i="cS">Bar: what the lab reports. Whisker: expanded uncertainty U. Dashed line: the limit.</span></div>
+    <div class="controls first"><div class="ctl"><label data-i="lPre">Sample</label><div class="seg" id="pre"></div></div></div>
+    <div class="controls">
+      <div class="ctl"><label for="rf" data-i="lF">Fipronil in the egg</label><input type="range" id="rf" min="0" max="0.02" step="0.0001"><b id="vf"></b></div>
+      <div class="ctl"><label for="rs" data-i="lS">Fipronil sulfone in the egg</label><input type="range" id="rs" min="0" max="0.02" step="0.0001"><b id="vs"></b></div>
+    </div>
+    <div class="controls">
+      <div class="ctl"><label data-i="lCnt">The lab counts</label><div class="seg" id="cnt"></div></div>
+      <div class="ctl"><label data-i="lLim">Limit</label><div class="seg" id="lim"></div></div>
+    </div>
+    <div class="controls">
+      <div class="ctl"><label for="ru" data-i="lU">Expanded uncertainty U</label><input type="range" id="ru" min="10" max="50" step="1"><b id="vu"></b></div>
+      <div class="ctl"><label for="rr" data-i="lR">Recovery</label><input type="range" id="rr" min="40" max="120" step="1"><b id="vr"></b></div>
+      <div class="ctl"><label data-i="lCor">Correct for recovery</label><div class="seg" id="cor"></div></div>
+    </div>
+    <div class="cv-scroll"><canvas id="cv1" role="img" aria-label="Reported residue with uncertainty against the limit"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="kX">Reported residue</span><span class="v" id="sX"></span></div>
+      <div class="stat"><span class="k" data-i="kLo">Result minus U</span><span class="v" id="sLo"></span></div>
+      <div class="stat"><span class="k" data-i="kShare">Share from sulfone</span><span class="v" id="sSh"></span></div>
+      <div class="stat"><span class="k" data-i="kV">Verdict</span><span class="v" id="sV"></span></div>
+    </div>
+  </section>
+
+  <section class="card" id="sec2">
+    <div class="card-h"><h2 data-i="c2H">2 · Is the peak really fipronil?</h2><span class="sub" data-i="c2S">Two transitions of the same precursor must keep their ratio. Add a co-eluting interference to m/z 435 → 330 and watch the ratio move.</span></div>
+    <div class="controls first"><div class="ctl"><label for="ri" data-i="lI">Interference on 435 → 330</label><input type="range" id="ri" min="0" max="100" step="1"><b id="vi"></b></div></div>
+    <div class="cv-scroll"><canvas id="cv2" role="img" aria-label="Two MRM chromatograms and the ion ratio"></canvas></div>
+    <div class="status">
+      <div class="stat"><span class="k" data-i="kRat">Ion ratio 250 / 330</span><span class="v" id="sRat"></span></div>
+      <div class="stat"><span class="k" data-i="kDev">Deviation from standard</span><span class="v" id="sDev"></span></div>
+      <div class="stat"><span class="k" data-i="kId">Identity</span><span class="v" id="sId"></span></div>
+      <div class="stat"><span class="k" data-i="kBias">Bias on fipronil</span><span class="v" id="sBias"></span></div>
+    </div>
+  </section>
+
+  <section class="card" id="sec3">
+    <div class="card-h"><h2 data-i="c3H">3 · Decision map</h2><span class="sub" data-i="c3S">Every egg is one point. Colours show the verdict for the current limit, U and recovery. The dotted line is where a lab that measures only fipronil would first see a problem. Click to move the sample.</span></div>
+    <div class="cv-scroll"><canvas id="cv3" role="img" aria-label="Decision map of fipronil against fipronil sulfone"></canvas></div>
+  </section>
+
+  <section class="card" id="sec4">
+    <div class="card-h"><h2 data-i="c4H">4 · Challenge</h2><span class="sub" data-i="c4S">Five questions drawn from a bank of ten. Use the simulator above to check your answer.</span></div>
+    <div class="quiz" id="quiz"></div>
+  </section>
+
+  <section class="detail">
+    <div class="card notes" id="notes"></div>
+    <section class="card formula">
+      <h3 data-i="fH">Numbers behind the picture</h3>
+      <div class="row"><span class="eqb">sum = fipronil + 0.965 × sulfone</span><span class="eqb">0.965 = 437.15 / 453.15</span><span class="eqb">x − U &gt; limit</span></div>
+      <p data-i="fP">The residue is expressed as fipronil, so the sulfone is scaled by the ratio of molecular weights. In EU practice a laboratory result shows an exceedance only when the result minus its expanded uncertainty is still above the limit; 50% (k = 2) is the usual default for pesticide residues. Limits: 0.005 mg/kg in the EU in 2017, 0.01 ppm for eggs in Taiwan since 2018. Always read the residue definition of the regulation you work under.</p>
+    </section>
+  </section>
+
+  <section class="explain">
+    <div class="card"><h3 data-i="e1H">Two molecules, one limit</h3><p data-i="e1">A hen's liver oxidises the sulfoxide group of fipronil (S=O) to a sulfone (SO₂). In chicken liver extracts about 85% of the fipronil was converted. A lab that looks for fipronil alone can miss most of the residue.</p></div>
+    <div class="card"><h3 data-i="e2H">Why recovery matters</h3><p data-i="e2">Fipronil is fat-soluble and an egg is full of fat and protein. If extraction loses 40%, the report is 40% too low. Validation guidance asks for a mean recovery of 70–120% and a repeatability of 20% or better.</p></div>
+    <div class="card"><h3 data-i="e3H">The grey zone</h3><p data-i="e3">Between the limit and limit / (1 − U) the number is above the limit, but the uncertainty still reaches below it. It does not prove an exceedance and it does not prove the egg is fine. Repeat the analysis with a second test portion.</p></div>
+    <div class="card"><h3 data-i="e4H">Two transitions</h3><p data-i="e4">Triple quadrupoles follow two fragments per compound. For unit resolution, guidance accepts an ion ratio within ±30% of the standard. A pass still allows some bias, so look at the peak shape as well.</p></div>
+  </section>
+
+  <section class="card simp">
+    <h3 data-i="smH">What this model simplifies</h3>
+    <ul><li data-i="sm1">Sample values, peak shapes and the reference ion ratio (0.60) are illustrative.</li><li data-i="sm2">Fipronil and sulfone share one recovery and one relative uncertainty.</li><li data-i="sm3">Other fipronil products, such as the desulfinyl photoproduct, are not included.</li><li data-i="sm4">The verdict covers the legal limit only. It is not a health risk assessment.</li></ul>
+  </section>
+
+  <footer>
+    <ol>
+      <li>Lautz, L. S. et al. Food Chem. Toxicol. 2022, 165, 113086. <a href="https://doi.org/10.1016/j.fct.2022.113086">10.1016/j.fct.2022.113086</a></li>
+      <li>Corrias, F. et al. Foods 2021, 10, 3077. <a href="https://doi.org/10.3390/foods10123077">10.3390/foods10123077</a></li>
+      <li>Anastassiades, M. et al. J. AOAC Int. 2003, 86, 412–431. <a href="https://doi.org/10.1093/jaoac/86.2.412">10.1093/jaoac/86.2.412</a></li>
+      <li>European Commission. SANTE/11312/2021, analytical quality control and method validation for pesticide residues.</li>
+    </ol>
+    <span><a href="../" data-i="hub">All Seeing Molecules simulations</a></span>
+    <span data-i="ai">Made with AI assistance.</span>
+  </footer>
+</div>
+
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+function mul(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const TX={en:{},zh:{eyebrow:'看見分子 · 互動模擬 · 應用案例',h1:'蛋品檢驗判定台：這顆蛋的芬普尼超標了嗎？',
+lede:'2017 年，歐洲各地的雞蛋驗出芬普尼。限量算的是兩種分子：芬普尼，以及它的氧化產物芬普尼碸；而且每個結果都帶著不確定度。設定樣品、方法和限量，看看這些數字撐得起哪一種判定。',
+cH:'1 · 判定',cS:'長條：實驗室報告的數值。誤差線：擴充不確定度 U。虛線：限量。',lPre:'樣品',lF:'蛋裡的芬普尼',lS:'蛋裡的芬普尼碸',lCnt:'實驗室計算',lLim:'限量',lU:'擴充不確定度 U',lR:'回收率',lCor:'回收率校正',
+kX:'報告的殘留量',kLo:'結果減去 U',kShare:'來自碸的比例',kV:'判定',
+c2H:'2 · 這個峰真的是芬普尼嗎？',c2S:'同一個前驅離子的兩組離子對，比例必須維持不變。在 m/z 435 → 330 加上共沖提的干擾，看比例怎麼跑掉。',lI:'435 → 330 上的干擾',kRat:'離子比 250 / 330',kDev:'與標準品的偏差',kId:'身分確認',kBias:'芬普尼的偏差',
+c3H:'3 · 判定地圖',c3S:'每顆蛋是一個點，顏色是目前限量、U 與回收率下的判定。點線是只驗芬普尼的實驗室開始發現問題的位置。點一下可以移動樣品。',
+c4H:'4 · 挑戰',c4S:'從十題題庫抽五題，可以用上面的模擬器驗證答案。',
+fH:'圖背後的數字',fP:'殘留量以芬普尼表示，所以碸要乘上分子量的比值。依歐盟的做法，結果減去擴充不確定度之後仍高於限量，才算證明超標；農藥殘留通常以 50%（k = 2）作為預設值。限量：2017 年歐盟 0.005 mg/kg；台灣蛋類自 2018 年起 0.01 ppm。實際工作時，一定要先讀所適用法規的殘留定義。',
+e1H:'兩種分子，一個限量',e1:'母雞的肝臟會把芬普尼的亞碸基（S=O）氧化成碸（SO₂）。在雞肝萃取物的實驗中，大約 85% 的芬普尼被轉換。只找芬普尼的實驗室，可能漏掉大部分的殘留。',
+e2H:'為什麼回收率重要',e2:'芬普尼溶於脂肪，而蛋裡充滿脂肪和蛋白質。萃取時損失 40%，報告就低估 40%。確效指引要求平均回收率 70 到 120%，重複性 20% 以內。',
+e3H:'灰色地帶',e3:'在限量與「限量 ÷ (1 − U)」之間，數值高於限量，但不確定度的下端仍低於限量。這不能證明超標，也不能證明沒問題。要取第二份樣品重新分析。',
+e4H:'兩組離子對',e4:'三段四極柱對每個化合物追蹤兩個碎片。單位解析度下，指引接受離子比與標準品相差在 ±30% 以內。通過仍可能帶有一些偏差，所以峰形也要看。',
+smH:'這個模型簡化了什麼',sm1:'樣品數值、峰形與參考離子比（0.60）都是示意。',sm2:'芬普尼與碸使用同一個回收率與相對不確定度。',sm3:'未納入芬普尼的其他產物，例如光分解產物去亞磺醯基芬普尼。',sm4:'這裡只判定是否超過法規限量，不是健康風險評估。',
+hub:'看見分子全部互動模擬',ai:'本頁由 AI 輔助製作。'}};
+const nm=o=>LANG==='en'?o.en:o.zh;
+const CF=437.15/453.15,R0=0.60;
+const PV={case:{en:'Case egg',zh:'案件雞蛋',f:0.0030,s:0.0080},edge:{en:'Borderline egg',zh:'壓線雞蛋',f:0.0020,s:0.0062},fresh:{en:'Mostly fipronil',zh:'芬普尼為主',f:0.0120,s:0.0030},clean:{en:'Trace only',zh:'只有微量',f:0.0005,s:0.0010}};
+const S={pre:'case',f:0.0030,s:0.0080,cnt:'both',lim:'0.005',U:50,rec:100,cor:'off',I:0};
+let W1=1100,H1=350,VERT=0,c1,c2,c3;const W2=1100,H2=340,W3=1100,H3=520,MX=0.02;
+function calc(o){o=Object.assign({},S,o||{});const g=o.cor==='on'?1:o.rec/100,F=o.f*g,Q=o.cnt==='both'?o.s*CF*g:0,x=F+Q,L=+o.lim,u=o.U/100,lo=x*(1-u),hi=x*(1+u);
+ const v=x<=L+1e-9?'pass':lo>L+1e-9?'fail':'grey';return {F,Q,x,L,lo,hi,v,share:x?Q/x*100:0}}
+const VT={pass:{en:'Not above limit',zh:'未超過限量'},grey:{en:'Above, not proven',zh:'高於限量，無法證明'},fail:{en:'Exceeds the limit',zh:'判定超標'}};
+const VS={pass:{en:'PASS',zh:'合格'},grey:{en:'RE-TEST',zh:'需複驗'},fail:{en:'FAIL',zh:'不合格'}};
+const VC={pass:'ok',grey:'mid',fail:'warn'};
+const vcol=v=>css('--'+VC[v]);
+const f4=x=>x.toFixed(4);
+function draw1(){const x=c1,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en',r=calc();x.clearRect(0,0,W1,H1);x.fillStyle=css('--cv');x.fillRect(0,0,W1,H1);
+ const top=Math.max(0.012,r.hi*1.12,r.L*1.6);
+ const G=VERT?{x:40,y:120,w:W1-80,h:110}:{x:60,y:120,w:760,h:110};const X=v=>G.x+v/top*G.w;
+ x.strokeStyle=css('--cv-grid');x.lineWidth=1;const st=top>0.03?0.01:top>0.015?0.005:0.002;fnt(x,13,600,1);x.textAlign='center';for(let v=0;v<=top+1e-9;v+=st){x.beginPath();x.moveTo(X(v),G.y-30);x.lineTo(X(v),G.y+G.h+44);x.stroke();x.fillStyle=mut;x.fillText(v.toFixed(3),X(v),G.y+G.h+64)}
+ fnt(x,14,700);x.fillStyle=ink;x.fillText(en?'mg/kg egg, expressed as fipronil':'每公斤蛋的毫克數（以芬普尼計）',G.x+G.w/2,G.y+G.h+90);
+ x.fillStyle='#f28c28';x.fillRect(G.x,G.y,X(r.F)-G.x,G.h);x.fillStyle='#7a5cc4';x.fillRect(X(r.F),G.y,X(r.F+r.Q)-X(r.F),G.h);x.lineWidth=2.5;x.strokeStyle=ink;if(r.x>0)x.strokeRect(G.x,G.y,X(r.x)-G.x,G.h);
+ fnt(x,16,700);x.fillStyle='#fff';if(X(r.F)-G.x>86)x.fillText(en?'fipronil':'芬普尼',(G.x+X(r.F))/2,G.y+G.h/2+6);if(X(r.x)-X(r.F)>90)x.fillText(en?'sulfone':'芬普尼碸',(X(r.F)+X(r.x))/2,G.y+G.h/2+6);
+ // whisker
+ const wy=G.y+G.h+22;x.strokeStyle=ink;x.lineWidth=4;x.beginPath();x.moveTo(X(r.lo),wy);x.lineTo(X(r.hi),wy);x.moveTo(X(r.lo),wy-11);x.lineTo(X(r.lo),wy+11);x.moveTo(X(r.hi),wy-11);x.lineTo(X(r.hi),wy+11);x.stroke();ball(x,X(r.x),wy,7,css('--accent2'),ink);
+ x.strokeStyle=css('--warn');x.lineWidth=3;x.setLineDash([9,6]);x.beginPath();x.moveTo(X(r.L),G.y-44);x.lineTo(X(r.L),G.y+G.h+44);x.stroke();x.setLineDash([]);fnt(x,15,800);x.fillStyle=css('--warn');x.fillText((en?'limit ':'限量 ')+r.L.toFixed(3),X(r.L),G.y-54);
+ if(S.cnt==='parent'&&S.s>0){fnt(x,14,700);x.fillStyle='#7a5cc4';x.textAlign='left';x.fillText(en?'sulfone present but not measured':'碸在蛋裡，但沒有驗',Math.min(X(r.x)+14,G.x+G.w-250),G.y+G.h/2+6)}
+ // stamp
+ const sx=VERT?W1/2:955,sy=VERT?480:175,col=vcol(r.v);x.save();x.translate(sx,sy);x.rotate(-0.1);x.strokeStyle=col;x.fillStyle=col;x.lineWidth=7;rr(x,-112,-52,224,104,16);x.stroke();fnt(x,42,800);x.textAlign='center';x.textBaseline='middle';x.fillText(nm(VS[r.v]),0,3);x.restore();x.textBaseline='alphabetic';
+ fnt(x,15,600);x.fillStyle=ink;x.textAlign='center';x.fillText(nm(VT[r.v]),sx,sy+96)}
+const rat=I=>R0/(1+I/100);
+function draw2(){const x=c2,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';x.clearRect(0,0,W2,H2);x.fillStyle=css('--cv');x.fillRect(0,0,W2,H2);
+ const G={x:70,y:40,w:600,h:230},pk=(t,m,s)=>Math.exp(-0.5*((t-m)/s)**2);x.strokeStyle=ink;x.lineWidth=2;x.beginPath();x.moveTo(G.x,G.y);x.lineTo(G.x,G.y+G.h);x.lineTo(G.x+G.w,G.y+G.h);x.stroke();
+ const I=S.I/100,cur=(fn,col,fill)=>{x.beginPath();for(let i=0;i<=300;i++){const t=i/300*4+4,px=G.x+i/300*G.w,py=G.y+G.h-fn(t)*G.h/2.1;i?x.lineTo(px,py):x.moveTo(px,py)}if(fill){x.lineTo(G.x+G.w,G.y+G.h);x.lineTo(G.x,G.y+G.h);x.closePath();x.fillStyle=fill;x.fill()}else{x.strokeStyle=col;x.lineWidth=3.5;x.stroke()}};
+ if(I>0)cur(t=>I*pk(t,6.03,0.13),null,'rgba(154,163,173,.45)');cur(t=>pk(t,6,0.12)+I*pk(t,6.03,0.13),'#f28c28');cur(t=>R0*pk(t,6,0.12),'#2a9d8f');
+ fnt(x,15,700);x.textAlign='left';x.fillStyle='#c96f10';x.fillText('m/z 435 → 330',G.x+20,G.y+16);x.fillStyle='#2a9d8f';x.fillText('m/z 435 → 250',G.x+20,G.y+40);if(I>0){x.fillStyle=mut;x.fillText(en?'interference':'干擾',G.x+20,G.y+64)}
+ fnt(x,13,600,1);x.textAlign='center';x.fillStyle=mut;for(let t=4;t<=8;t++)x.fillText(t+'',G.x+(t-4)/4*G.w,G.y+G.h+22);fnt(x,14,700);x.fillStyle=ink;x.fillText(en?'retention time / min (illustrative)':'滯留時間／分鐘（示意）',G.x+G.w/2,G.y+G.h+48);
+ const B={x:770,y:60,w:90,h:200},Y=r=>B.y+B.h-(r-0.2)/0.7*B.h,q=rat(S.I),ok=Math.abs(q/R0-1)<=0.3;x.fillStyle=css('--cv-grid');x.fillRect(B.x,B.y,B.w,B.h);x.fillStyle='rgba(42,157,143,.35)';x.fillRect(B.x,Y(R0*1.3),B.w,Y(R0*0.7)-Y(R0*1.3));x.strokeStyle=ink;x.lineWidth=2;x.strokeRect(B.x,B.y,B.w,B.h);
+ x.strokeStyle=ok?css('--ok'):css('--warn');x.lineWidth=5;x.beginPath();x.moveTo(B.x-14,Y(q));x.lineTo(B.x+B.w+14,Y(q));x.stroke();fnt(x,20,800,1);x.textAlign='left';x.fillStyle=ok?css('--ok'):css('--warn');x.fillText(q.toFixed(2),B.x+B.w+24,Y(q)+7);
+ fnt(x,13,700);x.fillStyle=mut;x.fillText('0.78',B.x-44,Y(0.78)+5);x.fillText('0.42',B.x-44,Y(0.42)+5);x.textAlign='center';x.fillStyle=ink;fnt(x,14,700);x.fillText(en?'ion ratio, green band ±30%':'離子比，綠帶為 ±30%',B.x+B.w/2+20,B.y+B.h+34)}
+const M3={x:90,y:30,w:640,h:420};
+function draw3(){const x=c3,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG==='en';x.clearRect(0,0,W3,H3);x.fillStyle=css('--cv');x.fillRect(0,0,W3,H3);const G=M3;
+ const gg=S.cor==='on'?1:S.rec/100,k=S.cnt==='both'?CF:0,L=+S.lim;const reg=(v,c)=>{x.fillStyle=vcol(v);x.beginPath();x.moveTo(G.x,G.y+G.h);const PX=q=>G.x+q/MX*G.w,PY=q=>G.y+G.h-q/MX*G.h;if(c===null){x.rect(G.x,G.y,G.w,G.h)}else{const t=c/gg;x.lineTo(PX(t),PY(0));x.lineTo(PX(t-k*MX),PY(MX));x.lineTo(PX(-1),PY(MX));x.lineTo(PX(-1),PY(0))}x.closePath();x.fill()};
+ x.save();x.beginPath();x.rect(G.x,G.y,G.w,G.h);x.clip();[['fail',null],['grey',L/(1-S.U/100)],['pass',L]].forEach(([v,c])=>{x.globalAlpha=1;x.fillStyle=css('--cv');if(c!==null){x.save();x.beginPath();const t=c/gg;x.moveTo(G.x+t/MX*G.w,G.y+G.h);x.lineTo(G.x+(t-k*MX)/MX*G.w,G.y);x.lineTo(G.x-G.w,G.y);x.lineTo(G.x-G.w,G.y+G.h);x.closePath();x.fill();x.restore()}x.globalAlpha=0.34;reg(v,c)});x.restore();x.globalAlpha=1;
+ const X=f=>G.x+f/MX*G.w,Y=s=>G.y+G.h-s/MX*G.h,g=S.cor==='on'?1:S.rec/100;
+ const pL=+S.lim/g;if(pL<MX){x.strokeStyle=ink;x.lineWidth=2.5;x.setLineDash([3,6]);x.beginPath();x.moveTo(X(pL),G.y);x.lineTo(X(pL),G.y+G.h);x.stroke();x.setLineDash([]);fnt(x,13,700);x.fillStyle=ink;x.textAlign='left';x.fillText(en?'fipronil-only lab':'只驗芬普尼',X(pL)+8,G.y+20)}
+ x.strokeStyle=ink;x.lineWidth=2;x.strokeRect(G.x,G.y,G.w,G.h);fnt(x,13,600,1);x.fillStyle=mut;for(let k=0;k<=4;k++){x.textAlign='center';x.fillText((k*.005).toFixed(3),X(k*.005),G.y+G.h+22);x.textAlign='right';x.fillText((k*.005).toFixed(3),G.x-10,Y(k*.005)+5)}
+ fnt(x,15,700);x.fillStyle=ink;x.textAlign='center';x.fillText(en?'fipronil in the egg, mg/kg':'蛋裡的芬普尼，mg/kg',G.x+G.w/2,G.y+G.h+50);x.save();x.translate(24,G.y+G.h/2);x.rotate(-Math.PI/2);x.fillText(en?'fipronil sulfone, mg/kg':'芬普尼碸，mg/kg',0,0);x.restore();
+ ball(x,X(S.f),Y(S.s),11,'#e9c46a',ink);
+ ['pass','grey','fail'].forEach((v,i)=>{const yy=90+i*74;x.globalAlpha=0.4;x.fillStyle=vcol(v);rr(x,780,yy,40,40,8);x.fill();x.globalAlpha=1;x.fillStyle=ink;x.textAlign='left';fnt(x,18,800);x.fillText(nm(VS[v]),836,yy+17);fnt(x,14,600);x.fillStyle=mut;x.fillText(nm(VT[v]),836,yy+38)});
+ const r=calc();fnt(x,15,700);x.fillStyle=ink;x.fillText(en?'This egg: '+f4(r.x)+' mg/kg':'這顆蛋：'+f4(r.x)+' mg/kg',780,345);fnt(x,14,600);x.fillStyle=mut;x.fillText(en?'Re-test zone: '+r.L.toFixed(3)+' to '+(r.L/(1-S.U/100)).toFixed(4):'複驗區：'+r.L.toFixed(3)+' 到 '+(r.L/(1-S.U/100)).toFixed(4),780,372)}
+function stats(){const r=calc(),q=rat(S.I),d=(q/R0-1)*100,ok=Math.abs(d)<=30+1e-9,en=LANG==='en';$('sX').textContent=f4(r.x)+' mg/kg';$('sLo').textContent=f4(r.lo)+' mg/kg';$('sSh').textContent=r.share.toFixed(0)+'%';$('sV').innerHTML=`<span class="pill ${VC[r.v]}">${nm(VS[r.v])}</span>`;
+ $('sRat').textContent=q.toFixed(2);$('sDev').textContent=(d<0?'−':'')+Math.abs(d).toFixed(0)+'%';$('sId').innerHTML=`<span class="pill ${ok?'ok':'warn'}">${ok?(en?'ratio accepted':'比例通過'):(en?'not confirmed':'無法確認')}</span>`;$('sBias').textContent='+'+S.I.toFixed(0)+'%';
+ $('vf').textContent=f4(S.f);$('vs').textContent=f4(S.s);$('vu').textContent='±'+S.U.toFixed(0)+'%';$('vr').textContent=S.rec.toFixed(0)+'%';$('vi').textContent='+'+S.I.toFixed(0)+'%';[['rf','f'],['rs','s'],['ru','U'],['rr','rec'],['ri','I']].forEach(([a,b])=>$(a).value=S[b])}
+const BANK=[
+ {q:{en:'Why does the limit count fipronil sulfone too?',zh:'為什麼限量也要計算芬普尼碸？'},o:{en:['hens turn fipronil into it','it is sprayed on farms','it is easier to detect'],zh:['母雞會把芬普尼轉成它','農場會噴灑它','它比較容易偵測']},a:0,why:{en:'The liver oxidises S=O to SO₂, and the product ends up in the egg.',zh:'肝臟把 S=O 氧化成 SO₂，產物會進到蛋裡。'}},
+ {q:{en:'0.0040 mg/kg of sulfone equals how much fipronil?',zh:'0.0040 mg/kg 的碸相當於多少芬普尼？'},o:['0.0039','0.0040','0.0041'],a:0,why:{en:'0.0040 × 437.15 / 453.15 = 0.0039.',zh:'0.0040 × 437.15 ÷ 453.15 = 0.0039。'}},
+ {q:{en:'Result 0.0080, U = 50%, limit 0.005. Verdict?',zh:'結果 0.0080、U = 50%、限量 0.005，怎麼判？'},o:{en:['pass','re-test','fail'],zh:['合格','需複驗','不合格']},a:1,why:{en:'0.0080 − 50% = 0.0040, still below the limit.',zh:'0.0080 減 50% 是 0.0040，仍低於限量。'}},
+ {q:{en:'With U = 50% and a limit of 0.005, which result first proves an exceedance?',zh:'U = 50%、限量 0.005，結果要高過多少才能證明超標？'},o:['0.0050','0.0075','0.0100'],a:2,why:{en:'limit / (1 − U) = 0.005 / 0.5 = 0.010.',zh:'限量 ÷ (1 − U) = 0.005 ÷ 0.5 = 0.010。'}},
+ {q:{en:'The lab cuts U from 50% to 20%. The re-test zone…',zh:'實驗室把 U 從 50% 降到 20%，複驗區會…'},o:{en:['shrinks','grows','stays the same'],zh:['縮小','變大','不變']},a:0,why:{en:'It now ends at 0.00625 instead of 0.010.',zh:'上緣從 0.010 降到 0.00625。'}},
+ {q:{en:'Recovery is 60% and nobody corrects for it. The report is…',zh:'回收率 60%，又沒有校正，報告會…'},o:{en:['too high','too low','correct'],zh:['偏高','偏低','正確']},a:1,why:{en:'Only 60% of the residue reaches the detector.',zh:'只有 60% 的殘留到達偵測器。'}},
+ {q:{en:'Standard ion ratio 0.60, sample 0.40. Accept?',zh:'標準品離子比 0.60，樣品 0.40，接受嗎？'},o:{en:['yes','no'],zh:['接受','不接受']},a:1,why:{en:'The deviation is −33%, outside ±30%.',zh:'偏差 −33%，超出 ±30%。'}},
+ {q:{en:'Fipronil runs in negative mode as m/z 435. That ion is…',zh:'芬普尼在負離子模式的 m/z 435 是…'},o:['[M−H]⁻','[M+H]⁺','[M+Na]⁺'],a:0,why:{en:'The monoisotopic mass is about 436, minus one proton.',zh:'單一同位素質量約 436，少一個質子。'}},
+ {q:{en:'Which step removes most fat from the extract?',zh:'哪一步去除萃取液裡大部分的脂質？'},o:{en:['cleanup with a sorbent such as C18','adding more salt','a longer gradient'],zh:['用 C18 等吸附劑淨化','多加鹽','拉長梯度']},a:0,why:{en:'C18 holds nonpolar lipids while the pesticide stays in acetonitrile.',zh:'C18 抓住非極性脂質，農藥留在乙腈裡。'}},
+ {q:{en:'Fipronil 0.0030, sulfone not measured, limit 0.005. What is missing?',zh:'芬普尼 0.0030，沒驗碸，限量 0.005。少了什麼？'},o:{en:['nothing, it passes','the sulfone part of the sum','a heavier isotope'],zh:['沒少，合格','總和裡碸的那一份','較重的同位素']},a:1,why:{en:'The limit is defined for the sum, so a fipronil-only number cannot clear the egg.',zh:'限量是針對總和訂的，只有芬普尼的數字不能放行這顆蛋。'}}];
+const QZ={set:[],i:0,score:0,sel:null,done:false,checked:false};
+function opts(B){return Array.isArray(B.o)?B.o:B.o[LANG]}
+function newQuiz(seed){const R=seed==null?Math.random:mul(seed);const idx=BANK.map((_,i)=>i);for(let i=idx.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]]}Object.assign(QZ,{set:idx.slice(0,5),i:0,score:0,sel:null,done:false,checked:false});drawQuiz()}
+function drawQuiz(){const en=LANG==='en',el=$('quiz');if(QZ.done){el.innerHTML=`<div class="qbox"><p class="qq">${en?'Score':'得分'}: ${QZ.score} / 5</p><p>${QZ.score===5?(en?'Perfect. You can defend this verdict.':'全對，這個判定你站得住腳。'):(en?'Review the cards below, then try another set.':'複習下方說明卡，再挑戰一組。')}</p><button class="btn go" type="button" id="qnew">${en?'New set':'再來一組'}</button></div>`;$('qnew').onclick=()=>newQuiz();return}
+ const B=BANK[QZ.set[QZ.i]],O=opts(B);
+ el.innerHTML=`<div class="qbox"><p class="qn">${en?'Question':'第'} ${QZ.i+1}${en?' of 5':' / 5 題'} · ${en?'score':'得分'} ${QZ.score}</p><p class="qq">${nm(B.q)}</p><div class="qrow"><div class="acts">${O.map((t,i)=>`<button type="button" class="btn" data-v="${i}" aria-pressed="${QZ.sel===i}">${t}</button>`).join('')}</div></div><div class="qrow"><button class="btn go" type="button" id="qchk" ${QZ.sel!==null?'':'disabled'}>${QZ.checked?(en?'Next':'下一題'):(en?'Check':'對答案')}</button></div>${QZ.checked?`<p class="qfb ${QZ.ok?'ok':'warn'}">${QZ.ok?(en?'Correct. ':'答對了。'):(en?'Not quite. Answer: ':'再想想。答案：')+O[B.a]+(en?'. ':'。')}${nm(B.why)}</p>`:''}</div>`;
+ el.querySelectorAll('[data-v]').forEach(b=>{if(QZ.sel===+b.dataset.v){b.style.background='var(--accent)';b.style.color='var(--accent-fg)'}b.onclick=()=>{if(QZ.checked)return;QZ.sel=+b.dataset.v;drawQuiz()}});
+ $('qchk').onclick=()=>{if(!QZ.checked){QZ.ok=QZ.sel===B.a;if(QZ.ok)QZ.score++;QZ.checked=true}else{QZ.i++;QZ.sel=null;QZ.checked=false;if(QZ.i>=5)QZ.done=true}drawQuiz()}}
+function segs(id,list,key){$(id).innerHTML=list.map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${String(S[key])===String(v)}">${l}</button>`).join('');$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{const k=b.dataset.v;if(key==='pre')set({pre:k,f:PV[k].f,s:PV[k].s});else set({[key]:k});$(id).querySelector(`[data-v="${k}"]`).focus()})}
+function fill(){const en=LANG==='en';segs('pre',Object.keys(PV).map(k=>[k,nm(PV[k])]),'pre');segs('cnt',[['both',en?'fipronil + sulfone':'芬普尼＋碸'],['parent',en?'fipronil only':'只算芬普尼']],'cnt');segs('lim',[['0.005',en?'0.005 (EU 2017)':'0.005（歐盟 2017）'],['0.01',en?'0.010 (Taiwan 2018)':'0.010（台灣 2018）']],'lim');segs('cor',[['on',en?'on':'開'],['off',en?'off':'關']],'cor')}
+[['rf','f'],['rs','s'],['ru','U'],['rr','rec'],['ri','I']].forEach(([a,b])=>$(a).oninput=e=>set({[b]:+e.target.value,...(b==='f'||b==='s'?{pre:'-'}:{})}));
+$('cv3').onclick=e=>{const b=$('cv3').getBoundingClientRect(),px=(e.clientX-b.left)/b.width*W3,py=(e.clientY-b.top)/b.height*H3,f=(px-M3.x)/M3.w*MX,s=(M3.y+M3.h-py)/M3.h*MX;if(f>=0&&f<=MX&&s>=0&&s<=MX)set({pre:'-',f:Math.round(f*1e4)/1e4,s:Math.round(s*1e4)/1e4})};
+function notes(){const en=LANG==='en',r=calc(),p=calc({cnt:'parent'}),b=calc({cnt:'both'}),t=calc({cnt:'both',rec:100,cor:'off'}),o=[];
+ o.push(en?`Fipronil alone reads ${f4(p.x)} mg/kg (${VS[p.v].en}). With sulfone the sum is ${f4(b.x)} mg/kg (${VS[b.v].en}).`:`只算芬普尼是 ${f4(p.x)} mg/kg（${VS[p.v].zh}）；加上碸，總和是 ${f4(b.x)} mg/kg（${VS[b.v].zh}）。`);
+ o.push(r.v==='fail'?(en?`Even the low end, ${f4(r.lo)}, is above ${r.L.toFixed(3)}. The exceedance is proven.`:`連下端 ${f4(r.lo)} 都高於 ${r.L.toFixed(3)}，可以證明超標。`):r.v==='grey'?(en?`The low end, ${f4(r.lo)}, falls below ${r.L.toFixed(3)}. Repeat with a second test portion.`:`下端 ${f4(r.lo)} 低於 ${r.L.toFixed(3)}，取第二份樣品複驗。`):(en?`The result does not exceed ${r.L.toFixed(3)}.`:`結果沒有超過 ${r.L.toFixed(3)}。`));
+ if(S.cor==='off'&&(S.rec<70||S.rec>120))o.push(en?`Recovery ${S.rec.toFixed(0)}% is outside 70–120%. The true sum is ${f4(t.x)}; fix the method before reporting.`:`回收率 ${S.rec.toFixed(0)}% 超出 70 到 120%。真正的總和是 ${f4(t.x)}，先修方法再出報告。`);
+ if(S.cnt==='parent')o.push(en?'The limit is defined for the sum, so a fipronil-only number cannot clear this egg.':'限量是針對總和訂的，只有芬普尼的數字不能放行這顆蛋。');
+ $('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${o.map(s=>`<li>${s}</li>`).join('')}</ul>`}
+function set(o){Object.assign(S,o);fill();draw1();draw2();draw3();stats();notes()}
+let FV=null;function lay(){const v=FV!==null?FV:innerWidth<640;VERT=v?1:0;W1=v?640:1100;H1=v?620:350;$('cv1').style.minWidth=v?'0':''}
+function refresh(){lay();c1=setup($('cv1'),W1,H1);c2=setup($('cv2'),W2,H2);c3=setup($('cv3'),W3,H3);draw1();draw2();draw3()}
+function applyLang(){applyI18n(TX);fill();refresh();stats();notes();drawQuiz()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+const RAMP=[];function tick(dt){for(let i=RAMP.length-1;i>=0;i--){const r=RAMP[i];if(r.a==null)r.a=S[r.key];r.t+=dt;const k=Math.min(1,r.t/r.d);set({[r.key]:r.a+(r.b-r.a)*(k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2)});if(k>=1)RAMP.splice(i,1)}}
+let lastT=performance.now();function loop(now){const dt=Math.max(0,Math.min(0.05,(now-lastT)/1000));lastT=now;if(!window.__simManual)tick(dt);requestAnimationFrame(loop)}
+window.__sim={S,PV,set,tick,refresh,calc,ramp(key,b,d){RAMP.push({key,a:null,b,d,t:0})},vert(v){FV=!!v;refresh()},setLang(l){LANG=l;applyLang()},
+ ro(){const r=calc();return {X:f4(r.x),LO:f4(r.lo),SH:r.share.toFixed(0)+'%',V:nm(VS[r.v]),RAT:rat(S.I).toFixed(2)}},quiz:QZ,newQuiz,drawQuiz,answer(j){QZ.sel=j;drawQuiz()}};
+newQuiz(5);applyLang();addEventListener('resize',refresh);document.fonts?.ready.then(refresh);matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',refresh);requestAnimationFrame(loop);
+
+})();</script></body></html>

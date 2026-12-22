@@ -9,15 +9,15 @@
    To add a category: append to CATS. To add a simulation: append to SIMS with cat + group. */
 :root{
   --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
-  --accent:#1d7484; --accent2:#d9822b; --ytbg:#a85a12; --chip:#e7f1f2; --sep:#6a8f3a; --sepchip:#edf3e4; --prep:#8a4f7d; --prepchip:#f3e8f0; --org:#b5651d; --orgchip:#f6ebe0; --dv:#6b5b95; --dvchip:#ece8f4; --ta:#a0522d; --tachip:#f5e9e1; --ec:#3d6fb0; --ecchip:#e6eef8; --eq:#2a8a6e; --eqchip:#e3f2ec;
+  --accent:#1d7484; --accent2:#d9822b; --ytbg:#a85a12; --chip:#e7f1f2; --sep:#6a8f3a; --sepchip:#edf3e4; --prep:#8a4f7d; --prepchip:#f3e8f0; --org:#b5651d; --orgchip:#f6ebe0; --case:#7a5a00; --casechip:#f7efd2; --dv:#6b5b95; --dvchip:#ece8f4; --ta:#a0522d; --tachip:#f5e9e1; --ec:#3d6fb0; --ecchip:#e6eef8; --eq:#2a8a6e; --eqchip:#e3f2ec;
   --display:"Fraunces",Georgia,"Noto Sans TC",serif; --body:"Inter","Noto Sans TC",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
-  --accent:#5cc2d4; --accent2:#f0a65a; --ytbg:#f0a65a; --chip:#203840; --sep:#a6cf72; --sepchip:#26331d; --prep:#d99ac8; --prepchip:#3a2535; --org:#f0b07a; --orgchip:#3a2a1d; --dv:#b3a6d6; --dvchip:#2a2438; --ta:#e0a07a; --tachip:#3a261c; --ec:#8fb4e8; --ecchip:#1e2a3a; --eq:#7fd1b5; --eqchip:#1d3229; color-scheme:dark}}
+  --accent:#5cc2d4; --accent2:#f0a65a; --ytbg:#f0a65a; --chip:#203840; --sep:#a6cf72; --sepchip:#26331d; --prep:#d99ac8; --prepchip:#3a2535; --org:#f0b07a; --orgchip:#3a2a1d; --case:#e9c46a; --casechip:#33290f; --dv:#b3a6d6; --dvchip:#2a2438; --ta:#e0a07a; --tachip:#3a261c; --ec:#8fb4e8; --ecchip:#1e2a3a; --eq:#7fd1b5; --eqchip:#1d3229; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
-  --accent:#5cc2d4; --accent2:#f0a65a; --ytbg:#f0a65a; --chip:#203840; --sep:#a6cf72; --sepchip:#26331d; --prep:#d99ac8; --prepchip:#3a2535; --org:#f0b07a; --orgchip:#3a2a1d; --dv:#b3a6d6; --dvchip:#2a2438; --ta:#e0a07a; --tachip:#3a261c; --ec:#8fb4e8; --ecchip:#1e2a3a; --eq:#7fd1b5; --eqchip:#1d3229; color-scheme:dark}
+  --accent:#5cc2d4; --accent2:#f0a65a; --ytbg:#f0a65a; --chip:#203840; --sep:#a6cf72; --sepchip:#26331d; --prep:#d99ac8; --prepchip:#3a2535; --org:#f0b07a; --orgchip:#3a2a1d; --case:#e9c46a; --casechip:#33290f; --dv:#b3a6d6; --dvchip:#2a2438; --ta:#e0a07a; --tachip:#3a261c; --ec:#8fb4e8; --ecchip:#1e2a3a; --eq:#7fd1b5; --eqchip:#1d3229; color-scheme:dark}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font:16px/1.6 var(--body);overflow-x:clip}
 html[lang="zh-Hant"] body{line-height:1.7}
@@ -174,7 +174,12 @@ const CATS = [
     en:{name:"Data & Validation", text:"Statistics and method validation every instrument needs: error, confidence, detection limits and uncertainty."},
     zh:{name:"數據與確效", text:"每種儀器都用得到的統計與方法確效：誤差、信賴區間、偵測極限與不確定度。"},
     groups:[
-      {id:"val", en:"Method validation & data", zh:"方法確效與數據"} ] }
+      {id:"val", en:"Method validation & data", zh:"方法確效與數據"} ] },
+  { id:"case", color:"var(--case)", chip:"var(--casechip)",
+    en:{name:"Real-World Cases", text:"One real problem per page: what was at stake, how it was analysed and how far the numbers can be trusted."},
+    zh:{name:"應用案例", text:"每頁一個真實問題：當時的處境、怎麼分析，以及數字能信到什麼程度。"},
+    groups:[
+      {id:"food", en:"Food safety", zh:"食品安全"} ] }
 ];
 
 // ---- Simulations: add one object per new page. bi:true = page has its own English/Chinese switch. ----
@@ -749,7 +754,10 @@ const SIMS = [
     zh:{name:"沉澱與晶體成長", full:"過飽和度、消化與共沉澱", text:"沉澱 BaSO₄ 或含水氧化鐵，改變濃度、溫度、酸、加入速度與消化時間，看相對過飽和度如何決定粒徑、濾紙損失與共沉澱雜質。附挑戰模式。", tags:["重量分析","過飽和度","von Weimarn","Ostwald 熟化","共沉澱"]} },
   { cat:"eq", group:"grav", url:A+"gravimetric-factor/", added:"2026-12", bi:true,
     en:{name:"Gravimetric Factor & Combustion Analysis", full:"From mass to percent", text:"Use gravimetric factors and see the balance error, follow the BaSO₄ procedure and switch on mistakes, run a CHN combustion analysis against the ±0.4% rule, and compare with a TGA curve of calcium oxalate. Challenge mode included.", tags:["gravimetric factor","barium sulfate","constant mass","CHN analysis","TGA"]},
-    zh:{name:"重量因數與燃燒分析", full:"從質量到百分比", text:"用重量因數計算並看天平誤差，跟著 BaSO₄ 流程打開各種錯誤，做 CHN 燃燒分析對照 ±0.4% 規則，再和草酸鈣的 TGA 曲線比較。附挑戰模式。", tags:["重量因數","硫酸鋇","恆重","CHN 元素分析","熱重分析"]} }
+    zh:{name:"重量因數與燃燒分析", full:"從質量到百分比", text:"用重量因數計算並看天平誤差，跟著 BaSO₄ 流程打開各種錯誤，做 CHN 燃燒分析對照 ±0.4% 規則，再和草酸鈣的 TGA 曲線比較。附挑戰模式。", tags:["重量因數","硫酸鋇","恆重","CHN 元素分析","熱重分析"]} },
+  { cat:"case", group:"food", url:A+"egg-verdict/", added:"2026-12", bi:true,
+    en:{name:"Egg Verdict: Fipronil", full:"Residue definition, recovery and uncertainty", text:"Decide whether an egg breaks the fipronil limit. Add fipronil sulfone with its molecular-weight factor, change recovery, uncertainty and the legal limit, check the ion ratio of two MRM transitions and explore the decision map. Challenge mode included.", tags:["fipronil","pesticide residue","LC-MS/MS","measurement uncertainty","MRL"]},
+    zh:{name:"蛋品檢驗判定台：芬普尼", full:"殘留定義、回收率與不確定度", text:"判定一顆蛋的芬普尼有沒有超標：把芬普尼碸依分子量換算加進來，調整回收率、不確定度與限量，檢查兩組離子對的離子比，再看判定地圖。附挑戰模式。", tags:["芬普尼","農藥殘留","LC-MS/MS","量測不確定度","限量"]} }
 ];
 
 const UI = {
