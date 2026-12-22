@@ -175,7 +175,7 @@ footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(
   </section>
 
   <section class="explain">
-    <div class="card"><h3 data-i="e1H">Two molecules, one limit</h3><p data-i="e1">A hen's liver oxidises the sulfoxide group of fipronil (S=O) to a sulfone (SO₂). In chicken liver extracts about 85% of the fipronil was converted. A lab that looks for fipronil alone can miss most of the residue.</p></div>
+    <div class="card"><h3 data-i="e1H">Two molecules, one limit</h3><p data-i="e1">A hen's liver oxidises the sulfoxide group of fipronil (S=O) to a sulfone (SO₂). In chicken liver extracts about 85% of the fipronil was converted. In a study of 11 egg samples, all 4 positives showed the sulfone. A lab that looks for fipronil alone would miss them.</p></div>
     <div class="card"><h3 data-i="e2H">Why recovery matters</h3><p data-i="e2">Fipronil is fat-soluble and an egg is full of fat and protein. If extraction loses 40%, the report is 40% too low. Validation guidance asks for a mean recovery of 70–120% and a repeatability of 20% or better.</p></div>
     <div class="card"><h3 data-i="e3H">The grey zone</h3><p data-i="e3">Between the limit and limit / (1 − U) the number is above the limit, but the uncertainty still reaches below it. It does not prove an exceedance and it does not prove the egg is fine. Repeat the analysis with a second test portion.</p></div>
     <div class="card"><h3 data-i="e4H">Two transitions</h3><p data-i="e4">Triple quadrupoles follow two fragments per compound. For unit resolution, guidance accepts an ion ratio within ±30% of the standard. A pass still allows some bias, so look at the peak shape as well.</p></div>
@@ -191,6 +191,7 @@ footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(
       <li>Lautz, L. S. et al. Food Chem. Toxicol. 2022, 165, 113086. <a href="https://doi.org/10.1016/j.fct.2022.113086">10.1016/j.fct.2022.113086</a></li>
       <li>Corrias, F. et al. Foods 2021, 10, 3077. <a href="https://doi.org/10.3390/foods10123077">10.3390/foods10123077</a></li>
       <li>Anastassiades, M. et al. J. AOAC Int. 2003, 86, 412–431. <a href="https://doi.org/10.1093/jaoac/86.2.412">10.1093/jaoac/86.2.412</a></li>
+      <li>Charalampous, A. C. et al. J. Chromatogr. B 2019, 121785. <a href="https://doi.org/10.1016/j.jchromb.2019.121785">10.1016/j.jchromb.2019.121785</a></li>
       <li>European Commission. SANTE/11312/2021, analytical quality control and method validation for pesticide residues.</li>
     </ol>
     <span><a href="../" data-i="hub">All Seeing Molecules simulations</a></span>
@@ -220,7 +221,7 @@ c2H:'2 · 這個峰真的是芬普尼嗎？',c2S:'同一個前驅離子的兩組
 c3H:'3 · 判定地圖',c3S:'每顆蛋是一個點，顏色是目前限量、U 與回收率下的判定。點線是只驗芬普尼的實驗室開始發現問題的位置。點一下可以移動樣品。',
 c4H:'4 · 挑戰',c4S:'從十題題庫抽五題，可以用上面的模擬器驗證答案。',
 fH:'圖背後的數字',fP:'殘留量以芬普尼表示，所以碸要乘上分子量的比值。依歐盟的做法，結果減去擴充不確定度之後仍高於限量，才算證明超標；農藥殘留通常以 50%（k = 2）作為預設值。限量：2017 年歐盟 0.005 mg/kg；台灣蛋類自 2018 年起 0.01 ppm。實際工作時，一定要先讀所適用法規的殘留定義。',
-e1H:'兩種分子，一個限量',e1:'母雞的肝臟會把芬普尼的亞碸基（S=O）氧化成碸（SO₂）。在雞肝萃取物的實驗中，大約 85% 的芬普尼被轉換。只找芬普尼的實驗室，可能漏掉大部分的殘留。',
+e1H:'兩種分子，一個限量',e1:'母雞的肝臟會把芬普尼的亞碸基（S=O）氧化成碸（SO₂）。在雞肝萃取物的實驗中，大約 85% 的芬普尼被轉換。在一項 11 個蛋品樣品的研究裡，4 個陽性樣品驗到的都是碸。只找芬普尼的實驗室會漏掉它們。',
 e2H:'為什麼回收率重要',e2:'芬普尼溶於脂肪，而蛋裡充滿脂肪和蛋白質。萃取時損失 40%，報告就低估 40%。確效指引要求平均回收率 70 到 120%，重複性 20% 以內。',
 e3H:'灰色地帶',e3:'在限量與「限量 ÷ (1 − U)」之間，數值高於限量，但不確定度的下端仍低於限量。這不能證明超標，也不能證明沒問題。要取第二份樣品重新分析。',
 e4H:'兩組離子對',e4:'三段四極柱對每個化合物追蹤兩個碎片。單位解析度下，指引接受離子比與標準品相差在 ±30% 以內。通過仍可能帶有一些偏差，所以峰形也要看。',
@@ -248,7 +249,7 @@ function draw1(){const x=c1,ink=css('--cv-ink'),mut=css('--cv-muted'),en=LANG===
  // whisker
  const wy=G.y+G.h+22;x.strokeStyle=ink;x.lineWidth=4;x.beginPath();x.moveTo(X(r.lo),wy);x.lineTo(X(r.hi),wy);x.moveTo(X(r.lo),wy-11);x.lineTo(X(r.lo),wy+11);x.moveTo(X(r.hi),wy-11);x.lineTo(X(r.hi),wy+11);x.stroke();ball(x,X(r.x),wy,7,css('--accent2'),ink);
  x.strokeStyle=css('--warn');x.lineWidth=3;x.setLineDash([9,6]);x.beginPath();x.moveTo(X(r.L),G.y-44);x.lineTo(X(r.L),G.y+G.h+44);x.stroke();x.setLineDash([]);fnt(x,15,800);x.fillStyle=css('--warn');x.fillText((en?'limit ':'限量 ')+r.L.toFixed(3),X(r.L),G.y-54);
- if(S.cnt==='parent'&&S.s>0){fnt(x,14,700);x.fillStyle='#7a5cc4';x.textAlign='left';x.fillText(en?'sulfone present but not measured':'碸在蛋裡，但沒有驗',Math.min(X(r.x)+14,G.x+G.w-250),G.y+G.h/2+6)}
+ if(S.cnt==='parent'&&S.s>0){fnt(x,14,700);x.fillStyle='#7a5cc4';x.textAlign='left';x.fillText(en?'sulfone present but not measured':'碸在蛋裡，但沒有驗',Math.max(X(r.x)+14,X(r.L)+12),G.y+G.h/2+6)}
  // stamp
  const sx=VERT?W1/2:955,sy=VERT?480:175,col=vcol(r.v);x.save();x.translate(sx,sy);x.rotate(-0.1);x.strokeStyle=col;x.fillStyle=col;x.lineWidth=7;rr(x,-112,-52,224,104,16);x.stroke();fnt(x,42,800);x.textAlign='center';x.textBaseline='middle';x.fillText(nm(VS[r.v]),0,3);x.restore();x.textBaseline='alphabetic';
  fnt(x,15,600);x.fillStyle=ink;x.textAlign='center';x.fillText(nm(VT[r.v]),sx,sy+96)}
@@ -285,7 +286,7 @@ const BANK=[
  {q:{en:'Recovery is 60% and nobody corrects for it. The report is…',zh:'回收率 60%，又沒有校正，報告會…'},o:{en:['too high','too low','correct'],zh:['偏高','偏低','正確']},a:1,why:{en:'Only 60% of the residue reaches the detector.',zh:'只有 60% 的殘留到達偵測器。'}},
  {q:{en:'Standard ion ratio 0.60, sample 0.40. Accept?',zh:'標準品離子比 0.60，樣品 0.40，接受嗎？'},o:{en:['yes','no'],zh:['接受','不接受']},a:1,why:{en:'The deviation is −33%, outside ±30%.',zh:'偏差 −33%，超出 ±30%。'}},
  {q:{en:'Fipronil runs in negative mode as m/z 435. That ion is…',zh:'芬普尼在負離子模式的 m/z 435 是…'},o:['[M−H]⁻','[M+H]⁺','[M+Na]⁺'],a:0,why:{en:'The monoisotopic mass is about 436, minus one proton.',zh:'單一同位素質量約 436，少一個質子。'}},
- {q:{en:'Which step removes most fat from the extract?',zh:'哪一步去除萃取液裡大部分的脂質？'},o:{en:['cleanup with a sorbent such as C18','adding more salt','a longer gradient'],zh:['用 C18 等吸附劑淨化','多加鹽','拉長梯度']},a:0,why:{en:'C18 holds nonpolar lipids while the pesticide stays in acetonitrile.',zh:'C18 抓住非極性脂質，農藥留在乙腈裡。'}},
+ {q:{en:'What does PSA remove from the acetonitrile extract?',zh:'PSA 從乙腈萃取液裡去除什麼？'},o:{en:['fatty acids','fipronil sulfone','acetonitrile'],zh:['脂肪酸','芬普尼碸','乙腈']},a:0,why:{en:'Its amine groups hold acids, while fipronil and the sulfone stay in solution.',zh:'它的胺基抓住酸性物質，芬普尼和碸留在溶液裡。'}},
  {q:{en:'Fipronil 0.0030, sulfone not measured, limit 0.005. What is missing?',zh:'芬普尼 0.0030，沒驗碸，限量 0.005。少了什麼？'},o:{en:['nothing, it passes','the sulfone part of the sum','a heavier isotope'],zh:['沒少，合格','總和裡碸的那一份','較重的同位素']},a:1,why:{en:'The limit is defined for the sum, so a fipronil-only number cannot clear the egg.',zh:'限量是針對總和訂的，只有芬普尼的數字不能放行這顆蛋。'}}];
 const QZ={set:[],i:0,score:0,sel:null,done:false,checked:false};
 function opts(B){return Array.isArray(B.o)?B.o:B.o[LANG]}
