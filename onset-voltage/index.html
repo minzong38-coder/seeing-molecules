@@ -244,8 +244,14 @@ let T=0,SPD=1;const lerp=(a,b,x)=>a+(b-a)*x;
 function txt(s,x,y,o={}){ctx.save();ctx.fillStyle=o.c||css('--cv-ink');ctx.font=`${o.w||600} ${o.sz||14}px Inter, "Noto Sans TC", sans-serif`;ctx.textAlign=o.al||'center';ctx.textBaseline='middle';ctx.fillText(s,x,y);ctx.restore()}
 function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
 function stroke(w=2.5){ctx.lineWidth=w;ctx.strokeStyle=css('--cv-ink');ctx.stroke()}
-function cdrop(x,y,r,a=1,plus=true){if(a<=0)return;ctx.save();ctx.globalAlpha*=a;ctx.fillStyle='rgba(42,157,143,.28)';ctx.strokeStyle=COL.teal;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();ctx.stroke();if(plus&&r>5){ctx.fillStyle=COL.coral;ctx.font=`800 ${Math.max(9,r*0.9)}px Inter`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('+',x,y+0.5)}ctx.restore()}
+function cdrop(x,y,r,a=1,plus=true){if(a<=0)return;if(MIST){mdrop(x,y,r*1.15,a);return}ctx.save();ctx.globalAlpha*=a;ctx.fillStyle='rgba(42,157,143,.28)';ctx.strokeStyle=COL.teal;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();ctx.stroke();if(plus&&r>5){ctx.fillStyle=COL.coral;ctx.font=`800 ${Math.max(9,r*0.9)}px Inter`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('+',x,y+0.5)}ctx.restore()}
 function drop(x,y,r,a=1){ctx.save();ctx.globalAlpha*=a;ctx.fillStyle='rgba(120,180,210,.55)';ctx.strokeStyle='#4a7fb5';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();ctx.stroke();ctx.restore()}
+// evenly dispersed mist: same path as flow(), many fine droplets with jittered low-discrepancy sampling
+let MIST=0;
+function mdrop(x,y,r,a){const q=Math.max(1.3,Math.min(4.2,r*0.36));ctx.save();ctx.globalAlpha*=a*0.07;ctx.fillStyle=COL.teal;ctx.beginPath();ctx.arc(x,y,q*4,0,7);ctx.fill();ctx.globalAlpha*=9.5;ctx.beginPath();ctx.arc(x,y,q,0,7);ctx.fill();ctx.restore()}
+function mion(x,y,a){ctx.save();ctx.globalAlpha*=a*0.9;ctx.fillStyle=COL.coral;ctx.beginPath();ctx.arc(x,y,2.8,0,7);ctx.fill();ctx.restore()}
+const hsh=(i,q)=>{const v=Math.sin((i+1)*q)*43758.5453;return v-Math.floor(v)};
+function mist(n,rate,seed,f,w=1.4){const m0=MIST;MIST=1;for(let i=0;i<n;i++){const s=T*rate+i*0.754877666+seed*0.137+hsh(i,12.9898)*0.11,k=Math.floor(s),u=s-k,j=((i*0.569840291+k*0.618034+seed*0.31+hsh(i+k*3,78.233)*0.17)%1-0.5)*w;f(u,j,hsh(i+k*7,39.425),i)}MIST=m0}
 function flow(n,rate,seed,f){const r=R(seed);for(let i=0;i<n;i++){const ph=r(),j=r()-.5;const u=((T*rate+ph)%1+1)%1;f(u,j,i)}}
 const TIP=[250,250];
 function emitter(m){const rp=Math.max(9,Math.min(30,6+st.r*0.05));// drawn half-width
@@ -261,11 +267,11 @@ function meniscus(md,rp,ceX){const x0=TIP[0],y0=TIP[1];ctx.save();ctx.fillStyle=
   if(md==='mDrip'){const u=(T*0.7)%1;if(u>0.75)drop(x0+5,y0+rp+(u-0.75)*600,rp*0.8)}return}
  if(md==='mPulse'||md==='mStarve'){const fq=md==='mPulse'?1.6:0.6;const u=(T*fq)%1;const sharp=u<0.35?u/0.35:Math.max(0,1-(u-0.35)/0.25);const L=rp*(0.7+sharp*1.6);
   ctx.beginPath();ctx.moveTo(x0,y0-rp);ctx.quadraticCurveTo(x0+L*0.4,y0-rp*(1-sharp*0.6),x0+L,y0);ctx.quadraticCurveTo(x0+L*0.4,y0+rp*(1-sharp*0.6),x0,y0+rp);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
-  if(u>0.25&&u<0.6){flow(8,1.2,7,(v,j)=>{const x=lerp(x0+L,ceX-20,v*0.8),y=y0+j*v*160;cdrop(x,y,lerp(6,3,v),1-v)})}return}
+  if(u>0.25&&u<0.6){mist(130,1.2,7,(v,j)=>{const x=lerp(x0+L,ceX-20,v*0.8),y=y0+j*v*160;cdrop(x,y,lerp(6,3,v),1-v)})}return}
  if(md==='mCone'||md==='mMulti'||md==='mIrreg'||md==='mDis'){
   if(md==='mMulti'){ctx.beginPath();ctx.moveTo(x0,y0-rp);ctx.quadraticCurveTo(x0+rp*0.5,y0,x0,y0+rp);ctx.closePath();ctx.fill();ctx.stroke();
    [-0.7,0,0.7].forEach(k=>{const yy=y0+k*rp;ctx.beginPath();ctx.moveTo(x0+rp*0.25*(1-Math.abs(k))-2,yy-5);ctx.lineTo(x0+rp*0.25*(1-Math.abs(k))+16,yy+k*6);ctx.lineTo(x0+rp*0.25*(1-Math.abs(k))-2,yy+5);ctx.closePath();ctx.fill();ctx.stroke()});ctx.restore();
-   flow(30,0.8,5,(v,j,i)=>{const k=[-0.7,0,0.7][i%3];const a=k*0.9+j*0.9;const d=v*(ceX-x0-30);cdrop(x0+20+d*Math.cos(a*0.6),y0+k*rp+d*Math.sin(a*0.6),lerp(6,2.5,v),1-v*0.6)});return}
+   mist(260,0.8,5,(v,j,q,i)=>{const k=[-0.7,0,0.7][i%3];const a=k*0.9+j*0.9;const d=v*(ceX-x0-30);cdrop(x0+20+d*Math.cos(a*0.6),y0+k*rp+d*Math.sin(a*0.6),lerp(6,2.5,v),1-v*0.6)});return}
   if(md==='mIrreg'){const w=Math.sin(ph)*0.25;ctx.beginPath();ctx.moveTo(x0,y0-rp);ctx.bezierCurveTo(x0+rp*1.2,y0-rp*(1+w),x0+rp*1.8,y0+rp*w,x0+rp*1.3,y0+rp*0.6);ctx.quadraticCurveTo(x0+rp*0.6,y0+rp*1.3,x0,y0+rp);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
    flow(10,0.9,8,(v,j)=>{cdrop(lerp(x0+rp*1.6,ceX-20,v),y0+j*v*220+v*v*60,lerp(12,7,v),1-v*0.5)});flow(4,0.5,9,(v)=>drop(x0+rp*0.8,y0+rp+v*160,rp*0.5,1-v));return}
   // Taylor cone: half-angle 49.3 deg
@@ -274,7 +280,7 @@ function meniscus(md,rp,ceX){const x0=TIP[0],y0=TIP[1];ctx.save();ctx.fillStyle=
   if(md==='mDis'){const fl=0.7+0.3*Math.sin(T*25);const gl=ctx.createRadialGradient(x0+L,y0,2,x0+L,y0,60);gl.addColorStop(0,`rgba(170,130,255,${0.9*fl})`);gl.addColorStop(1,'rgba(170,130,255,0)');ctx.fillStyle=gl;ctx.beginPath();ctx.arc(x0+L,y0,60,0,7);ctx.fill();
    ctx.save();ctx.strokeStyle=COL.pur;ctx.lineWidth=2;for(let k=0;k<3;k++){ctx.beginPath();let x=x0+L,y=y0;ctx.moveTo(x,y);const rg=R(Math.floor(T*12)+k*7);for(let s=0;s<6;s++){x+=12;y+=(rg()-0.5)*26;ctx.lineTo(x,y)}ctx.stroke()}ctx.restore();
    flow(16,0.9,4,(v,j)=>{ctx.save();ctx.globalAlpha=1-v;ctx.fillStyle=COL.pur;ctx.beginPath();ctx.arc(lerp(x0+L+30,ceX-10,v),y0+j*v*120,4,0,7);ctx.fill();ctx.restore()});return}
-  flow(26,0.55,3,(v,j)=>{const x=lerp(x0+L+40,ceX-20,v),y=y0+j*Math.pow(v,0.8)*200;cdrop(x,y,lerp(7,2.5,v),1-v*0.4)})}}
+  mist(300,0.55,3,(v,j)=>{const x=lerp(x0+L+40,ceX-20,v),y=y0+j*Math.pow(v,0.8)*200;cdrop(x,y,lerp(7,2.5,v),1-v*0.4)})}}
 function fmtR(r){return r>=100?Math.round(r)+' µm':r.toFixed(r<20?1:0)+' µm'}
 function fmtQ(q){return q>=10?q.toFixed(0):q>=1?q.toFixed(1):q>=0.1?q.toFixed(2):q.toFixed(3)}
 // map

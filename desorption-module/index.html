@@ -264,6 +264,12 @@ function ion(x,y,a=1){dot(x,y,7,COL.ion,a);ctx.save();ctx.globalAlpha*=a;ctx.fil
 function part(x,y,a=1){ctx.save();ctx.globalAlpha*=a*0.9;ctx.fillStyle=COL.part;ctx.strokeStyle='#4a7fb5';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,9,0,7);ctx.fill();ctx.stroke();ctx.fillStyle='rgba(120,130,140,.9)';ctx.beginPath();ctx.arc(x-2,y+1,2.5,0,7);ctx.arc(x+3,y-2,2.2,0,7);ctx.fill();ctx.restore()}
 function chg(x,y,a=1){part(x,y,a);ctx.save();ctx.globalAlpha*=a;ctx.fillStyle='#b42318';ctx.font='800 10px Inter';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('+',x+5,y+5);ctx.fillText('+',x-5,y-5);ctx.restore()}
 function frg(x,y,a=1,k=0){ctx.save();ctx.globalAlpha*=a;ctx.fillStyle=COL.frag;ctx.translate(x,y);ctx.rotate(k+T*3);ctx.fillRect(-5,-2.5,6,5);ctx.fillRect(2,-1,4,3.5);ctx.restore()}
+// evenly dispersed mist: same path as flow(), many fine droplets with jittered low-discrepancy sampling
+let MIST=0;
+function mdrop(x,y,r,a){const q=Math.max(1.3,Math.min(4.2,r*0.36));ctx.save();ctx.globalAlpha*=a*0.07;ctx.fillStyle='#2a9d8f';ctx.beginPath();ctx.arc(x,y,q*4,0,7);ctx.fill();ctx.globalAlpha*=9.5;ctx.beginPath();ctx.arc(x,y,q,0,7);ctx.fill();ctx.restore()}
+function mion(x,y,a){ctx.save();ctx.globalAlpha*=a*0.9;ctx.fillStyle=COL.ion;ctx.beginPath();ctx.arc(x,y,2.8,0,7);ctx.fill();ctx.restore()}
+const hsh=(i,q)=>{const v=Math.sin((i+1)*q)*43758.5453;return v-Math.floor(v)};
+function mist(n,rate,seed,f,w=1.4){const m0=MIST;MIST=1;for(let i=0;i<n;i++){const s=T*rate+i*0.754877666+seed*0.137+hsh(i,12.9898)*0.11,k=Math.floor(s),u=s-k,j=((i*0.569840291+k*0.618034+seed*0.31+hsh(i+k*3,78.233)*0.17)%1-0.5)*w;f(u,j,hsh(i+k*7,39.425),i)}MIST=m0}
 function flow(n,rate,seed,f){const r=R(seed);for(let i=0;i<n;i++){const ph=r(),j=r()-.5,q=r();const u=((T*rate+ph)%1+1)%1;f(u,j,q,i)}}
 const SC={dry:'rgba(140,110,80,.75)',protein:'rgba(200,160,60,.75)',tissue:'rgba(214,120,130,.75)',sol:'rgba(120,170,220,.6)',labile:'rgba(120,150,90,.8)',volatile:'rgba(160,120,200,.6)'};
 const SX=430,SY=408;
@@ -285,7 +291,7 @@ function agent(m,mo){const on=mo.y>0.01;
  if(m==='neb'){ctx.save();ctx.fillStyle='rgba(200,225,240,.85)';rr(90,300,70,110,10);ctx.fill();stroke(2);ctx.fillStyle=SC.sol;rr(94,340,62,66,8);ctx.fill();ctx.restore();txt(t('vial'),125,428,{sz:12,w:700,c:css('--cv-muted')});nozzle(240,300,0,80,'#c9ccd1');
   if(on)flow(14,1.3,5,(u,j)=>part(lerp(245,330,u),300+j*40*u,1-u*0.5))}
  if(m==='jet'){nozzle(330,330,Math.atan2(78,100),120,'#c9ccd1');txt(t('gasN2')+' →',200,215,{sz:13,w:800});if(on)flow(10,1.2,6,(u,j)=>{ctx.save();ctx.globalAlpha=0.5*(1-u);ctx.strokeStyle='#6aa9c9';ctx.lineWidth=2;const x=lerp(250,SX-10,u),y=lerp(268,SY-8,u)+j*16;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+14,y+11);ctx.stroke();ctx.restore()})}
- if(m==='drop'){nozzle(320,300,Math.atan2(108,110),120,'#c9ccd1');txt('3–5 kV',200,200,{sz:12,w:800,c:COL.coral});if(on)flow(12,1.0,7,(u,j)=>{const x=lerp(330,SX-6,u)+j*14,y=lerp(306,SY-10,u)+j*10;dot(x,y,5,'#9fd3c7',1);ctx.save();ctx.fillStyle='#b42318';ctx.font='800 9px Inter';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('+',x,y);ctx.restore()})}
+ if(m==='drop'){nozzle(320,300,Math.atan2(108,110),120,'#c9ccd1');txt('3–5 kV',200,200,{sz:12,w:800,c:COL.coral});if(on)mist(190,1.0,7,(u,j)=>{const w=j*(6+46*Math.pow(u,0.75));mdrop(lerp(330,SX-6,u)+w*0.7,lerp(306,SY-10,u)-w*0.7,8-3*u,1-u*0.25)})}
  if(m==='met'){nozzle(330,320,Math.atan2(88,100),140,'rgba(217,207,242,.95)');txt(t('heHot')+` ${Math.round(temp(st))} °C`,180,205,{sz:13,w:800,c:COL.pur});if(on)flow(12,0.9,8,(u,j)=>{const x=lerp(335,SX-6,u)+j*16,y=lerp(324,SY-10,u)+j*10;ctx.save();ctx.globalAlpha=1-u*0.4;const g=ctx.createRadialGradient(x,y,1,x,y,9);g.addColorStop(0,'rgba(170,130,255,.95)');g.addColorStop(1,'rgba(170,130,255,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,9,0,7);ctx.fill();ctx.restore()})}
  if(m==='td'&&on){flow(8,0.6,9,(u,j)=>{ctx.save();ctx.globalAlpha=0.3*(1-u);ctx.strokeStyle=COL.coral;ctx.lineWidth=2;ctx.beginPath();const x=360+j*160;ctx.moveTo(x,400-u*60);ctx.quadraticCurveTo(x+8,390-u*60,x,380-u*60);ctx.stroke();ctx.restore()})}}
 function draw(){const mo=model(st);ctx.clearRect(0,0,AW,AH);ctx.fillStyle=css('--cv');ctx.fillRect(0,0,AW,AH);
