@@ -1,0 +1,227 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pixel size in MS imaging: detail, time and signal | Seeing Molecules</title>
+<meta name="description" content="Interactive simulation: change the pixel size of a mass spectrometry image and see detail, scan time and ion counts change together. Compare laser spot and step size. Includes a challenge mode.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+.stat .v.warn{color:var(--warn)}.stat .v.ok{color:var(--ok)}.stat .v.mid{color:var(--mid)}
+.btn.go{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn.go[disabled]{opacity:.45;cursor:default}
+.acts{display:flex;flex-wrap:wrap;gap:6px}
+.quiz{padding:14px 16px 18px}
+.qbox{display:flex;flex-direction:column;gap:10px}
+.qn{margin:0;font:500 12px/1 var(--mono);color:var(--muted);letter-spacing:.06em}
+.qq{margin:0;font:600 17px/1.45 var(--body)}
+.qrow{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.qfb{margin:0;padding:10px 12px;border-radius:8px;background:var(--chip)}
+.qfb.ok{border-left:4px solid #2a9d8f}.qfb.warn{border-left:4px solid #e76f51}
+.ctl b{font:600 14px var(--mono);min-width:9ch}
+@media(max-width:639px){.ctl{max-width:100%;flex-wrap:wrap}.ctl .seg{flex:0 1 auto;flex-wrap:wrap;max-width:100%}}
+a{overflow-wrap:anywhere}
+
+</style></head><body>
+<div class="wrap">
+<header><div class="t">
+<span class="eyebrow" data-i="x1">Seeing Molecules · Interactive simulation · MS Imaging</span>
+<h1 data-i="x2">Pixel Lab: Is Smaller Better?</h1>
+<p class="lede" data-i="x3">Every smaller pixel gives you detail, and sends you two bills: time and signal.</p>
+</div><div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div></header>
+<section class="card" id="sec1"><div class="card-h"><h2 data-i="x4">1 · Choose a pixel</h2><span class="sub" data-i="x5">A 10 mm wide strawberry slice. A 100 µm pixel gives 100 ions here.</span></div>
+<div class="controls first"><div class="ctl"><label for="r_px" data-i="x6">Pixel size</label><input type="range" id="r_px" data-k="px" min="1" max="3" step="0.02"><b id="v_px"></b></div><div class="ctl"><label data-i="x7">Molecule</label><div class="seg" id="g_ion" data-k="ion"></div></div></div>
+<div class="cv-scroll"><canvas id="cv1" role="img" aria-label="Ion image of a strawberry at the chosen pixel size"></canvas></div>
+<div class="status"><div class="stat"><span class="k" data-i="x8">Seeds, about 0.5 mm here</span><span class="v" id="s_dt"></span></div><div class="stat"><span class="k" data-i="x9">Ions per pixel</span><span class="v" id="s_io"></span></div><div class="stat"><span class="k" data-i="x10">Random error</span><span class="v" id="s_nz"></span></div></div>
+</section>
+<section class="card" id="sec2"><div class="card-h"><h2 data-i="x11">2 · Read the time bill</h2><span class="sub" data-i="x12">Time grows with the square of 1 ÷ pixel size.</span></div>
+<div class="controls first"><div class="ctl"><label for="r_ar" data-i="x13">Area side</label><input type="range" id="r_ar" data-k="ar" min="2" max="30" step="1"><b id="v_ar"></b></div><div class="ctl"><label for="r_rt" data-i="x14">Scan speed</label><input type="range" id="r_rt" data-k="rt" min="1" max="50" step="1"><b id="v_rt"></b></div></div>
+<div class="cv-scroll"><canvas id="cv2" role="img" aria-label="Scan time against pixel size"></canvas></div>
+<div class="status"><div class="stat"><span class="k" data-i="x15">Pixels</span><span class="v" id="s_np"></span></div><div class="stat"><span class="k" data-i="x16">Scan time</span><span class="v" id="s_tm"></span></div><div class="stat"><span class="k" data-i="x17">At half the pixel</span><span class="v" id="s_hf"></span></div></div>
+</section>
+<section class="card" id="sec3"><div class="card-h"><h2 data-i="x18">3 · Spot and step</h2><span class="sub" data-i="x19">The spot is what the laser touches. The step is how far the stage moves.</span></div>
+<div class="controls first"><div class="ctl"><label for="r_sp" data-i="x20">Spot</label><input type="range" id="r_sp" data-k="sp" min="10" max="100" step="5"><b id="v_sp"></b></div><div class="ctl"><label for="r_st" data-i="x21">Step</label><input type="range" id="r_st" data-k="st" min="10" max="100" step="5"><b id="v_st"></b></div></div>
+<div class="cv-scroll"><canvas id="cv3" role="img" aria-label="Laser spots with their step distance"></canvas></div>
+<div class="status"><div class="stat"><span class="k" data-i="x22">Layout</span><span class="v" id="s_ov"></span></div><div class="stat"><span class="k" data-i="x23">Real detail limit</span><span class="v" id="s_rl"></span></div></div>
+</section>
+<section class="card" id="sec4"><div class="card-h"><h2 data-i="x24">4 · Challenge</h2><span class="sub" data-i="x25">Five questions drawn from the bank. Use the simulator above to check your answer.</span></div><div class="quiz" id="quiz"></div></section>
+<section class="detail"><div class="card notes" id="notes"></div><section class="card formula"><h3 data-i="x26">Numbers behind the picture</h3><div class="row"><span class="eqb">pixels = (side ÷ pixel)²</span><span class="eqb">ions per pixel ∝ pixel²</span><span class="eqb">random error = 1 ÷ √ions</span></div><p data-i="x27">100 ions give 10% error, 25 ions give 20%, and 1 ion gives 100%.</p></section></section>
+<section class="explain"><div class="card"><h3 data-i="x28">Why four times, not two?</h3><p data-i="x29">You halve both width and height, so each old pixel becomes four new ones.</p></div><div class="card"><h3 data-i="x30">Can a faster laser fix it?</h3><p data-i="x31">It pays the time bill only. The number of molecules under a small pixel stays small.</p></div><div class="card"><h3 data-i="x32">Why not scan for days?</h3><p data-i="x33">Matrix can sublime in vacuum and the instrument drifts, so the start and end are no longer comparable.</p></div><div class="card"><h3 data-i="x34">What is oversampling?</h3><p data-i="x35">Moving less than one spot at a time. If the first shot removes everything, the next one collects only the new sliver, which can improve detail.</p></div></section>
+<section class="card simp"><h3 data-i="x36">What this model simplifies</h3><ul><li data-i="x37">100 ions per 100 µm pixel is a chosen number. Real signals vary a lot between molecules.</li><li data-i="x38">Scan time counts only pixels ÷ speed. Stage movement and data saving are left out.</li><li data-i="x39">Molecules can also spread during matrix coating, which limits detail even with a tiny laser spot.</li></ul></section>
+<footer><ol><li>Buchberger, A. R.; et al. Mass Spectrometry Imaging: A Review of Emerging Advancements and Future Insights. Anal. Chem. 2018, 90, 240–265. <a href="https://doi.org/10.1021/acs.analchem.7b04733">10.1021/acs.analchem.7b04733</a></li><li>Körber, A.; Anthony, I. G. M.; Heeren, R. M. A. Mass Spectrometry Imaging. Anal. Chem. 2025, 97, 15517–15549. <a href="https://doi.org/10.1021/acs.analchem.4c05249">10.1021/acs.analchem.4c05249</a></li><li>Enomoto, H.; et al. Distribution Analysis of Anthocyanins, Sugars, and Organic Acids in Strawberry Fruits. J. Agric. Food Chem. 2018, 66, 4958–4965. <a href="https://doi.org/10.1021/acs.jafc.8b00853">10.1021/acs.jafc.8b00853</a></li></ol><span><a href="../" data-i="x40">All Seeing Molecules simulations</a></span><span data-i="x41">Made with AI assistance.</span></footer></div>
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+function mul(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const TX={en:{},zh:{"x1": "看見分子 · 互動模擬 · 質譜成像", "x2": "像素實驗室：愈小愈好嗎？", "x3": "像素變小能換到細節，也會收到兩張帳單：時間和訊號。", "x4": "1 · 選擇像素", "x5": "10 mm 寬的草莓切片，這裡設定 100 µm 的像素有 100 個離子。", "x6": "像素大小", "x7": "分子", "x8": "種子，這裡約 0.5 mm", "x9": "每格離子數", "x10": "隨機誤差", "x11": "2 · 看時間帳單", "x12": "時間隨像素邊長倒數的平方增加。", "x13": "區域邊長", "x14": "掃描速度", "x15": "像素數", "x16": "掃描時間", "x17": "像素減半後", "x18": "3 · 光點與步距", "x19": "光點是雷射碰到的範圍，步距是載台每次移動的距離。", "x20": "光點", "x21": "步距", "x22": "排列", "x23": "實際細節極限", "x24": "4 · 挑戰", "x25": "從題庫抽五題，可以用上面的模擬器驗證答案。", "x26": "圖背後的數字", "x27": "100 個離子的誤差是 10%，25 個是 20%，1 個是 100%。", "x28": "為什麼是四倍不是兩倍？", "x29": "寬和高都減半，所以一個舊像素變成四個新像素。", "x30": "換更快的雷射就好嗎？", "x31": "它只能付時間的帳單。小像素下的分子數還是一樣少。", "x32": "為什麼不多掃幾天？", "x33": "基質在真空中會昇華，儀器也會漂移，開頭和結尾就不能比較了。", "x34": "什麼是過取樣？", "x35": "每次移動不到一個光點。如果前一發已把材料打光，下一發只會收到新的一小條，這時細節反而能變好。", "x36": "這個模型簡化了什麼", "x37": "100 µm 像素有 100 個離子是設定值，實際訊號依分子差很多。", "x38": "掃描時間只算像素數除以速度，沒有計入載台移動和存檔。", "x39": "塗基質時分子也會擴散，光點再小，細節也會受限。", "x40": "看見分子全部互動模擬", "x41": "本頁由 AI 輔助製作。"}};const SEGS={"ion": [["red", "red pigment", "紅色素"], ["sugar", "sucrose", "蔗糖"], ["seed", "seed marker", "種子標記"]]};const CVS={"cv1": [[1100, 480], [640, 570]], "cv2": [[1100, 420], [640, 540]], "cv3": [[1100, 360], [640, 460]]};
+const nm=o=>o==null?'':typeof o!=='object'?o:Array.isArray(o)?(LANG==='en'?o[0]:o[1]):LANG==='en'?o.en:o.zh;
+const sg=(d,n=0)=>(Math.abs(d)<0.5*10**-n?'0':(d<0?'−':'+')+Math.abs(d).toFixed(n));
+const pill=(c,t)=>`<span class="pill ${c}">${t}</span>`;
+let VERT=0,FV=null;const G2={},WH={};let ink,mut,grid,en=true;
+// drawing helpers
+function T(x,s,X,Y,o={}){fnt(x,o.s||15,o.w||700,o.m);x.textAlign=o.a||'left';x.fillStyle=o.c||ink;x.fillText(s,X,Y)}
+function L(x,p,c,w=2,dash){x.save();x.strokeStyle=c||ink;x.lineWidth=w;x.lineJoin='round';x.lineCap='round';if(dash)x.setLineDash(dash);x.beginPath();p.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.stroke();x.restore()}
+function box(x,X,Y,w,h,f,s,r=10,lw=2){rr(x,X,Y,w,h,Math.min(r,w/2,h/2));if(f){x.fillStyle=f;x.fill()}if(s){x.strokeStyle=s;x.lineWidth=lw;x.stroke()}}
+// axes: returns X,Y mappers. o:{x,y,w,h,x0,x1,y0,y1,xt,yt,xl,yl,fx,fy}
+function AX(x,o){const X=v=>o.x+(v-o.x0)/(o.x1-o.x0)*o.w,Y=v=>o.y+o.h-(v-o.y0)/(o.y1-o.y0)*o.h;(o.xt||[]).forEach(v=>{L(x,[[X(v),o.y],[X(v),o.y+o.h]],grid,1);T(x,(o.fx||String)(v),X(v),o.y+o.h+20,{a:'center',c:mut,s:13,w:600,m:1})});(o.yt||[]).forEach(v=>{L(x,[[o.x,Y(v)],[o.x+o.w,Y(v)]],grid,1);T(x,(o.fy||String)(v),o.x-8,Y(v)+5,{a:'right',c:mut,s:13,w:600,m:1})});L(x,[[o.x,o.y],[o.x,o.y+o.h],[o.x+o.w,o.y+o.h]],ink,2);if(o.xl)T(x,o.xl,o.x+o.w/2,o.y+o.h+44,{a:'center',s:14});if(o.yl){x.save();x.translate(o.x-(o.yd||46),o.y+o.h/2);x.rotate(-Math.PI/2);T(x,o.yl,0,0,{a:'center',s:14});x.restore()}return{X,Y}}
+function PL(x,f,m,x0,x1,c,w=3,n=400,dash){const p=[];for(let i=0;i<=n;i++){const v=x0+(x1-x0)*i/n;p.push([m.X(v),m.Y(f(v))])}L(x,p,c,w,dash);return p}
+const S={},D={},ST={},CLICK={},FMT={},BTN={},EXTRA={};let NOTES=()=>[],BANK=[],RO=()=>({}),STEP=null;
+// strawberry slice model shared by film and page. u,v in [-1,1]
+const BR=y=>{const t=(y+1)/2;return t<=0||t>=1?0:.95*Math.pow(Math.sin(Math.PI*Math.pow(t*.985+.01,.62)),.72)};
+const ACH=[[-1,-.68],[1,-.62],[-1,-.36],[1,-.3],[-1,-.02],[1,.04],[-1,.32],[1,.38],[-1,.64],[1,.68]].map(q=>[q[0]*BR(q[1])*.985,q[1]]);
+function bReg(u,v){for(const a of ACH)if(Math.hypot(u-a[0],v-a[1])<.055)return'seed';const w=BR(v);if(!w)return'out';const r=Math.abs(u)/w;if(r>1)return'out';if((1-r)*w<.07)return'skin';if(v>-.8&&v<.6){if(Math.hypot(u/.085,(v+.1)/.4)<1)return'hole';const q=Math.pow(Math.sin(Math.PI*(v+.8)/1.4),.4)*.48;if(r<q)return'pith';if(r<q+.08)return'vasc'}return'flesh'}
+// relative amounts (teaching model, patterns after Enomoto 2018, 2020)
+const IONS={red:{out:0,skin:1,flesh:.5,vasc:.4,pith:.38,hole:.05,seed:.12},sugar:{out:0,skin:.45,flesh:.95,vasc:1,pith:.6,hole:.05,seed:.05},acid:{out:0,skin:1,flesh:.35,vasc:.25,pith:.15,hole:.03,seed:.05},chol:{out:0,skin:.2,flesh:.25,vasc:.4,pith:1,hole:.1,seed:.1},seed:{out:0,skin:.06,flesh:.03,vasc:.03,pith:.03,hole:0,seed:1},matrix:{out:.8,skin:.72,flesh:.7,vasc:.7,pith:.72,hole:.8,seed:.75}};
+const HOT=v=>{v=Math.max(0,Math.min(1,v));const s=[[24,16,52],[92,24,110],[190,48,84],[240,128,46],[252,226,120]],p=v*4,i=Math.min(3,Math.floor(p)),f=p-i;return'rgb('+s[i].map((c,j)=>Math.round(c+(s[i+1][j]-c)*f)).join(',')+')'};
+function bPath(x,X,Y,R){x.beginPath();for(let i=0;i<=60;i++){const v=-1+i/30;x.lineTo(X+BR(v)*R,Y+v*R)}for(let i=60;i>=0;i--){const v=-1+i/30;x.lineTo(X-BR(v)*R,Y+v*R)}x.closePath()}
+function berry(x,X,Y,R,cut=1){x.save();x.lineJoin='round';x.strokeStyle='#2b2d42';bPath(x,X,Y,R);x.fillStyle='#d6303f';x.fill();if(cut){x.save();x.clip();x.fillStyle='#f2838a';x.beginPath();for(let i=0;i<=40;i++){const v=-.93+i*.0455;x.lineTo(X+Math.max(0,BR(v)-.08)*R,Y+v*R)}for(let i=40;i>=0;i--){const v=-.93+i*.0455;x.lineTo(X-Math.max(0,BR(v)-.08)*R,Y+v*R)}x.fill();x.fillStyle='#fbd3d2';x.beginPath();for(let i=0;i<=30;i++){const v=-.8+i*1.4/30,q=Math.sin(Math.PI*i/30);x.lineTo(X+BR(v)*.48*R*Math.pow(q,.4),Y+v*R)}for(let i=30;i>=0;i--){const v=-.8+i*1.4/30,q=Math.sin(Math.PI*i/30);x.lineTo(X-BR(v)*.48*R*Math.pow(q,.4),Y+v*R)}x.closePath();x.fill();x.lineWidth=.022*R;x.strokeStyle='#fff3ee';x.stroke();for(const e of[-1,1])for(let i=0;i<5;i++){const v=-.5+i*.24;x.beginPath();x.moveTo(X+e*BR(v)*.48*R,Y+v*R);x.lineTo(X+e*BR(v+.12)*.88*R,Y+(v+.12)*R);x.lineWidth=.014*R;x.stroke()}x.fillStyle='#fff6f1';x.beginPath();x.ellipse(X,Y-.1*R,.085*R,.4*R,0,0,7);x.fill();x.restore()}x.strokeStyle='#2b2d42';x.lineWidth=.028*R;bPath(x,X,Y,R);x.stroke();const S0=cut?ACH:ACH.concat([[-.4,-.5],[0,-.62],[.4,-.45],[-.5,-.12],[-.1,-.2],[.35,-.08],[-.3,.2],[.12,.18],[-.05,.52],[.25,.45]]);for(const a of S0){x.beginPath();x.ellipse(X+a[0]*R,Y+a[1]*R,.036*R,.055*R,0,0,7);x.fillStyle='#f0cf6a';x.fill();x.lineWidth=.014*R;x.stroke()}for(let i=0;i<5;i++){x.save();x.translate(X,Y-.93*R);x.rotate((i-2)*.52);x.beginPath();x.moveTo(-.09*R,.05*R);x.quadraticCurveTo(-.13*R,-.22*R,0,-.34*R);x.quadraticCurveTo(.13*R,-.22*R,.09*R,.05*R);x.closePath();x.fillStyle=i%2?'#4f9a4a':'#3f8440';x.fill();x.lineWidth=.02*R;x.stroke();x.restore()}x.restore()}
+function sh0(i,j,s){let h=(i*374761393+j*668265263+s*2147483647)|0;h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296}
+// ion image: n pixels across; f(u,v)=amount 0..1 ; cnt = ions per full-signal pixel (0 = no noise); k = fraction of rows scanned
+function ionImg(x,X,Y,R,n,f,o={}){const p=2*R/n,k=o.k??1,N=n*n,upto=k*N,seed=o.seed||1;x.save();x.fillStyle=HOT(0);x.fillRect(X-R,Y-R,2*R,2*R);const ss=n<14?4:n<30?3:1;for(let j=0;j<n;j++){if(j*n>upto)break;for(let i=0;i<n;i++){if(j*n+i>upto)break;let a=0;for(let g=0;g<ss;g++)for(let h=0;h<ss;h++)a+=f((i+(g+.5)/ss)/n*2-1,(j+(h+.5)/ss)/n*2-1);a/=ss*ss;if(o.cnt){const m=a*o.cnt,z=Math.sqrt(-2*Math.log(sh0(i,j,seed)+1e-9))*Math.cos(6.283*sh0(j,i,seed+7));a=Math.max(0,Math.round(m+z*Math.sqrt(m)))/o.cnt}if(a>.004){x.fillStyle=HOT(a);x.fillRect(X-R+i*p,Y-R+j*p,p+.6,p+.6)}}}x.restore();x.lineWidth=o.lw||4;x.strokeStyle='#2b2d42';x.strokeRect(X-R,Y-R,2*R,2*R)}
+const amt=k=>(u,v)=>IONS[k][bReg(u,v)];
+
+Object.assign(S,{px:2.3,ion:'red',ar:10,rt:10,sp:60,st:60});
+const U=()=>{const u=Math.pow(10,S.px);return u>=100?Math.round(u/10)*10:Math.round(u)},hm=s=>s<90?Math.round(s)+' s':s<5400?Math.round(s/60)+' min':s<172800?(s/3600).toFixed(s<36000?1:0)+' h':(s/86400).toFixed(1)+(en?' days':' 天'),NP=()=>Math.pow(S.ar*1000/U(),2),TS=()=>NP()/S.rt,IO=()=>U()*U()/100,erp=()=>100/Math.sqrt(IO()),nf=v=>v>=1e6?(v/1e6).toFixed(v>=1e7?0:1)+(en?' million':' 百萬'):Math.round(v).toLocaleString('en-US');
+FMT.px=()=>U()+' µm';FMT.ar=v=>v+' mm';FMT.rt=v=>v+(en?' px/s':' 個/秒');FMT.sp=FMT.st=v=>v+' µm';
+ST.dt=()=>{const k=500/U();return k>=3?pill('ok',en?'has a shape':'有形狀'):k>=1.3?pill('mid',en?'blurry':'模糊'):pill('warn',en?'lost':'看不到')};ST.io=()=>IO()>=10?nf(IO()):IO().toFixed(1);ST.nz=()=>{const e=erp();return pill(e<=15?'ok':e<=45?'mid':'warn','± '+(e<9.5?e.toFixed(1):Math.round(e))+'%')};
+D.cv1=(x,W,H)=>{const V=VERT,n=Math.max(4,Math.min(150,Math.round(10000/U()))),R=V?245:215,c=IO();if(!V){berry(x,250,H/2+12,190);T(x,'→',513,H/2+14,{a:'center',s:50,w:800})}ionImg(x,V?W/2:810,V?H/2+6:H/2,R,n,amt(S.ion),{cnt:Math.max(.8,c),seed:4,lw:4});if(!V)T(x,U()+' µm',513,H/2+66,{a:'center',s:26,w:800})};
+ST.np=()=>nf(NP());ST.tm=()=>hm(TS());ST.hf=()=>hm(TS()*4);
+D.cv2=(x,W,H)=>{const V=VERT,f=u=>Math.log10(Math.pow(S.ar*1000/Math.pow(10,u),2)/S.rt/60),m=AX(x,{x:V?110:140,y:26,w:W-(V?140:200),h:H-(V?100:90),x0:1,x1:3,y0:-1,y1:4.2,xt:[1,1.7,2,2.7,3],yt:[0,1.778,3.158],fx:v=>({1:'10 µm',1.7:'50',2:'100 µm',2.7:'500',3:'1 mm'})[v],fy:v=>({0:'1 min',1.778:'1 h',3.158:en?'1 day':'1 天'})[v],xl:en?'pixel size':'像素大小',yl:en?'scan time':'掃描時間',yd:V?88:104});const p=[];for(let u=1;u<=3.001;u+=.02){const y=f(u);if(y>=-1&&y<=4.2)p.push([m.X(u),m.Y(y)])}L(x,p,'#2f6f9f',5);const y=Math.max(-1,Math.min(4.2,f(S.px)));L(x,[[m.X(S.px),m.Y(-1)],[m.X(S.px),m.Y(y)]],'#e76f51',3,[8,8]);ball(x,m.X(S.px),m.Y(y),12,'#e76f51','#2b2d42');const l=S.px>2.3;T(x,hm(TS()),m.X(S.px)+(l?-20:22),m.Y(y)-22,{a:l?'right':'left',s:30,w:800,c:'#c4502f'})};
+ST.ov=()=>S.st<S.sp?pill('mid',en?'spots overlap':'光點重疊'):S.st===S.sp?pill('ok',en?'edge to edge':'剛好相接'):pill('warn',en?'gaps between spots':'中間有空隙');ST.rl=()=>Math.max(S.sp,S.st)+' µm';
+D.cv3=(x,W,H)=>{const V=VERT,k=V?3.1:4,R=S.sp/2*k,s=S.st*k,n=Math.min(40,Math.floor((W-60-2*R)/s)+1),x0=W/2-(n-1)*s/2,Y=H*.42;for(let i=0;i<n;i++){x.beginPath();x.arc(x0+i*s,Y,R,0,7);x.save();x.globalAlpha=.28;x.fillStyle='#8e5bd0';x.fill();x.restore();x.lineWidth=2.5;x.strokeStyle='#6c3fb0';x.stroke()}const y=H-46;L(x,[[x0,y],[x0+s,y]],'#c4502f',5);for(const q of[x0,x0+s])L(x,[[q,y-12],[q,y+12]],'#c4502f',5);T(x,(en?'step ':'步距 ')+S.st+' µm',x0+s+20,y+9,{s:26,w:800,c:'#c4502f'})};
+NOTES=()=>[en?`${U()} µm pixels: ${nf(NP())} pixels, ${hm(TS())} of scanning.`:`${U()} µm 的像素：共 ${nf(NP())} 個，要掃 ${hm(TS())}。`,erp()>45?(en?'So few ions per pixel that the picture is mostly noise.':'每格離子太少，畫面大多是雜訊。'):500/U()<3?(en?'Bright signal, but small details are lost.':'訊號很亮，但小細節不見了。'):(en?'A good balance: seeds have a shape and noise is moderate.':'平衡得不錯：種子有形狀，雜訊也不大。'),en?'Half the pixel always means four times the time.':'像素減半，時間一定變四倍。'];
+RO=()=>({PX:U()+' µm',TM:hm(TS()),IO:IO()>=10?nf(IO()):IO().toFixed(0)});
+const q=(e,z,oe,oz,a,we,wz)=>({q:{en:e,zh:z},o:{en:oe,zh:oz},a,why:{en:we,zh:wz}});
+BANK=[q('Halve the pixel size. How many pixels now?','像素邊長減半，像素數變多少？',['4 times','2 times','the same'],['4 倍','2 倍','不變'],0,'Two directions, two times each.','兩個方向各兩倍。'),
+q('One hour at 60 µm. How long at 20 µm?','60 µm 要一小時，20 µm 要多久？',['9 hours','3 hours','6 hours'],['9 小時','3 小時','6 小時'],0,'3 × 3 = 9.','3 × 3 = 9。'),
+q('Ten times smaller pixels hold how much material?','邊長縮小十倍，每格的物質剩多少？',['1/100','1/10','the same'],['1/100','1/10','一樣'],0,'Area is side × side.','面積是邊長乘邊長。'),
+q('100 ions in a pixel. The random error is about…','一格有 100 個離子，隨機誤差約…',['10%','1%','50%'],['10%','1%','50%'],0,'1 ÷ √100.','1 ÷ √100。'),
+q('You need to see a 300 µm detail. A good pixel is…','想看 300 µm 的細節，適合的像素是…',['about 100 µm','300 µm','3 µm'],['約 100 µm','300 µm','3 µm'],0,'Two or three pixels across.','一個細節兩到三格。'),
+q('The laser spot is 60 µm and the step is 60 µm. The spots…','光點 60 µm、步距 60 µm，光點會…',['touch edge to edge','overlap by half','leave gaps'],['剛好相接','重疊一半','留下空隙'],0,'Step equals spot.','步距等於光點。'),
+q('A faster laser helps with…','更快的雷射能解決…',['time only','signal only','both'],['只有時間','只有訊號','兩者'],0,'Molecules under the pixel do not change.','像素下的分子數沒變。'),
+q('Why can a 28-hour scan be a problem?','掃描 28 小時會有什麼問題？',['the signal drifts','pixels grow','mass changes'],['訊號會漂移','像素會變大','質量會改變'],0,'Matrix leaves and the instrument drifts.','基質流失，儀器也會漂移。'),
+q('A noisy, very fine image. First thing to try?','影像很細但都是雜訊，先試什麼？',['a larger pixel','a smaller pixel','a new color scale'],['放大像素','縮小像素','換色階'],0,'More ions per pixel.','每格的離子會變多。'),
+q('A smart plan for a new sample is…','遇到新樣品，聰明的安排是…',['coarse map, then a fine corner','the finest map of everything','one pixel only'],['先粗掃，再細掃一角','全部用最細的','只掃一個像素'],0,'Pay for detail only where it matters.','只在重要的地方付細節的錢。')];
+
+const QZ={set:[],i:0,score:0,sel:null,done:false,checked:false};
+function opts(B){return Array.isArray(B.o)?B.o:B.o[LANG]}
+function newQuiz(seed){const R=seed==null?Math.random:mul(seed);const idx=BANK.map((_,i)=>i);for(let i=idx.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]]}Object.assign(QZ,{set:idx.slice(0,5),i:0,score:0,sel:null,done:false,checked:false});drawQuiz()}
+function drawQuiz(){const el=$('quiz');if(QZ.done){el.innerHTML=`<div class="qbox"><p class="qq">${en?'Score':'得分'}: ${QZ.score} / 5</p><p>${QZ.score===5?(en?'Perfect. You can explain every step.':'全對，每一步你都說得清楚。'):(en?'Review the cards below, then try another set.':'複習下方說明卡，再挑戰一組。')}</p><button class="btn go" type="button" id="qnew">${en?'New set':'再來一組'}</button></div>`;$('qnew').onclick=()=>newQuiz();return}
+ const B=BANK[QZ.set[QZ.i]],O=opts(B);
+ el.innerHTML=`<div class="qbox"><p class="qn">${en?'Question':'第'} ${QZ.i+1}${en?' of 5':' / 5 題'} · ${en?'score':'得分'} ${QZ.score}</p><p class="qq">${nm(B.q)}</p><div class="qrow"><div class="acts">${O.map((t,i)=>`<button type="button" class="btn" data-v="${i}" aria-pressed="${QZ.sel===i}">${t}</button>`).join('')}</div></div><div class="qrow"><button class="btn go" type="button" id="qchk" ${QZ.sel!==null?'':'disabled'}>${QZ.checked?(en?'Next':'下一題'):(en?'Check':'對答案')}</button></div>${QZ.checked?`<p class="qfb ${QZ.ok?'ok':'warn'}">${QZ.ok?(en?'Correct. ':'答對了。'):(en?'Not quite. Answer: ':'再想想。答案：')+O[B.a]+(en?'. ':'。')}${nm(B.why)}</p>`:''}</div>`;
+ el.querySelectorAll('[data-v]').forEach(b=>{if(QZ.sel===+b.dataset.v){b.style.background='var(--accent)';b.style.color='var(--accent-fg)'}b.onclick=()=>{if(QZ.checked)return;QZ.sel=+b.dataset.v;drawQuiz()}});
+ $('qchk').onclick=()=>{if(!QZ.checked){QZ.ok=QZ.sel===B.a;if(QZ.ok)QZ.score++;QZ.checked=true}else{QZ.i++;QZ.sel=null;QZ.checked=false;if(QZ.i>=5)QZ.done=true}drawQuiz()}}
+function fill(){for(const k in SEGS){const e=$('g_'+k);e.innerHTML=SEGS[k].map(([v,a,b])=>`<button type="button" data-v="${v}" aria-pressed="${String(S[k])===String(v)}">${en?a:(b??a)}</button>`).join('');e.querySelectorAll('button').forEach(b=>b.onclick=()=>{const v=b.dataset.v;pick(k,v);e.querySelector(`[data-v="${v}"]`).focus()})}}
+function pick(k,v){const o={[k]:typeof S[k]==='number'?+v:v};set(EXTRA[k]?Object.assign(o,EXTRA[k](o[k])||{}):o)}
+document.querySelectorAll('input[data-k]').forEach(e=>e.oninput=()=>pick(e.dataset.k,+e.value));
+document.querySelectorAll('[data-b]').forEach(e=>e.onclick=()=>{const o=BTN[e.dataset.b]();if(o)set(o)});
+function draw(){ink=css('--cv-ink');mut=css('--cv-muted');grid=css('--cv-grid');for(const id in CVS){const x=G2[id],[w,h]=WH[id];x.clearRect(0,0,w,h);x.fillStyle=css('--cv');x.fillRect(0,0,w,h);D[id](x,w,h)}}
+function stats(){for(const k in ST)$('s_'+k).innerHTML=ST[k]();document.querySelectorAll('input[data-k]').forEach(e=>{const k=e.dataset.k;e.value=S[k];$('v_'+k).textContent=(FMT[k]||String)(S[k])});$('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${NOTES().map(s=>`<li>${s}</li>`).join('')}</ul>`}
+function set(o){Object.assign(S,o);fill();draw();stats()}
+function refresh(){const v=FV!==null?FV:innerWidth<640;VERT=v?1:0;for(const id in CVS){WH[id]=CVS[id][VERT];G2[id]=setup($(id),...WH[id]);$(id).style.minWidth=v?'0':'720px'}draw()}
+for(const id in CLICK){$(id).style.cursor='pointer';$(id).onclick=e=>{const r=$(id).getBoundingClientRect();const o=CLICK[id]((e.clientX-r.left)/r.width*WH[id][0],(e.clientY-r.top)/r.height*WH[id][1]);if(o)set(o)}}
+function applyLang(){en=LANG==='en';applyI18n(TX);fill();refresh();stats();drawQuiz()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+const RAMP=[];function tick(dt){for(let i=RAMP.length-1;i>=0;i--){const r=RAMP[i];if(r.a==null)r.a=S[r.key];r.t+=dt;const k=Math.min(1,r.t/r.d);set({[r.key]:r.a+(r.b-r.a)*(k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2)});if(k>=1)RAMP.splice(i,1)}if(STEP&&STEP(dt)){draw();stats()}}
+let lastT=performance.now();function loop(now){const dt=Math.max(0,Math.min(0.05,(now-lastT)/1000));lastT=now;if(!window.__simManual)tick(dt);requestAnimationFrame(loop)}
+window.__sim={S,set,tick,refresh,ramp(key,b,d){RAMP.push({key,a:null,b,d,t:0})},vert(v){FV=!!v;refresh()},setLang(l){LANG=l;applyLang()},ro:()=>RO(),btn:k=>{const o=BTN[k]();if(o)set(o)},quiz:QZ,newQuiz,drawQuiz};
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if((innerWidth<640?1:0)!==VERT&&FV===null)refresh()},150)});matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>draw());
+newQuiz();applyLang();document.fonts&&document.fonts.ready.then(()=>draw());requestAnimationFrame(loop);
+
+})();</script></body></html>
