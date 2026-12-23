@@ -154,7 +154,7 @@ const AN=l=>0.85*g1(l,273,18)+0.35*g1(l,205,12);
 const M={S:{pre:'good',lmp:'both',cell:'q',sol:'water',bm:'double',wl:273,t:0},
 PRE:{good:{lmp:'both',cell:'q',sol:'water',bm:'double',wl:273},glass:{lmp:'both',cell:'gl',sol:'water',bm:'double',wl:273},ps:{lmp:'both',cell:'ps',sol:'water',bm:'double',wl:273},acet:{lmp:'both',cell:'q',sol:'acet',bm:'double',wl:273},wonly:{lmp:'w',cell:'q',sol:'water',bm:'double',wl:273},single:{lmp:'both',cell:'q',sol:'water',bm:'single',wl:273}},
 T:{en:{pre:{good:'Quartz + water',glass:'Glass cell',ps:'Plastic cell',acet:'Acetone solvent',wonly:'No deuterium lamp',single:'Single beam'},wl:'wavelength (nm)',src:'source',cel:'cell + solvent',det:'at detector',noisy:'too little light',min:'time (min)',ok:'fine for this analyte',lost:'the 273 nm band is lost',drift:'single beam: baseline drifts',lamp:'lamp',mono:'mono',ref:'reference',smp:'sample',chop:'chopper',detl:'detector',sw:'lamp switch'},
- zh:{pre:{good:'石英 + 水',glass:'玻璃樣品槽',ps:'塑膠樣品槽',acet:'丙酮溶劑',wonly:'沒有氘燈',single:'單光束'},wl:'波長 (nm)',src:'光源',cel:'樣品槽 + 溶劑',det:'到達偵測器',noisy:'光太少',min:'時間 (分鐘)',ok:'適合這個分析物',lost:'273 nm 的吸收帶看不到了',drift:'單光束：基線漂移',lamp:'燈',mono:'單光器',ref:'參考',smp:'樣品',chop:'截光鏡',detl:'偵測器',sw:'切換燈'}},
+ zh:{pre:{good:'石英 + 水',glass:'玻璃樣品槽',ps:'塑膠樣品槽',acet:'丙酮溶劑',wonly:'沒有氘燈',single:'單光束'},wl:'波長 (nm)',src:'光源',cel:'樣品槽 + 溶劑',det:'到達偵測器',noisy:'光太少',min:'時間 (分鐘)',ok:'適合這個分析物',lost:'273 nm 的吸收帶看不到了',drift:'單光束：基線漂移',lamp:'燈',mono:'單色器',ref:'參考',smp:'樣品',chop:'截光鏡',detl:'偵測器',sw:'切換燈'}},
 fmt:{wl:v=>v+' nm'},
 src(l){const S=this.S;const d=S.lmp!='w'?D2(l)*(S.lmp=='both'?(l<335?1:0.03):1):0;const w=S.lmp!='d2'?WL(l)*(S.lmp=='both'?(l<335?0.02:1):1):0;return d+w},
 cellT(l){const[c,w]=CEL[this.S.cell];return 0.92*sig(l,c,w)},

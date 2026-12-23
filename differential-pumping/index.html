@@ -184,19 +184,19 @@ function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1
 function font(x,sz,w,fam){x.font=`${w||600} ${sz}px ${fam||'Inter,"Noto Sans TC",sans-serif'}`}
 const MONO='"JetBrains Mono",monospace';
 Object.assign(TX,{zh:{eyebrow:'看見分子 · 互動模擬 · 真空系統',h1:'三步從大氣壓走到真空',
-lede:'電灑游離源在一大氣壓下工作，質量分析器卻需要約 10⁻⁵ Torr 甚至更低。沒有任何一台泵能一口氣吞下從入口衝進來的空氣。做法是讓氣體依序穿過幾個小孔，每個小孔後面都是一個獨立抽氣的腔室。改變孔徑和泵，看壓力怎麼一階一階往下走，以及有多少離子撐到最後。',
-stH:'1 · 差動抽氣介面',stS:'氣體（青色）和離子（橘色）從左邊進來。每個腔室都有自己的泵。腔室裡的數字是它的壓力。',
-lblD0:'入口孔徑',lblD1:'錐形分離器孔徑',lblS1:'粗抽泵',lblS2:'渦輪泵，第 2 段',lblS3:'渦輪泵，第 3 段',
+lede:'電灑游離源在一大氣壓下工作，質量分析器卻需要約 10⁻⁵ Torr 甚至更低。沒有任何一台幫浦能一口氣吞下從入口衝進來的空氣。做法是讓氣體依序穿過幾個小孔，每個小孔後面都是一個獨立抽氣的腔室。改變孔徑和幫浦，看壓力怎麼一階一階往下走，以及有多少離子撐到最後。',
+stH:'1 · 差動抽氣介面',stS:'氣體（青色）和離子（橘色）從左邊進來。每個腔室都有自己的幫浦。腔室裡的數字是它的壓力。',
+lblD0:'入口孔徑',lblD1:'錐形分離器孔徑',lblS1:'粗抽幫浦',lblS2:'渦輪幫浦，第 2 段',lblS3:'渦輪幫浦，第 3 段',
 lblF:'第 1 段裝離子漏斗',lblR:'第 2 段裝 RF 離子導引',lblDA:'脈衝式入口（DAPI）接單一小腔室',
-stQ:'從入口進來的氣體負載',st1:'第 1 段',st2:'第 2 段',st3:'分析器段',stOne:'如果只用一台泵，需要',stT:'到達分析器的離子（示意）',
-trH:'2 · 壓力階梯',trS:'各腔室的壓力（對數座標）。每一組「小孔＋泵」可以換到兩到三個數量級。',
-fH:'模型',fP:'空氣從一大氣壓穿過小孔時會「阻塞」：流速達到音速，所以流量 Q₀ 只由孔面積 A₀ 決定。每個腔室的壓力停在「泵抽走的量＝流進來的量」的位置。兩個腔室之間的小孔有一個傳導度 C：氣體仍是黏滯流時約每 cm² 20 L/s，變成分子流後約每 cm² 11.6 L/s。',
-e1H:'為什麼不用一台大泵？',e1:'0.5 mm 的入口每秒會放進約 30 Torr·L 的空氣。要把它維持在 10⁻⁵ Torr，單一台泵需要每秒三百萬公升。三個腔室串起來，只要一台粗抽泵加兩台普通的渦輪分子泵就做得到。',
-e2H:'離子先跟著氣體走，再要離開它',e2:'在第一個腔室裡，氣體膨脹成超音速噴流，離子被它帶著走。錐形分離器切下噴流的中心。孔開大一點，通過的離子多，但通過的氣體也多，下一台泵就要多扛一些。',
+stQ:'從入口進來的氣體負載',st1:'第 1 段',st2:'第 2 段',st3:'分析器段',stOne:'如果只用一台幫浦，需要',stT:'到達分析器的離子（示意）',
+trH:'2 · 壓力階梯',trS:'各腔室的壓力（對數座標）。每一組「小孔＋幫浦」可以換到兩到三個數量級。',
+fH:'模型',fP:'空氣從一大氣壓穿過小孔時會「阻塞」：流速達到音速，所以流量 Q₀ 只由孔面積 A₀ 決定。每個腔室的壓力停在「幫浦抽走的量＝流進來的量」的位置。兩個腔室之間的小孔有一個傳導度 C：氣體仍是黏滯流時約每 cm² 20 L/s，變成分子流後約每 cm² 11.6 L/s。',
+e1H:'為什麼不用一台大幫浦？',e1:'0.5 mm 的入口每秒會放進約 30 Torr·L 的空氣。要把它維持在 10⁻⁵ Torr，單一台幫浦需要每秒三百萬公升。三個腔室串起來，只要一台粗抽幫浦加兩台普通的渦輪分子幫浦就做得到。',
+e2H:'離子先跟著氣體走，再要離開它',e2:'在第一個腔室裡，氣體膨脹成超音速噴流，離子被它帶著走。錐形分離器切下噴流的中心。孔開大一點，通過的離子多，但通過的氣體也多，下一台幫浦就要多扛一些。',
 e3H:'離子漏斗與 RF 離子導引',e3:'在 1 到 10 Torr，離子很快就散開。離子漏斗是一疊孔徑越來越小、加了 RF 電壓的環片，把離子推回軸心，讓更多離子穿過下一個小孔。下一段裡，離子在 RF 多極桿中和氣體碰撞而冷卻，並聚焦到軸上。',
-e4H:'脈衝式的另一條路',e4:'微型質譜儀帶不動大泵。不連續大氣壓介面（DAPI）把閥門打開約 15 ms，讓一團空氣和離子進入離子阱，關上，等壓力降下來，再掃描。平均氣體負載依開啟時間比例下降。',
+e4H:'脈衝式的另一條路',e4:'微型質譜儀帶不動大幫浦。不連續大氣壓介面（DAPI）把閥門打開約 15 ms，讓一團空氣和離子進入離子阱，關上，等壓力降下來，再掃描。平均氣體負載依開啟時間比例下降。',
 smH:'這個模型簡化了什麼',sm1:'薄板小孔、25 °C 空氣、固定抽速。小孔的傳導度依孔處的 Knudsen 數，從黏滯流平滑過渡到分子流。最後一個小孔固定 2 mm。',
-sm2:'離子傳輸率只是示意趨勢（離子束大小對比孔的大小），不是任何儀器的實測值。',sm3:'DAPI 模式：單一 0.5 L 腔室，用第 2 段渦輪泵的抽速，閥門每秒開 15 ms。',
+sm2:'離子傳輸率只是示意趨勢（離子束大小對比孔的大小），不是任何儀器的實測值。',sm3:'DAPI 模式：單一 0.5 L 腔室，用第 2 段渦輪幫浦的抽速，閥門每秒開 15 ms。',
 hub:'看見分子：全部互動模擬',ai:'本頁由 AI 輔助製作。'}});
 const S={d0:0.5,d1:1,s1:8,s2:200,s3:200,fun:false,rfg:true,dapi:false};let ST={};const D2=2;
 const lamN2=pT=>kB*298.15/(Math.SQRT2*Math.PI*(0.375e-9)**2*pT*TORR);
@@ -244,7 +244,7 @@ function drawDapiSchem(x,ink,mu,acc,ac2,c){font(x,16,700);x.textAlign='center';x
  x.strokeStyle=ink;x.lineWidth=4;x.strokeRect(420,90,560,240);x.fillStyle=mu;x.fillRect(300,190,120,20);
  const tt=(performance.now()/1000)%1,open=tt<0.08;x.fillStyle=open?acc:ink;x.fillRect(395,170,14,60);font(x,13,700);x.fillStyle=ink;x.textAlign='right';x.fillText(open?(LANG==='en'?'valve OPEN':'閥門開'):(LANG==='en'?'valve closed':'閥門關'),385,160);x.textAlign='center';
  x.strokeStyle=acc;x.lineWidth=3;x.beginPath();x.ellipse(700,210,150,60,0,0,7);x.stroke();x.fillStyle=mu;x.fillText(LANG==='en'?'ion trap':'離子阱',700,214);
- x.fillStyle=css('--chip');x.fillRect(660,330,80,30);x.strokeRect(660,330,80,30);x.fillStyle=ink;x.fillText((LANG==='en'?'small pump ':'小泵 ')+(S.s2/20).toFixed(0)+' L/s',700,382);
+ x.fillStyle=css('--chip');x.fillRect(660,330,80,30);x.strokeRect(660,330,80,30);x.fillStyle=ink;x.fillText((LANG==='en'?'small pump ':'小幫浦 ')+(S.s2/20).toFixed(0)+' L/s',700,382);
  font(x,13,600);x.fillStyle=mu;x.fillText(LANG==='en'?'atmosphere + ions':'大氣＋離子',230,204)}
 function drawTR(){const x=tx,ink=css('--cv-ink'),mu=css('--cv-muted'),grid=css('--cv-grid'),acc=css('--accent'),ac2=css('--accent2');x.clearRect(0,0,600,330);x.fillStyle=css('--cv');x.fillRect(0,0,600,330);
  const L=70,Rr=580,T=20,B=280,Y=lp=>T+(3-lp)/(3+8)*(B-T);font(x,12,500,MONO);x.fillStyle=mu;x.textAlign='right';
@@ -255,12 +255,12 @@ function drawTR(){const x=tx,ink=css('--cv-ink'),mu=css('--cv-muted'),grid=css('
  const c=calc(),P=[760,c.p1,c.p2,c.p3],lab=LANG==='en'?['atm','stage 1','stage 2','analyzer']:['大氣','第 1 段','第 2 段','分析器'];const X=i=>L+50+i*(Rr-L-100)/3;
  x.strokeStyle=acc;x.lineWidth=3;x.beginPath();P.forEach((p,i)=>{const xx=X(i),yy=Y(Math.log10(p));if(i){x.lineTo(xx-30,Y(Math.log10(P[i-1])));x.lineTo(xx-30,yy)}else x.moveTo(xx-30,yy);x.lineTo(xx+30,yy)});x.stroke();
  P.forEach((p,i)=>{font(x,13,700);x.fillStyle=ink;x.textAlign='center';x.fillText(lab[i],X(i),B+20);if(i){font(x,12,600,MONO);x.fillStyle=mu;x.fillText('÷'+sci(P[i-1]/p,1),X(i)-30,Y(Math.log10(p))+18)}});
- x.setLineDash([5,5]);x.strokeStyle=ac2;x.beginPath();x.moveTo(L,Y(-5));x.lineTo(Rr,Y(-5));x.stroke();x.setLineDash([]);font(x,12,600);x.fillStyle=ac2;x.textAlign='right';x.fillText(LANG==='en'?'quadrupole needs ~10⁻⁵':'四極桿約需 10⁻⁵',Rr,Y(-5)-6)}
+ x.setLineDash([5,5]);x.strokeStyle=ac2;x.beginPath();x.moveTo(L,Y(-5));x.lineTo(Rr,Y(-5));x.stroke();x.setLineDash([]);font(x,12,600);x.fillStyle=ac2;x.textAlign='right';x.fillText(LANG==='en'?'quadrupole needs ~10⁻⁵':'四極柱約需 10⁻⁵',Rr,Y(-5)-6)}
 function notes(){const en=LANG==='en',c=calc(),o=[];
- if(S.dapi){const {out,Sp}=dapiTrace();const avg=c.Q0*0.015;o.push(en?`Average gas load is only ${sci(avg,2)} Torr·L/s, 1.5 % of continuous flow, so a ${Sp.toFixed(0)} L/s pump copes.`:`平均氣體負載只有 ${sci(avg,2)} Torr·L/s，是連續進氣的 1.5 %，所以 ${Sp.toFixed(0)} L/s 的泵就應付得來。`);
+ if(S.dapi){const {out,Sp}=dapiTrace();const avg=c.Q0*0.015;o.push(en?`Average gas load is only ${sci(avg,2)} Torr·L/s, 1.5 % of continuous flow, so a ${Sp.toFixed(0)} L/s pump copes.`:`平均氣體負載只有 ${sci(avg,2)} Torr·L/s，是連續進氣的 1.5 %，所以 ${Sp.toFixed(0)} L/s 的幫浦就應付得來。`);
   const pk=Math.max(...out.map(d=>d.p));const t3=out.find(d=>d.t>0.015&&d.p<1e-3);o.push(en?`Each pulse pushes the chamber to about ${pStr(pk)}; it is back below 10⁻³ Torr after ${t3?Math.round(t3.t*1000)+' ms':'more than 1 s'}.`:`每次脈衝把腔室推到約 ${pStr(pk)}；${t3?Math.round(t3.t*1000)+' ms':'超過 1 秒'}後回到 10⁻³ Torr 以下。`);
   o.push(en?'The price: the trap only samples ions 1.5 % of the time, and each scan waits for the pressure to fall.':'代價是：離子阱只有 1.5 % 的時間在收離子，每次掃描都要等壓力降下來。');return o}
- o.push(en?`The inlet lets in ${sci(c.Q0,2)} Torr·L/s. One pump holding 10⁻⁵ Torr would need ${sci(c.one,2)} L/s.`:`入口每秒放進 ${sci(c.Q0,2)} Torr·L。若只用一台泵維持 10⁻⁵ Torr，需要 ${sci(c.one,2)} L/s。`);
+ o.push(en?`The inlet lets in ${sci(c.Q0,2)} Torr·L/s. One pump holding 10⁻⁵ Torr would need ${sci(c.one,2)} L/s.`:`入口每秒放進 ${sci(c.Q0,2)} Torr·L。若只用一台幫浦維持 10⁻⁵ Torr，需要 ${sci(c.one,2)} L/s。`);
  if(c.p3>3e-5)o.push(en?'The analyzer stage is above 10⁻⁵ Torr: ions will scatter. Shrink a hole or add pumping.':'分析器段高於 10⁻⁵ Torr：離子會被散射。縮小孔徑或加大抽速。');
  if(!S.fun)o.push(en?'Without an ion funnel most ions spread wider than the skimmer hole and are lost. Tick the funnel.':'沒有離子漏斗時，大多數離子散得比錐形分離器的孔還寬，就這樣損失了。勾選離子漏斗看看。');
  if(S.d1>1.6)o.push(en?'A wide skimmer passes more ions, but look at stage 2 and the analyzer pressure rise.':'錐形分離器開大，通過的離子變多，但第 2 段和分析器的壓力也跟著上升。');
