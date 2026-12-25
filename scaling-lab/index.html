@@ -1,0 +1,231 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Data scaling before PCA: centering, autoscaling and Pareto | Seeing Molecules</title>
+<meta name="description" content="Interactive simulation: change units and see PCA change its mind, compare centering, autoscaling and Pareto scaling on orange juice data, and add noise peaks. Includes a challenge mode.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+.stat .v.warn{color:var(--warn)}.stat .v.ok{color:var(--ok)}.stat .v.mid{color:var(--mid)}
+.btn.go{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn.go[disabled]{opacity:.45;cursor:default}
+.acts{display:flex;flex-wrap:wrap;gap:6px}
+.quiz{padding:14px 16px 18px}
+.qbox{display:flex;flex-direction:column;gap:10px}
+.qn{margin:0;font:500 12px/1 var(--mono);color:var(--muted);letter-spacing:.06em}
+.qq{margin:0;font:600 17px/1.45 var(--body)}
+.qrow{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.qfb{margin:0;padding:10px 12px;border-radius:8px;background:var(--chip)}
+.qfb.ok{border-left:4px solid #2a9d8f}.qfb.warn{border-left:4px solid #e76f51}
+.ctl b{font:600 14px var(--mono);min-width:9ch}
+@media(max-width:639px){.ctl{max-width:100%;flex-wrap:wrap}.ctl .seg{flex:0 1 auto;flex-wrap:wrap;max-width:100%}}
+a{overflow-wrap:anywhere}
+
+</style></head><body>
+<div class="wrap">
+<header><div class="t">
+<span class="eyebrow" data-i="x1">Seeing Molecules · Interactive simulation · Chemometrics</span>
+<h1 data-i="x2">Scaling Lab: Who Gets a Voice?</h1>
+<p class="lede" data-i="x3">PCA follows the largest numbers. Scaling decides who is large.</p>
+</div><div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div></header>
+<section class="card" id="sec1"><div class="card-h"><h2 data-i="x4">1 · Twelve people, two units</h2><span class="sub" data-i="x5">Height and weight of the same people. Change only the units.</span></div>
+<div class="controls first"><div class="ctl"><label data-i="x6">Height in</label><div class="seg" id="g_hu" data-k="hu"></div></div><div class="ctl"><label data-i="x7">Weight in</label><div class="seg" id="g_wu" data-k="wu"></div></div><div class="ctl"><label data-i="x8">Scaling</label><div class="seg" id="g_us" data-k="us"></div></div></div>
+<div class="cv-scroll"><canvas id="cv1" role="img" aria-label="Height and weight with the PC1 direction"></canvas></div>
+<div class="status"><div class="stat"><span class="k" data-i="x9">Height in PC1</span><span class="v" id="s_hs"></span></div><div class="stat"><span class="k" data-i="x10">Weight in PC1</span><span class="v" id="s_ws"></span></div><div class="stat"><span class="k" data-i="x11">Reading</span><span class="v" id="s_ur"></span></div></div>
+</section>
+<section class="card" id="sec2"><div class="card-h"><h2 data-i="x12">2 · Fresh juice, warm juice</h2><span class="sub" data-i="x13">Eight glasses of each. Nine real molecules, plus as many noise peaks as you like.</span></div>
+<div class="controls first"><div class="ctl"><label data-i="x14">Scaling</label><div class="seg" id="g_sc" data-k="sc"></div></div><div class="ctl"><label for="r_nz" data-i="x15">Noise peaks</label><input type="range" id="r_nz" data-k="nz" min="0" max="80" step="1"><b id="v_nz"></b></div></div>
+<div class="cv-scroll"><canvas id="cv2" role="img" aria-label="Score plot of fresh and stored orange juice"></canvas></div>
+<div class="status"><div class="stat"><span class="k" data-i="x16">PC1 + PC2</span><span class="v" id="s_sp"></span></div><div class="stat"><span class="k" data-i="x17">Two groups</span><span class="v" id="s_sep"></span></div><div class="stat"><span class="k" data-i="x18">Loudest on PC1</span><span class="v" id="s_ld"></span></div></div>
+</section>
+<section class="card" id="sec3"><div class="card-h"><h2 data-i="x19">3 · How much voice?</h2><span class="sub" data-i="x20">The share of the total variance that each molecule brings into the PCA. Follows the buttons in section 2.</span></div>
+<div class="cv-scroll"><canvas id="cv3" role="img" aria-label="Share of variance for each molecule"></canvas></div>
+<div class="status"><div class="stat"><span class="k" data-i="x21">Sucrose</span><span class="v" id="s_v1"></span></div><div class="stat"><span class="k" data-i="x22">Vitamin C</span><span class="v" id="s_v2"></span></div><div class="stat"><span class="k" data-i="x23">All noise peaks</span><span class="v" id="s_v3"></span></div></div>
+</section>
+<section class="card" id="sec4"><div class="card-h"><h2 data-i="x24">4 · Challenge</h2><span class="sub" data-i="x25">Five questions drawn from the bank. Use the simulator above to check your answer.</span></div><div class="quiz" id="quiz"></div></section>
+<section class="detail"><div class="card notes" id="notes"></div><section class="card formula"><h3 data-i="x26">Numbers behind the picture</h3><div class="row"><span class="eqb">centering: x − mean</span><span class="eqb">autoscaling: (x − mean) / s</span><span class="eqb">Pareto: (x − mean) / √s</span></div><p data-i="x27">s is the standard deviation of one molecule over all samples. After autoscaling, every molecule has a variance of 1.</p></section></section>
+<section class="explain"><div class="card"><h3 data-i="x28">Centering only</h3><p data-i="x29">Large peaks vary by large amounts, so they decide PC1.</p></div><div class="card"><h3 data-i="x30">Autoscaling</h3><p data-i="x31">Every molecule counts equally. Noise counts too.</p></div><div class="card"><h3 data-i="x32">Pareto scaling</h3><p data-i="x33">Keeps some of the size order, and gives weak noise less weight.</p></div><div class="card"><h3 data-i="x34">Write it down</h3><p data-i="x35">The same data give different pictures. Always report the scaling.</p></div></section>
+<section class="card simp"><h3 data-i="x36">What this model simplifies</h3><ul><li data-i="x37">Peak areas are simulated. The direction of change (less vitamin C, limonene and linalool; more HMF, furfural and α-terpineol) follows known juice chemistry.</li><li data-i="x38">Real peak lists contain thousands of features and missing values.</li></ul></section>
+<footer><ol><li>van den Berg, R. A.; Hoefsloot, H. C. J.; Westerhuis, J. A.; Smilde, A. K.; van der Werf, M. J. Centering, Scaling, and Transformations: Improving the Biological Information Content of Metabolomics Data. BMC Genomics 2006, 7, 142. DOI 10.1186/1471-2164-7-142 (open access) <a href="https://doi.org/10.1186/1471-2164-7-142">10.1186/1471-2164-7-142</a></li><li>Bro, R.; Smilde, A. K. Principal Component Analysis. Anal. Methods 2014, 6 (9), 2812–2831. DOI 10.1039/C3AY41907J (open access) <a href="https://doi.org/10.1039/C3AY41907J">10.1039/C3AY41907J</a></li></ol><span><a href="../" data-i="x39">All Seeing Molecules simulations</a></span><span data-i="x40">Made with AI assistance.</span></footer></div>
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+function mul(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const TX={en:{},zh:{"x1": "看見分子 · 互動模擬 · 化學計量學", "x2": "縮放實驗室：誰的聲音算數？", "x3": "PCA 跟著最大的數字走，縮放決定誰算大。", "x4": "1 · 十二個人，兩種單位", "x5": "同一群人的身高與體重，只換單位。", "x6": "身高用", "x7": "體重用", "x8": "縮放", "x9": "PC1 裡的身高", "x10": "PC1 裡的體重", "x11": "判讀", "x12": "2 · 新鮮果汁與放久的果汁", "x13": "各八杯。九種真實分子，再加上任意數量的雜訊峰。", "x14": "縮放", "x15": "雜訊峰", "x16": "PC1＋PC2", "x17": "兩組", "x18": "PC1 上最大聲的", "x19": "3 · 分到多少聲音？", "x20": "每種分子帶進 PCA 的變異佔總變異的比例，跟著第 2 部分的按鈕改變。", "x21": "蔗糖", "x22": "維生素 C", "x23": "所有雜訊峰", "x24": "4 · 挑戰", "x25": "從題庫抽五題，可以用上面的模擬器驗證答案。", "x26": "圖背後的數字", "x27": "s 是一種分子在所有樣品中的標準差。自動縮放之後，每種分子的變異數都是 1。", "x28": "只做中心化", "x29": "大峰的變動量也大，所以由它們決定 PC1。", "x30": "自動縮放", "x31": "每種分子一樣重要，雜訊也一樣。", "x32": "Pareto 縮放", "x33": "保留部分大小順序，並降低微弱雜訊的權重。", "x34": "寫下來", "x35": "同一份數據會得到不同的圖，一定要註明縮放方式。", "x36": "這個模型簡化了什麼", "x37": "峰面積為模擬值。變化方向（維生素 C、檸檬烯、沉香醇減少；HMF、糠醛、α-松油醇增加）依已知的果汁化學設定。", "x38": "真實的峰表有上千個特徵，也會有缺值。", "x39": "看見分子全部互動模擬", "x40": "本頁由 AI 輔助製作。"}};const SEGS={"hu": [["m", "m", "公尺"], ["cm", "cm", "公分"], ["mm", "mm", "公釐"]], "wu": [["g", "g", "公克"], ["kg", "kg", "公斤"]], "us": [["center", "centering", "中心化"], ["auto", "autoscaling", "自動縮放"]], "sc": [["center", "centering", "中心化"], ["pareto", "Pareto", "Pareto"], ["auto", "autoscaling", "自動縮放"]]};const CVS={"cv1": [[1100, 360], [640, 500]], "cv2": [[1100, 420], [640, 520]], "cv3": [[1100, 420], [640, 560]]};
+const nm=o=>o==null?'':typeof o!=='object'?o:Array.isArray(o)?(LANG==='en'?o[0]:o[1]):LANG==='en'?o.en:o.zh;
+const sg=(d,n=0)=>(Math.abs(d)<0.5*10**-n?'0':(d<0?'−':'+')+Math.abs(d).toFixed(n));
+const pill=(c,t)=>`<span class="pill ${c}">${t}</span>`;
+let VERT=0,FV=null;const G2={},WH={};let ink,mut,grid,en=true;
+// drawing helpers
+function T(x,s,X,Y,o={}){fnt(x,o.s||15,o.w||700,o.m);x.textAlign=o.a||'left';x.fillStyle=o.c||ink;x.fillText(s,X,Y)}
+function L(x,p,c,w=2,dash){x.save();x.strokeStyle=c||ink;x.lineWidth=w;x.lineJoin='round';x.lineCap='round';if(dash)x.setLineDash(dash);x.beginPath();p.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.stroke();x.restore()}
+function box(x,X,Y,w,h,f,s,r=10,lw=2){rr(x,X,Y,w,h,Math.min(r,w/2,h/2));if(f){x.fillStyle=f;x.fill()}if(s){x.strokeStyle=s;x.lineWidth=lw;x.stroke()}}
+// axes: returns X,Y mappers. o:{x,y,w,h,x0,x1,y0,y1,xt,yt,xl,yl,fx,fy}
+function AX(x,o){const X=v=>o.x+(v-o.x0)/(o.x1-o.x0)*o.w,Y=v=>o.y+o.h-(v-o.y0)/(o.y1-o.y0)*o.h;(o.xt||[]).forEach(v=>{L(x,[[X(v),o.y],[X(v),o.y+o.h]],grid,1);T(x,(o.fx||String)(v),X(v),o.y+o.h+20,{a:'center',c:mut,s:13,w:600,m:1})});(o.yt||[]).forEach(v=>{L(x,[[o.x,Y(v)],[o.x+o.w,Y(v)]],grid,1);T(x,(o.fy||String)(v),o.x-8,Y(v)+5,{a:'right',c:mut,s:13,w:600,m:1})});L(x,[[o.x,o.y],[o.x,o.y+o.h],[o.x+o.w,o.y+o.h]],ink,2);if(o.xl)T(x,o.xl,o.x+o.w/2,o.y+o.h+44,{a:'center',s:14});if(o.yl){x.save();x.translate(o.x-(o.yd||46),o.y+o.h/2);x.rotate(-Math.PI/2);T(x,o.yl,0,0,{a:'center',s:14});x.restore()}return{X,Y}}
+function PL(x,f,m,x0,x1,c,w=3,n=400,dash){const p=[];for(let i=0;i<=n;i++){const v=x0+(x1-x0)*i/n;p.push([m.X(v),m.Y(f(v))])}L(x,p,c,w,dash);return p}
+const S={},D={},ST={},CLICK={},FMT={},BTN={},EXTRA={};let NOTES=()=>[],BANK=[],RO=()=>({}),STEP=null;
+// small statistics kit: seeded random numbers, PCA, PLS1, t test, Benjamini-Hochberg
+const zu=s=>{let a=s;return()=>{a=(a*16807)%2147483647;return a/2147483647}},zn=s=>{const u=zu(s);return()=>Math.sqrt(-2*Math.log(u()+1e-12))*Math.cos(6.283185307*u())},zm=a=>a.reduce((x,y)=>x+y,0)/a.length,zs=a=>{const m=zm(a);return Math.sqrt(a.reduce((x,y)=>x+(y-m)*(y-m),0)/(a.length-1))};
+function zpre(X,sc){const p=X[0].length,mu=[],sd=[];for(let j=0;j<p;j++){const c=X.map(r=>r[j]);mu.push(sc==='none'?0:zm(c));const s=zs(c)||1;sd.push(sc==='auto'?s:sc==='pareto'?Math.sqrt(s):1)}return{mu,sd,Z:X.map(r=>r.map((v,j)=>(v-mu[j])/sd[j]))}}
+function zpca(X,sc='auto',k=3){const{mu,sd,Z}=zpre(X,sc),n=Z.length,p=Z[0].length;let E=Z.map(r=>r.slice());const tot=Z.reduce((a,r)=>a+r.reduce((b,v)=>b+v*v,0),0),T=[],P=[],ev=[];for(let c=0;c<Math.min(k,p,n-1);c++){let t=E.map(r=>r.reduce((a,v,j)=>a+v*(1+.37*Math.sin(j*2.3+c)),0)),w;for(let it=0;it<400;it++){w=Array(p).fill(0);for(let i=0;i<n;i++)for(let j=0;j<p;j++)w[j]+=E[i][j]*t[i];const l=Math.hypot(...w)||1;w=w.map(v=>v/l);t=E.map(r=>r.reduce((a,v,j)=>a+v*w[j],0))}let g=0;w.forEach((v,j)=>{if(Math.abs(v)>Math.abs(w[g]))g=j});if(w[g]<0){w=w.map(v=>-v);t=t.map(v=>-v)}E=E.map((r,i)=>r.map((v,j)=>v-t[i]*w[j]));T.push(t);P.push(w);ev.push(t.reduce((a,v)=>a+v*v,0)/tot)}return{T,P,ev,mu,sd,Z}}
+function zproj(m,x){const z=x.map((v,j)=>(v-m.mu[j])/m.sd[j]);return m.P.map(w=>w.reduce((a,v,j)=>a+v*z[j],0))}
+function zpls(X,y,A,sc='center'){const{mu,sd,Z}=zpre(X,sc),n=Z.length,p=Z[0].length,ym=zm(y);let E=Z.map(r=>r.slice()),f=y.map(v=>v-ym);const W=[],P=[],Q=[],T=[];for(let a=0;a<A;a++){let w=Array(p).fill(0);for(let i=0;i<n;i++)for(let j=0;j<p;j++)w[j]+=E[i][j]*f[i];const l=Math.hypot(...w)||1;w=w.map(v=>v/l);const t=E.map(r=>r.reduce((s,v,j)=>s+v*w[j],0)),tt=t.reduce((s,v)=>s+v*v,0)||1e-12,pl=Array(p).fill(0);for(let i=0;i<n;i++)for(let j=0;j<p;j++)pl[j]+=E[i][j]*t[i]/tt;const q=t.reduce((s,v,i)=>s+v*f[i],0)/tt;for(let i=0;i<n;i++){for(let j=0;j<p;j++)E[i][j]-=t[i]*pl[j];f[i]-=t[i]*q}W.push(w);P.push(pl);Q.push(q);T.push(t)}return{W,P,Q,T,mu,sd,ym}}
+function zplsp(m,x,A=m.W.length){let e=x.map((v,j)=>(v-m.mu[j])/m.sd[j]),y=m.ym;const t=[];for(let a=0;a<A;a++){const s=e.reduce((b,v,j)=>b+v*m.W[a][j],0);t.push(s);e=e.map((v,j)=>v-s*m.P[a][j]);y+=s*m.Q[a]}return{y,t}}
+function zcv(X,y,A,K=7,sc='center'){const n=X.length,out=Array(n);for(let k=0;k<K;k++){const tr=[],te=[];for(let i=0;i<n;i++)(i%K===k?te:tr).push(i);const m=zpls(tr.map(i=>X[i]),tr.map(i=>y[i]),A,sc);te.forEach(i=>out[i]=zplsp(m,X[i]).y)}return out}
+const zlg=x=>{const c=[76.18009172947146,-86.50532032941677,24.01409824083091,-1.231739572450155,.001208650973866179,-.000005395239384953];let y=x,t=x+5.5;t-=(x+.5)*Math.log(t);let s=1.000000000190015;c.forEach(v=>s+=v/++y);return-t+Math.log(2.5066282746310005*s/x)};
+function zbi(a,b,x){if(x<=0)return 0;if(x>=1)return 1;const bt=Math.exp(zlg(a+b)-zlg(a)-zlg(b)+a*Math.log(x)+b*Math.log(1-x)),cf=(a,b,x)=>{let c=1,d=1-(a+b)*x/(a+1);d=1/(Math.abs(d)<1e-30?1e-30:d);let h=d;for(let m=1;m<200;m++){let n=m*(b-m)*x/((a+2*m-1)*(a+2*m));d=1/(1+n*d||1e-30);c=1+n/c||1e-30;h*=d*c;n=-(a+m)*(a+b+m)*x/((a+2*m)*(a+2*m+1));d=1/(1+n*d||1e-30);c=1+n/c||1e-30;const q=d*c;h*=q;if(Math.abs(q-1)<1e-10)break}return h};return x<(a+1)/(a+b+2)?bt*cf(a,b,x)/a:1-bt*cf(b,a,1-x)/b}
+const ztp=(t,df)=>zbi(df/2,.5,df/(df+t*t)),ztt=(a,b)=>{const n=a.length,m=b.length,d=zm(b)-zm(a),v=((n-1)*zs(a)**2+(m-1)*zs(b)**2)/(n+m-2);return ztp(d/Math.sqrt(v*(1/n+1/m)),n+m-2)};
+function zbh(p){const n=p.length,o=p.map((v,i)=>i).sort((a,b)=>p[a]-p[b]),q=Array(n);let c=1;for(let k=n-1;k>=0;k--){c=Math.min(c,p[o[k]]*n/(k+1));q[o[k]]=c}return q}
+const JM=[['sucrose','蔗糖',900,900,.10],['citric acid','檸檬酸',420,420,.17],['hesperidin','橙皮苷',60,60,.15],['vitamin C','維生素 C',90,42,.10],['limonene','檸檬烯',62,28,.12],['linalool','沉香醇',42,18,.12],['HMF','HMF',6,36,.12],['furfural','糠醛',4,28,.12],['α-terpineol','α-松油醇',8,38,.12]];
+const juice=(nz,seed=9)=>{const r=zn(seed),q=zn(seed*7+3),X=[],G=[];for(let g=0;g<2;g++)for(let i=0;i<8;i++){X.push(JM.map(m=>m[2+g]*(1+m[4]*r())));G.push(g)}for(let i=0;i<16;i++)for(let j=0;j<nz;j++)X[i].push(Math.max(.02,1.2+.4*q()));return{X,G}};
+// separation of the two groups in the PC1-PC2 plane, distance of centers over pooled spread along that line
+const jsep=(m,G,ax=[0,1])=>{const T=G.map((_,i)=>ax.map(a=>m.T[a][i])),c=[0,1].map(g=>ax.map((_,k)=>zm(T.filter((_,i)=>G[i]===g).map(t=>t[k])))),d=c[1].map((v,k)=>v-c[0][k]),L=Math.hypot(...d)||1,p=T.map(t=>t.reduce((s,v,k)=>s+v*d[k]/L,0)),s=[0,1].map(g=>zs(p.filter((_,i)=>G[i]===g)));return L/Math.sqrt((s[0]**2+s[1]**2)/2)};
+const PPL=(()=>{const r=zn(31);return Array.from({length:12},()=>{const a=r(),b=r();return[1.68+.08*a,64+10*(.6*a+.8*b)]})})();
+const jor=d=>{const m=d.m;[[0,1],[1,-1]].forEach(([k,w])=>{const g=[0,1].map(q=>zm(m.T[k].filter((_,i)=>d.G[i]===q)));if((g[1]-g[0])*w<0){m.T[k]=m.T[k].map(v=>-v);m.P[k]=m.P[k].map(v=>-v)}});return d};
+Object.assign(S,{hu:'m',wu:'g',us:'center',sc:'center',nz:0});FMT.nz=v=>v.toFixed(0);
+const pct=v=>(v*100).toFixed(0)+'%',Jc={},JD=()=>{const n=Math.round(S.nz),k=n+S.sc;if(!Jc[k]){const d=juice(n);Jc[k]=jor({...d,m:zpca(d.X,S.sc,2)})}return Jc[k]},FK=['#f2a33a','#8a4b2a'],mname=j=>j<9?(en?JM[j][0]:JM[j][1]):(en?'noise':'雜訊');
+const UF={m:1,cm:100,mm:1000,kg:1,g:1000},UX=()=>PPL.map(p=>[p[0]*UF[S.hu],p[1]*UF[S.wu]]),UM=()=>zpca(UX(),S.us,2),UN={m:'公尺',cm:'公分',mm:'公釐',kg:'公斤',g:'公克'};
+ST.hs=()=>pct(UM().P[0][0]**2);ST.ws=()=>pct(UM().P[0][1]**2);ST.ur=()=>{const h=UM().P[0][0]**2;return h>.8?pill('warn',en?'height decides':'身高決定'):h<.2?pill('warn',en?'weight decides':'體重決定'):pill('ok',en?'both count':'兩者都算')};
+D.cv1=(x,W,H)=>{const m=UM(),L=VERT?90:110,R=W-(VERT?30:330),T0=30,B=H-80,xl=[1.45,2.02],yl=[45,95],X=v=>L+(v-xl[0])/(xl[1]-xl[0])*(R-L),Y=v=>B-(v-yl[0])/(yl[1]-yl[0])*(B-T0);x.beginPath();x.moveTo(L,T0);x.lineTo(L,B);x.lineTo(R,B);x.strokeStyle=ink;x.lineWidth=3;x.stroke();[1.5,1.7,1.9].forEach(v=>T(x,(v*UF[S.hu]).toFixed(S.hu==='m'?1:0),X(v),B+26,{a:'center',s:17,c:mut}));[50,70,90].forEach(v=>T(x,(v*UF[S.wu]).toLocaleString('en-US'),L-10,Y(v)+6,{a:'right',s:17,c:mut}));T(x,en?`height, ${S.hu}`:`身高（${UN[S.hu]}）`,(L+R)/2,B+58,{a:'center',s:19,w:800});T(x,en?`weight, ${S.wu}`:`體重（${UN[S.wu]}）`,L+12,T0+10,{s:19,w:800});
+PPL.forEach(p=>ball(x,X(p[0]),Y(p[1]),11,'#2a9d8f'));const bx0=VERT?W-250:W-290,by=VERT?B-150:90,h=m.P[0][0]**2;T(x,en?'PC1 is made of':'PC1 的組成',bx0,by,{s:20,w:800});[[en?'height':'身高',h,'#4b3b8f'],[en?'weight':'體重',1-h,'#e76f51']].forEach((q,i)=>{const y=by+18+i*52;box(x,bx0,y,220,34,'rgba(120,130,140,.18)',null,0,6);if(q[1]>.004)box(x,bx0,y,220*q[1],34,q[2],null,0,6);T(x,q[0]+' '+pct(q[1]),bx0+8,y+24,{s:17,w:800,c:q[1]>.45?'#fff':ink})})};
+ST.sp=()=>pct(JD().m.ev[0]+JD().m.ev[1]);const sepv=()=>jsep(JD().m,JD().G);ST.sep=()=>{const s=sepv();return s>4?pill('ok',en?'separate':'分開'):pill('warn',en?'overlap':'重疊')};ST.ld=()=>{const p=JD().m.P[0].map(Math.abs);return mname(p.indexOf(Math.max(...p)))};
+D.cv2=(x,W,H)=>{const d=JD(),m=d.m,mx=Math.max(...m.T[0].map(Math.abs))*1.15,my=Math.max(...m.T[1].map(Math.abs))*1.2,h=H-140,cx=W/2+5,cy=56+h/2,X=v=>cx+v/mx*(W/2-50),Y=v=>cy-v/my*h/2;box(x,40,56,W-70,h,'rgba(255,255,255,.55)',mut,10,2);[[40,cy,W-30,cy],[cx,56,cx,56+h]].forEach(q=>{x.beginPath();x.moveTo(q[0],q[1]);x.lineTo(q[2],q[3]);x.strokeStyle='rgba(60,70,90,.25)';x.lineWidth=2;x.stroke()});[[en?'fresh':'新鮮',FK[0]],[en?'kept warm':'溫暖處放久',FK[1]]].forEach((q,i)=>{ball(x,60+i*170,28,11,q[1]);T(x,q[0],78+i*170,35,{s:20,w:800})});m.T[0].forEach((v,i)=>ball(x,X(v),Y(m.T[1][i]),VERT?14:12,FK[d.G[i]]));T(x,`PC1 (${pct(m.ev[0])})`,cx,56+h+34,{a:'center',s:19,w:800});T(x,`PC2 (${pct(m.ev[1])})`,50,82,{s:19,w:800})};
+const shr=()=>{const d=JD(),s=d.X[0].map((_,j)=>zs(d.X.map(r=>r[j]))).map(v=>S.sc==='center'?v*v:S.sc==='pareto'?v:1),t=s.reduce((a,b)=>a+b,0);return[...s.slice(0,9),s.slice(9).reduce((a,b)=>a+b,0)].map(v=>v/t)};ST.v1=()=>pct(shr()[0]);ST.v2=()=>pct(shr()[3]);ST.v3=()=>pct(shr()[9]);
+D.cv3=(x,W,H)=>{const s=shr(),L=VERT?170:200,R=W-90,dy=(H-20)/10;s.forEach((v,j)=>{const y=10+j*dy;T(x,j<9?mname(j):(en?'all noise':'所有雜訊'),L-14,y+dy*.62,{a:'right',s:VERT?21:19,w:800,c:j<9?ink:mut});box(x,L,y+dy*.16,R-L,dy*.66,'rgba(120,130,140,.12)',null,0,6);if(v>.002)box(x,L,y+dy*.16,Math.max(3,(R-L)*v),dy*.66,j<3?'#4b3b8f':j<9?'#2a9d8f':'#b9b2a4',null,0,6);T(x,v>0&&v<.01?'<1%':pct(v),R+10,y+dy*.62,{s:19,w:800})})};
+NOTES=()=>{const h=UM().P[0][0]**2,sn={center:en?'centering':'中心化',auto:en?'autoscaling':'自動縮放',pareto:en?'Pareto scaling':'Pareto 縮放'};return[S.us==='auto'?(en?'After autoscaling the units no longer matter.':'自動縮放之後，單位不再有影響。'):(en?`In these units, PC1 is ${pct(h)} height.`:`用這組單位時，PC1 有 ${pct(h)} 是身高。`),en?`With ${sn[S.sc]}, sucrose has ${pct(shr()[0])} of the voice.`:`使用${sn[S.sc]}時，蔗糖佔 ${pct(shr()[0])} 的聲音。`,S.nz>0?(en?`${Math.round(S.nz)} noise peaks together have ${pct(shr()[9])}.`:`${Math.round(S.nz)} 個雜訊峰合計佔 ${pct(shr()[9])}。`):(en?'Add noise peaks and compare the scalings.':'加入雜訊峰，再比較各種縮放。')]};
+RO=()=>({SP:pct(JD().m.ev[0]+JD().m.ev[1]),SEP:sepv()>4?'separate':'overlap',H:pct(UM().P[0][0]**2)});
+const q=(e,z,oe,oz,a,we,wz)=>({q:{en:e,zh:z},o:{en:oe,zh:oz},a,why:{en:we,zh:wz}});
+BANK=[q('Without scaling, PC1 mostly follows…','不縮放時，PC1 主要跟著…',['the variable with the largest variance','the most interesting molecule','the first column'],['變異最大的變數','最有趣的分子','第一欄'],0,'Large numbers vary by large amounts.','大的數字變動量也大。'),
+q('Autoscaling divides by…','自動縮放是除以…',['the standard deviation','its square root','the maximum'],['標準差','標準差的平方根','最大值'],0,'Every variable then has a variance of 1.','之後每個變數的變異數都是 1。'),
+q('Pareto scaling divides by…','Pareto 縮放是除以…',['the square root of the standard deviation','the standard deviation','the mean'],['標準差的平方根','標準差','平均值'],0,'It lies between centering and autoscaling.','介於中心化與自動縮放之間。'),
+q('You change grams to kilograms. Which PCA stays the same?','把公克換成公斤，哪一種 PCA 不變？',['the autoscaled one','the centered one','neither'],['自動縮放','中心化','都會變'],0,'The unit cancels in x / s.','x / s 會把單位消掉。'),
+q('Many noise peaks were added. Which PCA suffers most?','加入許多雜訊峰，哪一種 PCA 受影響最大？',['autoscaled','Pareto','centered'],['自動縮放','Pareto','中心化'],0,'Each noise peak gets a full vote.','每個雜訊峰都有完整的一票。'),
+q('Centering means…','中心化是指…',['subtracting the mean of each variable','dividing by the total','removing outliers'],['減去每個變數的平均值','除以總和','移除離群值'],0,'The cloud then sits at the origin.','讓數據的雲移到原點。'),
+q('One molecule has a standard deviation of 100, another has 1. After Pareto their ratio is…','一種分子的標準差是 100，另一種是 1。Pareto 之後兩者的比例是…',['10','100','1'],['10','100','1'],0,'100/√100 = 10 and 1/√1 = 1.','100/√100 = 10，1/√1 = 1。'),
+q('Two reports show different PCAs of the same data. First compare…','兩份報告用同一份數據，PCA 卻不同。先比對…',['the scaling','the colors','the font'],['縮放方式','顏色','字型'],0,'Scaling alone can change the picture.','光是縮放就能改變圖形。'),
+q('Autoscaling 9 molecules. The share of each is…','九種分子做自動縮放，每一種佔…',['about 11%','90%','it depends on the area'],['約 11%','90%','看峰面積'],0,'1/9 = 11%.','1/9 = 11%。'),
+q('Small molecules in your list are as important as large ones, and the data are clean. Choose…','小峰和大峰一樣重要，而且數據很乾淨，選擇…',['autoscaling','no scaling','kilograms'],['自動縮放','不縮放','公斤'],0,'Then one vote each is fair.','這時一種一票很公平。')];
+
+const QZ={set:[],ord:[],i:0,score:0,sel:null,done:false,checked:false};
+function opts(B){return Array.isArray(B.o)?B.o:B.o[LANG]}
+function newQuiz(seed){const R=seed==null?Math.random:mul(seed),sh=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};const set=sh(BANK.map((_,i)=>i)).slice(0,5);Object.assign(QZ,{set,ord:set.map(b=>sh(opts(BANK[b]).map((_,i)=>i))),i:0,score:0,sel:null,done:false,checked:false});drawQuiz()}
+function drawQuiz(){const el=$('quiz');if(QZ.done){el.innerHTML=`<div class="qbox"><p class="qq">${en?'Score':'得分'}: ${QZ.score} / 5</p><p>${QZ.score===5?(en?'Perfect. You can explain every step.':'全對，每一步你都說得清楚。'):(en?'Review the cards below, then try another set.':'複習下方說明卡，再挑戰一組。')}</p><button class="btn go" type="button" id="qnew">${en?'New set':'再來一組'}</button></div>`;$('qnew').onclick=()=>newQuiz();return}
+ const B=BANK[QZ.set[QZ.i]],O=opts(B);
+ el.innerHTML=`<div class="qbox"><p class="qn">${en?'Question':'第'} ${QZ.i+1}${en?' of 5':' / 5 題'} · ${en?'score':'得分'} ${QZ.score}</p><p class="qq">${nm(B.q)}</p><div class="qrow"><div class="acts">${QZ.ord[QZ.i].map(i=>`<button type="button" class="btn" data-v="${i}" aria-pressed="${QZ.sel===i}">${O[i]}</button>`).join('')}</div></div><div class="qrow"><button class="btn go" type="button" id="qchk" ${QZ.sel!==null?'':'disabled'}>${QZ.checked?(en?'Next':'下一題'):(en?'Check':'對答案')}</button></div>${QZ.checked?`<p class="qfb ${QZ.ok?'ok':'warn'}">${QZ.ok?(en?'Correct. ':'答對了。'):(en?'Not quite. Answer: ':'再想想。答案：')+O[B.a]+(en?'. ':'。')}${nm(B.why)}</p>`:''}</div>`;
+ el.querySelectorAll('[data-v]').forEach(b=>{if(QZ.sel===+b.dataset.v){b.style.background='var(--accent)';b.style.color='var(--accent-fg)'}b.onclick=()=>{if(QZ.checked)return;QZ.sel=+b.dataset.v;drawQuiz()}});
+ $('qchk').onclick=()=>{if(!QZ.checked){QZ.ok=QZ.sel===B.a;if(QZ.ok)QZ.score++;QZ.checked=true}else{QZ.i++;QZ.sel=null;QZ.checked=false;if(QZ.i>=5)QZ.done=true}drawQuiz()}}
+function fill(){for(const k in SEGS){const e=$('g_'+k);e.innerHTML=SEGS[k].map(([v,a,b])=>`<button type="button" data-v="${v}" aria-pressed="${String(S[k])===String(v)}">${en?a:(b??a)}</button>`).join('');e.querySelectorAll('button').forEach(b=>b.onclick=()=>{const v=b.dataset.v;pick(k,v);e.querySelector(`[data-v="${v}"]`).focus()})}}
+function pick(k,v){const o={[k]:typeof S[k]==='number'?+v:v};set(EXTRA[k]?Object.assign(o,EXTRA[k](o[k])||{}):o)}
+document.querySelectorAll('input[data-k]').forEach(e=>e.oninput=()=>pick(e.dataset.k,+e.value));
+document.querySelectorAll('[data-b]').forEach(e=>e.onclick=()=>{const o=BTN[e.dataset.b]();if(o)set(o)});
+function draw(){ink=css('--cv-ink');mut=css('--cv-muted');grid=css('--cv-grid');for(const id in CVS){const x=G2[id],[w,h]=WH[id];x.clearRect(0,0,w,h);x.fillStyle=css('--cv');x.fillRect(0,0,w,h);D[id](x,w,h)}}
+function stats(){for(const k in ST)$('s_'+k).innerHTML=ST[k]();document.querySelectorAll('input[data-k]').forEach(e=>{const k=e.dataset.k;e.value=S[k];$('v_'+k).textContent=(FMT[k]||String)(S[k])});$('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${NOTES().map(s=>`<li>${s}</li>`).join('')}</ul>`}
+function set(o){Object.assign(S,o);fill();draw();stats()}
+function refresh(){const v=FV!==null?FV:innerWidth<640;VERT=v?1:0;for(const id in CVS){WH[id]=CVS[id][VERT];G2[id]=setup($(id),...WH[id]);$(id).style.minWidth=v?'0':'720px'}draw()}
+for(const id in CLICK){$(id).style.cursor='pointer';$(id).onclick=e=>{const r=$(id).getBoundingClientRect();const o=CLICK[id]((e.clientX-r.left)/r.width*WH[id][0],(e.clientY-r.top)/r.height*WH[id][1]);if(o)set(o)}}
+function applyLang(){en=LANG==='en';applyI18n(TX);fill();refresh();stats();drawQuiz()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+const RAMP=[];function tick(dt){for(let i=RAMP.length-1;i>=0;i--){const r=RAMP[i];if(r.a==null)r.a=S[r.key];r.t+=dt;const k=Math.min(1,r.t/r.d);set({[r.key]:r.a+(r.b-r.a)*(k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2)});if(k>=1)RAMP.splice(i,1)}if(STEP&&STEP(dt)){draw();stats()}}
+let lastT=performance.now();function loop(now){const dt=Math.max(0,Math.min(0.05,(now-lastT)/1000));lastT=now;if(!window.__simManual)tick(dt);requestAnimationFrame(loop)}
+window.__sim={S,set,tick,refresh,ramp(key,b,d){RAMP.push({key,a:null,b,d,t:0})},vert(v){FV=!!v;refresh()},setLang(l){LANG=l;applyLang()},ro:()=>RO(),btn:k=>{const o=BTN[k]();if(o)set(o)},quiz:QZ,newQuiz,drawQuiz};
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if((innerWidth<640?1:0)!==VERT&&FV===null)refresh()},150)});matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>draw());
+newQuiz();applyLang();document.fonts&&document.fonts.ready.then(()=>draw());requestAnimationFrame(loop);
+
+})();</script></body></html>

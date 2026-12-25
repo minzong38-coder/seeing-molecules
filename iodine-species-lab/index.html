@@ -1,0 +1,217 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Iodine species in kelp and nori by IC-ICP-MS | Seeing Molecules</title>
+<meta name="description" content="Interactive simulation: compare total iodine with iodine species in two seaweeds, see why ICP-MS counts atoms and not molecules, and check whether the named peaks add up to the total. Includes a challenge mode.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+.stat .v.warn{color:var(--warn)}.stat .v.ok{color:var(--ok)}.stat .v.mid{color:var(--mid)}
+.btn.go{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn.go[disabled]{opacity:.45;cursor:default}
+.acts{display:flex;flex-wrap:wrap;gap:6px}
+.quiz{padding:14px 16px 18px}
+.qbox{display:flex;flex-direction:column;gap:10px}
+.qn{margin:0;font:500 12px/1 var(--mono);color:var(--muted);letter-spacing:.06em}
+.qq{margin:0;font:600 17px/1.45 var(--body)}
+.qrow{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.qfb{margin:0;padding:10px 12px;border-radius:8px;background:var(--chip)}
+.qfb.ok{border-left:4px solid #2a9d8f}.qfb.warn{border-left:4px solid #e76f51}
+.ctl b{font:600 14px var(--mono);min-width:9ch}
+@media(max-width:639px){.ctl{max-width:100%;flex-wrap:wrap}.ctl .seg{flex:0 1 auto;flex-wrap:wrap;max-width:100%}}
+a{overflow-wrap:anywhere}
+
+</style></head><body>
+<div class="wrap">
+<header><div class="t">
+<span class="eyebrow" data-i="x1">Seeing Molecules · Interactive simulation · Real-World Cases</span>
+<h1 data-i="x2">Iodine Species Lab: Kelp and Nori</h1>
+<p class="lede" data-i="x3">Kelp has about 100 times more iodine than nori. But how much is not the only question. In which form is it?</p>
+</div><div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div></header>
+<section class="card" id="sec1"><div class="card-h"><h2 data-i="x4">1 · One number or four names</h2><span class="sub" data-i="x5">µg of iodine per gram of dry seaweed. Values for one sample of each, from a published application.</span></div>
+<div class="controls first"><div class="ctl"><label data-i="x6">Sample</label><div class="seg" id="g_sm" data-k="sm"></div></div><div class="ctl"><label data-i="x7">Instrument</label><div class="seg" id="g_dt" data-k="dt"></div></div></div>
+<div class="cv-scroll"><canvas id="cv1" role="img" aria-label="ICP-MS signal alone and with ion chromatography"></canvas></div>
+<div class="status"><div class="stat"><span class="k" data-i="x8">Total iodine</span><span class="v" id="s_to"></span></div><div class="stat"><span class="k" data-i="x9">Largest named form</span><span class="v" id="s_mj"></span></div><div class="stat"><span class="k" data-i="x10">Do we know the forms?</span><span class="v" id="s_kn"></span></div></div>
+</section>
+<section class="card" id="sec2"><div class="card-h"><h2 data-i="x11">2 · Count the atoms</h2><span class="sub" data-i="x12">In the plasma every molecule breaks. Only iodine atoms make the signal.</span></div>
+<div class="controls first"><div class="ctl"><label for="r_mi" data-i="x13">MIT molecules</label><input type="range" id="r_mi" data-k="mi" min="0" max="8" step="1"><b id="v_mi"></b></div><div class="ctl"><label for="r_di" data-i="x14">DIT molecules</label><input type="range" id="r_di" data-k="di" min="0" max="8" step="1"><b id="v_di"></b></div></div>
+<div class="cv-scroll"><canvas id="cv2" role="img" aria-label="MIT and DIT molecules and their iodine signals"></canvas></div>
+<div class="status"><div class="stat"><span class="k" data-i="x15">Iodine in MIT</span><span class="v" id="s_a1"></span></div><div class="stat"><span class="k" data-i="x16">Iodine in DIT</span><span class="v" id="s_a2"></span></div><div class="stat"><span class="k" data-i="x17">Bigger peak</span><span class="v" id="s_bg"></span></div></div>
+</section>
+<section class="card" id="sec3"><div class="card-h"><h2 data-i="x18">3 · Do the pieces add up?</h2><span class="sub" data-i="x19">Total iodine is measured in a separate sample.</span></div>
+<div class="controls first"><div class="ctl"><label data-i="x20">Sample</label><div class="seg" id="g_s3" data-k="s3"></div></div><div class="ctl"><label data-i="x21">Extraction</label><div class="seg" id="g_ex" data-k="ex"></div></div><div class="ctl"><label for="r_hr" data-i="x22">Hours</label><input type="range" id="r_hr" data-k="hr" min="0" max="12" step="1"><b id="v_hr"></b></div></div>
+<div class="cv-scroll"><canvas id="cv3" role="img" aria-label="Total iodine compared with the sum of named species"></canvas></div>
+<div class="status"><div class="stat"><span class="k" data-i="x23">Named forms add up to</span><span class="v" id="s_sf"></span></div><div class="stat"><span class="k" data-i="x24">Share of the total</span><span class="v" id="s_sp"></span></div><div class="stat"><span class="k" data-i="x25">What it means</span><span class="v" id="s_vd"></span></div></div>
+</section>
+<section class="card" id="sec4"><div class="card-h"><h2 data-i="x26">4 · Challenge</h2><span class="sub" data-i="x27">Five questions drawn from the bank. Use the simulator above to check your answer.</span></div><div class="quiz" id="quiz"></div></section>
+<section class="detail"><div class="card notes" id="notes"></div><section class="card formula"><h3 data-i="x28">Numbers behind the picture</h3><div class="row"><span class="eqb">sum of species = iodide + iodate + MIT + DIT</span><span class="eqb">recovery = sum of species ÷ total iodine × 100%</span><span class="eqb">signal ∝ iodine atoms: DIT = 2 × MIT</span></div><p data-i="x29">All amounts here are given as iodine, not as the weight of the whole molecule.</p></section></section>
+<section class="explain"><div class="card"><h3 data-i="x30">Why is ICP-MS blind to form?</h3><p data-i="x31">The plasma breaks molecules into atoms and ionizes them, so iodide and MIT both arrive as m/z 127.</p></div><div class="card"><h3 data-i="x32">Why a gentle extraction?</h3><p data-i="x33">Species can change while you prepare the sample. Harsh acid gives a good total but destroys the names.</p></div><div class="card"><h3 data-i="x34">What is an unknown peak?</h3><p data-i="x35">A peak at 127 with no matching standard. It contains iodine, but you need another tool, such as LC-MS/MS, to name it.</p></div><div class="card"><h3 data-i="x36">Is 41% a bad result?</h3><p data-i="x37">Not if you report it. It tells you that more than half of the iodine in this nori still has no name.</p></div></section>
+<section class="card simp"><h3 data-i="x38">What this model simplifies</h3><ul><li data-i="x39">Real seaweeds vary a lot with species, season and place. These are single samples.</li><li data-i="x40">Peak times and the small unknown peaks are illustrative.</li><li data-i="x41">The water and time curves in part 3 are a teaching model; the 12-hour enzyme values are measured data.</li><li data-i="x42">With this extraction, iodate would be turned into iodide, so it is not reported separately.</li></ul></section>
+<footer><ol><li>Jerše, A.; Amlund, H.; Holdt, S. L.; Sloth, J. J. Speciation Analysis of Iodine in Seaweed: Optimisation of Extraction Procedure and Chromatographic Separation. Environ. Chem. 2023, 20 (2), 95–104. DOI 10.1071/EN22133 <a href="https://doi.org/10.1071/EN22133">10.1071/EN22133</a></li><li>Han, X.; et al. Determination of Iodine Species in Seaweed and Seawater Samples Using Ion-Pair Reversed Phase High Performance Liquid Chromatography Coupled with Inductively Coupled Plasma Mass Spectrometry. Anal. Methods 2012. DOI 10.1039/c2ay25871d <a href="https://doi.org/10.1039/c2ay25871d">10.1039/c2ay25871d</a></li><li>Data source: Thermo Fisher Scientific, Application Note 44475, Determination of Iodine-Containing Species in Seaweed Using IC-ICP-MS <a href="https://assets.thermofisher.com/TFS-Assets/CMD/Application-Notes/an-44475-ic-icp-ms-iodine-seaweed-species-an44475-en.pdf">https://assets.thermofisher.com/TFS-Assets/CMD/Application-Notes/an-44475-ic-icp-ms-iodine-seaweed-species-an44475-en.pdf</a></li></ol><span><a href="../" data-i="x43">All Seeing Molecules simulations</a></span><span data-i="x44">Made with AI assistance.</span></footer></div>
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+function mul(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const TX={en:{},zh:{"x1": "看見分子 · 互動模擬 · 應用案例", "x2": "碘物種實驗室：海帶和海苔", "x3": "海帶的碘大約是海苔的一百倍。但問題不只是有多少，還有它是什麼形式。", "x4": "1 · 一個數字，還是四個名字", "x5": "每公克乾海藻的碘，單位 µg。數值取自已發表的應用報告，各一個樣品。", "x6": "樣品", "x7": "儀器", "x8": "碘總量", "x9": "最大的已知形式", "x10": "知道是哪些形式嗎？", "x11": "2 · 數原子", "x12": "電漿裡分子都會斷開，只有碘原子產生訊號。", "x13": "MIT 分子", "x14": "DIT 分子", "x15": "MIT 的碘", "x16": "DIT 的碘", "x17": "比較大的峰", "x18": "3 · 加起來對得上嗎？", "x19": "碘總量用另一份樣品測量。", "x20": "樣品", "x21": "萃取", "x22": "小時", "x23": "已知形式加起來", "x24": "佔總量", "x25": "代表什麼", "x26": "4 · 挑戰", "x27": "從題庫抽五題，可以用上面的模擬器驗證答案。", "x28": "圖背後的數字", "x29": "這裡所有的量都以碘表示，不是整個分子的重量。", "x30": "為什麼 ICP-MS 看不出形式？", "x31": "電漿把分子拆成原子再游離，所以碘離子和 MIT 到達時都是 m/z 127。", "x32": "為什麼要溫和萃取？", "x33": "前處理時，物種可能會改變。強酸可以得到總量，但名字就沒了。", "x34": "什麼是未知峰？", "x35": "在 127 有訊號、卻沒有標準品可以對照。它含有碘，但要用 LC-MS/MS 等工具才能命名。", "x36": "41% 是不好的結果嗎？", "x37": "只要誠實寫出來就不是。它告訴你，這份海苔有一半以上的碘還沒有名字。", "x38": "這個模型簡化了什麼", "x39": "不同種類、季節和產地的海藻差很多，這裡各只有一個樣品。", "x40": "出峰時間與小的未知峰為示意。", "x41": "第三部分的水萃取與時間變化是教學模型，酵素 12 小時的數值則是實測數據。", "x42": "用這種萃取方法，碘酸根會變成碘離子，所以不單獨列出。", "x43": "看見分子全部互動模擬", "x44": "本頁由 AI 輔助製作。"}};const SEGS={"sm": [["kelp", "kelp", "海帶"], ["nori", "nori", "海苔"]], "dt": [["icp", "ICP-MS alone", "只有 ICP-MS"], ["ic", "IC + ICP-MS", "離子層析＋ICP-MS"]], "s3": [["kelp", "kelp", "海帶"], ["nori", "nori", "海苔"]], "ex": [["water", "water", "水"], ["enz", "enzyme, 50 °C", "酵素，50 °C"], ["acid", "strong acid", "強酸"]]};const CVS={"cv1": [[1100, 400], [640, 520]], "cv2": [[1100, 420], [640, 620]], "cv3": [[1100, 400], [640, 570]]};
+const nm=o=>o==null?'':typeof o!=='object'?o:Array.isArray(o)?(LANG==='en'?o[0]:o[1]):LANG==='en'?o.en:o.zh;
+const sg=(d,n=0)=>(Math.abs(d)<0.5*10**-n?'0':(d<0?'−':'+')+Math.abs(d).toFixed(n));
+const pill=(c,t)=>`<span class="pill ${c}">${t}</span>`;
+let VERT=0,FV=null;const G2={},WH={};let ink,mut,grid,en=true;
+// drawing helpers
+function T(x,s,X,Y,o={}){fnt(x,o.s||15,o.w||700,o.m);x.textAlign=o.a||'left';x.fillStyle=o.c||ink;x.fillText(s,X,Y)}
+function L(x,p,c,w=2,dash){x.save();x.strokeStyle=c||ink;x.lineWidth=w;x.lineJoin='round';x.lineCap='round';if(dash)x.setLineDash(dash);x.beginPath();p.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.stroke();x.restore()}
+function box(x,X,Y,w,h,f,s,r=10,lw=2){rr(x,X,Y,w,h,Math.min(r,w/2,h/2));if(f){x.fillStyle=f;x.fill()}if(s){x.strokeStyle=s;x.lineWidth=lw;x.stroke()}}
+// axes: returns X,Y mappers. o:{x,y,w,h,x0,x1,y0,y1,xt,yt,xl,yl,fx,fy}
+function AX(x,o){const X=v=>o.x+(v-o.x0)/(o.x1-o.x0)*o.w,Y=v=>o.y+o.h-(v-o.y0)/(o.y1-o.y0)*o.h;(o.xt||[]).forEach(v=>{L(x,[[X(v),o.y],[X(v),o.y+o.h]],grid,1);T(x,(o.fx||String)(v),X(v),o.y+o.h+20,{a:'center',c:mut,s:13,w:600,m:1})});(o.yt||[]).forEach(v=>{L(x,[[o.x,Y(v)],[o.x+o.w,Y(v)]],grid,1);T(x,(o.fy||String)(v),o.x-8,Y(v)+5,{a:'right',c:mut,s:13,w:600,m:1})});L(x,[[o.x,o.y],[o.x,o.y+o.h],[o.x+o.w,o.y+o.h]],ink,2);if(o.xl)T(x,o.xl,o.x+o.w/2,o.y+o.h+44,{a:'center',s:14});if(o.yl){x.save();x.translate(o.x-(o.yd||46),o.y+o.h/2);x.rotate(-Math.PI/2);T(x,o.yl,0,0,{a:'center',s:14});x.restore()}return{X,Y}}
+function PL(x,f,m,x0,x1,c,w=3,n=400,dash){const p=[];for(let i=0;i<=n;i++){const v=x0+(x1-x0)*i/n;p.push([m.X(v),m.Y(f(v))])}L(x,p,c,w,dash);return p}
+const S={},D={},ST={},CLICK={},FMT={},BTN={},EXTRA={};let NOTES=()=>[],BANK=[],RO=()=>({}),STEP=null;
+Object.assign(S,{sm:'kelp',dt:'icp',mi:3,di:3,s3:'nori',ex:'enz',hr:12});
+const IVc='#7a5cc4',TYc='#2a9d8f',DTc='#e0673f',DA={kelp:{MIT:13.6,I:4808,DIT:4.5,tot:5141,n:['kelp','海帶']},nori:{MIT:12.8,I:6.2,DIT:.65,tot:47.7,n:['nori','海苔']}},SPS=[['IO3',2.6,['iodate','碘酸根'],'#d1a03a'],['MIT',5.2,['MIT','MIT'],TYc],['I',7.7,['iodide','碘離子'],IVc],['DIT',10.9,['DIT','DIT'],DTc]],G=(v,c,s)=>Math.exp(-(v-c)*(v-c)/2/s/s),num=v=>v>=100?Math.round(v).toLocaleString('en-US'):v.toFixed(1);
+ST.to=()=>num(DA[S.sm].tot)+' µg/g';ST.mj=()=>S.dt==='icp'?'?':S.sm==='kelp'?(en?'iodide, 94%':'碘離子，94%'):(en?'MIT, 27%':'MIT，27%');ST.kn=()=>S.dt==='icp'?pill('warn',en?'no, one number':'不知道，只有一個數字'):pill('ok',S.sm==='kelp'?(en?'yes, mostly':'大部分知道'):(en?'only in part':'只知道一部分'));
+const NS=(()=>{const r=mul(13),o=[];for(let i=0;i<500;i++)o.push(r());return o})();
+D.cv1=(x,W,H)=>{const V=VERT,d=DA[S.sm];if(S.dt==='icp'){const X=V?W/2-90:W*.34,h=(H-(V?200:150))*Math.max(.012,d.tot/5141);L(x,[[60,H-60],[W-60,H-60]],'#2b2d42',4);box(x,X,H-60-h,180,h,IVc,'#2b2d42',4,3);T(x,num(d.tot)+' µg/g',X+90,H-78-h,{a:'center',s:V?34:32,w:800,c:IVc});T(x,'m/z 127',X+90,H-22,{a:'center',s:V?26:22,w:800});T(x,en?'which form?':'是哪種形式？',V?W/2:W*.72,V?40:H/2,{a:'center',s:V?28:30,w:800,c:'#c2492f'});return}
+const mx=Math.max(d.MIT,d.I),m=AX(x,{x:V?70:80,y:60,w:W-(V?100:120),h:H-140,x0:1,x1:13,y0:0,y1:1.1,xt:[2,4,6,8,10,12],yt:[],xl:en?'time, min':'時間，min'}),U=S.sm==='nori'?[[3.8,.16],[6.3,.22],[9.3,.13]]:[],f=v=>.004+.007*NS[Math.floor(v*40)%500]+SPS.reduce((a,q)=>a+(d[q[0]]||0)/mx*G(v,q[1],.17),0)+U.reduce((a,q)=>a+q[1]*G(v,q[0],.17),0);PL(x,f,m,1,13,IVc,4,700);SPS.forEach(q=>{const v=d[q[0]];if(v===undefined)return;const y=m.Y(Math.max(v/mx,.03)),big=v/mx>.8;T(x,nm(q[2])+' '+num(v),m.X(q[1])+(big?14:0),big?y+10:y-14,{a:big?'left':'center',s:V?23:21,w:800,c:q[3]})});U.forEach(q=>T(x,'?',m.X(q[0]),m.Y(q[1])-10,{a:'center',s:V?26:24,w:800,c:'#c2492f'}));T(x,(en?'full height = ':'滿刻度 = ')+num(mx)+' µg/g',W-40,32,{a:'right',s:V?22:19,w:700,c:'#6b6455'})};
+FMT.mi=FMT.di=v=>Math.round(v)+'';FMT.hr=v=>v.toFixed(0)+' h';
+const nI=(k)=>k==='m'?Math.round(S.mi):2*Math.round(S.di);ST.a1=()=>nI('m')+(en?' atoms':' 個');ST.a2=()=>nI('d')+(en?' atoms':' 個');ST.bg=()=>nI('m')===nI('d')?pill('ok',en?'equal':'一樣大'):pill('ok',nI('m')>nI('d')?'MIT':'DIT');
+function mol(x,X,Y,s,k,c){x.lineWidth=5*s;x.strokeStyle='#2b2d42';x.beginPath();for(let i=0;i<6;i++){const q=i*Math.PI/3-Math.PI/2,a=X+27*s*Math.cos(q),b=Y+27*s*Math.sin(q);i?x.lineTo(a,b):x.moveTo(a,b)}x.closePath();x.fillStyle='#dff1ee';x.fill();x.stroke();for(const e of k===2?[1,-1]:[1]){L(x,[[X+e*23*s,Y-13*s],[X+e*42*s,Y-24*s]],'#2b2d42',5*s);ball(x,X+e*50*s,Y-29*s,16*s,IVc);T(x,'I',X+e*50*s,Y-23*s,{a:'center',s:18*s,w:800,c:'#fff'})}}
+D.cv2=(x,W,H)=>{const V=VERT,g=V?145:136,rows=[['MIT',Math.round(S.mi),1,TYc],['DIT',Math.round(S.di),2,DTc]];rows.forEach((r,j)=>{const Y0=V?70+j*165:95+j*190;T(x,r[0],V?16:30,Y0+8,{s:V?28:26,w:800,c:r[3]});for(let i=0;i<r[1];i++)mol(x,V?145+(i%4)*132:160+(i%4)*g,Y0+Math.floor(i/4)*(V?78:85),V?.82:.86,r[2])});const o=V?{x:90,y:380,w:W-140,h:H-440}:{x:760,y:40,w:W-800,h:H-100},m=AX(x,{...o,x0:0,x1:2,y0:0,y1:17,xt:[],yt:[0,5,10,15],xl:'',yl:en?'signal (iodine atoms)':'訊號（碘原子數）'});rows.forEach((r,j)=>{const v=r[1]*r[2],X=m.X(.5+j),w=o.w*.28;if(v)box(x,X-w/2,m.Y(v),w,m.Y(0)-m.Y(v),r[3],'#2b2d42',4,3);T(x,v+'',X,m.Y(v)-12,{a:'center',s:V?28:26,w:800,c:r[3]});T(x,r[0],X,m.Y(0)+34,{a:'center',s:V?26:22,w:800})})};
+const fr=()=>{const k=(1-Math.exp(-S.hr/3))/(1-Math.exp(-4)),d=DA[S.s3];if(S.ex==='acid')return{n:[0,0,0],u:k};const w=S.ex==='water',q=S.s3==='kelp'?(w?[.05,.9,.05]:[1,1,1]):(w?[.05,.6,.05]:[1,1,1]);return{n:[d.MIT*q[0]*k,d.I*q[1]*k,d.DIT*q[2]*k],u:0}},sm=()=>fr().n.reduce((a,b)=>a+b,0),sh=()=>sm()/DA[S.s3].tot;
+ST.sf=()=>S.ex==='acid'?(en?'no names left':'沒有名字了'):num(sm())+' µg/g';ST.sp=()=>(100*sh()).toFixed(0)+'%';ST.vd=()=>S.ex==='acid'?pill('warn',en?'total only':'只有總量'):sh()>.85?pill('ok',en?'most is explained':'大多有答案'):S.hr<8?pill('warn',en?'keep extracting':'繼續萃取'):pill('warn',en?'more forms to find':'還有形式待尋找');
+D.cv3=(x,W,H)=>{const V=VERT,d=DA[S.s3],f=fr(),bw=V?190:170,X1=V?80:150,X2=V?W-80-bw:470,B=H-(V?92:70),h=B-(V?60:50),Y=v=>B-v/d.tot*h;box(x,X1,Y(d.tot),bw,h,'#d9d2c2','#2b2d42',6,4);T(x,en?'total':'總量',X1+bw/2,B+34,{a:'center',s:V?28:23,w:800});T(x,num(d.tot),X1+bw/2,Y(d.tot)-14,{a:'center',s:V?30:25,w:800});x.setLineDash([9,8]);x.strokeStyle='#8d8473';x.lineWidth=3;x.strokeRect(X2,Y(d.tot),bw,h);x.setLineDash([]);let y=0;if(S.ex==='acid'){const v=d.tot*f.u;box(x,X2,Y(v),bw,B-Y(v),'#b9ab8c','#2b2d42',6,3);T(x,en?'all mixed':'全部混在一起',X2+bw/2,B-18,{a:'center',s:V?24:20,w:800})}else[['MIT',f.n[0],TYc],[en?'iodide':'碘離子',f.n[1],IVc],['DIT',f.n[2],DTc]].forEach(q=>{const t=Y(y+q[1]),b=Y(y),H1=b-t;if(H1>.6){x.fillStyle=q[2];x.fillRect(X2+2,t,bw-4,H1);x.lineWidth=2;x.strokeStyle='#2b2d42';x.strokeRect(X2+2,t,bw-4,H1)}if(H1>26)T(x,q[0],X2+bw/2,(t+b)/2+8,{a:'center',s:V?25:21,w:800,c:'#fff'});y+=q[1]});T(x,en?'named forms':'已知形式',X2+bw/2,B+34,{a:'center',s:V?28:23,w:800});const p=sh();if(S.ex!=='acid'){T(x,(100*p).toFixed(0)+'%',V?W/2:X2+bw+40,V?B-20:Y(y)+30,{a:V?'center':'left',s:V?34:44,w:800,c:IVc});if(p<.85&&S.hr>0)T(x,'?',X2+bw/2,(Y(d.tot)+Y(y))/2+24,{a:'center',s:70,w:800,c:'#c2492f'})}T(x,nm(d.n),V?W/2:930,V?100:130,{a:'center',s:V?34:40,w:800,c:S.s3==='kelp'?'#7a6a2a':'#2f5d46'})};
+NOTES=()=>[S.dt==='icp'?(en?'ICP-MS alone gives the total. It cannot tell iodide from MIT.':'只用 ICP-MS 得到總量，分不出碘離子和 MIT。'):S.sm==='kelp'?(en?'In kelp, iodide is so large that the other forms almost disappear.':'海帶的碘離子太大，其他形式幾乎看不見。'):(en?'In this nori, MIT is the largest named form, and small unknown peaks appear.':'在這份海苔裡，MIT 是最大的已知形式，還有小小的未知峰。'),en?`${Math.round(S.mi)} MIT carry ${nI('m')} iodine atoms, ${Math.round(S.di)} DIT carry ${nI('d')}.`:`${Math.round(S.mi)} 個 MIT 帶 ${nI('m')} 個碘原子，${Math.round(S.di)} 個 DIT 帶 ${nI('d')} 個。`,S.ex==='acid'?(en?'Strong acid is fine for the total, but not for species.':'強酸適合測總量，不適合測物種。'):S.ex==='water'?(en?'Water takes out iodide, but amino acids inside proteins stay behind.':'水可以帶出碘離子，但蛋白質裡的胺基酸還留在裡面。'):(en?'The enzyme cuts the proteins and sets MIT and DIT free.':'酵素把蛋白質切開，釋放出 MIT 和 DIT。')];
+RO=()=>({FD:(100*sh()).toFixed(0)+'%',MS:(100-100*sh()).toFixed(0)+'%'});
+const q=(e,z,oe,oz,a,we,wz)=>({q:{en:e,zh:z},o:{en:oe,zh:oz},a,why:{en:we,zh:wz}});
+BANK=[q('What does ICP-MS alone tell you about iodine?','只用 ICP-MS，能知道碘的什麼？',['the total amount','the form','the taste'],['總量','形式','味道'],0,'The plasma removes all molecular information.','電漿會拿掉所有分子資訊。'),
+q('Iodine is measured at m/z…','碘在 m/z 多少測量？',['127','254','53'],['127','254','53'],0,'Iodine has only one stable isotope, 127.','碘只有一種穩定同位素 127。'),
+q('To learn the form, add before the ICP-MS…','想知道形式，要在 ICP-MS 前面加上…',['ion chromatography','a stronger plasma','a bigger pump'],['離子層析','更強的電漿','更大的幫浦'],0,'Separate first, then count.','先分開，再計數。'),
+q('In the kelp sample most iodine is…','海帶樣品裡，大部分的碘是…',['iodide','MIT','iodate'],['碘離子','MIT','碘酸根'],0,'4,808 of 5,141 µg/g.','5,141 裡佔了 4,808 µg/g。'),
+q('MIT is iodine on…','MIT 是碘接在…',['an amino acid','a sugar','a fat'],['胺基酸上','糖上','脂肪上'],0,'Monoiodotyrosine.','一碘酪胺酸。'),
+q('One DIT gives how much signal compared with one MIT?','一個 DIT 的訊號，是一個 MIT 的幾倍？',['twice','the same','half'],['兩倍','一樣','一半'],0,'It carries two iodine atoms.','它帶兩個碘原子。'),
+q('Why not use strong acid for species?','為什麼測物種不用強酸？',['it destroys the molecules','it is too slow','it removes iodine 127'],['會破壞分子','太慢','會去掉碘 127'],0,'You keep the total but lose the names.','總量還在，名字卻不見了。'),
+q('Named forms add up to 41% of the total. You should…','已知形式加起來只有總量的 41%，你應該…',['report it and look further','hide it','multiply by 2.4'],['如實寫出並繼續找','藏起來','乘上 2.4'],0,'The gap is information.','這個差距就是資訊。'),
+q('A peak at 127 matches no standard. It is…','127 有一個峰，沒有標準品對得上。它是…',['an unknown iodine form','not iodine','iodide for sure'],['未知的含碘形式','不是碘','一定是碘離子'],0,'It contains iodine, but needs a name.','它含有碘，只是還沒有名字。'),
+q('Total iodine should be measured in…','碘總量應該用什麼來測？',['a separate sample','the same extract only','the water you used'],['另一份樣品','只用同一份萃取液','用過的水'],0,'Then it is an independent check.','這樣才是獨立的檢查。')];
+
+const QZ={set:[],ord:[],i:0,score:0,sel:null,done:false,checked:false};
+function opts(B){return Array.isArray(B.o)?B.o:B.o[LANG]}
+function newQuiz(seed){const R=seed==null?Math.random:mul(seed),sh=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};const set=sh(BANK.map((_,i)=>i)).slice(0,5);Object.assign(QZ,{set,ord:set.map(b=>sh(opts(BANK[b]).map((_,i)=>i))),i:0,score:0,sel:null,done:false,checked:false});drawQuiz()}
+function drawQuiz(){const el=$('quiz');if(QZ.done){el.innerHTML=`<div class="qbox"><p class="qq">${en?'Score':'得分'}: ${QZ.score} / 5</p><p>${QZ.score===5?(en?'Perfect. You can explain every step.':'全對，每一步你都說得清楚。'):(en?'Review the cards below, then try another set.':'複習下方說明卡，再挑戰一組。')}</p><button class="btn go" type="button" id="qnew">${en?'New set':'再來一組'}</button></div>`;$('qnew').onclick=()=>newQuiz();return}
+ const B=BANK[QZ.set[QZ.i]],O=opts(B);
+ el.innerHTML=`<div class="qbox"><p class="qn">${en?'Question':'第'} ${QZ.i+1}${en?' of 5':' / 5 題'} · ${en?'score':'得分'} ${QZ.score}</p><p class="qq">${nm(B.q)}</p><div class="qrow"><div class="acts">${QZ.ord[QZ.i].map(i=>`<button type="button" class="btn" data-v="${i}" aria-pressed="${QZ.sel===i}">${O[i]}</button>`).join('')}</div></div><div class="qrow"><button class="btn go" type="button" id="qchk" ${QZ.sel!==null?'':'disabled'}>${QZ.checked?(en?'Next':'下一題'):(en?'Check':'對答案')}</button></div>${QZ.checked?`<p class="qfb ${QZ.ok?'ok':'warn'}">${QZ.ok?(en?'Correct. ':'答對了。'):(en?'Not quite. Answer: ':'再想想。答案：')+O[B.a]+(en?'. ':'。')}${nm(B.why)}</p>`:''}</div>`;
+ el.querySelectorAll('[data-v]').forEach(b=>{if(QZ.sel===+b.dataset.v){b.style.background='var(--accent)';b.style.color='var(--accent-fg)'}b.onclick=()=>{if(QZ.checked)return;QZ.sel=+b.dataset.v;drawQuiz()}});
+ $('qchk').onclick=()=>{if(!QZ.checked){QZ.ok=QZ.sel===B.a;if(QZ.ok)QZ.score++;QZ.checked=true}else{QZ.i++;QZ.sel=null;QZ.checked=false;if(QZ.i>=5)QZ.done=true}drawQuiz()}}
+function fill(){for(const k in SEGS){const e=$('g_'+k);e.innerHTML=SEGS[k].map(([v,a,b])=>`<button type="button" data-v="${v}" aria-pressed="${String(S[k])===String(v)}">${en?a:(b??a)}</button>`).join('');e.querySelectorAll('button').forEach(b=>b.onclick=()=>{const v=b.dataset.v;pick(k,v);e.querySelector(`[data-v="${v}"]`).focus()})}}
+function pick(k,v){const o={[k]:typeof S[k]==='number'?+v:v};set(EXTRA[k]?Object.assign(o,EXTRA[k](o[k])||{}):o)}
+document.querySelectorAll('input[data-k]').forEach(e=>e.oninput=()=>pick(e.dataset.k,+e.value));
+document.querySelectorAll('[data-b]').forEach(e=>e.onclick=()=>{const o=BTN[e.dataset.b]();if(o)set(o)});
+function draw(){ink=css('--cv-ink');mut=css('--cv-muted');grid=css('--cv-grid');for(const id in CVS){const x=G2[id],[w,h]=WH[id];x.clearRect(0,0,w,h);x.fillStyle=css('--cv');x.fillRect(0,0,w,h);D[id](x,w,h)}}
+function stats(){for(const k in ST)$('s_'+k).innerHTML=ST[k]();document.querySelectorAll('input[data-k]').forEach(e=>{const k=e.dataset.k;e.value=S[k];$('v_'+k).textContent=(FMT[k]||String)(S[k])});$('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${NOTES().map(s=>`<li>${s}</li>`).join('')}</ul>`}
+function set(o){Object.assign(S,o);fill();draw();stats()}
+function refresh(){const v=FV!==null?FV:innerWidth<640;VERT=v?1:0;for(const id in CVS){WH[id]=CVS[id][VERT];G2[id]=setup($(id),...WH[id]);$(id).style.minWidth=v?'0':'720px'}draw()}
+for(const id in CLICK){$(id).style.cursor='pointer';$(id).onclick=e=>{const r=$(id).getBoundingClientRect();const o=CLICK[id]((e.clientX-r.left)/r.width*WH[id][0],(e.clientY-r.top)/r.height*WH[id][1]);if(o)set(o)}}
+function applyLang(){en=LANG==='en';applyI18n(TX);fill();refresh();stats();drawQuiz()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+const RAMP=[];function tick(dt){for(let i=RAMP.length-1;i>=0;i--){const r=RAMP[i];if(r.a==null)r.a=S[r.key];r.t+=dt;const k=Math.min(1,r.t/r.d);set({[r.key]:r.a+(r.b-r.a)*(k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2)});if(k>=1)RAMP.splice(i,1)}if(STEP&&STEP(dt)){draw();stats()}}
+let lastT=performance.now();function loop(now){const dt=Math.max(0,Math.min(0.05,(now-lastT)/1000));lastT=now;if(!window.__simManual)tick(dt);requestAnimationFrame(loop)}
+window.__sim={S,set,tick,refresh,ramp(key,b,d){RAMP.push({key,a:null,b,d,t:0})},vert(v){FV=!!v;refresh()},setLang(l){LANG=l;applyLang()},ro:()=>RO(),btn:k=>{const o=BTN[k]();if(o)set(o)},quiz:QZ,newQuiz,drawQuiz};
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if((innerWidth<640?1:0)!==VERT&&FV===null)refresh()},150)});matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>draw());
+newQuiz();applyLang();document.fonts&&document.fonts.ready.then(()=>draw());requestAnimationFrame(loop);
+
+})();</script></body></html>

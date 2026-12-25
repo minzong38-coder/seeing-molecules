@@ -1,0 +1,213 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Adducts, isotopes and fragments: merge metabolomics features | Seeing Molecules</title>
+<meta name="description" content="Interactive simulation: decide which peaks belong to caffeine using mass differences and peak shape, move a whole adduct family, and see why 25,000 features can be fewer than 1000 molecules. Includes a challenge mode.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+.stat .v.warn{color:var(--warn)}.stat .v.ok{color:var(--ok)}.stat .v.mid{color:var(--mid)}
+.btn.go{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn.go[disabled]{opacity:.45;cursor:default}
+.acts{display:flex;flex-wrap:wrap;gap:6px}
+.quiz{padding:14px 16px 18px}
+.qbox{display:flex;flex-direction:column;gap:10px}
+.qn{margin:0;font:500 12px/1 var(--mono);color:var(--muted);letter-spacing:.06em}
+.qq{margin:0;font:600 17px/1.45 var(--body)}
+.qrow{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.qfb{margin:0;padding:10px 12px;border-radius:8px;background:var(--chip)}
+.qfb.ok{border-left:4px solid #2a9d8f}.qfb.warn{border-left:4px solid #e76f51}
+.ctl b{font:600 14px var(--mono);min-width:9ch}
+@media(max-width:639px){.ctl{max-width:100%;flex-wrap:wrap}.ctl .seg{flex:0 1 auto;flex-wrap:wrap;max-width:100%}}
+a{overflow-wrap:anywhere}
+
+</style></head><body>
+<div class="wrap">
+<header><div class="t">
+<span class="eyebrow" data-i="x1">Seeing Molecules · Interactive simulation · Metabolomics</span>
+<h1 data-i="x2">Feature Merge Lab: One Molecule, Many Signals</h1>
+<p class="lede" data-i="x3">One molecule can appear as protonated, sodium and potassium ions, as a dimer, as an isotope peak and as a fragment. Find the family before you count.</p>
+</div><div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div></header>
+<section class="card" id="sec1"><div class="card-h"><h2 data-i="x4">1 · Family or stranger?</h2><span class="sub" data-i="x5">Compare each ion with protonated caffeine, 195.0877.</span></div>
+<div class="controls first"><div class="ctl"><label data-i="x6">Ion</label><div class="seg" id="g_io" data-k="io"></div></div></div>
+<div class="cv-scroll"><canvas id="cv1" role="img" aria-label="Two overlaid extracted ion chromatograms"></canvas></div>
+<div class="status"><div class="stat"><span class="k" data-i="x7">Mass difference</span><span class="v" id="s_md"></span></div><div class="stat"><span class="k" data-i="x8">Time difference</span><span class="v" id="s_td"></span></div><div class="stat"><span class="k" data-i="x9">Verdict</span><span class="v" id="s_vd"></span></div></div>
+</section>
+<section class="card" id="sec2"><div class="card-h"><h2 data-i="x10">2 · Move the whole family</h2><span class="sub" data-i="x11">The differences stay the same for every molecule.</span></div>
+<div class="controls first"><div class="ctl"><label for="r_nm" data-i="x12">Mass of the molecule</label><input type="range" id="r_nm" data-k="nm" min="100" max="400" step="0.01"><b id="v_nm"></b></div><div class="ctl"><label for="r_na" data-i="x13">Sodium in the sample</label><input type="range" id="r_na" data-k="na" min="0" max="100" step="1"><b id="v_na"></b></div></div>
+<div class="cv-scroll"><canvas id="cv2" role="img" aria-label="Spectrum with proton, sodium, potassium and dimer ions"></canvas></div>
+<div class="status"><div class="stat"><span class="k" data-i="x14">[M+H]⁺</span><span class="v" id="s_mh"></span></div><div class="stat"><span class="k" data-i="x15">[M+Na]⁺</span><span class="v" id="s_mn"></span></div><div class="stat"><span class="k" data-i="x16">[2M+H]⁺</span><span class="v" id="s_m2"></span></div></div>
+</section>
+<section class="card" id="sec3"><div class="card-h"><h2 data-i="x17">3 · From features to molecules</h2><span class="sub" data-i="x18">Build a feature list, then clean it.</span></div>
+<div class="controls first"><div class="ctl"><label for="r_mo" data-i="x19">Molecules</label><input type="range" id="r_mo" data-k="mo" min="50" max="1500" step="10"><b id="v_mo"></b></div><div class="ctl"><label for="r_pk" data-i="x20">Signals per molecule</label><input type="range" id="r_pk" data-k="pk" min="1" max="20" step="1"><b id="v_pk"></b></div><div class="ctl"><label for="r_bl" data-i="x21">Part of the list from the blank</label><input type="range" id="r_bl" data-k="bl" min="0" max="80" step="1"><b id="v_bl"></b></div></div>
+<div class="cv-scroll"><canvas id="cv3" role="img" aria-label="Bars for all features, features after blank removal, and molecules"></canvas></div>
+<div class="status"><div class="stat"><span class="k" data-i="x22">Features</span><span class="v" id="s_ft"></span></div><div class="stat"><span class="k" data-i="x23">After the blank</span><span class="v" id="s_ab"></span></div><div class="stat"><span class="k" data-i="x24">Molecules per 100 features</span><span class="v" id="s_sh"></span></div></div>
+</section>
+<section class="card" id="sec4"><div class="card-h"><h2 data-i="x25">4 · Challenge</h2><span class="sub" data-i="x26">Five questions drawn from the bank. Use the simulator above to check your answer.</span></div><div class="quiz" id="quiz"></div></section>
+<section class="detail"><div class="card notes" id="notes"></div><section class="card formula"><h3 data-i="x27">Numbers behind the picture</h3><div class="row"><span class="eqb">[M+Na]⁺ − [M+H]⁺ = 21.982</span><span class="eqb">[M+K]⁺ − [M+H]⁺ = 37.956</span><span class="eqb">¹³C − ¹²C = 1.0034</span></div><p data-i="x28">These differences do not depend on the molecule. That is why software can search for them.</p></section></section>
+<section class="explain"><div class="card"><h3 data-i="x29">Same clock</h3><p data-i="x30">Adducts, isotopes and source fragments form after the column. Their peaks must have the same time and shape.</p></div><div class="card"><h3 data-i="x31">Same behavior</h3><p data-i="x32">Across many samples, members of one family go up and down together.</p></div><div class="card"><h3 data-i="x33">Blank first</h3><p data-i="x34">Solvent, tubes and column give their own ions. A blank shows them.</p></div><div class="card"><h3 data-i="x35">A clue, not proof</h3><p data-i="x36">Finding the family gives the mass of the molecule. The structure still needs MS/MS and a standard.</p></div></section>
+<section class="card simp"><h3 data-i="x37">What this model simplifies</h3><ul><li data-i="x38">Peaks are ideal Gaussian peaks. Retention times are illustrative.</li><li data-i="x39">The sodium slider only shows a trend.</li><li data-i="x40">Every molecule gets the same number of signals.</li></ul></section>
+<footer><ol><li>Mahieu, N. G.; Patti, G. J. Systems-Level Annotation of a Metabolomics Data Set Reduces 25 000 Features to Fewer than 1000 Unique Metabolites. Anal. Chem. 2017, 89 (19), 10397–10406. DOI 10.1021/acs.analchem.7b02380 <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6427824">https://pmc.ncbi.nlm.nih.gov/articles/PMC6427824</a></li><li>Alseekh, S.; et al. Mass Spectrometry-Based Metabolomics: A Guide for Annotation, Quantification and Best Reporting Practices. Nat. Methods 2021, 18 (7), 747–756. <a href="https://doi.org/10.1038/s41592-021-01197-1">10.1038/s41592-021-01197-1</a></li></ol><span><a href="../" data-i="x41">All Seeing Molecules simulations</a></span><span data-i="x42">Made with AI assistance.</span></footer></div>
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+function mul(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const TX={en:{},zh:{"x1": "看見分子 · 互動模擬 · 代謝體與脂質體", "x2": "特徵合併實驗室：一種分子，好多訊號", "x3": "同一種分子可能以質子、鈉、鉀離子出現，也可能是二聚體、同位素峰或碎片。先找齊家人，再開始數。", "x4": "1 · 家人還是陌生人？", "x5": "把每個離子與帶質子的咖啡因 195.0877 比較。", "x6": "離子", "x7": "質量差", "x8": "時間差", "x9": "判斷", "x10": "2 · 移動整個家族", "x11": "不管是哪種分子，這些差值都一樣。", "x12": "分子的質量", "x13": "樣品裡的鈉", "x14": "[M+H]⁺", "x15": "[M+Na]⁺", "x16": "[2M+H]⁺", "x17": "3 · 從特徵到分子", "x18": "先組出特徵清單，再把它清乾淨。", "x19": "分子數", "x20": "每種分子的訊號數", "x21": "清單中來自空白的比例", "x22": "特徵數", "x23": "扣除空白後", "x24": "每 100 個特徵中的分子", "x25": "4 · 挑戰", "x26": "從題庫抽五題，可以用上面的模擬器驗證答案。", "x27": "圖背後的數字", "x28": "這些差值與分子無關，所以軟體可以自動搜尋。", "x29": "時間一致", "x30": "加成離子、同位素與離子源碎片都在管柱之後形成，峰的時間與形狀必須相同。", "x31": "行為一致", "x32": "在許多樣品之間，同一家的成員會一起變多或變少。", "x33": "先扣空白", "x34": "溶劑、試管和管柱都有自己的離子，跑一針空白就看得到。", "x35": "是線索，不是證明", "x36": "找齊家人能確定分子的質量。結構仍需要 MS/MS 與標準品。", "x37": "這個模型簡化了什麼", "x38": "峰為理想的高斯峰，滯留時間為示意。", "x39": "鈉的滑桿只表示趨勢。", "x40": "假設每種分子的訊號數相同。", "x41": "看見分子全部互動模擬", "x42": "本頁由 AI 輔助製作。"}};const SEGS={"io": [["na", "217.0696", "217.0696"], ["k", "233.0435", "233.0435"], ["iso", "196.0910", "196.0910"], ["fr", "138.0662", "138.0662"], ["di", "389.1680", "389.1680"], ["tr", "205.0972", "205.0972"]]};const CVS={"cv1": [[1100, 380], [640, 520]], "cv2": [[1100, 360], [640, 540]], "cv3": [[1100, 340], [640, 520]]};
+const nm=o=>o==null?'':typeof o!=='object'?o:Array.isArray(o)?(LANG==='en'?o[0]:o[1]):LANG==='en'?o.en:o.zh;
+const sg=(d,n=0)=>(Math.abs(d)<0.5*10**-n?'0':(d<0?'−':'+')+Math.abs(d).toFixed(n));
+const pill=(c,t)=>`<span class="pill ${c}">${t}</span>`;
+let VERT=0,FV=null;const G2={},WH={};let ink,mut,grid,en=true;
+// drawing helpers
+function T(x,s,X,Y,o={}){fnt(x,o.s||15,o.w||700,o.m);x.textAlign=o.a||'left';x.fillStyle=o.c||ink;x.fillText(s,X,Y)}
+function L(x,p,c,w=2,dash){x.save();x.strokeStyle=c||ink;x.lineWidth=w;x.lineJoin='round';x.lineCap='round';if(dash)x.setLineDash(dash);x.beginPath();p.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.stroke();x.restore()}
+function box(x,X,Y,w,h,f,s,r=10,lw=2){rr(x,X,Y,w,h,Math.min(r,w/2,h/2));if(f){x.fillStyle=f;x.fill()}if(s){x.strokeStyle=s;x.lineWidth=lw;x.stroke()}}
+// axes: returns X,Y mappers. o:{x,y,w,h,x0,x1,y0,y1,xt,yt,xl,yl,fx,fy}
+function AX(x,o){const X=v=>o.x+(v-o.x0)/(o.x1-o.x0)*o.w,Y=v=>o.y+o.h-(v-o.y0)/(o.y1-o.y0)*o.h;(o.xt||[]).forEach(v=>{L(x,[[X(v),o.y],[X(v),o.y+o.h]],grid,1);T(x,(o.fx||String)(v),X(v),o.y+o.h+20,{a:'center',c:mut,s:13,w:600,m:1})});(o.yt||[]).forEach(v=>{L(x,[[o.x,Y(v)],[o.x+o.w,Y(v)]],grid,1);T(x,(o.fy||String)(v),o.x-8,Y(v)+5,{a:'right',c:mut,s:13,w:600,m:1})});L(x,[[o.x,o.y],[o.x,o.y+o.h],[o.x+o.w,o.y+o.h]],ink,2);if(o.xl)T(x,o.xl,o.x+o.w/2,o.y+o.h+44,{a:'center',s:14});if(o.yl){x.save();x.translate(o.x-(o.yd||46),o.y+o.h/2);x.rotate(-Math.PI/2);T(x,o.yl,0,0,{a:'center',s:14});x.restore()}return{X,Y}}
+function PL(x,f,m,x0,x1,c,w=3,n=400,dash){const p=[];for(let i=0;i<=n;i++){const v=x0+(x1-x0)*i/n;p.push([m.X(v),m.Y(f(v))])}L(x,p,c,w,dash);return p}
+const S={},D={},ST={},CLICK={},FMT={},BTN={},EXTRA={};let NOTES=()=>[],BANK=[],RO=()=>({}),STEP=null;
+Object.assign(S,{io:'na',nm:194.08,na:40,mo:900,pk:14,bl:50});
+FMT.nm=v=>v.toFixed(2)+' Da';FMT.na=FMT.bl=v=>v.toFixed(0)+'%';FMT.mo=FMT.pk=v=>v.toFixed(0);
+const FAM={na:[217.0696,6.1,.13,'sodium adduct','鈉加成離子',1],k:[233.0435,6.1,.13,'potassium adduct','鉀加成離子',1],iso:[196.0910,6.1,.13,'carbon-13 isotope','碳 13 同位素',1],fr:[138.06624,6.1,.13,'fragment from the source','離子源碎片',1],di:[389.1680,6.1,.13,'two caffeines + proton','兩個咖啡因＋質子',1],tr:[205.0972,5.93,.19,'tryptophan','色胺酸',0]},H0=195.0877,cu=()=>FAM[S.io],sgd=(v,n)=>(v<0?'−':'+')+Math.abs(v).toFixed(n);
+ST.md=()=>sgd(cu()[0]-H0,3);ST.td=()=>{const d=cu()[1]-6.1;return Math.abs(d)<.001?'0.00 min':sgd(d,2)+' min'};ST.vd=()=>cu()[5]?pill('ok',en?'family':'家人'):pill('warn',en?'stranger':'陌生人');
+D.cv1=(x,W,H)=>{const f=cu(),g=(c,s)=>v=>Math.exp(-(v-c)*(v-c)/2/s/s),m=AX(x,{x:70,y:70,w:W-110,h:H-140,x0:5.2,x1:7,y0:0,y1:1.08,xt:[5.5,6,6.5,7],yt:[],xl:en?'retention time, min (heights scaled)':'滯留時間，分鐘（高度已縮放）'});PL(x,g(6.1,.13),m,5.2,7,'#9aa7af',12,300);PL(x,g(f[1],f[2]),m,5.2,7,'#e76f51',5,300);T(x,'195.0877 '+(en?'caffeine + H':'咖啡因＋H'),76,30,{s:VERT?24:20,w:800,c:'#7d8a92'});T(x,f[0].toFixed(4)+' '+(en?f[3]:f[4]),76,60,{s:VERT?24:20,w:800,c:'#c2573a'})};
+const IH=1.00728,INa=22.98922,IK=38.96316;ST.mh=()=>(S.nm+IH).toFixed(3);ST.mn=()=>(S.nm+INa).toFixed(3);ST.m2=()=>(2*S.nm+IH).toFixed(3);
+D.cv2=(x,W,H)=>{const m=AX(x,{x:60,y:50,w:W-100,h:H-118,x0:80,x1:850,y0:0,y1:1.1,xt:[100,200,300,400,500,600,700,800].filter((_,i)=>W>800||i%2),yt:[],xl:'m/z'}),s=S.na/100,P=[[S.nm+IH,1-.8*s,'H','#2a9d8f'],[S.nm+INa,.08+.9*s,'Na','#e76f51'],[S.nm+IK,.05+.25*s,'K','#c2873a'],[2*S.nm+IH,.3*(1-.8*s),'2M+H','#7a5cc4']];P.forEach((p,i)=>{x.beginPath();x.moveTo(m.X(p[0]),m.Y(0));x.lineTo(m.X(p[0]),m.Y(p[1]));x.strokeStyle=p[3];x.lineWidth=7;x.stroke();T(x,p[2],m.X(p[0])+(i===0?-14:i===2?14:i===1&&VERT?6:0),m.Y(p[1])-(i===1?12:12),{a:i===0?'right':i===2||(i===1&&VERT)?'left':'center',s:VERT?24:20,w:800,c:p[3]})})};
+const nn=()=>Math.round(S.mo*S.pk),ff=()=>Math.round(nn()/(1-S.bl/100)),cm=v=>(''+v).replace(/\B(?=(\d{3})+$)/g,',');ST.ft=()=>cm(ff());ST.ab=()=>cm(nn());ST.sh=()=>(S.mo/ff()*100).toFixed(1);
+D.cv3=(x,W,H)=>{const h=H/3,M=Math.max(26000,ff()),w=W-60;[[en?'all features':'全部特徵',ff(),'#9db4c0'],[en?'after the blank':'扣除空白後',nn(),'#e9c46a'],[en?'molecules':'分子',S.mo,'#2a9d8f']].forEach((q,i)=>{const y=i*h+12;T(x,q[0],30,y+22,{s:VERT?24:20,w:800});box(x,30,y+32,w,h-58,'rgba(120,130,140,.12)',null,8,0);box(x,30,y+32,Math.max(4,w*q[1]/M),h-58,q[2],ink,8,3);T(x,cm(Math.round(q[1])),W-34,y+22,{a:'right',s:VERT?26:22,w:800,m:1})})};
+NOTES=()=>[cu()[5]?(en?`${cu()[0].toFixed(4)} fits: a known difference and the same clock.`:`${cu()[0].toFixed(4)} 符合：差值是已知的，時間也相同。`):(en?'205.0972 fits no rule and comes earlier. It is another molecule.':'205.0972 對不上規則，也比較早出來，是另一種分子。'),en?'Sodium minus hydrogen is 21.982 for every molecule.':'不論哪種分子，鈉與氫的差都是 21.982。',en?`${cm(ff())} features hide only ${cm(Math.round(S.mo))} molecules.`:`${cm(ff())} 個特徵裡，只有 ${cm(Math.round(S.mo))} 種分子。`];
+RO=()=>({MD:sgd(cu()[0]-H0,3),TD:Math.abs(cu()[1]-6.1)<.001?'0.00 min':sgd(cu()[1]-6.1,2)+' min',FT:cm(ff()),NA:(S.nm+INa).toFixed(3)});
+const q=(e,z,oe,oz,a,we,wz)=>({q:{en:e,zh:z},o:{en:oe,zh:oz},a,why:{en:we,zh:wz}});
+BANK=[q('Two ions differ by 21.982 and share one peak shape. They are…','兩個離子相差 21.982，峰形也一樣，它們是…',['proton and sodium forms of one molecule','two isotopes','two vitamins'],['同一分子的質子與鈉形式','兩個同位素','兩種維生素'],0,'Na⁺ replaced H⁺.','Na⁺ 取代了 H⁺。'),
+q('A difference of 37.956 points to…','差值 37.956 指向…',['potassium','carbon-13','water'],['鉀','碳 13','水'],0,'[M+K]⁺ minus [M+H]⁺.','[M+K]⁺ 減 [M+H]⁺。'),
+q('The ion 1.003 higher and about 10% as tall is…','高 1.003、高度約 10% 的離子是…',['the carbon-13 isotope peak','a new drug','the dimer'],['碳 13 同位素峰','新的藥物','二聚體'],0,'Caffeine has eight carbons.','咖啡因有八個碳。'),
+q('Why must adducts share a retention time?','加成離子的滯留時間為什麼相同？',['they form after the column','they weigh the same','they are polar'],['它們在管柱之後形成','它們一樣重','它們是極性的'],0,'The column saw only one molecule.','管柱只看到一種分子。'),
+q('M = 200.00. Where is [M+Na]⁺?','M = 200.00，[M+Na]⁺ 在哪裡？',['222.99','201.01','400.00'],['222.99','201.01','400.00'],0,'200.00 + 22.989.','200.00 + 22.989。'),
+q('M = 200.00. Where is [2M+H]⁺?','M = 200.00，[2M+H]⁺ 在哪裡？',['401.01','201.01','400.99'],['401.01','201.01','400.99'],0,'2 × 200.00 + 1.007.','2 × 200.00 + 1.007。'),
+q('A feature is also in the solvent blank. You should…','某個特徵在溶劑空白裡也有，應該…',['remove it','report it as new','double it'],['刪掉','當成新發現','乘以二'],0,'It belongs to the lab.','它屬於實驗室。'),
+q('Without merging, one molecule…','如果不合併，一種分子會…',['is counted several times','disappears','becomes heavier'],['被重複計算好幾次','消失','變重'],0,'It votes many times in the statistics.','它在統計裡投了好幾次票。'),
+q('Same time, but the difference fits no rule. Probably…','時間相同，但差值對不上規則，很可能是…',['two molecules eluting together','sodium','a dimer'],['兩種分子一起出來','鈉','二聚體'],0,'Co-elution alone is not enough.','只有共沖提還不夠。'),
+q('What does the family tell you for sure?','找齊家人能確定什麼？',['the mass of the molecule','the full structure','the taste'],['分子的質量','完整的結構','味道'],0,'Structure needs MS/MS and a standard.','結構需要 MS/MS 與標準品。')];
+
+const QZ={set:[],ord:[],i:0,score:0,sel:null,done:false,checked:false};
+function opts(B){return Array.isArray(B.o)?B.o:B.o[LANG]}
+function newQuiz(seed){const R=seed==null?Math.random:mul(seed),sh=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};const set=sh(BANK.map((_,i)=>i)).slice(0,5);Object.assign(QZ,{set,ord:set.map(b=>sh(opts(BANK[b]).map((_,i)=>i))),i:0,score:0,sel:null,done:false,checked:false});drawQuiz()}
+function drawQuiz(){const el=$('quiz');if(QZ.done){el.innerHTML=`<div class="qbox"><p class="qq">${en?'Score':'得分'}: ${QZ.score} / 5</p><p>${QZ.score===5?(en?'Perfect. You can explain every step.':'全對，每一步你都說得清楚。'):(en?'Review the cards below, then try another set.':'複習下方說明卡，再挑戰一組。')}</p><button class="btn go" type="button" id="qnew">${en?'New set':'再來一組'}</button></div>`;$('qnew').onclick=()=>newQuiz();return}
+ const B=BANK[QZ.set[QZ.i]],O=opts(B);
+ el.innerHTML=`<div class="qbox"><p class="qn">${en?'Question':'第'} ${QZ.i+1}${en?' of 5':' / 5 題'} · ${en?'score':'得分'} ${QZ.score}</p><p class="qq">${nm(B.q)}</p><div class="qrow"><div class="acts">${QZ.ord[QZ.i].map(i=>`<button type="button" class="btn" data-v="${i}" aria-pressed="${QZ.sel===i}">${O[i]}</button>`).join('')}</div></div><div class="qrow"><button class="btn go" type="button" id="qchk" ${QZ.sel!==null?'':'disabled'}>${QZ.checked?(en?'Next':'下一題'):(en?'Check':'對答案')}</button></div>${QZ.checked?`<p class="qfb ${QZ.ok?'ok':'warn'}">${QZ.ok?(en?'Correct. ':'答對了。'):(en?'Not quite. Answer: ':'再想想。答案：')+O[B.a]+(en?'. ':'。')}${nm(B.why)}</p>`:''}</div>`;
+ el.querySelectorAll('[data-v]').forEach(b=>{if(QZ.sel===+b.dataset.v){b.style.background='var(--accent)';b.style.color='var(--accent-fg)'}b.onclick=()=>{if(QZ.checked)return;QZ.sel=+b.dataset.v;drawQuiz()}});
+ $('qchk').onclick=()=>{if(!QZ.checked){QZ.ok=QZ.sel===B.a;if(QZ.ok)QZ.score++;QZ.checked=true}else{QZ.i++;QZ.sel=null;QZ.checked=false;if(QZ.i>=5)QZ.done=true}drawQuiz()}}
+function fill(){for(const k in SEGS){const e=$('g_'+k);e.innerHTML=SEGS[k].map(([v,a,b])=>`<button type="button" data-v="${v}" aria-pressed="${String(S[k])===String(v)}">${en?a:(b??a)}</button>`).join('');e.querySelectorAll('button').forEach(b=>b.onclick=()=>{const v=b.dataset.v;pick(k,v);e.querySelector(`[data-v="${v}"]`).focus()})}}
+function pick(k,v){const o={[k]:typeof S[k]==='number'?+v:v};set(EXTRA[k]?Object.assign(o,EXTRA[k](o[k])||{}):o)}
+document.querySelectorAll('input[data-k]').forEach(e=>e.oninput=()=>pick(e.dataset.k,+e.value));
+document.querySelectorAll('[data-b]').forEach(e=>e.onclick=()=>{const o=BTN[e.dataset.b]();if(o)set(o)});
+function draw(){ink=css('--cv-ink');mut=css('--cv-muted');grid=css('--cv-grid');for(const id in CVS){const x=G2[id],[w,h]=WH[id];x.clearRect(0,0,w,h);x.fillStyle=css('--cv');x.fillRect(0,0,w,h);D[id](x,w,h)}}
+function stats(){for(const k in ST)$('s_'+k).innerHTML=ST[k]();document.querySelectorAll('input[data-k]').forEach(e=>{const k=e.dataset.k;e.value=S[k];$('v_'+k).textContent=(FMT[k]||String)(S[k])});$('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${NOTES().map(s=>`<li>${s}</li>`).join('')}</ul>`}
+function set(o){Object.assign(S,o);fill();draw();stats()}
+function refresh(){const v=FV!==null?FV:innerWidth<640;VERT=v?1:0;for(const id in CVS){WH[id]=CVS[id][VERT];G2[id]=setup($(id),...WH[id]);$(id).style.minWidth=v?'0':'720px'}draw()}
+for(const id in CLICK){$(id).style.cursor='pointer';$(id).onclick=e=>{const r=$(id).getBoundingClientRect();const o=CLICK[id]((e.clientX-r.left)/r.width*WH[id][0],(e.clientY-r.top)/r.height*WH[id][1]);if(o)set(o)}}
+function applyLang(){en=LANG==='en';applyI18n(TX);fill();refresh();stats();drawQuiz()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+const RAMP=[];function tick(dt){for(let i=RAMP.length-1;i>=0;i--){const r=RAMP[i];if(r.a==null)r.a=S[r.key];r.t+=dt;const k=Math.min(1,r.t/r.d);set({[r.key]:r.a+(r.b-r.a)*(k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2)});if(k>=1)RAMP.splice(i,1)}if(STEP&&STEP(dt)){draw();stats()}}
+let lastT=performance.now();function loop(now){const dt=Math.max(0,Math.min(0.05,(now-lastT)/1000));lastT=now;if(!window.__simManual)tick(dt);requestAnimationFrame(loop)}
+window.__sim={S,set,tick,refresh,ramp(key,b,d){RAMP.push({key,a:null,b,d,t:0})},vert(v){FV=!!v;refresh()},setLang(l){LANG=l;applyLang()},ro:()=>RO(),btn:k=>{const o=BTN[k]();if(o)set(o)},quiz:QZ,newQuiz,drawQuiz};
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if((innerWidth<640?1:0)!==VERT&&FV===null)refresh()},150)});matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>draw());
+newQuiz();applyLang();document.fonts&&document.fonts.ready.then(()=>draw());requestAnimationFrame(loop);
+
+})();</script></body></html>

@@ -1,0 +1,217 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pooled QC samples in metabolomics: correct signal drift | Seeing Molecules</title>
+<meta name="description" content="Interactive simulation: run forty samples through a drifting LC-MS, randomize the order, correct with pooled QC samples, and decide which features to keep using RSD and D-ratio. Includes a challenge mode.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+.stat .v.warn{color:var(--warn)}.stat .v.ok{color:var(--ok)}.stat .v.mid{color:var(--mid)}
+.btn.go{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn.go[disabled]{opacity:.45;cursor:default}
+.acts{display:flex;flex-wrap:wrap;gap:6px}
+.quiz{padding:14px 16px 18px}
+.qbox{display:flex;flex-direction:column;gap:10px}
+.qn{margin:0;font:500 12px/1 var(--mono);color:var(--muted);letter-spacing:.06em}
+.qq{margin:0;font:600 17px/1.45 var(--body)}
+.qrow{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.qfb{margin:0;padding:10px 12px;border-radius:8px;background:var(--chip)}
+.qfb.ok{border-left:4px solid #2a9d8f}.qfb.warn{border-left:4px solid #e76f51}
+.ctl b{font:600 14px var(--mono);min-width:9ch}
+@media(max-width:639px){.ctl{max-width:100%;flex-wrap:wrap}.ctl .seg{flex:0 1 auto;flex-wrap:wrap;max-width:100%}}
+a{overflow-wrap:anywhere}
+
+</style></head><body>
+<div class="wrap">
+<header><div class="t">
+<span class="eyebrow" data-i="x1">Seeing Molecules · Interactive simulation · Metabolomics</span>
+<h1 data-i="x2">QC Drift Lab: Taste the Same Soup All Day</h1>
+<p class="lede" data-i="x3">The pooled QC contains a drop of every sample. It never changes, so any change in its signal belongs to the instrument.</p>
+</div><div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div></header>
+<section class="card" id="sec1"><div class="card-h"><h2 data-i="x4">1 · Forty cups of the same tea</h2><span class="sub" data-i="x5">Groups A and B hold the same tea. Any difference is false.</span></div>
+<div class="controls first"><div class="ctl"><label for="r_dr" data-i="x6">Signal lost during the run</label><input type="range" id="r_dr" data-k="dr" min="0" max="60" step="5"><b id="v_dr"></b></div><div class="ctl"><label data-i="x7">Order</label><div class="seg" id="g_od" data-k="od"></div></div><div class="ctl"><label data-i="x8">QC correction</label><div class="seg" id="g_co" data-k="co"></div></div></div>
+<div class="cv-scroll"><canvas id="cv1" role="img" aria-label="Signal against injection order for two groups and pooled QC samples"></canvas></div>
+<div class="status"><div class="stat"><span class="k" data-i="x9">B compared with A</span><span class="v" id="s_df"></span></div><div class="stat"><span class="k" data-i="x10">QC RSD</span><span class="v" id="s_qr"></span></div><div class="stat"><span class="k" data-i="x11">Reading</span><span class="v" id="s_rd"></span></div></div>
+</section>
+<section class="card" id="sec2"><div class="card-h"><h2 data-i="x12">2 · How often do you need the QC?</h2><span class="sub" data-i="x13">The drift goes up and down. The line only knows the QC points.</span></div>
+<div class="controls first"><div class="ctl"><label for="r_sp" data-i="x14">Samples between two QCs</label><input type="range" id="r_sp" data-k="sp" min="2" max="40" step="1"><b id="v_sp"></b></div></div>
+<div class="cv-scroll"><canvas id="cv2" role="img" aria-label="True drift, QC points and correction line"></canvas></div>
+<div class="status"><div class="stat"><span class="k" data-i="x15">QC injections</span><span class="v" id="s_nq"></span></div><div class="stat"><span class="k" data-i="x16">Largest error left</span><span class="v" id="s_er"></span></div><div class="stat"><span class="k" data-i="x17">Result</span><span class="v" id="s_ok"></span></div></div>
+</section>
+<section class="card" id="sec3"><div class="card-h"><h2 data-i="x18">3 · Keep this feature?</h2><span class="sub" data-i="x19">Compare the spread of the QC with the spread of the samples.</span></div>
+<div class="controls first"><div class="ctl"><label for="r_rq" data-i="x20">QC spread (RSD)</label><input type="range" id="r_rq" data-k="rq" min="3" max="60" step="1"><b id="v_rq"></b></div><div class="ctl"><label for="r_rs" data-i="x21">Sample spread (RSD)</label><input type="range" id="r_rs" data-k="rs" min="5" max="80" step="1"><b id="v_rs"></b></div></div>
+<div class="cv-scroll"><canvas id="cv3" role="img" aria-label="Distribution of QC and sample values"></canvas></div>
+<div class="status"><div class="stat"><span class="k" data-i="x22">D-ratio</span><span class="v" id="s_dd"></span></div><div class="stat"><span class="k" data-i="x23">Decision</span><span class="v" id="s_kp"></span></div></div>
+</section>
+<section class="card" id="sec4"><div class="card-h"><h2 data-i="x24">4 · Challenge</h2><span class="sub" data-i="x25">Five questions drawn from the bank. Use the simulator above to check your answer.</span></div><div class="quiz" id="quiz"></div></section>
+<section class="detail"><div class="card notes" id="notes"></div><section class="card formula"><h3 data-i="x26">Numbers behind the picture</h3><div class="row"><span class="eqb">corrected = signal ÷ QC line × mean QC</span><span class="eqb">RSD = s ÷ mean × 100%</span><span class="eqb">D-ratio = s<sub>QC</sub> ÷ s<sub>sample</sub> × 100%</span></div><p data-i="x27">A D-ratio of 0% means no technical noise. At 100% the feature is only noise.</p></section></section>
+<section class="explain"><div class="card"><h3 data-i="x28">Make the pool</h3><p data-i="x29">Take the same small volume from every sample and mix. If there are too many samples, use a representative part.</p></div><div class="card"><h3 data-i="x30">Warm up first</h3><p data-i="x31">The first injections often drift most. Several QC injections condition the system before the samples begin.</p></div><div class="card"><h3 data-i="x32">Shuffle</h3><p data-i="x33">Random order cannot remove drift, but it stops drift from looking like a group difference.</p></div><div class="card"><h3 data-i="x34">Correct, then filter</h3><p data-i="x35">Common limits: QC RSD below 20 to 30%, D-ratio below 50%.</p></div></section>
+<section class="card simp"><h3 data-i="x36">What this model simplifies</h3><ul><li data-i="x37">All tea cups are assumed identical. The random noise is about 3 to 4%.</li><li data-i="x38">The correction uses straight lines between QCs. Real software often uses smooth curves.</li><li data-i="x39">The conditioning injections are not drawn.</li></ul></section>
+<footer><ol><li>Broadhurst, D.; Goodacre, R.; Reinke, S. N.; Kuligowski, J.; Wilson, I. D.; Lewis, M. R.; Dunn, W. B. Guidelines and Considerations for the Use of System Suitability and Quality Control Samples in Mass Spectrometry Assays Applied in Untargeted Clinical Metabolomic Studies. Metabolomics 2018, 14 (6), 72. <a href="https://doi.org/10.1007/s11306-018-1367-3">10.1007/s11306-018-1367-3</a></li><li>Alseekh, S.; et al. Mass Spectrometry-Based Metabolomics: A Guide for Annotation, Quantification and Best Reporting Practices. Nat. Methods 2021, 18 (7), 747–756. <a href="https://doi.org/10.1038/s41592-021-01197-1">10.1038/s41592-021-01197-1</a></li></ol><span><a href="../" data-i="x40">All Seeing Molecules simulations</a></span><span data-i="x41">Made with AI assistance.</span></footer></div>
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+function mul(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const TX={en:{},zh:{"x1": "看見分子 · 互動模擬 · 代謝體與脂質體", "x2": "QC 飄移實驗室：一整天喝同一鍋湯", "x3": "混合 QC 裡有每個樣品的一滴。它不會變，所以它的訊號如果變了，問題就在儀器。", "x4": "1 · 四十杯一樣的茶", "x5": "A、B 兩組是同一種茶，看到的差異都是假的。", "x6": "途中失去的訊號", "x7": "順序", "x8": "QC 校正", "x9": "B 與 A 相比", "x10": "QC 的 RSD", "x11": "判讀", "x12": "2 · QC 要放多密？", "x13": "飄移忽上忽下，而這條線只認得 QC 的點。", "x14": "兩針 QC 之間的樣品數", "x15": "QC 針數", "x16": "殘留的最大誤差", "x17": "結果", "x18": "3 · 這個特徵要留嗎？", "x19": "比較 QC 的分散與樣品的分散。", "x20": "QC 的分散（RSD）", "x21": "樣品的分散（RSD）", "x22": "D-ratio", "x23": "決定", "x24": "4 · 挑戰", "x25": "從題庫抽五題，可以用上面的模擬器驗證答案。", "x26": "圖背後的數字", "x27": "D-ratio 為 0% 表示沒有技術雜訊；到 100% 時，這個特徵就只是雜訊。", "x28": "配製混合 QC", "x29": "每個樣品取相同的小體積混合。樣品太多時，用有代表性的一部分。", "x30": "先讓系統穩定", "x31": "最前面幾針常常飄得最厲害。先注射幾針 QC，讓系統穩定後再開始跑樣品。", "x32": "打散順序", "x33": "隨機順序不能消除飄移，但能避免飄移看起來像組間差異。", "x34": "先校正再篩選", "x35": "常用的條件：QC 的 RSD 低於 20 到 30%，D-ratio 低於 50%。", "x36": "這個模型簡化了什麼", "x37": "假設每杯茶完全相同，隨機雜訊約 3 到 4%。", "x38": "校正用 QC 之間的直線；實際軟體常用平滑曲線。", "x39": "圖中沒有畫出前面讓系統穩定的 QC。", "x40": "看見分子全部互動模擬", "x41": "本頁由 AI 輔助製作。"}};const SEGS={"od": [["b", "A first, then B", "先 A 後 B"], ["r", "random", "隨機"]], "co": [["n", "off", "關"], ["y", "on", "開"]]};const CVS={"cv1": [[1100, 400], [640, 520]], "cv2": [[1100, 360], [640, 540]], "cv3": [[1100, 340], [640, 520]]};
+const nm=o=>o==null?'':typeof o!=='object'?o:Array.isArray(o)?(LANG==='en'?o[0]:o[1]):LANG==='en'?o.en:o.zh;
+const sg=(d,n=0)=>(Math.abs(d)<0.5*10**-n?'0':(d<0?'−':'+')+Math.abs(d).toFixed(n));
+const pill=(c,t)=>`<span class="pill ${c}">${t}</span>`;
+let VERT=0,FV=null;const G2={},WH={};let ink,mut,grid,en=true;
+// drawing helpers
+function T(x,s,X,Y,o={}){fnt(x,o.s||15,o.w||700,o.m);x.textAlign=o.a||'left';x.fillStyle=o.c||ink;x.fillText(s,X,Y)}
+function L(x,p,c,w=2,dash){x.save();x.strokeStyle=c||ink;x.lineWidth=w;x.lineJoin='round';x.lineCap='round';if(dash)x.setLineDash(dash);x.beginPath();p.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.stroke();x.restore()}
+function box(x,X,Y,w,h,f,s,r=10,lw=2){rr(x,X,Y,w,h,Math.min(r,w/2,h/2));if(f){x.fillStyle=f;x.fill()}if(s){x.strokeStyle=s;x.lineWidth=lw;x.stroke()}}
+// axes: returns X,Y mappers. o:{x,y,w,h,x0,x1,y0,y1,xt,yt,xl,yl,fx,fy}
+function AX(x,o){const X=v=>o.x+(v-o.x0)/(o.x1-o.x0)*o.w,Y=v=>o.y+o.h-(v-o.y0)/(o.y1-o.y0)*o.h;(o.xt||[]).forEach(v=>{L(x,[[X(v),o.y],[X(v),o.y+o.h]],grid,1);T(x,(o.fx||String)(v),X(v),o.y+o.h+20,{a:'center',c:mut,s:13,w:600,m:1})});(o.yt||[]).forEach(v=>{L(x,[[o.x,Y(v)],[o.x+o.w,Y(v)]],grid,1);T(x,(o.fy||String)(v),o.x-8,Y(v)+5,{a:'right',c:mut,s:13,w:600,m:1})});L(x,[[o.x,o.y],[o.x,o.y+o.h],[o.x+o.w,o.y+o.h]],ink,2);if(o.xl)T(x,o.xl,o.x+o.w/2,o.y+o.h+44,{a:'center',s:14});if(o.yl){x.save();x.translate(o.x-(o.yd||46),o.y+o.h/2);x.rotate(-Math.PI/2);T(x,o.yl,0,0,{a:'center',s:14});x.restore()}return{X,Y}}
+function PL(x,f,m,x0,x1,c,w=3,n=400,dash){const p=[];for(let i=0;i<=n;i++){const v=x0+(x1-x0)*i/n;p.push([m.X(v),m.Y(f(v))])}L(x,p,c,w,dash);return p}
+const S={},D={},ST={},CLICK={},FMT={},BTN={},EXTRA={};let NOTES=()=>[],BANK=[],RO=()=>({}),STEP=null;
+Object.assign(S,{dr:40,od:'b',co:'n',sp:5,rq:15,rs:40});
+FMT.dr=FMT.rq=FMT.rs=v=>v.toFixed(0)+'%';FMT.sp=v=>v.toFixed(0);
+const NZ=(()=>{let a=11;const R=()=>{a=(a*16807)%2147483647;return a/2147483647};return Array.from({length:80},()=>(R()+R()+R()+R()-2)*.052)})(),drf=(u,d)=>1-d*(1-Math.exp(-2.2*u))/(1-Math.exp(-2.2)),ORDR='ABBAABABBABAABBABAABBAABABABBAABABBABAAB';
+function runQ(d,rnd){const s=[];for(let i=0;i<40;i++){if(i%5===0)s.push('Q');s.push(rnd?ORDR[i]:(i<20?'A':'B'))}s.push('Q');const n=s.length-1,r=s.map((g,i)=>({g,i,u:i/n,y:drf(i/n,d)*(1+NZ[i])})),q=r.filter(p=>p.g==='Q'),m=q.reduce((a,p)=>a+p.y,0)/q.length;return r.map(p=>{let j=0;while(j<q.length-2&&q[j+1].i<p.i)j++;const a=q[j],b=q[j+1],v=a.y+(b.y-a.y)*(p.i-a.i)/(b.i-a.i);return{...p,v,z:p.y/v*m}})}
+const stt=a=>{const m=a.reduce((x,y)=>x+y,0)/a.length;return[m,Math.sqrt(a.reduce((x,y)=>x+(y-m)*(y-m),0)/(a.length-1))/m*100]},cur=()=>runQ(S.dr/100,S.od==='r'),pk=(r,g)=>stt(r.filter(p=>p.g===g).map(p=>S.co==='y'?p.z:p.y)),dfv=()=>{const r=cur();return(pk(r,'B')[0]/pk(r,'A')[0]-1)*100},qrv=()=>{const r=cur();return stt(r.filter(p=>p.g==='Q').map(p=>p.y))[1]};
+const sgn=v=>(v<0?'−':'+')+Math.abs(v).toFixed(0)+'%';ST.df=()=>sgn(dfv());ST.qr=()=>qrv().toFixed(0)+'%'+(S.co==='y'?(en?' before correction':'（校正前）'):'');ST.rd=()=>Math.abs(dfv())<4?(S.co==='y'||S.dr<10?pill('ok',en?'no false difference':'沒有假差異'):pill('ok',en?'fair, but still drifting':'公平，但仍在飄')):pill('warn',en?'false difference':'假的差異');
+const GC={A:'#2a9d8f',B:'#e76f51',Q:'#2b2d42'};
+D.cv1=(x,W,H)=>{const r=cur(),m=AX(x,{x:80,y:50,w:W-120,h:H-122,x0:-1,x1:r.length,y0:.3,y1:1.2,xt:[0,10,20,30,40],yt:[.4,.6,.8,1],xl:en?'injection order':'注射順序',yl:en?'signal':'訊號'});const Q=r.filter(p=>p.g==='Q'),y=p=>S.co==='y'?p.z:p.y;x.beginPath();if(S.co==='y'){const mm=stt(Q.map(p=>p.z))[0];x.moveTo(m.X(0),m.Y(mm));x.lineTo(m.X(r.length-1),m.Y(mm))}else Q.forEach((p,i)=>i?x.lineTo(m.X(p.i),m.Y(p.y)):x.moveTo(m.X(p.i),m.Y(p.y)));x.strokeStyle=mut;x.lineWidth=3;x.setLineDash([8,7]);x.stroke();x.setLineDash([]);r.forEach(p=>{if(p.g==='Q')box(x,m.X(p.i)-9,m.Y(y(p))-9,18,18,GC.Q,'#fff',4,2);else ball(x,m.X(p.i),m.Y(y(p)),8,GC[p.g])});[['A',en?'tea A':'A 茶'],['B',en?'tea B':'B 茶'],['Q',en?'pooled QC':'混合 QC']].forEach((q,i)=>{const X=100+i*(VERT?170:150);if(q[0]==='Q')box(x,X-8,20,16,16,GC.Q,'#fff',4,2);else ball(x,X,28,8,GC[q[0]]);T(x,q[1],X+16,35,{s:VERT?22:18,w:800})})};
+const wv=i=>{const u=i/40;return 1-.4*(1-Math.exp(-2.2*u))/(1-Math.exp(-2.2))+.07*Math.sin(2*Math.PI*2.5*u)},lnv=i=>{const n=Math.round(S.sp),a=Math.min(40,Math.floor(i/n)*n),b=Math.min(40,a+n);return b>a?wv(a)+(wv(b)-wv(a))*(i-a)/(b-a):wv(a)},erv=()=>{let e=0;for(let i=0;i<=40;i+=.5)e=Math.max(e,Math.abs(wv(i)/lnv(i)-1));return e*100},qn=()=>Math.ceil(40/Math.round(S.sp))+1;
+ST.nq=()=>qn()+'';ST.er=()=>erv().toFixed(0)+'%';ST.ok=()=>erv()<=6?pill('ok',en?'the line follows':'線跟得上'):pill('warn',en?'the line cuts corners':'線抄了近路');
+D.cv2=(x,W,H)=>{const m=AX(x,{x:80,y:46,w:W-120,h:H-116,x0:0,x1:40,y0:.5,y1:1.1,xt:[0,10,20,30,40],yt:[.6,.8,1],xl:en?'samples injected':'已注射的樣品數',yl:en?'response':'感度'});PL(x,wv,m,0,40,'#8aa4b5',7,300);const n=Math.round(S.sp),P=[];for(let i=0;i<40;i+=n)P.push(i);P.push(40);x.beginPath();P.forEach((i,k)=>k?x.lineTo(m.X(i),m.Y(wv(i))):x.moveTo(m.X(i),m.Y(wv(i))));x.strokeStyle='#e76f51';x.lineWidth=5;x.stroke();P.forEach(i=>box(x,m.X(i)-9,m.Y(wv(i))-9,18,18,GC.Q,'#fff',4,2));T(x,en?'true drift':'真正的飄移',m.X(W>800?27:20),34,{s:18,w:800,c:'#5f7b8c'});T(x,en?'QC line':'QC 連線',m.X(W>800?34:32),34,{s:18,w:800,c:'#c2573a'})};
+const dv=()=>S.rq/S.rs*100,kpv=()=>S.rq<=30&&dv()<50;ST.dd=()=>dv().toFixed(0)+'%';ST.kp=()=>kpv()?pill('ok',en?'keep':'保留'):pill('warn',en?'drop':'刪除');
+D.cv3=(x,W,H)=>{const g=(v,s)=>Math.exp(-v*v/2/s/s),m=AX(x,{x:60,y:40,w:W-100,h:H-106,x0:-120,x1:120,y0:0,y1:1.1,xt:[-100,-50,0,50,100],yt:[],xl:en?'% from the mean':'偏離平均的 %'});PL(x,v=>g(v,S.rs),m,-120,120,'#2a9d8f',6,300);PL(x,v=>g(v,S.rq),m,-120,120,ink,6,300);T(x,en?'samples':'樣品',m.X(-115),34,{s:20,w:800,c:'#1f7a70'});T(x,en?'pooled QC':'混合 QC',m.X(-115)+(en?105:70),34,{s:20,w:800})};
+NOTES=()=>[S.od==='b'&&S.co==='n'?(en?`All B cups came late, so B looks ${sgn(dfv())} different.`:`B 杯都排在後面，所以看起來差了 ${sgn(dfv())}。`):S.co==='y'?(en?'After correction the QC line is flat.':'校正後，QC 的線是平的。'):(en?'Random order makes the drift fair. It is still there.':'隨機順序讓飄移變公平，但飄移還在。'),en?`${qn()} QCs leave an error of up to ${erv().toFixed(0)}%.`:`${qn()} 針 QC，最大還留下 ${erv().toFixed(0)}% 的誤差。`,en?`D-ratio ${dv().toFixed(0)}%: ${kpv()?'the samples differ more than the noise.':'too much of the spread is noise.'}`:`D-ratio ${dv().toFixed(0)}%：${kpv()?'樣品的差異大於雜訊。':'分散裡有太多是雜訊。'}`];
+RO=()=>({DF:sgn(dfv()),QR:qrv().toFixed(0)+'%',ER:erv().toFixed(1),NQ:qn(),DD:dv().toFixed(0)});
+const q=(e,z,oe,oz,a,we,wz)=>({q:{en:e,zh:z},o:{en:oe,zh:oz},a,why:{en:we,zh:wz}});
+BANK=[q('What is in a pooled QC?','混合 QC 裡有什麼？',['a drop of every sample','pure water','one expensive standard'],['每個樣品各一滴','純水','一種昂貴的標準品'],0,'So it contains what your study contains.','所以研究裡有什麼，它就有什麼。'),
+q('The QC signal falls during the run. This shows…','QC 訊號在途中下降，表示…',['instrument drift','a biological effect','a new metabolite'],['儀器飄移','生物效應','新的代謝物'],0,'The QC itself did not change.','QC 本身沒有變。'),
+q('Random order…','隨機順序會…',['makes drift fair for all groups','removes drift','increases the signal'],['讓飄移對各組公平','消除飄移','增加訊號'],0,'The slope is still there.','斜坡還在。'),
+q('Why several QCs before the first sample?','為什麼第一個樣品之前要先跑幾針 QC？',['to condition the system','to use up the vial','to clean the needle only'],['讓系統穩定','把小瓶用完','只為了洗針'],0,'The first injections often drift most.','最前面幾針常常飄得最厲害。'),
+q('How is a sample corrected?','樣品怎麼校正？',['divide by the QC line','subtract the time','multiply by the RSD'],['除以 QC 的線','減去時間','乘以 RSD'],0,'Then scale by the mean QC.','再乘回 QC 的平均值。'),
+q('QCs are very far apart. The risk?','QC 隔得很遠，風險是…',['drift between them is missed','too much signal','the samples mix'],['看不到中間的飄移','訊號太強','樣品混在一起'],0,'The line knows only the QC points.','這條線只認得 QC 的點。'),
+q('QC RSD 12%, sample RSD 60%. D-ratio?','QC 的 RSD 12%，樣品的 RSD 60%，D-ratio 是？',['20%','72%','500%'],['20%','72%','500%'],0,'12 ÷ 60 = 0.20.','12 ÷ 60 = 0.20。'),
+q('A D-ratio near 100% means…','D-ratio 接近 100% 表示…',['the feature is mostly noise','a perfect feature','a pure compound'],['這個特徵大多是雜訊','完美的特徵','純化合物'],0,'QC and samples spread equally.','QC 和樣品一樣分散。'),
+q('All controls on Monday, all cases on Friday. The problem?','對照組全在週一、實驗組全在週五，問題是？',['day and group cannot be separated','nothing','too few vials'],['分不清是日期還是組別造成','沒有問題','小瓶太少'],0,'Shuffle the groups over the whole run.','要把兩組打散在整批裡。'),
+q('What do you check first after a run?','跑完之後先看什麼？',['the QC plot','the best p value','the longest name'],['QC 的圖','最小的 p 值','最長的名稱'],0,'If the QC is strange, the samples are too.','QC 怪，樣品也不可信。')];
+
+const QZ={set:[],ord:[],i:0,score:0,sel:null,done:false,checked:false};
+function opts(B){return Array.isArray(B.o)?B.o:B.o[LANG]}
+function newQuiz(seed){const R=seed==null?Math.random:mul(seed),sh=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};const set=sh(BANK.map((_,i)=>i)).slice(0,5);Object.assign(QZ,{set,ord:set.map(b=>sh(opts(BANK[b]).map((_,i)=>i))),i:0,score:0,sel:null,done:false,checked:false});drawQuiz()}
+function drawQuiz(){const el=$('quiz');if(QZ.done){el.innerHTML=`<div class="qbox"><p class="qq">${en?'Score':'得分'}: ${QZ.score} / 5</p><p>${QZ.score===5?(en?'Perfect. You can explain every step.':'全對，每一步你都說得清楚。'):(en?'Review the cards below, then try another set.':'複習下方說明卡，再挑戰一組。')}</p><button class="btn go" type="button" id="qnew">${en?'New set':'再來一組'}</button></div>`;$('qnew').onclick=()=>newQuiz();return}
+ const B=BANK[QZ.set[QZ.i]],O=opts(B);
+ el.innerHTML=`<div class="qbox"><p class="qn">${en?'Question':'第'} ${QZ.i+1}${en?' of 5':' / 5 題'} · ${en?'score':'得分'} ${QZ.score}</p><p class="qq">${nm(B.q)}</p><div class="qrow"><div class="acts">${QZ.ord[QZ.i].map(i=>`<button type="button" class="btn" data-v="${i}" aria-pressed="${QZ.sel===i}">${O[i]}</button>`).join('')}</div></div><div class="qrow"><button class="btn go" type="button" id="qchk" ${QZ.sel!==null?'':'disabled'}>${QZ.checked?(en?'Next':'下一題'):(en?'Check':'對答案')}</button></div>${QZ.checked?`<p class="qfb ${QZ.ok?'ok':'warn'}">${QZ.ok?(en?'Correct. ':'答對了。'):(en?'Not quite. Answer: ':'再想想。答案：')+O[B.a]+(en?'. ':'。')}${nm(B.why)}</p>`:''}</div>`;
+ el.querySelectorAll('[data-v]').forEach(b=>{if(QZ.sel===+b.dataset.v){b.style.background='var(--accent)';b.style.color='var(--accent-fg)'}b.onclick=()=>{if(QZ.checked)return;QZ.sel=+b.dataset.v;drawQuiz()}});
+ $('qchk').onclick=()=>{if(!QZ.checked){QZ.ok=QZ.sel===B.a;if(QZ.ok)QZ.score++;QZ.checked=true}else{QZ.i++;QZ.sel=null;QZ.checked=false;if(QZ.i>=5)QZ.done=true}drawQuiz()}}
+function fill(){for(const k in SEGS){const e=$('g_'+k);e.innerHTML=SEGS[k].map(([v,a,b])=>`<button type="button" data-v="${v}" aria-pressed="${String(S[k])===String(v)}">${en?a:(b??a)}</button>`).join('');e.querySelectorAll('button').forEach(b=>b.onclick=()=>{const v=b.dataset.v;pick(k,v);e.querySelector(`[data-v="${v}"]`).focus()})}}
+function pick(k,v){const o={[k]:typeof S[k]==='number'?+v:v};set(EXTRA[k]?Object.assign(o,EXTRA[k](o[k])||{}):o)}
+document.querySelectorAll('input[data-k]').forEach(e=>e.oninput=()=>pick(e.dataset.k,+e.value));
+document.querySelectorAll('[data-b]').forEach(e=>e.onclick=()=>{const o=BTN[e.dataset.b]();if(o)set(o)});
+function draw(){ink=css('--cv-ink');mut=css('--cv-muted');grid=css('--cv-grid');for(const id in CVS){const x=G2[id],[w,h]=WH[id];x.clearRect(0,0,w,h);x.fillStyle=css('--cv');x.fillRect(0,0,w,h);D[id](x,w,h)}}
+function stats(){for(const k in ST)$('s_'+k).innerHTML=ST[k]();document.querySelectorAll('input[data-k]').forEach(e=>{const k=e.dataset.k;e.value=S[k];$('v_'+k).textContent=(FMT[k]||String)(S[k])});$('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${NOTES().map(s=>`<li>${s}</li>`).join('')}</ul>`}
+function set(o){Object.assign(S,o);fill();draw();stats()}
+function refresh(){const v=FV!==null?FV:innerWidth<640;VERT=v?1:0;for(const id in CVS){WH[id]=CVS[id][VERT];G2[id]=setup($(id),...WH[id]);$(id).style.minWidth=v?'0':'720px'}draw()}
+for(const id in CLICK){$(id).style.cursor='pointer';$(id).onclick=e=>{const r=$(id).getBoundingClientRect();const o=CLICK[id]((e.clientX-r.left)/r.width*WH[id][0],(e.clientY-r.top)/r.height*WH[id][1]);if(o)set(o)}}
+function applyLang(){en=LANG==='en';applyI18n(TX);fill();refresh();stats();drawQuiz()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+const RAMP=[];function tick(dt){for(let i=RAMP.length-1;i>=0;i--){const r=RAMP[i];if(r.a==null)r.a=S[r.key];r.t+=dt;const k=Math.min(1,r.t/r.d);set({[r.key]:r.a+(r.b-r.a)*(k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2)});if(k>=1)RAMP.splice(i,1)}if(STEP&&STEP(dt)){draw();stats()}}
+let lastT=performance.now();function loop(now){const dt=Math.max(0,Math.min(0.05,(now-lastT)/1000));lastT=now;if(!window.__simManual)tick(dt);requestAnimationFrame(loop)}
+window.__sim={S,set,tick,refresh,ramp(key,b,d){RAMP.push({key,a:null,b,d,t:0})},vert(v){FV=!!v;refresh()},setLang(l){LANG=l;applyLang()},ro:()=>RO(),btn:k=>{const o=BTN[k]();if(o)set(o)},quiz:QZ,newQuiz,drawQuiz};
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if((innerWidth<640?1:0)!==VERT&&FV===null)refresh()},150)});matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>draw());
+newQuiz();applyLang();document.fonts&&document.fonts.ready.then(()=>draw());requestAnimationFrame(loop);
+
+})();</script></body></html>

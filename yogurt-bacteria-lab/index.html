@@ -1,0 +1,219 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Yogurt bacteria: from plate to name with MALDI-TOF MS | Seeing Molecules</title>
+<meta name="description" content="Interactive simulation: dilute yogurt until the colonies can be counted, match one colony with a spectral library, and find out how many colonies you must pick to catch a rare species. Includes a challenge mode.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+.stat .v.warn{color:var(--warn)}.stat .v.ok{color:var(--ok)}.stat .v.mid{color:var(--mid)}
+.btn.go{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn.go[disabled]{opacity:.45;cursor:default}
+.acts{display:flex;flex-wrap:wrap;gap:6px}
+.quiz{padding:14px 16px 18px}
+.qbox{display:flex;flex-direction:column;gap:10px}
+.qn{margin:0;font:500 12px/1 var(--mono);color:var(--muted);letter-spacing:.06em}
+.qq{margin:0;font:600 17px/1.45 var(--body)}
+.qrow{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.qfb{margin:0;padding:10px 12px;border-radius:8px;background:var(--chip)}
+.qfb.ok{border-left:4px solid #2a9d8f}.qfb.warn{border-left:4px solid #e76f51}
+.ctl b{font:600 14px var(--mono);min-width:9ch}
+@media(max-width:639px){.ctl{max-width:100%;flex-wrap:wrap}.ctl .seg{flex:0 1 auto;flex-wrap:wrap;max-width:100%}}
+a{overflow-wrap:anywhere}
+
+</style></head><body>
+<div class="wrap">
+<header><div class="t">
+<span class="eyebrow" data-i="x1">Seeing Molecules · Interactive simulation · Real-World Cases</span>
+<h1 data-i="x2">Yogurt Bacteria Lab: Who Lives Here?</h1>
+<p class="lede" data-i="x3">One gram of yogurt can hold up to a billion living bacteria. Separate them, weigh their proteins, and decide how many colonies are enough.</p>
+</div><div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div></header>
+<section class="card" id="sec1"><div class="card-h"><h2 data-i="x4">1 · Dilute and plate</h2><span class="sub" data-i="x5">This model yogurt has 100 million cells per gram. 0.1 mL goes on the plate.</span></div>
+<div class="controls first"><div class="ctl"><label for="r_dl" data-i="x6">Ten-fold dilutions</label><input type="range" id="r_dl" data-k="dl" min="3" max="7" step="1"><b id="v_dl"></b></div></div>
+<div class="cv-scroll"><canvas id="cv1" role="img" aria-label="Colonies on a plate at different dilutions"></canvas></div>
+<div class="status"><div class="stat"><span class="k" data-i="x7">Colonies expected</span><span class="v" id="s_co"></span></div><div class="stat"><span class="k" data-i="x8">Good to count?</span><span class="v" id="s_ok"></span></div><div class="stat"><span class="k" data-i="x9">Count gives</span><span class="v" id="s_cf"></span></div></div>
+</section>
+<section class="card" id="sec2"><div class="card-h"><h2 data-i="x10">2 · Match the pattern</h2><span class="sub" data-i="x11">Upper: our colony. Lower: library. Patterns are illustrative.</span></div>
+<div class="controls first"><div class="ctl"><label data-i="x12">Library entry</label><div class="seg" id="g_lb" data-k="lb"></div></div><div class="ctl"><label for="r_er" data-i="x13">Calibration error, ppm</label><input type="range" id="r_er" data-k="er" min="0" max="3000" step="100"><b id="v_er"></b></div></div>
+<div class="cv-scroll"><canvas id="cv2" role="img" aria-label="Mirror plot of colony spectrum and library"></canvas></div>
+<div class="status"><div class="stat"><span class="k" data-i="x14">Peaks that agree</span><span class="v" id="s_mt"></span></div><div class="stat"><span class="k" data-i="x15">Score (0 to 3)</span><span class="v" id="s_sc"></span></div><div class="stat"><span class="k" data-i="x16">Result</span><span class="v" id="s_nm"></span></div></div>
+</section>
+<section class="card" id="sec3"><div class="card-h"><h2 data-i="x17">3 · How many colonies?</h2><span class="sub" data-i="x18">Purple is the rare species. Circles show the colonies you picked.</span></div>
+<div class="controls first"><div class="ctl"><label for="r_n" data-i="x19">Colonies picked</label><input type="range" id="r_n" data-k="n" min="1" max="40" step="1"><b id="v_n"></b></div><div class="ctl"><label for="r_f" data-i="x20">Share of the rare species</label><input type="range" id="r_f" data-k="f" min="5" max="50" step="5"><b id="v_f"></b></div></div>
+<div class="cv-scroll"><canvas id="cv3" role="img" aria-label="Plate with picked colonies and probability curve"></canvas></div>
+<div class="status"><div class="stat"><span class="k" data-i="x21">Chance to find it</span><span class="v" id="s_ch"></span></div><div class="stat"><span class="k" data-i="x22">Chance to miss it</span><span class="v" id="s_ms"></span></div><div class="stat"><span class="k" data-i="x23">Needed for 90%</span><span class="v" id="s_nd"></span></div></div>
+</section>
+<section class="card" id="sec4"><div class="card-h"><h2 data-i="x24">4 · Challenge</h2><span class="sub" data-i="x25">Five questions drawn from the bank. Use the simulator above to check your answer.</span></div><div class="quiz" id="quiz"></div></section>
+<section class="detail"><div class="card notes" id="notes"></div><section class="card formula"><h3 data-i="x26">Numbers behind the picture</h3><div class="row"><span class="eqb">cells per gram ≈ colonies ÷ (0.1 mL × 10⁻ᵈ)</span><span class="eqb">chance to find = 1 − (1 − f)ⁿ</span><span class="eqb">colonies needed = log(1 − 0.9) ÷ log(1 − f)</span></div><p data-i="x27">d is the number of ten-fold dilutions, f is the share of the rare species, n is the number of colonies picked. One gram of yogurt is treated as one milliliter.</p></section></section>
+<section class="explain"><div class="card"><h3 data-i="x28">Why grow colonies?</h3><p data-i="x29">A colony comes from one cell or one short chain, so it carries one pattern and enough protein to measure.</p></div><div class="card"><h3 data-i="x30">Why ribosome proteins?</h3><p data-i="x31">They are abundant, small and basic, so they give strong and stable peaks between 2,000 and 20,000.</p></div><div class="card"><h3 data-i="x32">What does the score mean?</h3><p data-i="x33">It is a similarity to the library on a log scale. A common rule accepts the species name above 2.0.</p></div><div class="card"><h3 data-i="x34">What if nothing matches?</h3><p data-i="x35">Repeat the spot, check the calibration, then use another method such as gene sequencing.</p></div></section>
+<section class="card simp"><h3 data-i="x36">What this model simplifies</h3><ul><li data-i="x37">The peak patterns are made for teaching and are not measured spectra.</li><li data-i="x38">The score is a simple model based on matching peaks, not the formula of any software.</li><li data-i="x39">Every species is assumed to grow equally well on this plate. Real yogurt bacteria often need different media.</li><li data-i="x40">Very similar species may need gene sequencing.</li></ul></section>
+<footer><ol><li>Angelakis, E.; Million, M.; Henry, M.; Raoult, D. Rapid and Accurate Bacterial Identification in Probiotics and Yoghurts by MALDI-TOF Mass Spectrometry. J. Food Sci. 2011, 76 (8), M568–M572. DOI 10.1111/j.1750-3841.2011.02369.x <a href="https://doi.org/10.1111/j.1750-3841.2011.02369.x">10.1111/j.1750-3841.2011.02369.x</a></li><li>Mohar Lorbeg, P.; Golob, M.; Kramer, M.; Treven, P.; Bogovič Matijašić, B. Evaluation of Dietary Supplements Containing Viable Bacteria by Cultivation/MALDI-TOF Mass Spectrometry and PCR Identification. Front. Microbiol. 2021, 12, 700138. DOI 10.3389/fmicb.2021.700138 <a href="https://doi.org/10.3389/fmicb.2021.700138">10.3389/fmicb.2021.700138</a></li><li>Soro-Yao, A. A.; et al. The Use of MALDI-TOF Mass Spectrometry to Identify Lactic Acid Bacteria. Open Microbiol. J. 2014, 8, 78–86. DOI 10.2174/1874285801408010078 <a href="https://doi.org/10.2174/1874285801408010078">10.2174/1874285801408010078</a></li></ol><span><a href="../" data-i="x41">All Seeing Molecules simulations</a></span><span data-i="x42">Made with AI assistance.</span></footer></div>
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+function mul(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const TX={en:{},zh:{"x1": "看見分子 · 互動模擬 · 應用案例", "x2": "優格菌實驗室：誰住在這裡？", "x3": "一公克優格最多可以有十億個活菌。把它們分開、秤蛋白質，再決定要挑幾個菌落才夠。", "x4": "1 · 稀釋與塗盤", "x5": "這杯模型優格每公克有一億個細胞，取 0.1 mL 塗盤。", "x6": "十倍稀釋的次數", "x7": "預期的菌落數", "x8": "適合計數嗎？", "x9": "計數結果", "x10": "2 · 比對圖譜", "x11": "上：我們的菌落；下：圖譜庫。圖譜為示意。", "x12": "圖譜庫", "x13": "校正誤差，ppm", "x14": "吻合的峰", "x15": "分數（0 到 3）", "x16": "結果", "x17": "3 · 要挑幾個菌落？", "x18": "紫色是少見的那一種，圓圈是你挑的菌落。", "x19": "挑的菌落數", "x20": "少見菌的比例", "x21": "找到它的機會", "x22": "錯過它的機會", "x23": "要達到 90% 需要", "x24": "4 · 挑戰", "x25": "從題庫抽五題，可以用上面的模擬器驗證答案。", "x26": "圖背後的數字", "x27": "d 是十倍稀釋的次數，f 是少見菌的比例，n 是挑的菌落數。這裡把 1 公克優格當成 1 毫升。", "x28": "為什麼要養成菌落？", "x29": "一個菌落來自一個細胞或一小串細胞，所以只有一種圖譜，蛋白質也夠多。", "x30": "為什麼是核糖體蛋白質？", "x31": "它們數量多、分子小、偏鹼性，所以在 2,000 到 20,000 之間有又強又穩定的峰。", "x32": "分數代表什麼？", "x33": "它是與圖譜庫相似程度的對數分數，常用的規則是超過 2.0 才接受菌種名。", "x34": "比對不到怎麼辦？", "x35": "重新點樣、檢查校正，再改用基因定序等其他方法。", "x36": "這個模型簡化了什麼", "x37": "峰的圖樣是教學示意，不是實測圖譜。", "x38": "分數是依吻合的峰數設計的簡單模型，不是任何軟體的算式。", "x39": "假設每種細菌在這個培養基上長得一樣好，實際上常需要不同的培養基。", "x40": "非常相近的菌種，可能要靠基因定序才分得開。", "x41": "看見分子全部互動模擬", "x42": "本頁由 AI 輔助製作。"}};const SEGS={"lb": [["st", "S. thermophilus", "嗜熱鏈球菌"], ["lb", "L. bulgaricus", "保加利亞乳桿菌"], ["xx", "another species", "另一種細菌"]]};const CVS={"cv1": [[1100, 420], [640, 640]], "cv2": [[1100, 420], [640, 560]], "cv3": [[1100, 420], [640, 570]]};
+const nm=o=>o==null?'':typeof o!=='object'?o:Array.isArray(o)?(LANG==='en'?o[0]:o[1]):LANG==='en'?o.en:o.zh;
+const sg=(d,n=0)=>(Math.abs(d)<0.5*10**-n?'0':(d<0?'−':'+')+Math.abs(d).toFixed(n));
+const pill=(c,t)=>`<span class="pill ${c}">${t}</span>`;
+let VERT=0,FV=null;const G2={},WH={};let ink,mut,grid,en=true;
+// drawing helpers
+function T(x,s,X,Y,o={}){fnt(x,o.s||15,o.w||700,o.m);x.textAlign=o.a||'left';x.fillStyle=o.c||ink;x.fillText(s,X,Y)}
+function L(x,p,c,w=2,dash){x.save();x.strokeStyle=c||ink;x.lineWidth=w;x.lineJoin='round';x.lineCap='round';if(dash)x.setLineDash(dash);x.beginPath();p.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.stroke();x.restore()}
+function box(x,X,Y,w,h,f,s,r=10,lw=2){rr(x,X,Y,w,h,Math.min(r,w/2,h/2));if(f){x.fillStyle=f;x.fill()}if(s){x.strokeStyle=s;x.lineWidth=lw;x.stroke()}}
+// axes: returns X,Y mappers. o:{x,y,w,h,x0,x1,y0,y1,xt,yt,xl,yl,fx,fy}
+function AX(x,o){const X=v=>o.x+(v-o.x0)/(o.x1-o.x0)*o.w,Y=v=>o.y+o.h-(v-o.y0)/(o.y1-o.y0)*o.h;(o.xt||[]).forEach(v=>{L(x,[[X(v),o.y],[X(v),o.y+o.h]],grid,1);T(x,(o.fx||String)(v),X(v),o.y+o.h+20,{a:'center',c:mut,s:13,w:600,m:1})});(o.yt||[]).forEach(v=>{L(x,[[o.x,Y(v)],[o.x+o.w,Y(v)]],grid,1);T(x,(o.fy||String)(v),o.x-8,Y(v)+5,{a:'right',c:mut,s:13,w:600,m:1})});L(x,[[o.x,o.y],[o.x,o.y+o.h],[o.x+o.w,o.y+o.h]],ink,2);if(o.xl)T(x,o.xl,o.x+o.w/2,o.y+o.h+44,{a:'center',s:14});if(o.yl){x.save();x.translate(o.x-(o.yd||46),o.y+o.h/2);x.rotate(-Math.PI/2);T(x,o.yl,0,0,{a:'center',s:14});x.restore()}return{X,Y}}
+function PL(x,f,m,x0,x1,c,w=3,n=400,dash){const p=[];for(let i=0;i<=n;i++){const v=x0+(x1-x0)*i/n;p.push([m.X(v),m.Y(f(v))])}L(x,p,c,w,dash);return p}
+const S={},D={},ST={},CLICK={},FMT={},BTN={},EXTRA={};let NOTES=()=>[],BANK=[],RO=()=>({}),STEP=null;
+Object.assign(S,{dl:5,lb:'st',er:0,n:3,f:10});
+const SC='#2f6fb0',LC='#d9822b',XC='#7a5cc4',PAT={st:[[2830,.3],[3420,.45],[4450,.62],[5180,.5],[6290,1],[6890,.55],[7450,.35],[9280,.4]],lb:[[2590,.35],[3160,.5],[4180,.45],[4870,.8],[5630,.45],[6540,1],[7930,.5],[9620,.3]],xx:[[2720,.4],[3420,.5],[4310,.7],[5060,.5],[6290,.9],[7120,.6],[8210,1],[9050,.35]]},COL={st:SC,lb:LC,xx:XC},NM={st:['S. thermophilus','嗜熱鏈球菌'],lb:['L. bulgaricus','保加利亞乳桿菌'],xx:['another species','另一種細菌']};
+const CP=(()=>{const r=mul(17),o=[];let g=0;while(o.length<1500&&g++<80000){const a=r()*6.283,q=Math.sqrt(r())*.88,p=[q*Math.cos(a),q*Math.sin(a)];if(o.length>=100||o.every(k=>Math.hypot(k[0]-p[0],k[1]-p[1])>.125))o.push(p)}return o})();
+FMT.dl=v=>'÷ 10'+'⁰¹²³⁴⁵⁶⁷'[Math.round(v)];FMT.er=v=>v.toFixed(0);FMT.n=v=>Math.round(v)+'';FMT.f=v=>v.toFixed(0)+'%';
+const exp=()=>1e7*Math.pow(10,-Math.round(S.dl)),NC={3:1500,4:1000,5:100,6:9,7:1},good=()=>{const e=exp();return e>=30&&e<=300};
+ST.co=()=>exp().toLocaleString('en-US');ST.ok=()=>good()?pill('ok',en?'yes, 30 to 300':'可以，30 到 300 個'):pill('warn',exp()>300?(en?'too many':'太多'):(en?'too few':'太少'));ST.cf=()=>exp()>300?(en?'cannot count':'數不清'):exp()<30?(en?'not reliable':'不可靠'):'100 × 10⁶ /g';
+function dsh(x,cx,cy,r,n,cf,g){x.beginPath();x.arc(cx,cy,r,0,7);x.fillStyle='#f0e2bd';x.fill();x.lineWidth=6;x.strokeStyle='#2b2d42';x.stroke();for(let i=0;i<n;i++){const p=CP[i];x.beginPath();x.arc(cx+p[0]*r,cy+p[1]*r,g*r,0,7);x.fillStyle=cf?cf(i):'#fffdf2';x.fill();x.lineWidth=n>300?.8:1.6;x.stroke()}}
+D.cv1=(x,W,H)=>{const V=VERT,d=Math.round(S.dl),r=V?180:180,cx=V?W/2:W*.72,cy=V?H-215:H/2;dsh(x,cx,cy,r,NC[d],null,.045);const n=7,g=V?82:78,X0=V?(W-6*g)/2:70,Y=V?30:110;for(let i=0;i<n;i++){const on=i<d,X=X0+i*g;x.globalAlpha=on?1:.25;box(x,X-24,Y,48,120,'#eef6fa','#2b2d42',14,3);x.fillStyle=`rgba(150,195,220,${on?.85-.11*i:.1})`;x.fillRect(X-20,Y+38,40,72);T(x,i+1+'',X,Y+150,{a:'center',s:V?24:20,w:800,c:on?'#a67c12':'#8d8473'});x.globalAlpha=1}T(x,en?`${d} times ÷ 10`:`稀釋 ${d} 次，每次 10 倍`,V?W/2:X0+3*g,Y+(V?192:200),{a:'center',s:V?26:22,w:700,c:mut})};
+const drift=v=>v*S.er/1e6,TOL=1000,hits=()=>PAT.st.filter(p=>PAT[S.lb].some(q=>Math.abs(p[0]*(1+S.er/1e6)-q[0])/q[0]*1e6<TOL)).length,score=()=>{const h=hits()/8,z=Math.max(0,1-S.er/2600);return 2.45*Math.pow(h,.55)*(h?.75+.25*z:0)};
+ST.mt=()=>hits()+' / 8';ST.sc=()=>score().toFixed(1);ST.nm=()=>score()>=2?pill('ok',nm(NM[S.lb])):pill('warn',en?'no reliable name':'沒有可靠的名字');
+const NS=(()=>{const r=mul(14),o=[];for(let i=0;i<300;i++)o.push(r());return o})();
+D.cv2=(x,W,H)=>{const V=VERT,B=H/2-14,h=H/2-60,X=v=>30+(v-2000)/8300*(W-60);for(let i=0;i<160;i++){const a=3+NS[i]*5;x.fillStyle='#b9c0c6';x.fillRect(X(2000+i*51.8),B-a,W/240,a)}PAT.st.forEach(p=>L(x,[[X(p[0]*(1+S.er/1e6*4)),B],[X(p[0]*(1+S.er/1e6*4)),B-p[1]*h]],ink,V?8:8));PAT[S.lb].forEach(q=>{const on=PAT.st.some(p=>Math.abs(p[0]*(1+S.er/1e6)-q[0])/q[0]*1e6<TOL);x.globalAlpha=on?1:.38;L(x,[[X(q[0]),B+3],[X(q[0]),B+3+q[1]*h]],COL[S.lb],V?8:8);x.globalAlpha=1});L(x,[[30,B],[W-30,B]],ink,3);[2000,4000,6000,8000,10000].forEach(v=>T(x,v+'',Math.max(56,X(v)),H-32,{a:'center',s:V?21:18,m:1,c:'#8d8473'}));T(x,'m/z',W/2,H-6,{a:'center',s:V?22:18,w:700});T(x,en?'our colony':'我們的菌落',W-34,34,{a:'right',s:V?26:22,w:800});T(x,(en?'library: ':'圖譜庫：')+nm(NM[S.lb]),W-34,H-62,{a:'right',s:V?26:22,w:800,c:COL[S.lb]});if(S.er>0)T(x,en?'shift drawn 4 times larger':'位移放大 4 倍繪製',34,34,{s:V?20:17,w:700,c:'#8d8473'})};
+const pr=n=>1-Math.pow(1-S.f/100,n),need=()=>Math.ceil(Math.log(.1)/Math.log(1-S.f/100)-1e-9),PM=Array.from({length:100},(_,i)=>(i*37+23)%100),RK=(()=>{const o=[];for(let i=0;i<100;i++)o.push((i*61+7)%100);return o})();
+const PC=v=>v>.995?'>99%':(100*v).toFixed(0)+'%';ST.ch=()=>PC(pr(Math.round(S.n)));ST.ms=()=>(100*(1-pr(Math.round(S.n)))).toFixed(0)+'%';ST.nd=()=>need()+(en?' colonies':' 個');
+D.cv3=(x,W,H)=>{const V=VERT,n=Math.round(S.n),r=V?135:180,cx=V?W/2:210,cy=V?148:H/2;dsh(x,cx,cy,r,100,i=>RK[i]<S.f?XC:RK[i]%2?SC:LC,.05);for(let i=0;i<n;i++){const p=CP[PM[i]];x.beginPath();x.arc(cx+p[0]*r,cy+p[1]*r,r*.088,0,7);x.lineWidth=4;x.strokeStyle='#e0452f';x.stroke()}const o=V?{x:80,y:320,w:W-120,h:H-405}:{x:510,y:40,w:W-550,h:H-120},m=AX(x,{...o,x0:0,x1:40,y0:0,y1:1.05,xt:[0,10,20,30,40],yt:[0,.5,.9],yf:v=>Math.round(v*100)+'%',xl:en?'colonies picked':'挑的菌落數',yl:en?'chance to find it':'找到的機會'});PL(x,pr,m,0,40,'rgba(122,92,196,.3)',4,120);PL(x,pr,m,0,Math.max(.1,n),XC,6,120);const X=m.X(n),Y=m.Y(pr(n));ball(x,X,Y,12,XC);T(x,PC(pr(n)),n>30?X-14:X+16,Y+(pr(n)>.75?38:-4),{a:n>30?'right':'left',s:V?34:28,w:800,c:XC})};
+NOTES=()=>[good()?(en?'One hundred colonies from 0.1 mL at 10⁵ means about 100 million cells per gram.':'稀釋 10⁵ 倍後的 0.1 mL 長出一百個菌落，代表每公克約一億個細胞。'):exp()>300?(en?'Colonies grow into each other. Dilute more.':'菌落黏在一起，還要再稀釋。'):(en?'So few colonies that chance decides the count.':'菌落太少，數字全看運氣。'),score()>=2?(en?'Above 2, so the species name is accepted.':'分數超過 2，接受這個菌種名。'):S.lb==='st'?(en?'The species is right, but poor calibration moves the peaks away.':'菌種是對的，但校正不準，峰都跑掉了。'):(en?'Below 2. This library entry is not our colony.':'分數低於 2，這不是我們的菌落。'),en?`With ${Math.round(S.n)} picked, you miss the rare species ${(100*(1-pr(Math.round(S.n)))).toFixed(0)}% of the time.`:`挑 ${Math.round(S.n)} 個時，有 ${(100*(1-pr(Math.round(S.n)))).toFixed(0)}% 的機會錯過少見的菌。`];
+RO=()=>({NP:Math.round(S.n)+'',CH:PC(pr(Math.round(S.n)))});
+const q=(e,z,oe,oz,a,we,wz)=>({q:{en:e,zh:z},o:{en:oe,zh:oz},a,why:{en:we,zh:wz}});
+BANK=[q('Why not put yogurt straight into the instrument?','為什麼不直接把優格放進儀器？',['too many proteins at once','it is too cold','it has no protein'],['太多蛋白質同時出現','太冷了','沒有蛋白質'],0,'Milk proteins and several species overlap.','牛奶蛋白質和好幾種菌會疊在一起。'),
+q('Five ten-fold dilutions make the sample thinner by…','做五次十倍稀釋，總共稀釋…',['100,000 times','50 times','500 times'],['100,000 倍','50 倍','500 倍'],0,'10 × 10 × 10 × 10 × 10.','10 連乘五次。'),
+q('A good plate to count has about…','適合計數的培養皿大約有…',['30 to 300 colonies','3 colonies','3,000 colonies'],['30 到 300 個菌落','3 個菌落','3,000 個菌落'],0,'Enough to count, not yet touching.','數得準，又還沒黏在一起。'),
+q('One colony usually comes from…','一個菌落通常來自…',['one cell or a short chain','the whole yogurt','a milk protein'],['一個細胞或一小串','整杯優格','一種牛奶蛋白質'],0,'So it carries one pattern.','所以只有一種圖譜。'),
+q('Most peaks in the pattern are proteins from the…','圖譜裡的峰大多來自…',['ribosome','cell wall sugar','milk'],['核糖體','細胞壁的醣','牛奶'],0,'Ribosomal proteins are abundant.','核糖體蛋白質的數量很多。'),
+q('With the usual rule, a species name is accepted when the score is…','依常用規則，分數多少才接受菌種名？',['above 2.0','above 0.5','exactly 1'],['超過 2.0','超過 0.5','剛好 1'],0,'The scale goes from 0 to 3.','分數範圍是 0 到 3。'),
+q('A rare species makes up 10%. You pick 3 colonies. You find it…','少見菌佔 10%，挑 3 個菌落，找到的機會是…',['27% of the time','10% of the time','90% of the time'],['27%','10%','90%'],0,'1 − 0.9³ = 0.27.','1 − 0.9³ = 0.27。'),
+q('For a 90% chance at a 10% share, pick…','佔 10% 的菌，要有 90% 的機會找到，要挑…',['22 colonies','9 colonies','3 colonies'],['22 個','9 個','3 個'],0,'1 − 0.9²² = 0.90.','1 − 0.9²² = 0.90。'),
+q('The score is low although the species is in the library. First check…','圖譜庫裡明明有，分數卻很低。先檢查…',['the calibration','the yogurt flavor','the room light'],['校正','優格的口味','房間的燈'],0,'Shifted peaks do not match.','峰偏移了就對不上。'),
+q('The two classic yogurt bacteria turn milk sugar into…','優格的兩位經典成員，把乳糖變成…',['lactic acid','alcohol','protein'],['乳酸','酒精','蛋白質'],0,'The acid makes the milk thick.','酸讓牛奶變稠。')];
+
+const QZ={set:[],ord:[],i:0,score:0,sel:null,done:false,checked:false};
+function opts(B){return Array.isArray(B.o)?B.o:B.o[LANG]}
+function newQuiz(seed){const R=seed==null?Math.random:mul(seed),sh=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};const set=sh(BANK.map((_,i)=>i)).slice(0,5);Object.assign(QZ,{set,ord:set.map(b=>sh(opts(BANK[b]).map((_,i)=>i))),i:0,score:0,sel:null,done:false,checked:false});drawQuiz()}
+function drawQuiz(){const el=$('quiz');if(QZ.done){el.innerHTML=`<div class="qbox"><p class="qq">${en?'Score':'得分'}: ${QZ.score} / 5</p><p>${QZ.score===5?(en?'Perfect. You can explain every step.':'全對，每一步你都說得清楚。'):(en?'Review the cards below, then try another set.':'複習下方說明卡，再挑戰一組。')}</p><button class="btn go" type="button" id="qnew">${en?'New set':'再來一組'}</button></div>`;$('qnew').onclick=()=>newQuiz();return}
+ const B=BANK[QZ.set[QZ.i]],O=opts(B);
+ el.innerHTML=`<div class="qbox"><p class="qn">${en?'Question':'第'} ${QZ.i+1}${en?' of 5':' / 5 題'} · ${en?'score':'得分'} ${QZ.score}</p><p class="qq">${nm(B.q)}</p><div class="qrow"><div class="acts">${QZ.ord[QZ.i].map(i=>`<button type="button" class="btn" data-v="${i}" aria-pressed="${QZ.sel===i}">${O[i]}</button>`).join('')}</div></div><div class="qrow"><button class="btn go" type="button" id="qchk" ${QZ.sel!==null?'':'disabled'}>${QZ.checked?(en?'Next':'下一題'):(en?'Check':'對答案')}</button></div>${QZ.checked?`<p class="qfb ${QZ.ok?'ok':'warn'}">${QZ.ok?(en?'Correct. ':'答對了。'):(en?'Not quite. Answer: ':'再想想。答案：')+O[B.a]+(en?'. ':'。')}${nm(B.why)}</p>`:''}</div>`;
+ el.querySelectorAll('[data-v]').forEach(b=>{if(QZ.sel===+b.dataset.v){b.style.background='var(--accent)';b.style.color='var(--accent-fg)'}b.onclick=()=>{if(QZ.checked)return;QZ.sel=+b.dataset.v;drawQuiz()}});
+ $('qchk').onclick=()=>{if(!QZ.checked){QZ.ok=QZ.sel===B.a;if(QZ.ok)QZ.score++;QZ.checked=true}else{QZ.i++;QZ.sel=null;QZ.checked=false;if(QZ.i>=5)QZ.done=true}drawQuiz()}}
+function fill(){for(const k in SEGS){const e=$('g_'+k);e.innerHTML=SEGS[k].map(([v,a,b])=>`<button type="button" data-v="${v}" aria-pressed="${String(S[k])===String(v)}">${en?a:(b??a)}</button>`).join('');e.querySelectorAll('button').forEach(b=>b.onclick=()=>{const v=b.dataset.v;pick(k,v);e.querySelector(`[data-v="${v}"]`).focus()})}}
+function pick(k,v){const o={[k]:typeof S[k]==='number'?+v:v};set(EXTRA[k]?Object.assign(o,EXTRA[k](o[k])||{}):o)}
+document.querySelectorAll('input[data-k]').forEach(e=>e.oninput=()=>pick(e.dataset.k,+e.value));
+document.querySelectorAll('[data-b]').forEach(e=>e.onclick=()=>{const o=BTN[e.dataset.b]();if(o)set(o)});
+function draw(){ink=css('--cv-ink');mut=css('--cv-muted');grid=css('--cv-grid');for(const id in CVS){const x=G2[id],[w,h]=WH[id];x.clearRect(0,0,w,h);x.fillStyle=css('--cv');x.fillRect(0,0,w,h);D[id](x,w,h)}}
+function stats(){for(const k in ST)$('s_'+k).innerHTML=ST[k]();document.querySelectorAll('input[data-k]').forEach(e=>{const k=e.dataset.k;e.value=S[k];$('v_'+k).textContent=(FMT[k]||String)(S[k])});$('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${NOTES().map(s=>`<li>${s}</li>`).join('')}</ul>`}
+function set(o){Object.assign(S,o);fill();draw();stats()}
+function refresh(){const v=FV!==null?FV:innerWidth<640;VERT=v?1:0;for(const id in CVS){WH[id]=CVS[id][VERT];G2[id]=setup($(id),...WH[id]);$(id).style.minWidth=v?'0':'720px'}draw()}
+for(const id in CLICK){$(id).style.cursor='pointer';$(id).onclick=e=>{const r=$(id).getBoundingClientRect();const o=CLICK[id]((e.clientX-r.left)/r.width*WH[id][0],(e.clientY-r.top)/r.height*WH[id][1]);if(o)set(o)}}
+function applyLang(){en=LANG==='en';applyI18n(TX);fill();refresh();stats();drawQuiz()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+const RAMP=[];function tick(dt){for(let i=RAMP.length-1;i>=0;i--){const r=RAMP[i];if(r.a==null)r.a=S[r.key];r.t+=dt;const k=Math.min(1,r.t/r.d);set({[r.key]:r.a+(r.b-r.a)*(k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2)});if(k>=1)RAMP.splice(i,1)}if(STEP&&STEP(dt)){draw();stats()}}
+let lastT=performance.now();function loop(now){const dt=Math.max(0,Math.min(0.05,(now-lastT)/1000));lastT=now;if(!window.__simManual)tick(dt);requestAnimationFrame(loop)}
+window.__sim={S,set,tick,refresh,ramp(key,b,d){RAMP.push({key,a:null,b,d,t:0})},vert(v){FV=!!v;refresh()},setLang(l){LANG=l;applyLang()},ro:()=>RO(),btn:k=>{const o=BTN[k]();if(o)set(o)},quiz:QZ,newQuiz,drawQuiz};
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if((innerWidth<640?1:0)!==VERT&&FV===null)refresh()},150)});matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>draw());
+newQuiz();applyLang();document.fonts&&document.fonts.ready.then(()=>draw());requestAnimationFrame(loop);
+
+})();</script></body></html>

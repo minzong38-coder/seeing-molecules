@@ -1,0 +1,217 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>LC-MS sensitivity loss: is it the sample, the LC or the ion source? | Seeing Molecules</title>
+<meta name="description" content="Interactive simulation: watch an LC-MS signal fall as the ion source gets dirty, find a hidden fault with two quick tests, and see how plate number and column diameter change peak height. Includes a challenge mode.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+.stat .v.warn{color:var(--warn)}.stat .v.ok{color:var(--ok)}.stat .v.mid{color:var(--mid)}
+.btn.go{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn.go[disabled]{opacity:.45;cursor:default}
+.acts{display:flex;flex-wrap:wrap;gap:6px}
+.quiz{padding:14px 16px 18px}
+.qbox{display:flex;flex-direction:column;gap:10px}
+.qn{margin:0;font:500 12px/1 var(--mono);color:var(--muted);letter-spacing:.06em}
+.qq{margin:0;font:600 17px/1.45 var(--body)}
+.qrow{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.qfb{margin:0;padding:10px 12px;border-radius:8px;background:var(--chip)}
+.qfb.ok{border-left:4px solid #2a9d8f}.qfb.warn{border-left:4px solid #e76f51}
+.ctl b{font:600 14px var(--mono);min-width:9ch}
+@media(max-width:639px){.ctl{max-width:100%;flex-wrap:wrap}.ctl .seg{flex:0 1 auto;flex-wrap:wrap;max-width:100%}}
+a{overflow-wrap:anywhere}
+
+</style></head><body>
+<div class="wrap">
+<header><div class="t">
+<span class="eyebrow" data-i="x1">Seeing Molecules · Interactive simulation · Troubleshooting</span>
+<h1 data-i="x2">Signal Rescue: Where Did My Sensitivity Go?</h1>
+<p class="lede" data-i="x3">A smaller signal can start in sample preparation, in the LC or in the ion source. Test before you clean. Two quick injections usually show where to look.</p>
+</div><div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div></header>
+<section class="card" id="sec1"><div class="card-h"><h2 data-i="x4">1 · A source that slowly gets dirty</h2><span class="sub" data-i="x5">One standard is measured after every sample. Change the matrix load, the divert valve and the cleaning plan.</span></div>
+<div class="controls first"><div class="ctl"><label for="r_m" data-i="x6">Matrix in each sample</label><input type="range" id="r_m" data-k="m" min="0" max="100" step="5"><b id="v_m"></b></div><div class="ctl"><label data-i="x7">Divert valve</label><div class="seg" id="g_dv" data-k="dv"></div></div></div>
+<div class="controls"><div class="ctl"><label for="r_ci" data-i="x8">Clean after</label><input type="range" id="r_ci" data-k="ci" min="50" max="400" step="25"><b id="v_ci"></b></div><div class="ctl"><label data-i="x9">Show</label><div class="seg" id="g_is" data-k="is"></div></div></div>
+<div class="cv-scroll"><canvas id="cv1" role="img" aria-label="Standard signal against injection number"></canvas></div>
+<div class="status"><div class="stat"><span class="k" data-i="x10">Lowest signal</span><span class="v" id="s_lo"></span></div><div class="stat"><span class="k" data-i="x11">Cleanings in 400 injections</span><span class="v" id="s_nc"></span></div><div class="stat"><span class="k" data-i="x12">Reading</span><span class="v" id="s_ad"></span></div></div>
+</section>
+<section class="card" id="sec2"><div class="card-h"><h2 data-i="x13">2 · Two tests, three places</h2><span class="sub" data-i="x14">A fault is hidden in the sample preparation, the LC or the source. Run the tests, then choose.</span></div>
+<div class="controls first"><div class="ctl"><button type="button" class="btn go" id="b_nf" data-b="nf" data-i="x15">New hidden fault</button></div><div class="ctl"><button type="button" class="btn go" id="b_t1" data-b="t1" data-i="x16">Test 1: inject a clean standard</button></div><div class="ctl"><button type="button" class="btn go" id="b_t2" data-b="t2" data-i="x17">Test 2: infuse directly</button></div></div>
+<div class="controls"><div class="ctl"><label data-i="x18">Your answer</label><div class="seg" id="g_g" data-k="g"></div></div></div>
+<div class="cv-scroll"><canvas id="cv2" role="img" aria-label="Three stations and test results"></canvas></div>
+<div class="status"><div class="stat"><span class="k" data-i="x19">Clean standard</span><span class="v" id="s_r1"></span></div><div class="stat"><span class="k" data-i="x20">Direct infusion</span><span class="v" id="s_r2"></span></div><div class="stat"><span class="k" data-i="x21">Result</span><span class="v" id="s_v"></span></div></div>
+</section>
+<section class="card" id="sec3"><div class="card-h"><h2 data-i="x22">3 · A lower peak without any MS fault</h2><span class="sub" data-i="x23">The amount injected stays the same. Change the column.</span></div>
+<div class="controls first"><div class="ctl"><label for="r_N" data-i="x24">Plate number</label><input type="range" id="r_N" data-k="N" min="2000" max="20000" step="500"><b id="v_N"></b></div><div class="ctl"><label data-i="x25">Column diameter</label><div class="seg" id="g_dc" data-k="dc"></div></div></div>
+<div class="cv-scroll"><canvas id="cv3" role="img" aria-label="Peak height for different plate numbers and column diameters"></canvas></div>
+<div class="status"><div class="stat"><span class="k" data-i="x26">Peak height</span><span class="v" id="s_ph"></span></div><div class="stat"><span class="k" data-i="x27">Amount</span><span class="v" id="s_pa"></span></div><div class="stat"><span class="k" data-i="x28">Why</span><span class="v" id="s_w"></span></div></div>
+</section>
+<section class="card" id="sec4"><div class="card-h"><h2 data-i="x29">4 · Challenge</h2><span class="sub" data-i="x30">Five questions drawn from the bank. Use the simulator above to check your answer.</span></div><div class="quiz" id="quiz"></div></section>
+<section class="detail"><div class="card notes" id="notes"></div><section class="card formula"><h3 data-i="x31">Numbers behind the picture</h3><div class="row"><span class="eqb">height ∝ m · √N / d<sub>c</sub>²</span><span class="eqb">N ÷ 4 → height ÷ 2</span><span class="eqb">2.1 → 4.6 mm: height ÷ 4.8</span></div><p data-i="x32">m is the injected amount, N the plate number and d<sub>c</sub> the column diameter. The flow is assumed to be scaled to the column. These are the same relations a UV or an MS concentration signal follows.</p></section></section>
+<section class="explain"><div class="card"><h3 data-i="x33">Test 1: a clean standard</h3><p data-i="x34">It skips sample preparation. If it is normal, look at the extract, the vial and the evaporation step.</p></div><div class="card"><h3 data-i="x35">Test 2: direct infusion</h3><p data-i="x36">It skips the column. If it is normal, look for leaks, injection problems or a tired column. A dirty source can still look acceptable, so compare with an old value.</p></div><div class="card"><h3 data-i="x37">Slow slope or sudden cliff</h3><p data-i="x38">A slope means deposits. A cliff means something broke: the spray tip, the voltage, the gas or a leak.</p></div><div class="card"><h3 data-i="x39">An internal standard is not a cure</h3><p data-i="x40">It corrects the ratio while the signal falls, but the noise stays. Weak samples are still lost.</p></div></section>
+<section class="card simp"><h3 data-i="x41">What this model simplifies</h3><ul><li data-i="x42">The loss per injection is illustrative. Real loss depends on the source and the sample.</li><li data-i="x43">Each cleaning is assumed to restore the full signal.</li><li data-i="x44">One hidden fault at a time.</li></ul></section>
+<footer><ol><li>Stoll, D. R. Essentials of LC Troubleshooting, Part V: What Happened to My Sensitivity? LCGC North Am. 2022, 40 (10), 471–475. DOI 10.56530/lcgc.na.uk2876b9 <a href="https://chromatographyonline.com/view/essentials-of-lc-troubleshooting-part-v-what-happened-to-my-sensitivity-">https://chromatographyonline.com/view/essentials-of-lc-troubleshooting-part-v-what-happened-to-my-sensitivity-</a></li><li>Stone, J. Troubleshooting Liquid Chromatography-Tandem Mass Spectrometry in the Clinical Laboratory. Clin. Lab. News, August 2015. <a href="https://myadlm.org/cln/articles/2015/august/troubleshooting-liquid-chromatography-tandem-mass-spectrometry-in-the-clinical-laboratory">https://myadlm.org/cln/articles/2015/august/troubleshooting-liquid-chromatography-tandem-mass-spectrometry-in-the-clinical-laboratory</a></li></ol><span><a href="../" data-i="x45">All Seeing Molecules simulations</a></span><span data-i="x46">Made with AI assistance.</span></footer></div>
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+function mul(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const TX={en:{},zh:{"x1": "看見分子 · 互動模擬 · 故障排除", "x2": "訊號搶救站：靈敏度去哪裡了？", "x3": "訊號變小，可能出在樣品前處理、液相層析，也可能在離子源。先測試，再清洗。通常兩個快速測試就知道該查哪裡。", "x4": "1 · 慢慢變髒的離子源", "x5": "每打一個樣品就測一次標準品。改變基質多寡、切換閥和清洗計畫。", "x6": "每個樣品的基質", "x7": "切換閥", "x8": "清洗間隔", "x9": "顯示", "x10": "最低訊號", "x11": "400 次注射中的清洗次數", "x12": "判讀", "x13": "2 · 兩個測試，三個地方", "x14": "故障藏在樣品前處理、液相層析或離子源。先做測試，再作答。", "x15": "換一個故障", "x16": "測試 1：注射乾淨標準品", "x17": "測試 2：直接注入離子源", "x18": "你的答案", "x19": "乾淨標準品", "x20": "直接注入", "x21": "結果", "x22": "3 · 質譜沒壞，峰也會變矮", "x23": "注射量不變，只改變管柱。", "x24": "理論板數", "x25": "管柱內徑", "x26": "峰高", "x27": "注射量", "x28": "原因", "x29": "4 · 挑戰", "x30": "從題庫抽五題，可以用上面的模擬器驗證答案。", "x31": "圖背後的數字", "x32": "m 是注射量，N 是理論板數，d<sub>c</sub> 是管柱內徑，流速依管柱比例調整。UV 和濃度型的質譜訊號都遵守這個關係。", "x33": "測試 1：乾淨的標準品", "x34": "它跳過樣品前處理。如果正常，就檢查萃取液、樣品瓶和濃縮步驟。", "x35": "測試 2：直接注入", "x36": "它跳過管柱。如果正常，就找漏液、注射問題或老化的管柱。有時離子源髒了看起來仍可接受，所以要和舊紀錄比較。", "x37": "慢慢下滑或突然掉落", "x38": "慢慢下滑是沉積物。突然掉落是有東西壞了：噴霧針、電壓、氣體或漏液。", "x39": "內標準品不是解藥", "x40": "訊號下降時，它可以校正比值，但雜訊不會變小，濃度低的樣品還是會看不到。", "x41": "這個模型簡化了什麼", "x42": "每次注射的損失為示意，實際情形取決於離子源和樣品。", "x43": "假設每次清洗都能完全恢復。", "x44": "一次只有一個隱藏故障。", "x45": "看見分子全部互動模擬", "x46": "本頁由 AI 輔助製作。"}};const SEGS={"dv": [["off", "off", "關"], ["on", "salts to waste", "鹽類排掉"]], "is": [["a", "peak area", "峰面積"], ["r", "ratio to internal standard", "與內標準品的比值"]], "g": [["x", "not yet", "還沒選"], ["p", "sample preparation", "樣品前處理"], ["l", "LC", "液相層析"], ["s", "source / MS", "離子源／質譜"]], "dc": [["2.1", "2.1 mm"], ["3", "3.0 mm"], ["4.6", "4.6 mm"]]};const CVS={"cv1": [[1100, 400], [640, 520]], "cv2": [[1100, 360], [640, 620]], "cv3": [[1100, 360], [640, 500]]};
+const nm=o=>o==null?'':typeof o!=='object'?o:Array.isArray(o)?(LANG==='en'?o[0]:o[1]):LANG==='en'?o.en:o.zh;
+const sg=(d,n=0)=>(Math.abs(d)<0.5*10**-n?'0':(d<0?'−':'+')+Math.abs(d).toFixed(n));
+const pill=(c,t)=>`<span class="pill ${c}">${t}</span>`;
+let VERT=0,FV=null;const G2={},WH={};let ink,mut,grid,en=true;
+// drawing helpers
+function T(x,s,X,Y,o={}){fnt(x,o.s||15,o.w||700,o.m);x.textAlign=o.a||'left';x.fillStyle=o.c||ink;x.fillText(s,X,Y)}
+function L(x,p,c,w=2,dash){x.save();x.strokeStyle=c||ink;x.lineWidth=w;x.lineJoin='round';x.lineCap='round';if(dash)x.setLineDash(dash);x.beginPath();p.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.stroke();x.restore()}
+function box(x,X,Y,w,h,f,s,r=10,lw=2){rr(x,X,Y,w,h,Math.min(r,w/2,h/2));if(f){x.fillStyle=f;x.fill()}if(s){x.strokeStyle=s;x.lineWidth=lw;x.stroke()}}
+// axes: returns X,Y mappers. o:{x,y,w,h,x0,x1,y0,y1,xt,yt,xl,yl,fx,fy}
+function AX(x,o){const X=v=>o.x+(v-o.x0)/(o.x1-o.x0)*o.w,Y=v=>o.y+o.h-(v-o.y0)/(o.y1-o.y0)*o.h;(o.xt||[]).forEach(v=>{L(x,[[X(v),o.y],[X(v),o.y+o.h]],grid,1);T(x,(o.fx||String)(v),X(v),o.y+o.h+20,{a:'center',c:mut,s:13,w:600,m:1})});(o.yt||[]).forEach(v=>{L(x,[[o.x,Y(v)],[o.x+o.w,Y(v)]],grid,1);T(x,(o.fy||String)(v),o.x-8,Y(v)+5,{a:'right',c:mut,s:13,w:600,m:1})});L(x,[[o.x,o.y],[o.x,o.y+o.h],[o.x+o.w,o.y+o.h]],ink,2);if(o.xl)T(x,o.xl,o.x+o.w/2,o.y+o.h+44,{a:'center',s:14});if(o.yl){x.save();x.translate(o.x-(o.yd||46),o.y+o.h/2);x.rotate(-Math.PI/2);T(x,o.yl,0,0,{a:'center',s:14});x.restore()}return{X,Y}}
+function PL(x,f,m,x0,x1,c,w=3,n=400,dash){const p=[];for(let i=0;i<=n;i++){const v=x0+(x1-x0)*i/n;p.push([m.X(v),m.Y(f(v))])}L(x,p,c,w,dash);return p}
+const S={},D={},ST={},CLICK={},FMT={},BTN={},EXTRA={};let NOTES=()=>[],BANK=[],RO=()=>({}),STEP=null;
+Object.assign(S,{m:50,dv:'off',ci:400,is:'a',hf:'s',a1:'',a2:'',g:'x',N:16000,dc:'2.1'});
+FMT.m=v=>v.toFixed(0)+'%';FMT.ci=v=>v.toFixed(0)+(en?' injections':' 次');FMT.N=v=>v.toLocaleString('en-US');
+const lam=()=>S.m/100*.008*(S.dv==='on'?.3:1),sig=n=>Math.exp(-lam()*((n-1)%S.ci)),nz=n=>{const a=Math.sin(n*127.1)*43758.5;return (a-Math.floor(a)-.5)};
+const low=()=>Math.exp(-lam()*(S.ci-1));ST.lo=()=>(low()*100).toFixed(0)+'%';ST.nc=()=>''+(Math.ceil(400/S.ci)-1);ST.ad=()=>low()>.7?pill('ok',en?'stable':'穩定'):low()>.4?pill('warn',en?'plan a cleaning':'安排清洗'):pill('warn',en?'weak samples are lost':'低濃度樣品會看不到');
+D.cv1=(x,W,H)=>{const m=AX(x,{x:86,y:30,w:W-126,h:H-100,x0:0,x1:400,y0:0,y1:120,xt:[0,100,200,300,400],yt:[0,50,100],xl:en?'injection number':'第幾次注射',yl:S.is==='a'?(en?'standard, % of day 1':'標準品，第一天的 %'):(en?'ratio, %':'比值，%')});for(let c=S.ci;c<400;c+=S.ci)L(x,[[m.X(c),m.Y(0)],[m.X(c),m.Y(112)]],'#2f8f5b',2,[7,6]);for(let n=1;n<=400;n+=4){const s=sig(n),y=S.is==='a'?100*s*(1+.05*nz(n)):100*(1+.04*nz(n)/Math.sqrt(s)/Math.sqrt(s));ball(x,m.X(n),m.Y(Math.min(118,y)),5,S.is==='a'?(s<.5?'#e76f51':'#1f7a8c'):'#7a5cc4')}if(S.ci<400)T(x,en?'clean':'清洗',m.X(S.ci)+8,m.Y(113),{s:14,c:'#2f8f5b'})};
+const res=k=>S.hf==='p'?1:S.hf==='l'?(k===1?.3:1):.3;BTN.nf=()=>({hf:'pls'[Math.floor(Math.random()*3)],a1:'',a2:'',g:'x'});BTN.t1=()=>({a1:'1'});BTN.t2=()=>({a2:'1'});
+const rr2=k=>!(k===1?S.a1:S.a2)?(en?'not tested':'還沒測'):res(k)>.9?pill('ok',en?'normal':'正常'):pill('warn',en?'low: 30%':'偏低：30%');ST.r1=()=>rr2(1);ST.r2=()=>rr2(2);ST.v=()=>S.g==='x'?(en?'choose an answer':'請作答'):S.g===S.hf?pill('ok',en?'correct':'答對了'):pill('warn',en?'compare both tests':'再比較兩個測試');
+D.cv2=(x,W,H)=>{const st=[{en:'sample prep',zh:'樣品前處理',k:'p',c:'#cfe6d6'},{en:'LC column',zh:'液相層析',k:'l',c:'#cfd9ee'},{en:'source + MS',zh:'離子源＋質譜',k:'s',c:'#f3d9c4'}],bx=st.map((q,i)=>VERT?{x:200,y:20+i*130,w:240,h:86}:{x:60+i*350,y:30,w:250,h:96});st.forEach((q,i)=>{const b=bx[i];if(i){const a=bx[i-1];L(x,VERT?[[320,a.y+a.h],[320,b.y]]:[[a.x+a.w,78],[b.x,78]],'#4a7fb5',7)}box(x,b.x,b.y,b.w,b.h,q.c,S.g===q.k?(q.k===S.hf?css('--ok'):css('--warn')):ink,12,S.g===q.k?6:2.5);T(x,nm(q),b.x+b.w/2,b.y+b.h/2+6,{a:'center',s:19,w:800,c:'#23303a'})});
+ const y0=VERT?420:165;[['a1',1,en?'Test 1: standard enters the LC':'測試 1：標準品從液相層析進入',1],['a2',2,en?'Test 2: standard enters the source':'測試 2：標準品直接進入離子源',2]].forEach((q,i)=>{const X0=VERT?30:30+i*530,Y0=VERT?y0+i*96:y0,w=VERT?W-60:510,on=S[q[0]],r=res(q[1]);box(x,X0,Y0,w,VERT?86:160,css('--panel'),on?(r>.9?css('--ok'):css('--warn')):grid,12,2.5);T(x,q[2],X0+18,Y0+30,{s:17,w:800});const by=Y0+(VERT?42:66),bh=VERT?30:52;box(x,X0+18,by,w-150,bh,'rgba(120,130,140,.15)',null,6,0);if(on)box(x,X0+18,by,(w-150)*r,bh,r>.9?'#2f8f5b':'#e76f51',ink,6,2);T(x,on?Math.round(r*100)+'%':'?',X0+w-110,by+bh*.7,{s:24,w:800,m:1});if(!VERT)T(x,en?'100% = value from last month':'100%＝上個月的數值',X0+18,Y0+142,{s:13,c:mut})})};
+const hgt=()=>Math.sqrt(S.N/16000)*(2.1/+S.dc)**2;ST.ph=()=>(hgt()*100).toFixed(0)+'%';ST.pa=()=>en?'unchanged':'不變';ST.w=()=>S.dc!=='2.1'?(en?'diluted in a wider column':'在較粗的管柱中被稀釋'):S.N<15500?(en?'fewer plates, wider peak':'板數變少，峰變寬'):(en?'reference column':'參考管柱');
+D.cv3=(x,W,H)=>{const m=AX(x,{x:86,y:26,w:W-126,h:H-96,x0:4,x1:6,y0:0,y1:1.18,xt:[4,4.5,5,5.5,6],yt:[],xl:en?'time, min':'時間，分鐘',yl:en?'signal':'訊號'}),g=(v,n,h)=>h*Math.exp(-.5*((v-5)/(5/Math.sqrt(n)))**2);PL(x,v=>g(v,16000,1),m,4,6,'rgba(110,125,135,.55)',3,500);PL(x,v=>g(v,S.N,hgt()),m,4,6,'#e76f51',4,500);T(x,(hgt()*100).toFixed(0)+'%',m.X(5.45),m.Y(.7),{s:44,w:800,c:'#c2573a'})};
+NOTES=()=>[S.is==='r'?(en?'The ratio stays near 100%, but it gets noisier as the signal falls.':'比值維持在 100% 附近，但訊號越低越不穩。'):(en?`The standard falls to ${(low()*100).toFixed(0)}% before the next cleaning.`:`下次清洗之前，標準品會掉到 ${(low()*100).toFixed(0)}%。`),S.dv==='on'?(en?'The divert valve keeps most of the salts out of the source.':'切換閥讓大部分鹽類不進離子源。'):(en?'Try the divert valve: the slope becomes gentler.':'試試切換閥，下滑會變緩。'),!S.a1&&!S.a2?(en?'Section 2: run a test before you answer.':'第二部分：先做測試再作答。'):(S.a1&&res(1)>.9?(en?'The standard is normal, so the instrument is healthy.':'標準品正常，所以儀器沒問題。'):(en?'The standard is low, so the instrument side needs a second test.':'標準品偏低，所以要用第二個測試檢查儀器這一端。'))];
+RO=()=>({SG:(low()*100).toFixed(0)+'%',CL:S.ci.toFixed(0),N:Math.round(S.N).toLocaleString('en-US'),H:(hgt()*100).toFixed(0)+'%'});
+const q=(e,z,oe,oz,a,we,wz)=>({q:{en:e,zh:z},o:{en:oe,zh:oz},a,why:{en:we,zh:wz}});
+BANK=[q('A clean standard is normal, but the extracts are low. Look at…','乾淨的標準品正常，萃取液卻偏低，要檢查…',['the source','sample preparation','the vacuum'],['離子源','樣品前處理','真空'],1,'The standard skipped only the sample preparation.','標準品只跳過了樣品前處理。'),
+q('Standard through the LC is low, direct infusion is normal. The problem is in…','經過液相層析的標準品偏低，直接注入正常，問題在…',['the LC','the detector','the source'],['液相層析','偵測器','離子源'],0,'Infusion skips the column and the injector.','直接注入跳過了管柱和注射器。'),
+q('Both tests are low. Check first…','兩個測試都偏低，先檢查…',['the source','the extract','the vial cap'],['離子源','萃取液','瓶蓋'],0,'Both tests pass through the source.','兩個測試都會經過離子源。'),
+q('The plate number falls to a quarter. The peak height becomes about…','理論板數掉到四分之一，峰高大約變成…',['a quarter','a half','the same'],['四分之一','一半','不變'],1,'Height goes with the square root of N.','峰高和 N 的平方根成正比。'),
+q('The signal falls a little with every plasma extract. This suggests…','每打一個血漿萃取液，訊號就低一點，這表示…',['deposits in the source','a broken lamp','a wrong pH meter'],['離子源有沉積物','燈管壞了','pH 計不準'],0,'A slow slope comes from things that build up.','慢慢下滑來自累積的東西。'),
+q('The signal drops to zero between two injections. First look at…','兩次注射之間訊號突然歸零，先看…',['the spray and the voltage','the column age','the calibration curve'],['噴霧和電壓','管柱年齡','檢量線'],0,'A cliff means something stopped working.','突然掉落代表有東西停擺了。'),
+q('What does a divert valve do?','切換閥的作用是…',['sends early salts to waste','heats the source','adds an internal standard'],['把前段的鹽類排到廢液','加熱離子源','加入內標準品'],0,'Salts leave the column first in reversed phase.','逆相層析中，鹽類最早流出。'),
+q('Which buffer suits LC-MS?','哪種緩衝液適合 LC-MS？',['sodium phosphate','ammonium formate','sodium chloride'],['磷酸鈉','甲酸銨','氯化鈉'],1,'It is volatile and leaves no salt behind.','它會揮發，不留下鹽類。'),
+q('The [M+H]⁺ channel is weak and a new peak sits 22 higher. This is…','[M+H]⁺ 變弱，高 22 的地方多了一個峰，這是…',['a sodium adduct','an isotope','a dimer'],['鈉加成離子','同位素','二聚體'],0,'Sodium replaces the proton: +22.','鈉取代了質子，所以多 22。'),
+q('An internal standard…','內標準品可以…',['corrects the ratio','cleans the source','raises the signal'],['校正比值','清洗離子源','提高訊號'],0,'The ratio is corrected, the lost signal is not.','比值校正了，失去的訊號回不來。')];
+
+const QZ={set:[],ord:[],i:0,score:0,sel:null,done:false,checked:false};
+function opts(B){return Array.isArray(B.o)?B.o:B.o[LANG]}
+function newQuiz(seed){const R=seed==null?Math.random:mul(seed),sh=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};const set=sh(BANK.map((_,i)=>i)).slice(0,5);Object.assign(QZ,{set,ord:set.map(b=>sh(opts(BANK[b]).map((_,i)=>i))),i:0,score:0,sel:null,done:false,checked:false});drawQuiz()}
+function drawQuiz(){const el=$('quiz');if(QZ.done){el.innerHTML=`<div class="qbox"><p class="qq">${en?'Score':'得分'}: ${QZ.score} / 5</p><p>${QZ.score===5?(en?'Perfect. You can explain every step.':'全對，每一步你都說得清楚。'):(en?'Review the cards below, then try another set.':'複習下方說明卡，再挑戰一組。')}</p><button class="btn go" type="button" id="qnew">${en?'New set':'再來一組'}</button></div>`;$('qnew').onclick=()=>newQuiz();return}
+ const B=BANK[QZ.set[QZ.i]],O=opts(B);
+ el.innerHTML=`<div class="qbox"><p class="qn">${en?'Question':'第'} ${QZ.i+1}${en?' of 5':' / 5 題'} · ${en?'score':'得分'} ${QZ.score}</p><p class="qq">${nm(B.q)}</p><div class="qrow"><div class="acts">${QZ.ord[QZ.i].map(i=>`<button type="button" class="btn" data-v="${i}" aria-pressed="${QZ.sel===i}">${O[i]}</button>`).join('')}</div></div><div class="qrow"><button class="btn go" type="button" id="qchk" ${QZ.sel!==null?'':'disabled'}>${QZ.checked?(en?'Next':'下一題'):(en?'Check':'對答案')}</button></div>${QZ.checked?`<p class="qfb ${QZ.ok?'ok':'warn'}">${QZ.ok?(en?'Correct. ':'答對了。'):(en?'Not quite. Answer: ':'再想想。答案：')+O[B.a]+(en?'. ':'。')}${nm(B.why)}</p>`:''}</div>`;
+ el.querySelectorAll('[data-v]').forEach(b=>{if(QZ.sel===+b.dataset.v){b.style.background='var(--accent)';b.style.color='var(--accent-fg)'}b.onclick=()=>{if(QZ.checked)return;QZ.sel=+b.dataset.v;drawQuiz()}});
+ $('qchk').onclick=()=>{if(!QZ.checked){QZ.ok=QZ.sel===B.a;if(QZ.ok)QZ.score++;QZ.checked=true}else{QZ.i++;QZ.sel=null;QZ.checked=false;if(QZ.i>=5)QZ.done=true}drawQuiz()}}
+function fill(){for(const k in SEGS){const e=$('g_'+k);e.innerHTML=SEGS[k].map(([v,a,b])=>`<button type="button" data-v="${v}" aria-pressed="${String(S[k])===String(v)}">${en?a:(b??a)}</button>`).join('');e.querySelectorAll('button').forEach(b=>b.onclick=()=>{const v=b.dataset.v;pick(k,v);e.querySelector(`[data-v="${v}"]`).focus()})}}
+function pick(k,v){const o={[k]:typeof S[k]==='number'?+v:v};set(EXTRA[k]?Object.assign(o,EXTRA[k](o[k])||{}):o)}
+document.querySelectorAll('input[data-k]').forEach(e=>e.oninput=()=>pick(e.dataset.k,+e.value));
+document.querySelectorAll('[data-b]').forEach(e=>e.onclick=()=>{const o=BTN[e.dataset.b]();if(o)set(o)});
+function draw(){ink=css('--cv-ink');mut=css('--cv-muted');grid=css('--cv-grid');for(const id in CVS){const x=G2[id],[w,h]=WH[id];x.clearRect(0,0,w,h);x.fillStyle=css('--cv');x.fillRect(0,0,w,h);D[id](x,w,h)}}
+function stats(){for(const k in ST)$('s_'+k).innerHTML=ST[k]();document.querySelectorAll('input[data-k]').forEach(e=>{const k=e.dataset.k;e.value=S[k];$('v_'+k).textContent=(FMT[k]||String)(S[k])});$('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${NOTES().map(s=>`<li>${s}</li>`).join('')}</ul>`}
+function set(o){Object.assign(S,o);fill();draw();stats()}
+function refresh(){const v=FV!==null?FV:innerWidth<640;VERT=v?1:0;for(const id in CVS){WH[id]=CVS[id][VERT];G2[id]=setup($(id),...WH[id]);$(id).style.minWidth=v?'0':'720px'}draw()}
+for(const id in CLICK){$(id).style.cursor='pointer';$(id).onclick=e=>{const r=$(id).getBoundingClientRect();const o=CLICK[id]((e.clientX-r.left)/r.width*WH[id][0],(e.clientY-r.top)/r.height*WH[id][1]);if(o)set(o)}}
+function applyLang(){en=LANG==='en';applyI18n(TX);fill();refresh();stats();drawQuiz()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+const RAMP=[];function tick(dt){for(let i=RAMP.length-1;i>=0;i--){const r=RAMP[i];if(r.a==null)r.a=S[r.key];r.t+=dt;const k=Math.min(1,r.t/r.d);set({[r.key]:r.a+(r.b-r.a)*(k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2)});if(k>=1)RAMP.splice(i,1)}if(STEP&&STEP(dt)){draw();stats()}}
+let lastT=performance.now();function loop(now){const dt=Math.max(0,Math.min(0.05,(now-lastT)/1000));lastT=now;if(!window.__simManual)tick(dt);requestAnimationFrame(loop)}
+window.__sim={S,set,tick,refresh,ramp(key,b,d){RAMP.push({key,a:null,b,d,t:0})},vert(v){FV=!!v;refresh()},setLang(l){LANG=l;applyLang()},ro:()=>RO(),btn:k=>{const o=BTN[k]();if(o)set(o)},quiz:QZ,newQuiz,drawQuiz};
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if((innerWidth<640?1:0)!==VERT&&FV===null)refresh()},150)});matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>draw());
+newQuiz();applyLang();document.fonts&&document.fonts.ready.then(()=>draw());requestAnimationFrame(loop);
+
+})();</script></body></html>
