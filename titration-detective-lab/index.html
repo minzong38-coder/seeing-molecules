@@ -1,0 +1,238 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Titration detective lab: find the mistake from the pattern | Seeing Molecules</title>
+<meta name="description" content="Interactive titration errors lab: read three runs from five students, find the wet buret, wet pipette, air bubble or blown-out drop, make each mistake yourself, and check a pipette by weighing water. Includes a challenge mode.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+.stat .v.warn{color:var(--warn)}.stat .v.ok{color:var(--ok)}.stat .v.mid{color:var(--mid)}
+.btn.go{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn.go[disabled]{opacity:.45;cursor:default}
+.acts{display:flex;flex-wrap:wrap;gap:6px}
+.quiz{padding:14px 16px 18px}
+.qbox{display:flex;flex-direction:column;gap:10px}
+.qn{margin:0;font:500 12px/1 var(--mono);color:var(--muted);letter-spacing:.06em}
+.qq{margin:0;font:600 17px/1.45 var(--body)}
+.qrow{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.qfb{margin:0;padding:10px 12px;border-radius:8px;background:var(--chip)}
+.qfb.ok{border-left:4px solid #2a9d8f}.qfb.warn{border-left:4px solid #e76f51}
+.ctl b{font:600 14px var(--mono);min-width:9ch}
+@media(max-width:639px){.ctl{max-width:100%;flex-wrap:wrap}.ctl .seg{flex:0 1 auto;flex-wrap:wrap;max-width:100%}}
+a{overflow-wrap:anywhere}
+
+</style></head><body>
+<div class="wrap">
+<header><div class="t">
+<span class="eyebrow" data-i="x1">Seeing Molecules · Interactive simulation · Analysis Unplugged</span>
+<h1 data-i="x2">Titration Detective: Who Got It Wrong?</h1>
+<p class="lede" data-i="x3">Five students titrate the same vinegar. Look at the single runs, not the average, and find what went wrong.</p>
+</div><div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div></header>
+<section class="card" id="sec1"><div class="card-h"><h2 data-i="x4">1 · Read the runs</h2><span class="sub" data-i="x5">5.00 mL of vinegar, 0.1000 M NaOH. The true value is 41.63 mL, or 5.00%.</span></div>
+<div class="controls first"><div class="ctl"><label data-i="x6">Student</label><div class="seg" id="g_st" data-k="st"></div></div></div>
+<div class="controls"><div class="ctl"><label data-i="x7">What happened?</label><div class="seg" id="g_gs" data-k="gs"></div></div></div>
+<div class="cv-scroll"><canvas id="cv1" role="img" aria-label="Three titration runs of one student against the true value"></canvas></div>
+<div class="status"><div class="stat"><span class="k" data-i="x8">Average</span><span class="v" id="s_mr"></span></div><div class="stat"><span class="k" data-i="x9">Vinegar result</span><span class="v" id="s_pr"></span></div><div class="stat"><span class="k" data-i="x10">Your answer</span><span class="v" id="s_gs"></span></div></div>
+</section>
+<section class="card" id="sec2"><div class="card-h"><h2 data-i="x11">2 · Make the mistake</h2><span class="sub" data-i="x12">Change one thing at a time and watch three runs.</span></div>
+<div class="controls first"><div class="ctl"><label for="r_wf" data-i="x13">Water in the flask, mL</label><input type="range" id="r_wf" data-k="wf" min="0" max="50" step="1"><b id="v_wf"></b></div><div class="ctl"><label for="r_wb" data-i="x14">Water in the buret, mL</label><input type="range" id="r_wb" data-k="wb" min="0" max="2" step="0.1"><b id="v_wb"></b></div><div class="ctl"><label for="r_wp" data-i="x15">Water in the pipette, mL</label><input type="range" id="r_wp" data-k="wp" min="0" max="0.2" step="0.01"><b id="v_wp"></b></div></div>
+<div class="controls"><div class="ctl"><label data-i="x16">Last drop</label><div class="seg" id="g_bo" data-k="bo"></div></div><div class="ctl"><label data-i="x17">Bubble in the tip</label><div class="seg" id="g_ab" data-k="ab"></div></div></div>
+<div class="cv-scroll"><canvas id="cv2" role="img" aria-label="Three calculated runs with the chosen mistakes"></canvas></div>
+<div class="status"><div class="stat"><span class="k" data-i="x18">Average</span><span class="v" id="s_m2"></span></div><div class="stat"><span class="k" data-i="x19">Vinegar result</span><span class="v" id="s_p2"></span></div><div class="stat"><span class="k" data-i="x20">Largest difference</span><span class="v" id="s_sp"></span></div></div>
+</section>
+<section class="card" id="sec3"><div class="card-h"><h2 data-i="x21">3 · Is the pipette right?</h2><span class="sub" data-i="x22">Weigh the water from a 5 mL pipette, then turn mass into volume.</span></div>
+<div class="controls first"><div class="ctl"><label for="r_tc" data-i="x23">Water, °C</label><input type="range" id="r_tc" data-k="tc" min="15" max="30" step="1"><b id="v_tc"></b></div><div class="ctl"><label data-i="x24">Air buoyancy</label><div class="seg" id="g_bc" data-k="bc"></div></div><div class="ctl"><button type="button" class="btn go" id="b_np" data-b="np" data-i="x25">New pipette</button></div></div>
+<div class="cv-scroll"><canvas id="cv3" role="img" aria-label="Balance reading and the volume calculated from it"></canvas></div>
+<div class="status"><div class="stat"><span class="k" data-i="x26">Balance reads</span><span class="v" id="s_rd"></span></div><div class="stat"><span class="k" data-i="x27">Calculated volume</span><span class="v" id="s_vc"></span></div><div class="stat"><span class="k" data-i="x28">Off by</span><span class="v" id="s_df"></span></div></div>
+</section>
+<section class="card" id="sec4"><div class="card-h"><h2 data-i="x29">4 · Challenge</h2><span class="sub" data-i="x30">Five questions drawn from the bank. Use the simulator above to check your answer.</span></div><div class="quiz" id="quiz"></div></section>
+<section class="detail"><div class="card notes" id="notes"></div><section class="card formula"><h3 data-i="x31">Numbers behind the picture</h3><div class="row"><span class="eqb">% = V(NaOH) × 0.1000 M × 60.05 ÷ 5.00 mL ÷ 10</span><span class="eqb">V(water) = reading ÷ density × 1.00105</span></div><p data-i="x32">1 mL of water left in a 50 mL buret makes the first run 2% too high. A blown-out drop of 0.05 mL makes every run 1% too high. In air, water weighs about 0.105% too little on a balance adjusted with steel masses (ref. 1).</p></section></section>
+<section class="explain"><div class="card"><h3 data-i="x33">Why can the flask be wet?</h3><p data-i="x34">The amount of acid is fixed by the pipette. Water adds volume, not acid.</p></div><div class="card"><h3 data-i="x35">Which tools need rinsing?</h3><p data-i="x36">Buret with titrant, pipette with sample, flask with water only.</p></div><div class="card"><h3 data-i="x37">Why keep the last drop?</h3><p data-i="x38">A transfer pipette is marked to deliver its volume with that drop left in the tip (ref. 2).</p></div><div class="card"><h3 data-i="x39">Precise or accurate?</h3><p data-i="x40">Runs that agree are precise. They are accurate only if they also match the true value.</p></div></section>
+<section class="card simp"><h3 data-i="x41">What this model simplifies</h3><ul><li data-i="x42">Reading noise is fixed at ±0.01 mL so that the pattern is easy to see.</li><li data-i="x43">Water in the buret or pipette is assumed to mix evenly.</li><li data-i="x44">Student data are example values made for teaching.</li></ul></section>
+<footer><ol><li>Schoonover, R. M.; Jones, F. E. Air buoyancy correction in high-accuracy weighing on analytical balances. Anal. Chem. 1981, 53, 900–902. <a href="https://doi.org/10.1021/ac00229a036">10.1021/ac00229a036</a></li><li>National Institute of Standards and Technology. Good Measurement Practice for the Use of Pipets, 2014. <a href="https://www.nist.gov/document/d201-031714-use-pipets-june2014pdf">https://www.nist.gov/document/d201-031714-use-pipets-june2014pdf</a></li></ol><span><a href="../" data-i="x45">All Seeing Molecules simulations</a></span><span data-i="x46">Made with AI assistance.</span></footer></div>
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+function mul(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const TX={en:{},zh:{"x1": "看見分子 · 互動模擬 · 不插電的分析", "x2": "滴定偵探：是誰的手出了錯？", "x3": "五個學生滴定同一瓶醋。不要只看平均，看每一次的數字，找出哪裡出了錯。", "x4": "1 · 看懂每一次", "x5": "5.00 mL 的醋、0.1000 M NaOH，真正的值是 41.63 mL，也就是 5.00%。", "x6": "學生", "x7": "發生什麼事？", "x8": "平均", "x9": "醋的結果", "x10": "你的答案", "x11": "2 · 自己犯錯看看", "x12": "一次只改一個，看三次結果怎麼變。", "x13": "錐形瓶裡的水，mL", "x14": "滴定管裡的水，mL", "x15": "移液管裡的水，mL", "x16": "最後一滴", "x17": "尖端氣泡", "x18": "平均", "x19": "醋的結果", "x20": "最大差距", "x21": "3 · 移液管準不準？", "x22": "秤 5 mL 移液管放出來的水，再把質量換成體積。", "x23": "水溫，°C", "x24": "空氣浮力", "x25": "換一支", "x26": "天平讀數", "x27": "算出的體積", "x28": "差了", "x29": "4 · 挑戰", "x30": "從題庫抽五題，可以用上面的模擬器驗證答案。", "x31": "圖背後的數字", "x32": "50 mL 滴定管裡留了 1 mL 的水，第一次就偏高 2%。吹出 0.05 mL 的最後一滴，每次都偏高 1%。用鋼製砝碼校正的天平在空氣中秤水，讀數大約少 0.105%（文獻 1）。", "x33": "錐形瓶為什麼可以濕？", "x34": "酸的量由移液管決定。水只增加體積，不增加酸。", "x35": "哪些器材要潤洗？", "x36": "滴定管用滴定液，移液管用樣品，錐形瓶只用水。", "x37": "為什麼要留最後一滴？", "x38": "球形移液管的刻度，是以尖端留著那一滴來訂的（文獻 2）。", "x39": "精密度還是正確度？", "x40": "彼此接近是精密度好；要和真正的值相符，才是正確度好。", "x41": "這個模型簡化了什麼", "x42": "讀數的誤差固定為 ±0.01 mL，讓規律比較清楚。", "x43": "假設滴定管和移液管裡的水混合均勻。", "x44": "學生數據是為教學設計的示意值。", "x45": "看見分子全部互動模擬", "x46": "本頁由 AI 輔助製作。"}};const SEGS={"st": [["0", "A", "A"], ["1", "B", "B"], ["2", "C", "C"], ["3", "D", "D"], ["4", "E", "E"]], "gs": [["1", "wet flask", "錐形瓶濕"], ["2", "wet buret", "滴定管濕"], ["3", "last drop blown out", "吹出最後一滴"], ["4", "air bubble", "有氣泡"], ["5", "wet pipette", "移液管濕"]], "bo": [["0", "left inside", "留著"], ["1", "blown out", "吹出來"]], "ab": [["0", "none", "沒有"], ["1", "leaves in run 2", "第 2 次跑掉"]], "bc": [["0", "ignored", "不管"], ["1", "corrected", "修正"]]};const CVS={"cv1": [[1100, 400], [640, 520]], "cv2": [[1100, 400], [640, 640]], "cv3": [[1100, 360], [640, 560]]};
+const nm=o=>o==null?'':typeof o!=='object'?o:Array.isArray(o)?(LANG==='en'?o[0]:o[1]):LANG==='en'?o.en:o.zh;
+const sg=(d,n=0)=>(Math.abs(d)<0.5*10**-n?'0':(d<0?'−':'+')+Math.abs(d).toFixed(n));
+const pill=(c,t)=>`<span class="pill ${c}">${t}</span>`;
+let VERT=0,FV=null;const G2={},WH={};let ink,mut,grid,en=true;
+// drawing helpers
+// dark mode: blend a colour toward white until it stands out from the canvas (k = contrast wanted); light mode returns it unchanged
+const LFC={};let dark=false,cvHex='';
+function lum(h){return [1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(v=>v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0)}
+function lift(c,k=4.5){if(!dark||!/^#[0-9a-f]{6}$/i.test(c))return c;const id=c+k+cvHex;if(LFC[id])return LFC[id];const b=lum(cvHex);let o=c;for(let t=0;t<=1&&(lum(o)+.05)/(b+.05)<k;t+=.05)o='#'+[1,3,5].map(i=>{const v=parseInt(c.slice(i,i+2),16);return Math.round(v+(255-v)*t).toString(16).padStart(2,'0')}).join('');return LFC[id]=o}
+function T(x,s,X,Y,o={}){fnt(x,o.s||15,o.w||700,o.m);x.textAlign=o.a||'left';x.fillStyle=o.c?(o.on?o.c:lift(o.c)):ink;x.fillText(s,X,Y)}
+function L(x,p,c,w=2,dash){x.save();x.strokeStyle=c?(c==='#2b2d42'||c===grid?c:lift(c,3.2)):ink;x.lineWidth=w;x.lineJoin='round';x.lineCap='round';if(dash)x.setLineDash(dash);x.beginPath();p.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.stroke();x.restore()}
+function box(x,X,Y,w,h,f,s,r=10,lw=2){rr(x,X,Y,w,h,Math.min(r,w/2,h/2));if(f){x.fillStyle=f;x.fill()}if(s){x.strokeStyle=s;x.lineWidth=lw;x.stroke()}}
+// axes: returns X,Y mappers. o:{x,y,w,h,x0,x1,y0,y1,xt,yt,xl,yl,fx,fy}
+function AX(x,o){const X=v=>o.x+(v-o.x0)/(o.x1-o.x0)*o.w,Y=v=>o.y+o.h-(v-o.y0)/(o.y1-o.y0)*o.h;(o.xt||[]).forEach(v=>{L(x,[[X(v),o.y],[X(v),o.y+o.h]],grid,1);T(x,(o.fx||String)(v),X(v),o.y+o.h+20,{a:'center',c:mut,s:13,w:600,m:1})});(o.yt||[]).forEach(v=>{L(x,[[o.x,Y(v)],[o.x+o.w,Y(v)]],grid,1);T(x,(o.fy||String)(v),o.x-8,Y(v)+5,{a:'right',c:mut,s:13,w:600,m:1})});L(x,[[o.x,o.y],[o.x,o.y+o.h],[o.x+o.w,o.y+o.h]],ink,2);if(o.xl)T(x,o.xl,o.x+o.w/2,o.y+o.h+44,{a:'center',s:14});if(o.yl){x.save();x.translate(o.x-(o.yd||46),o.y+o.h/2);x.rotate(-Math.PI/2);T(x,o.yl,0,0,{a:'center',s:14});x.restore()}return{X,Y}}
+function PL(x,f,m,x0,x1,c,w=3,n=400,dash){const p=[];for(let i=0;i<=n;i++){const v=x0+(x1-x0)*i/n;p.push([m.X(v),m.Y(f(v))])}L(x,p,c,w,dash);return p}
+const S={},D={},ST={},CLICK={},FMT={},BTN={},EXTRA={};let NOTES=()=>[],BANK=[],RO=()=>({}),STEP=null;
+// web glassware: by = bottom y
+const GK='#2b2d42',OL=()=>dark?'#d9dee3':GK,GF=()=>dark?'rgba(210,230,240,.16)':'#eef6fa';
+const mx=(a,b,k)=>{const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),A=p(a),B=p(b);k=Math.max(0,Math.min(1,k));return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*k).toString(16).padStart(2,'0')).join('')};
+function shp(x,P,f,s,lw=4){x.beginPath();P(x);if(f){x.fillStyle=f;x.fill()}if(s){x.strokeStyle=s;x.lineWidth=lw;x.lineJoin='round';x.stroke()}}
+function wfl(x,cx,by,s,col,lv,inner){x.save();x.translate(cx,by);x.scale(s,s);const g=c=>{c.moveTo(-38,-300);c.lineTo(-38,-215);c.lineTo(-128,-30);c.quadraticCurveTo(-138,0,-104,0);c.lineTo(104,0);c.quadraticCurveTo(138,0,128,-30);c.lineTo(38,-215);c.lineTo(38,-300);c.closePath()};shp(x,g,GF());x.save();x.beginPath();g(x);x.clip();if(col){x.fillStyle=col;x.fillRect(-150,-300*lv,300,304*lv+4)}if(inner)inner(300*lv);x.restore();shp(x,g,null,OL(),9);x.restore()}
+function wbk(x,cx,by,s,col,lv,inner){x.save();x.translate(cx,by);x.scale(s,s);const g=c=>{c.moveTo(-122,-260);c.lineTo(-110,-248);c.lineTo(-110,-24);c.quadraticCurveTo(-110,0,-86,0);c.lineTo(86,0);c.quadraticCurveTo(110,0,110,-24);c.lineTo(110,-260);c.closePath()};shp(x,g,GF());x.save();x.beginPath();g(x);x.clip();if(col){x.fillStyle=col;x.fillRect(-120,-250*lv,240,250*lv+4)}if(inner)inner(250*lv);x.restore();shp(x,g,null,OL(),9);x.restore()}
+function wbu(x,cx,ty,h,lv,col){box(x,cx-11,ty,22,h,GF(),OL(),4,3);box(x,cx-8,ty+4+(h-8)*(1-lv),16,(h-8)*lv,col,null,2);for(let i=1;i<10;i++)L(x,[[cx+11,ty+h*i/10],[cx+(i%5?5:0),ty+h*i/10]],OL(),2);L(x,[[cx,ty+h],[cx,ty+h+24]],OL(),5);box(x,cx-16,ty+h+4,32,9,'#e76f51',OL(),4,2)}
+function wsh(x,cx,by,s,n,seed=3,w=150,h=30){const R=mul(seed);for(let i=0;i<14;i++){const X=(R()-.5)*w,Y=-8-R()*h,q=R()*3,z=(.7+R()*.6)*Math.max(0,Math.min(1,n*14-i));if(z<=0)continue;x.save();x.translate(cx+X*s,by+Y*s);x.rotate(q);x.scale(z*s,z*s);shp(x,c=>{c.moveTo(-17,-6);c.lineTo(3,-14);c.lineTo(18,-1);c.lineTo(6,12);c.lineTo(-12,9);c.closePath()},i%3?'#f0cfa8':'#fff3df',GK,3);x.restore()}}
+function wdr(x,cx,cy,r,c){shp(x,k=>{k.moveTo(cx,cy-r*1.7);k.bezierCurveTo(cx+r*.3,cy-r*.9,cx+r,cy-r*.3,cx+r,cy+r*.3);k.arc(cx,cy+r*.3,r,0,Math.PI);k.bezierCurveTo(cx-r,cy-r*.3,cx-r*.3,cy-r*.9,cx,cy-r*1.7)},c,OL(),2)}
+
+Object.assign(S,{st:'0',gs:'0',wb:0,wp:0,bo:'0',ab:'0',wf:0,tc:25,bc:'0',pv:5.004});
+const V0=41.63,RN=[[41.63,41.64,41.62],[42.48,41.76,41.65],[42.05,42.04,42.06],[41.62,41.94,41.64],[40.80,41.61,41.63]],CT=['#2a9d8f','#4a7fb5','#e76f51','#7a5cc4','#c98a1b'],TC='#2a9d8f',AC='#e76f51',WT='#cfe6f1',av=a=>a.reduce((p,c)=>p+c,0)/a.length,pct=v=>v/V0*5,P2=v=>v.toFixed(2)+'%';
+FMT.wf=v=>v.toFixed(0)+' mL';FMT.wb=v=>v.toFixed(1)+' mL';FMT.wp=v=>v.toFixed(2)+' mL';FMT.tc=v=>v.toFixed(0)+' °C';
+const D1=()=>RN[+S.st];ST.mr=()=>av(D1()).toFixed(2)+' mL';ST.pr=()=>P2(pct(av(D1())));const RGT=['1','2','3','4','5'];ST.gs=()=>S.gs==='0'?'?':S.gs===RGT[+S.st]?pill('ok',en?'correct':'答對了'):pill('warn',en?'look again':'再看一次');
+EXTRA.st=()=>({gs:'0'});
+function plot(x,o,d){const m=AX(x,{...o,x0:0,x1:4,y0:40,y1:43.2,xt:[],yt:[41,42,43],fy:v=>v+'',yl:en?'NaOH used, mL':'用掉的 NaOH，mL',yd:52});L(x,[[o.x,m.Y(V0)],[o.x+o.w,m.Y(V0)]],TC,4,[14,10]);T(x,en?'true 41.63':'真正的值 41.63',o.x+o.w-4,m.Y(V0)+(VERT?54:32),{a:'right',s:VERT?22:19,c:TC});L(x,d.map((v,i)=>[m.X(i+1),m.Y(Math.max(40.1,Math.min(43,v)))]),mut,2,[4,6]);d.forEach((v,i)=>{const b=Math.abs(v-V0)>.045,c=b?AC:TC,y=m.Y(Math.max(40.1,Math.min(43,v)));ball(x,m.X(i+1),y,VERT?17:14,c);T(x,v.toFixed(2),m.X(i+1),y-24,{a:'center',s:VERT?34:24,w:800,c});T(x,(en?'run ':'第 ')+(i+1)+(en?'':' 次'),m.X(i+1),o.y+o.h+32,{a:'center',s:VERT?24:19,c:mut})})}
+D.cv1=(x,W,H)=>{const V=VERT,i=+S.st;plot(x,V?{x:86,y:20,w:W-116,h:H-84}:{x:320,y:16,w:W-360,h:H-72},D1());if(!V){const X=130,Y=170;box(x,X-62,Y+38,124,140,'#fffdf6','#2b2d42',36,5);shp(x,k=>{k.moveTo(X-22,Y+38);k.lineTo(X,Y+92);k.lineTo(X+22,Y+38);k.closePath()},CT[i],'#2b2d42',4);shp(x,k=>k.arc(X,Y-14,54,0,7),'#f3d3b3','#2b2d42',5);shp(x,k=>{k.arc(X,Y-14,54,Math.PI*1.02,Math.PI*1.98);k.quadraticCurveTo(X,Y-46,X-53,Y-18)},'#3a2a20','#2b2d42',4);[-18,18].forEach(d=>{x.beginPath();x.arc(X+d,Y-8,5,0,7);x.fillStyle='#2b2d42';x.fill()});L(x,[[X-13,Y+14],[X,Y+19],[X+13,Y+14]],'#2b2d42',4);T(x,'ABCDE'[i],X,Y+164,{a:'center',s:40,w:800,c:CT[i],on:1})}};
+// section 2 model
+const NZ=[0,.01,-.01];function mod(){let w=S.wb,p=S.wp;const o=[];for(let i=0;i<3;i++){const vs=1-p/5+(+S.bo?.01:0),V=V0*vs/(1-w/50),bub=+S.ab&&i===1?.3:0;o.push(V+bub+NZ[i]);w=w*Math.max(0,50-V-bub)/50;p=p*.02}return o}
+const ch=()=>[S.wf>0&&(en?'water in flask':'錐形瓶有水'),S.wb>.04&&(en?'wet buret':'滴定管有水'),S.wp>.004&&(en?'wet pipette':'移液管有水'),+S.bo&&(en?'drop blown out':'吹出最後一滴'),+S.ab&&(en?'bubble':'有氣泡')].filter(Boolean),spr=()=>{const a=mod();return Math.max(...a)-Math.min(...a)};
+ST.m2=()=>av(mod()).toFixed(2)+' mL';ST.p2=()=>{const p=pct(av(mod()));return Math.abs(p-5)<.006?pill('ok',P2(p)):pill('warn',P2(p))};ST.sp=()=>spr().toFixed(2)+' mL';
+D.cv2=(x,W,H)=>{const V=VERT;plot(x,V?{x:86,y:20,w:W-116,h:H-84}:{x:430,y:16,w:W-470,h:H-72},mod());if(!V){wbu(x,70,40,250,1-.05,S.wb>.04?mx(WT,'#ffffff',.4):WT);if(S.wb>.04)for(let i=0;i<Math.min(6,Math.ceil(S.wb*3));i++)wdr(x,70+(i%2?26:-26),80+i*34,8,'#8fc4e0');if(+S.ab){x.beginPath();x.arc(70,302,8,0,7);x.fillStyle='#fff';x.fill();x.lineWidth=3;x.strokeStyle=AC;x.stroke()}
+const px=180;shp(x,k=>{k.moveTo(px-3,310);k.lineTo(px-6,275);k.lineTo(px-6,200);k.quadraticCurveTo(px-24,185,px-24,165);k.lineTo(px-24,125);k.quadraticCurveTo(px-24,105,px-6,92);k.lineTo(px-6,30);k.lineTo(px+6,30);k.lineTo(px+6,92);k.quadraticCurveTo(px+24,105,px+24,125);k.lineTo(px+24,165);k.quadraticCurveTo(px+24,185,px+6,200);k.lineTo(px+6,275);k.lineTo(px+3,310);k.closePath()},'#f1e3a8','#2b2d42',4);if(S.wp>.004)for(let i=0;i<Math.min(5,Math.ceil(S.wp*25));i++)wdr(x,px+(i%2?40:-40),110+i*32,8,'#8fc4e0');if(+S.bo)wdr(x,px,334,9,'#e9c46a');wfl(x,306,315,.62,'#e4f1ea',.2+S.wf/200);['buret','pipette','flask'].forEach((s,i)=>T(x,en?s:['滴定管','移液管','錐形瓶'][i],[70,px,306][i],374,{a:'center',s:20,c:mut}))}};
+// section 3
+const den=t=>(999.83952+16.945176*t-7.9870401e-3*t*t-46.170461e-6*t**3+105.56302e-9*t**4-280.54253e-12*t**5)/(1+16.879850e-3*t)/1000,rd=()=>{const d=den(S.tc);return S.pv*d*(1-.0012/d)/(1-.0012/8)},vol=()=>rd()/den(S.tc)*(+S.bc?(1-.0012/8)/(1-.0012/den(S.tc)):1);
+BTN.np=()=>({pv:Math.round((4.985+Math.random()*.03)*1000)/1000});ST.rd=()=>rd().toFixed(4)+' g';ST.vc=()=>vol().toFixed(4)+' mL';ST.df=()=>{const d=vol()-S.pv;return Math.abs(d)<.0004?pill('ok','0.000 mL'):pill('warn',sg(d,4)+' mL')};
+D.cv3=(x,W,H)=>{const V=VERT,cx=V?W/2:200,by=V?300:300;box(x,cx-130,by-80,260,80,'#e6e1d6','#2b2d42',16,5);box(x,cx-76,by-98,152,16,'#b9c4cc','#2b2d42',6,4);box(x,cx-92,by-62,184,44,'#24333c','#2b2d42',8,3);T(x,rd().toFixed(4)+' g',cx,by-30,{a:'center',s:27,w:800,c:'#9fe3c5',on:1,m:1});wbk(x,cx,by-98,.55,WT,.4);T(x,en?'water from the pipette':'移液管放出的水',cx,by+34,{a:'center',s:20,c:mut});
+const X0=V?60:460,w=V?W-120:W-520,Y=V?460:200,X=v=>X0+(v-4.975)/.05*w;L(x,[[X0,Y],[X0+w,Y]],ink,4);[4.98,4.99,5,5.01,5.02].forEach(v=>{L(x,[[X(v),Y-10],[X(v),Y+10]],ink,3);T(x,v.toFixed(2),X(v),Y+40,{a:'center',s:20,c:mut,m:1})});L(x,[[X(S.pv),Y-70],[X(S.pv),Y]],TC,6);T(x,(en?'really delivered ':'真正放出 ')+S.pv.toFixed(3),Math.max(X0+120,Math.min(X0+w-120,X(S.pv))),Y-82,{a:'center',s:22,c:TC});ball(x,X(vol()),Y,14,+S.bc?TC:AC);T(x,(en?'calculated ':'算出 ')+vol().toFixed(3),Math.max(X0+110,Math.min(X0+w-110,X(vol()))),Y+78,{a:'center',s:24,w:800,c:+S.bc?TC:AC})};
+NOTES=()=>[[en?'Water in the flask changes nothing. All runs sit on the true line.':'錐形瓶裡的水沒有影響，三次都落在真正的值上。',en?'High first, then better: water is being washed out of the buret.':'先高後好：滴定管裡的水一次一次被沖掉。',en?'All equal, all high: the same extra drop every time.':'三次都一樣，都偏高：每次都多了同樣的一滴。',en?'One run jumps: something happened only once, such as a bubble leaving.':'只有一次跳高：那次才發生的事，例如氣泡跑掉。',en?'Low first, then fine: the first sample was thinned by water.':'先低後正常：第一次的樣品被水稀釋了。'][+S.st],S.wf>0&&ch().length===1?(en?'Only the flask is wet, and the answer does not move.':'只有錐形瓶是濕的，答案一點也沒動。'):+S.bo&&spr()<.1?(en?'The runs agree within 0.1 mL, and they are still wrong.':'三次相差不到 0.1 mL，還是錯的。'):(en?'Change one thing at a time. That is how to learn its fingerprint.':'一次只改一個，才能認識它的指紋。'),+S.bc?(en?'With the air correction, the calculated and delivered volumes agree.':'修正空氣浮力後，算出的和放出的體積一致。'):(en?'Air lifts the water slightly, so the volume seems about 0.005 mL too small.':'空氣把水稍微托起，體積看起來少了約 0.005 mL。')];
+RO=()=>({WH:ch().join(' + ')||(en?'nothing wrong':'沒有犯錯'),MN:P2(pct(av(mod()))),r:mod().map(v=>v.toFixed(2)).join('/'),m:av(D1()).toFixed(2),rd:rd().toFixed(4),v:vol().toFixed(4)});
+const q=(e,z,oe,oz,a,we,wz)=>({q:{en:e,zh:z},o:{en:oe,zh:oz},a,why:{en:we,zh:wz}});
+BANK=[q('Which one may be wet with water?','哪一個可以留著水？',['the flask','the buret','the pipette'],['錐形瓶','滴定管','移液管'],0,'The acid is already measured.','酸已經量好了。'),
+q('First run far too high, later runs better. Check…','第一次高很多，之後變好，先檢查…',['the buret','the flask','the vinegar bottle'],['滴定管','錐形瓶','醋的瓶子'],0,'Water made the titrant weaker.','水把滴定液變稀了。'),
+q('First run too low, later runs fine. Check…','第一次偏低，之後正常，先檢查…',['the pipette','the buret','the indicator'],['移液管','滴定管','指示劑'],0,'Water made the first sample weaker.','水把第一次的樣品變稀了。'),
+q('Rinse the buret with…','滴定管要用什麼潤洗？',['the titrant','the sample','water only'],['滴定液','樣品','只用水'],0,'Then nothing changes its concentration.','這樣濃度就不會改變。'),
+q('Three equal runs mean the result is…','三次都一樣，代表結果…',['precise, maybe not accurate','always accurate','always wrong'],['精密度好，但不一定正確','一定正確','一定錯'],0,'The same mistake can repeat every time.','同一個錯誤可能每次都重複。'),
+q('You blow out the last drop of a transfer pipette. The result is…','把球形移液管最後一滴吹出來，結果會…',['too high every time','too low every time','high only once'],['每次都偏高','每次都偏低','只有一次偏高'],0,'Every run gets the same extra sample.','每次都多了一樣多的樣品。'),
+q('A bubble leaves the buret tip during a run. That run is…','滴定中氣泡從尖端跑掉，那一次會…',['too high','too low','the same'],['偏高','偏低','不變'],0,'Liquid fills the tip but never reaches the flask.','溶液填滿尖端，沒有進到錐形瓶。'),
+q('What should you look at first?','應該先看什麼？',['the single runs','only the average','only the last run'],['每一次的數字','只看平均','只看最後一次'],0,'The average hides the pattern.','平均會把規律藏起來。'),
+q('Water weighed in air seems…','在空氣中秤水，看起來…',['slightly too light','slightly too heavy','exactly right'],['稍微太輕','稍微太重','剛剛好'],0,'Air lifts it, by about 0.1%.','空氣把它托起約 0.1%。'),
+q('1 mL of water stays in a full 50 mL buret. The first run is about…','裝滿的 50 mL 滴定管裡有 1 mL 是水，第一次約…',['2% too high','2% too low','0.2% too high'],['偏高 2%','偏低 2%','偏高 0.2%'],0,'1 in 50 is water.','50 份裡有 1 份是水。')];
+
+const QZ={set:[],ord:[],i:0,score:0,sel:null,done:false,checked:false};
+function opts(B){return Array.isArray(B.o)?B.o:B.o[LANG]}
+function newQuiz(seed){const R=seed==null?Math.random:mul(seed),sh=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};const set=sh(BANK.map((_,i)=>i)).slice(0,5);Object.assign(QZ,{set,ord:set.map(b=>sh(opts(BANK[b]).map((_,i)=>i))),i:0,score:0,sel:null,done:false,checked:false});drawQuiz()}
+function drawQuiz(){const el=$('quiz');if(QZ.done){el.innerHTML=`<div class="qbox"><p class="qq">${en?'Score':'得分'}: ${QZ.score} / 5</p><p>${QZ.score===5?(en?'Perfect. You can explain every step.':'全對，每一步你都說得清楚。'):(en?'Review the cards below, then try another set.':'複習下方說明卡，再挑戰一組。')}</p><button class="btn go" type="button" id="qnew">${en?'New set':'再來一組'}</button></div>`;$('qnew').onclick=()=>newQuiz();return}
+ const B=BANK[QZ.set[QZ.i]],O=opts(B);
+ el.innerHTML=`<div class="qbox"><p class="qn">${en?'Question':'第'} ${QZ.i+1}${en?' of 5':' / 5 題'} · ${en?'score':'得分'} ${QZ.score}</p><p class="qq">${nm(B.q)}</p><div class="qrow"><div class="acts">${QZ.ord[QZ.i].map(i=>`<button type="button" class="btn" data-v="${i}" aria-pressed="${QZ.sel===i}">${O[i]}</button>`).join('')}</div></div><div class="qrow"><button class="btn go" type="button" id="qchk" ${QZ.sel!==null?'':'disabled'}>${QZ.checked?(en?'Next':'下一題'):(en?'Check':'對答案')}</button></div>${QZ.checked?`<p class="qfb ${QZ.ok?'ok':'warn'}">${QZ.ok?(en?'Correct. ':'答對了。'):(en?'Not quite. Answer: ':'再想想。答案：')+O[B.a]+(en?'. ':'。')}${nm(B.why)}</p>`:''}</div>`;
+ el.querySelectorAll('[data-v]').forEach(b=>{if(QZ.sel===+b.dataset.v){b.style.background='var(--accent)';b.style.color='var(--accent-fg)'}b.onclick=()=>{if(QZ.checked)return;QZ.sel=+b.dataset.v;drawQuiz()}});
+ $('qchk').onclick=()=>{if(!QZ.checked){QZ.ok=QZ.sel===B.a;if(QZ.ok)QZ.score++;QZ.checked=true}else{QZ.i++;QZ.sel=null;QZ.checked=false;if(QZ.i>=5)QZ.done=true}drawQuiz()}}
+function fill(){for(const k in SEGS){const e=$('g_'+k);e.innerHTML=SEGS[k].map(([v,a,b])=>`<button type="button" data-v="${v}" aria-pressed="${String(S[k])===String(v)}">${en?a:(b??a)}</button>`).join('');e.querySelectorAll('button').forEach(b=>b.onclick=()=>{const v=b.dataset.v;pick(k,v);e.querySelector(`[data-v="${v}"]`).focus()})}}
+function pick(k,v){const o={[k]:typeof S[k]==='number'?+v:v};set(EXTRA[k]?Object.assign(o,EXTRA[k](o[k])||{}):o)}
+document.querySelectorAll('input[data-k]').forEach(e=>e.oninput=()=>pick(e.dataset.k,+e.value));
+document.querySelectorAll('[data-b]').forEach(e=>e.onclick=()=>{const o=BTN[e.dataset.b]();if(o)set(o)});
+function draw(){ink=css('--cv-ink');mut=css('--cv-muted');grid=css('--cv-grid');cvHex=css('--cv').trim();dark=lum(cvHex)<.2;for(const id in CVS){const x=G2[id],[w,h]=WH[id];x.clearRect(0,0,w,h);x.fillStyle=css('--cv');x.fillRect(0,0,w,h);D[id](x,w,h)}}
+function stats(){for(const k in ST)$('s_'+k).innerHTML=ST[k]();document.querySelectorAll('input[data-k]').forEach(e=>{const k=e.dataset.k;e.value=S[k];$('v_'+k).textContent=(FMT[k]||String)(S[k])});$('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${NOTES().map(s=>`<li>${s}</li>`).join('')}</ul>`}
+function set(o){Object.assign(S,o);fill();draw();stats()}
+function refresh(){const v=FV!==null?FV:innerWidth<640;VERT=v?1:0;for(const id in CVS){WH[id]=CVS[id][VERT];G2[id]=setup($(id),...WH[id]);$(id).style.minWidth=v?'0':'720px'}draw()}
+for(const id in CLICK){$(id).style.cursor='pointer';$(id).onclick=e=>{const r=$(id).getBoundingClientRect();const o=CLICK[id]((e.clientX-r.left)/r.width*WH[id][0],(e.clientY-r.top)/r.height*WH[id][1]);if(o)set(o)}}
+function applyLang(){en=LANG==='en';applyI18n(TX);fill();refresh();stats();drawQuiz()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+const RAMP=[];function tick(dt){for(let i=RAMP.length-1;i>=0;i--){const r=RAMP[i];if(r.a==null)r.a=S[r.key];r.t+=dt;const k=Math.min(1,r.t/r.d);let v=r.a+(r.b-r.a)*(k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2);const sl=document.getElementById('r_'+r.key),sp=sl?+sl.step:0;if(sp&&k<1)v=+(Math.round(v/sp)*sp).toFixed(4);set({[r.key]:v});if(k>=1)RAMP.splice(i,1)}if(STEP&&STEP(dt)){draw();stats()}}
+let lastT=performance.now();function loop(now){const dt=Math.max(0,Math.min(0.05,(now-lastT)/1000));lastT=now;if(!window.__simManual)tick(dt);requestAnimationFrame(loop)}
+window.__sim={S,set,tick,refresh,ramp(key,b,d){RAMP.push({key,a:null,b,d,t:0})},vert(v){FV=!!v;refresh()},setLang(l){LANG=l;applyLang()},ro:()=>RO(),btn:k=>{const o=BTN[k]();if(o)set(o)},quiz:QZ,newQuiz,drawQuiz};
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if((innerWidth<640?1:0)!==VERT&&FV===null)refresh()},150)});matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>draw());
+newQuiz();applyLang();document.fonts&&document.fonts.ready.then(()=>draw());requestAnimationFrame(loop);
+
+})();</script></body></html>

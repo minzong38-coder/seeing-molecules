@@ -164,7 +164,8 @@ const CATS = [
       {id:"ab", en:"Acid–base equilibria & titration", zh:"酸鹼平衡與滴定"},
       {id:"eqb", en:"Chemical equilibrium basics", zh:"化學平衡基礎"},
       {id:"tit", en:"Titration", zh:"滴定分析"},
-      {id:"grav", en:"Gravimetric", zh:"重量分析"} ] },
+      {id:"grav", en:"Gravimetric", zh:"重量分析"},
+      {id:"unp", en:"Analysis Unplugged", zh:"不插電的分析"} ] },
   { id:"ec", color:"var(--ec)", chip:"var(--ecchip)",
     en:{name:"Electroanalysis", text:"How electrodes turn chemistry into volts and amps: potentiometry, voltammetry and sensors."},
     zh:{name:"電化學分析", text:"電極如何把化學變成電壓與電流：電位法、伏安法與感測器。"},
@@ -879,7 +880,19 @@ const SIMS = [
     zh:{name:"液滴製造實驗室", full:"液滴微流體", text:"在 T 型通道調整油和水的流量，數一數奈升試管，再隨機裝入細胞。附挑戰模式。", tags:["液滴", "T 型通道", "單細胞", "卜瓦松分布", "數位計數"]} },
   { cat:"chip", group:"chip", url:A+"binding-curve-lab/", added:"2026-12", bi:true,
     en:{name:"Binding Curve Lab", full:"Surface plasmon resonance (SPR)", text:"Flow a sample over gold, wash it, read how fast molecules come and go, and find KD. Challenge mode included.", tags:["SPR", "KD", "kinetics", "antibody", "label free"]},
-    zh:{name:"結合曲線實驗室", full:"表面電漿共振（SPR）", text:"讓樣品流過金表面再沖洗，讀出分子來得多快、留多久，並找出 KD。附挑戰模式。", tags:["SPR", "KD", "動力學", "抗體", "免標記"]} }
+    zh:{name:"結合曲線實驗室", full:"表面電漿共振（SPR）", text:"讓樣品流過金表面再沖洗，讀出分子來得多快、留多久，並找出 KD。附挑戰模式。", tags:["SPR", "KD", "動力學", "抗體", "免標記"]} },
+  { cat:"eq", group:"unp", url:A+"back-titration-lab/", added:"2026-12", bi:true,
+    en:{name:"Back Titration Lab", full:"Back Titration Lab: The Mystery Egg", text:"Dissolve eggshell in excess acid, titrate the rest and solve a mystery egg.", tags:["back titration", "eggshell", "calcium carbonate"]},
+    zh:{name:"反滴定實驗室", full:"反滴定實驗室：神祕蛋", text:"用過量的酸溶解蛋殼，滴定剩下的酸，解開神祕蛋。", tags:["反滴定", "蛋殼", "碳酸鈣"]} },
+  { cat:"eq", group:"unp", url:A+"spot-test-lab/", added:"2026-12", bi:true,
+    en:{name:"Spot Test Lab", full:"Spot Test Lab: Find the Hidden Nickel", text:"Test five white papers with one drop each and find the nickel.", tags:["spot test", "nickel", "masking"]},
+    zh:{name:"點滴試驗實驗室", full:"點滴試驗實驗室：找出藏起來的鎳", text:"用一滴試劑測五張白紙，找出藏起來的鎳。", tags:["點滴試驗", "鎳", "遮蔽"]} },
+  { cat:"eq", group:"unp", url:A+"winkler-oxygen-lab/", added:"2026-12", bi:true,
+    en:{name:"Winkler Oxygen Lab", full:"Winkler Lab: Oxygen in a River", text:"Follow five colors, titrate a mystery river and see what warmth and bubbles do.", tags:["Winkler method", "dissolved oxygen", "iodine titration"]},
+    zh:{name:"溫克勒溶氧實驗室", full:"溫克勒實驗室：河水裡的氧", text:"跟著五個顏色走，滴定神祕的河，看水溫和氣泡的影響。", tags:["溫克勒法", "溶氧", "碘滴定"]} },
+  { cat:"eq", group:"unp", url:A+"titration-detective-lab/", added:"2026-12", bi:true,
+    en:{name:"Titration Detective", full:"Titration Detective: Who Got It Wrong?", text:"Read three runs, find the wet buret or the extra drop, and make every mistake safely.", tags:["titration errors", "buret", "pipette"]},
+    zh:{name:"滴定偵探", full:"滴定偵探：是誰的手出了錯？", text:"看三次的數字，找出濕的滴定管或多出來的一滴，安全地犯每一種錯。", tags:["滴定誤差", "滴定管", "移液管"]} }
 ];
 
 const UI = {

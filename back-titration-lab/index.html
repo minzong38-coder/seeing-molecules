@@ -1,0 +1,236 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Back titration lab: how much calcium carbonate is in an eggshell? | Seeing Molecules</title>
+<meta name="description" content="Interactive simulation of a back titration: dissolve eggshell in excess acid, titrate the leftover with NaOH, solve a mystery egg and see why too much acid makes the error grow. Includes a challenge mode.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+.stat .v.warn{color:var(--warn)}.stat .v.ok{color:var(--ok)}.stat .v.mid{color:var(--mid)}
+.btn.go{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn.go[disabled]{opacity:.45;cursor:default}
+.acts{display:flex;flex-wrap:wrap;gap:6px}
+.quiz{padding:14px 16px 18px}
+.qbox{display:flex;flex-direction:column;gap:10px}
+.qn{margin:0;font:500 12px/1 var(--mono);color:var(--muted);letter-spacing:.06em}
+.qq{margin:0;font:600 17px/1.45 var(--body)}
+.qrow{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.qfb{margin:0;padding:10px 12px;border-radius:8px;background:var(--chip)}
+.qfb.ok{border-left:4px solid #2a9d8f}.qfb.warn{border-left:4px solid #e76f51}
+.ctl b{font:600 14px var(--mono);min-width:9ch}
+@media(max-width:639px){.ctl{max-width:100%;flex-wrap:wrap}.ctl .seg{flex:0 1 auto;flex-wrap:wrap;max-width:100%}}
+a{overflow-wrap:anywhere}
+
+</style></head><body>
+<div class="wrap">
+<header><div class="t">
+<span class="eyebrow" data-i="x1">Seeing Molecules · Interactive simulation · Analysis Unplugged</span>
+<h1 data-i="x2">Back Titration Lab: The Mystery Egg</h1>
+<p class="lede" data-i="x3">Eggshell is a solid and reacts slowly, so we never titrate it directly. Give it too much acid, titrate what is left, and subtract.</p>
+</div><div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div></header>
+<section class="card" id="sec1"><div class="card-h"><h2 data-i="x4">1 · Add enough acid</h2><span class="sub" data-i="x5">0.250 M HCl. This eggshell is 95% calcium carbonate.</span></div>
+<div class="controls first"><div class="ctl"><label for="r_va" data-i="x6">Acid added, mL</label><input type="range" id="r_va" data-k="va" min="20" max="200" step="1"><b id="v_va"></b></div><div class="ctl"><label for="r_ms" data-i="x7">Eggshell, g</label><input type="range" id="r_ms" data-k="ms" min="0.1" max="1" step="0.05"><b id="v_ms"></b></div></div>
+<div class="cv-scroll"><canvas id="cv1" role="img" aria-label="Eggshell dissolving in acid and a bar of acid used and left"></canvas></div>
+<div class="status"><div class="stat"><span class="k" data-i="x8">Acid given</span><span class="v" id="s_gv"></span></div><div class="stat"><span class="k" data-i="x9">Used by the shell</span><span class="v" id="s_us"></span></div><div class="stat"><span class="k" data-i="x10">Acid left</span><span class="v" id="s_lf"></span></div><div class="stat"><span class="k" data-i="x11">Shell left</span><span class="v" id="s_un"></span></div></div>
+</section>
+<section class="card" id="sec2"><div class="card-h"><h2 data-i="x12">2 · Solve the mystery egg</h2><span class="sub" data-i="x13">0.500 g of shell and 50.00 mL of acid. Stop at the first pink that stays.</span></div>
+<div class="controls first"><div class="ctl"><label for="r_vb" data-i="x14">NaOH added, mL</label><input type="range" id="r_vb" data-k="vb" min="0" max="45" step="0.05"><b id="v_vb"></b></div><div class="ctl"><button type="button" class="btn go" id="b_d1" data-b="d1" data-i="x15">+ one drop</button></div><div class="ctl"><button type="button" class="btn go" id="b_new" data-b="new" data-i="x16">New egg</button></div><div class="ctl"><button type="button" class="btn go" id="b_rev" data-b="rev" data-i="x17">Reveal</button></div></div>
+<div class="controls"><div class="ctl"><label data-i="x18">Flask</label><div class="seg" id="g_co" data-k="co"></div></div></div>
+<div class="cv-scroll"><canvas id="cv2" role="img" aria-label="Titration of the leftover acid with the pH curve"></canvas></div>
+<div class="status"><div class="stat"><span class="k" data-i="x19">NaOH used</span><span class="v" id="s_vb"></span></div><div class="stat"><span class="k" data-i="x20">Your result</span><span class="v" id="s_yo"></span></div><div class="stat"><span class="k" data-i="x21">True value</span><span class="v" id="s_tr"></span></div></div>
+</section>
+<section class="card" id="sec3"><div class="card-h"><h2 data-i="x22">3 · Too much acid?</h2><span class="sub" data-i="x23">Suppose the acid concentration is wrong by only 0.2%.</span></div>
+<div class="cv-scroll"><canvas id="cv3" role="img" aria-label="Error in the result against the volume of acid"></canvas></div>
+<div class="status"><div class="stat"><span class="k" data-i="x24">Mistake in the acid</span><span class="v" id="s_e1"></span></div><div class="stat"><span class="k" data-i="x25">Mistake in the answer</span><span class="v" id="s_e2"></span></div><div class="stat"><span class="k" data-i="x26">Grows by</span><span class="v" id="s_e3"></span></div></div>
+</section>
+<section class="card" id="sec4"><div class="card-h"><h2 data-i="x27">4 · Challenge</h2><span class="sub" data-i="x28">Five questions drawn from the bank. Use the simulator above to check your answer.</span></div><div class="quiz" id="quiz"></div></section>
+<section class="detail"><div class="card notes" id="notes"></div><section class="card formula"><h3 data-i="x29">Numbers behind the picture</h3><div class="row"><span class="eqb">n(acid used) = n(acid given) − n(NaOH)</span><span class="eqb">n(CaCO₃) = n(acid used) ÷ 2</span><span class="eqb">error in the answer ≈ 0.2% × n(acid given) ÷ n(acid used)</span></div><p data-i="x30">NaOH is 0.100 M and CaCO₃ weighs 100.09 g/mol. Published values for chicken eggshells are 93 to 97% CaCO₃ (ref. 1).</p></section></section>
+<section class="explain"><div class="card"><h3 data-i="x31">What is back titration?</h3><p data-i="x32">Add a known excess of a reagent, let it react completely, then titrate the part that is left.</p></div><div class="card"><h3 data-i="x33">When do we need it?</h3><p data-i="x34">When the sample is insoluble, reacts slowly, can escape, or has no clear end point of its own.</p></div><div class="card"><h3 data-i="x35">Why warm the flask?</h3><p data-i="x36">Dissolved CO₂ behaves as a weak acid and uses NaOH before phenolphthalein turns pink.</p></div><div class="card"><h3 data-i="x37">What else dissolves?</h3><p data-i="x38">Any other carbonate or base counts too, so the result is written as calcium carbonate.</p></div></section>
+<section class="card simp"><h3 data-i="x39">What this model simplifies</h3><ul><li data-i="x40">All other basic parts of the shell are counted as calcium carbonate.</li><li data-i="x41">The amount of CO₂ left in an unwarmed flask, 0.5 mmol, is chosen for teaching.</li><li data-i="x42">Reaction speed is not calculated; the picture shows the final state.</li></ul></section>
+<footer><ol><li>Kristl, M.; Jurak, S.; Brus, M.; et al. Evaluation of calcium carbonate in eggshells using thermal analysis. J. Therm. Anal. Calorim. 2019, 138, 2751–2758. <a href="https://doi.org/10.1007/s10973-019-08678-8">10.1007/s10973-019-08678-8</a></li><li>Han, Z.; Chen, Y.; Shi, H.; et al. Advances in eggshell membrane separation and solubilization technologies. Front. Vet. Sci. 2023, 10, 1116126. <a href="https://doi.org/10.3389/fvets.2023.1116126">10.3389/fvets.2023.1116126</a></li></ol><span><a href="../" data-i="x43">All Seeing Molecules simulations</a></span><span data-i="x44">Made with AI assistance.</span></footer></div>
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+function mul(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const TX={en:{},zh:{"x1": "看見分子 · 互動模擬 · 不插電的分析", "x2": "反滴定實驗室：神祕蛋", "x3": "蛋殼是固體，反應又慢，所以不直接滴定。先加過量的酸，滴定剩下的酸，再相減。", "x4": "1 · 酸要加夠", "x5": "0.250 M 鹽酸，這片蛋殼含 95% 碳酸鈣。", "x6": "加入的酸，mL", "x7": "蛋殼，g", "x8": "給的酸", "x9": "蛋殼用掉", "x10": "剩下的酸", "x11": "剩下的蛋殼", "x12": "2 · 解開神祕蛋", "x13": "0.500 g 蛋殼、50.00 mL 的酸。第一次出現不消失的粉紅就停。", "x14": "加入的 NaOH，mL", "x15": "加一滴", "x16": "換一顆蛋", "x17": "揭曉答案", "x18": "錐形瓶", "x19": "用掉的 NaOH", "x20": "你的結果", "x21": "真正的值", "x22": "3 · 酸加太多？", "x23": "假設酸的濃度只差了 0.2%。", "x24": "酸的誤差", "x25": "答案的誤差", "x26": "放大", "x27": "4 · 挑戰", "x28": "從題庫抽五題，可以用上面的模擬器驗證答案。", "x29": "圖背後的數字", "x30": "NaOH 為 0.100 M，CaCO₃ 每莫耳 100.09 公克。文獻中雞蛋殼的碳酸鈣為 93 到 97%（文獻 1）。", "x31": "什麼是反滴定？", "x32": "加入已知而且過量的試劑，等它完全反應，再滴定剩下的部分。", "x33": "什麼時候需要它？", "x34": "樣品不溶、反應慢、容易逸散，或本身沒有清楚的終點時。", "x35": "為什麼要加熱？", "x36": "溶解的 CO₂ 是弱酸，在酚酞變粉紅之前就會用掉 NaOH。", "x37": "還有什麼會溶解？", "x38": "其他碳酸鹽或鹼也會被算進來，所以結果是「以碳酸鈣計」。", "x39": "這個模型簡化了什麼", "x40": "蛋殼中其他鹼性成分都當成碳酸鈣。", "x41": "沒有加熱時殘留的 CO₂ 設為 0.5 mmol，是為教學選的數值。", "x42": "沒有計算反應速率，圖中是最後的狀態。", "x43": "看見分子全部互動模擬", "x44": "本頁由 AI 輔助製作。"}};const SEGS={"co": [["0", "warmed, CO₂ gone", "加熱過，CO₂ 已趕走"], ["1", "not warmed", "沒有加熱"]]};const CVS={"cv1": [[1100, 400], [640, 600]], "cv2": [[1100, 440], [640, 760]], "cv3": [[1100, 400], [640, 620]]};
+const nm=o=>o==null?'':typeof o!=='object'?o:Array.isArray(o)?(LANG==='en'?o[0]:o[1]):LANG==='en'?o.en:o.zh;
+const sg=(d,n=0)=>(Math.abs(d)<0.5*10**-n?'0':(d<0?'−':'+')+Math.abs(d).toFixed(n));
+const pill=(c,t)=>`<span class="pill ${c}">${t}</span>`;
+let VERT=0,FV=null;const G2={},WH={};let ink,mut,grid,en=true;
+// drawing helpers
+// dark mode: blend a colour toward white until it stands out from the canvas (k = contrast wanted); light mode returns it unchanged
+const LFC={};let dark=false,cvHex='';
+function lum(h){return [1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(v=>v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0)}
+function lift(c,k=4.5){if(!dark||!/^#[0-9a-f]{6}$/i.test(c))return c;const id=c+k+cvHex;if(LFC[id])return LFC[id];const b=lum(cvHex);let o=c;for(let t=0;t<=1&&(lum(o)+.05)/(b+.05)<k;t+=.05)o='#'+[1,3,5].map(i=>{const v=parseInt(c.slice(i,i+2),16);return Math.round(v+(255-v)*t).toString(16).padStart(2,'0')}).join('');return LFC[id]=o}
+function T(x,s,X,Y,o={}){fnt(x,o.s||15,o.w||700,o.m);x.textAlign=o.a||'left';x.fillStyle=o.c?(o.on?o.c:lift(o.c)):ink;x.fillText(s,X,Y)}
+function L(x,p,c,w=2,dash){x.save();x.strokeStyle=c?(c==='#2b2d42'||c===grid?c:lift(c,3.2)):ink;x.lineWidth=w;x.lineJoin='round';x.lineCap='round';if(dash)x.setLineDash(dash);x.beginPath();p.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.stroke();x.restore()}
+function box(x,X,Y,w,h,f,s,r=10,lw=2){rr(x,X,Y,w,h,Math.min(r,w/2,h/2));if(f){x.fillStyle=f;x.fill()}if(s){x.strokeStyle=s;x.lineWidth=lw;x.stroke()}}
+// axes: returns X,Y mappers. o:{x,y,w,h,x0,x1,y0,y1,xt,yt,xl,yl,fx,fy}
+function AX(x,o){const X=v=>o.x+(v-o.x0)/(o.x1-o.x0)*o.w,Y=v=>o.y+o.h-(v-o.y0)/(o.y1-o.y0)*o.h;(o.xt||[]).forEach(v=>{L(x,[[X(v),o.y],[X(v),o.y+o.h]],grid,1);T(x,(o.fx||String)(v),X(v),o.y+o.h+20,{a:'center',c:mut,s:13,w:600,m:1})});(o.yt||[]).forEach(v=>{L(x,[[o.x,Y(v)],[o.x+o.w,Y(v)]],grid,1);T(x,(o.fy||String)(v),o.x-8,Y(v)+5,{a:'right',c:mut,s:13,w:600,m:1})});L(x,[[o.x,o.y],[o.x,o.y+o.h],[o.x+o.w,o.y+o.h]],ink,2);if(o.xl)T(x,o.xl,o.x+o.w/2,o.y+o.h+44,{a:'center',s:14});if(o.yl){x.save();x.translate(o.x-(o.yd||46),o.y+o.h/2);x.rotate(-Math.PI/2);T(x,o.yl,0,0,{a:'center',s:14});x.restore()}return{X,Y}}
+function PL(x,f,m,x0,x1,c,w=3,n=400,dash){const p=[];for(let i=0;i<=n;i++){const v=x0+(x1-x0)*i/n;p.push([m.X(v),m.Y(f(v))])}L(x,p,c,w,dash);return p}
+const S={},D={},ST={},CLICK={},FMT={},BTN={},EXTRA={};let NOTES=()=>[],BANK=[],RO=()=>({}),STEP=null;
+// web glassware: by = bottom y
+const GK='#2b2d42',OL=()=>dark?'#d9dee3':GK,GF=()=>dark?'rgba(210,230,240,.16)':'#eef6fa';
+const mx=(a,b,k)=>{const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),A=p(a),B=p(b);k=Math.max(0,Math.min(1,k));return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*k).toString(16).padStart(2,'0')).join('')};
+function shp(x,P,f,s,lw=4){x.beginPath();P(x);if(f){x.fillStyle=f;x.fill()}if(s){x.strokeStyle=s;x.lineWidth=lw;x.lineJoin='round';x.stroke()}}
+function wfl(x,cx,by,s,col,lv,inner){x.save();x.translate(cx,by);x.scale(s,s);const g=c=>{c.moveTo(-38,-300);c.lineTo(-38,-215);c.lineTo(-128,-30);c.quadraticCurveTo(-138,0,-104,0);c.lineTo(104,0);c.quadraticCurveTo(138,0,128,-30);c.lineTo(38,-215);c.lineTo(38,-300);c.closePath()};shp(x,g,GF());x.save();x.beginPath();g(x);x.clip();if(col){x.fillStyle=col;x.fillRect(-150,-300*lv,300,304*lv+4)}if(inner)inner(300*lv);x.restore();shp(x,g,null,OL(),9);x.restore()}
+function wbk(x,cx,by,s,col,lv,inner){x.save();x.translate(cx,by);x.scale(s,s);const g=c=>{c.moveTo(-122,-260);c.lineTo(-110,-248);c.lineTo(-110,-24);c.quadraticCurveTo(-110,0,-86,0);c.lineTo(86,0);c.quadraticCurveTo(110,0,110,-24);c.lineTo(110,-260);c.closePath()};shp(x,g,GF());x.save();x.beginPath();g(x);x.clip();if(col){x.fillStyle=col;x.fillRect(-120,-250*lv,240,250*lv+4)}if(inner)inner(250*lv);x.restore();shp(x,g,null,OL(),9);x.restore()}
+function wbu(x,cx,ty,h,lv,col){box(x,cx-11,ty,22,h,GF(),OL(),4,3);box(x,cx-8,ty+4+(h-8)*(1-lv),16,(h-8)*lv,col,null,2);for(let i=1;i<10;i++)L(x,[[cx+11,ty+h*i/10],[cx+(i%5?5:0),ty+h*i/10]],OL(),2);L(x,[[cx,ty+h],[cx,ty+h+24]],OL(),5);box(x,cx-16,ty+h+4,32,9,'#e76f51',OL(),4,2)}
+function wsh(x,cx,by,s,n,seed=3,w=150,h=30){const R=mul(seed);for(let i=0;i<14;i++){const X=(R()-.5)*w,Y=-8-R()*h,q=R()*3,z=(.7+R()*.6)*Math.max(0,Math.min(1,n*14-i));if(z<=0)continue;x.save();x.translate(cx+X*s,by+Y*s);x.rotate(q);x.scale(z*s,z*s);shp(x,c=>{c.moveTo(-17,-6);c.lineTo(3,-14);c.lineTo(18,-1);c.lineTo(6,12);c.lineTo(-12,9);c.closePath()},i%3?'#f0cfa8':'#fff3df',GK,3);x.restore()}}
+function wdr(x,cx,cy,r,c){shp(x,k=>{k.moveTo(cx,cy-r*1.7);k.bezierCurveTo(cx+r*.3,cy-r*.9,cx+r,cy-r*.3,cx+r,cy+r*.3);k.arc(cx,cy+r*.3,r,0,Math.PI);k.bezierCurveTo(cx-r,cy-r*.3,cx-r*.3,cy-r*.9,cx,cy-r*1.7)},c,OL(),2)}
+
+Object.assign(S,{va:50,ms:.5,vb:0,co:'0',eg:94.2,seen:0});
+const HP='#e0478a',PK='#f4a3c0',SC='#c98a4a',WT='#cfe6f1',AC='#e76f51',TC='#2a9d8f',CA=.25,CB=.1,MW=100.09;
+FMT.va=v=>v.toFixed(0)+' mL';FMT.ms=v=>v.toFixed(2)+' g';FMT.vb=v=>v.toFixed(2)+' mL';
+const giv=()=>S.va*CA,nc=()=>S.ms*.95/MW*1000,use=()=>Math.min(giv(),2*nc()),lef=()=>giv()-use(),und=()=>1-use()/2/nc(),mm=v=>v.toFixed(2)+' mmol';
+ST.gv=()=>mm(giv());ST.us=()=>mm(use());ST.lf=()=>lef()>.005?mm(lef()):pill('warn',en?'none':'沒有了');ST.un=()=>und()>.005?pill('warn',(100*und()).toFixed(0)+'%'):pill('ok',en?'none, all dissolved':'全部溶解了');
+D.cv1=(x,W,H)=>{const V=VERT,cx=V?W/2:210,by=V?330:H-30,s=1.12;wbk(x,cx,by,s,WT,Math.min(.95,.12+S.va/240));wsh(x,cx,by-6,1.1,und()*Math.sqrt(S.ms/.5)>0?Math.min(1,und()*Math.sqrt(S.ms/.5)+.04*(und()>.005)):0);if(und()>.005)T(x,en?'shell left':'還有蛋殼',cx,V?28:34,{a:'center',s:24,c:AC});else T(x,en?'all dissolved':'全部溶解',cx,V?28:34,{a:'center',s:24,c:TC});
+const X=V?40:430,w=(V?W-80:W-480),k=w/52,Y=V?390:70,h=V?56:84,g=V?74:112;const bar=(y,x0,v,c,l)=>{if(v>.004)box(x,X+x0*k,y,Math.max(3,v*k),h,c,GK,8,3);T(x,l,X+(x0+v)*k+12>X+w-190?X+8:X+(x0+v)*k+12,y+h/2+8,{s:V?22:23,w:800,on:X+(x0+v)*k+12>X+w-190,c:X+(x0+v)*k+12>X+w-190?'#ffffff':ink})};bar(Y,0,giv(),TC,(en?'given ':'給 ')+giv().toFixed(1));bar(Y+g,0,use(),SC,(en?'used ':'用掉 ')+use().toFixed(1));bar(Y+2*g,0,lef(),AC,(en?'left ':'剩 ')+lef().toFixed(1));T(x,en?'acid, mmol':'酸，mmol',X,V?376:46,{s:19,c:mut})};
+// section 2
+const n2=()=>50*CA-2*.5*S.eg/100/MW*1000,ct=()=>S.co==='1'||S.co===1?.5:0,ep=()=>(n2()+ct())/CB;
+function pH(v){const Vt=50+v,b=(CB*v-n2())/Vt,c=ct()/Vt,K1=4.45e-7,K2=4.69e-11;let a=0,z=14;for(let i=0;i<50;i++){const m=(a+z)/2,h=10**-m,f=h+b-1e-14/h-c*(K1*h+2*K1*K2)/(h*h+K1*h+K1*K2);f>0?a=m:z=m}return (a+z)/2}
+const pinkF=p=>Math.max(0,Math.min(1,(p-8)/1.6)),yours=()=>(50*CA-CB*S.vb)/2*MW/1000/.5*100;
+ST.vb=()=>S.vb.toFixed(2)+' mL';ST.yo=()=>pH(S.vb)>8.2?yours().toFixed(1)+'%':(en?'not pink yet':'還沒變粉紅');ST.tr=()=>S.seen?S.eg.toFixed(1)+'% '+(pH(S.vb)>8.2?(Math.abs(yours()-S.eg)<.35?pill('ok',en?'well done':'做得好'):pill('warn',sg(yours()-S.eg,1)+'%')):''):'?';
+EXTRA.co=()=>({});BTN.d1=()=>({vb:Math.min(45,+(S.vb+.05).toFixed(2))});BTN.new=()=>({eg:Math.round((90+Math.random()*8)*10)/10,vb:0,seen:0});BTN.rev=()=>({seen:1});
+D.cv2=(x,W,H)=>{const V=VERT,cx=V?W/2:200,by=V?380:H-22,s=V?.72:.74,p=pH(S.vb),c=mx('#dff0e9',PK,pinkF(p));wbu(x,cx,16,V?120:150,1-S.vb/50,WT);wfl(x,cx,by,s,c,.46);if(S.vb>0&&pinkF(p)<.99)wdr(x,cx,V?186:216-12,6,WT);T(x,'pH '+p.toFixed(1),cx+(V?190:150),V?230:120,{a:'center',s:26,w:800,c:pinkF(p)>.12?HP:ink});if(pinkF(p)>.12)T(x,pinkF(p)>.85?(en?'too pink?':'太粉紅了？'):(en?'pink!':'變粉紅了！'),cx+(V?190:150),V?264:154,{a:'center',s:23,w:800,c:HP});
+const o=V?{x:70,y:420,w:W-110,h:H-500}:{x:470,y:26,w:W-510,h:H-100},m=AX(x,{...o,x0:0,x1:45,y0:0,y1:13,xt:[0,10,20,30,40],yt:[0,7,13],xl:en?'NaOH added, mL':'加入的 NaOH，mL',yl:'pH'});x.save();x.globalAlpha=.2;box(x,o.x,m.Y(10),o.w,m.Y(8.2)-m.Y(10),HP,null,0);x.restore();T(x,en?'phenolphthalein turns pink':'酚酞變粉紅',o.x+10,m.Y(8.2)-8,{s:V?18:17,c:HP});if(S.vb>0)PL(x,pH,m,0,S.vb,TC,5,Math.max(20,Math.round(S.vb*12)));ball(x,m.X(S.vb),m.Y(p),10,pinkF(p)>.12?HP:TC)};
+// section 3
+const nn=()=>2*nc(),er=v=>.2*v*CA/nn();ST.e1=()=>'0.2%';ST.e2=()=>und()>.005?pill('warn',en?'shell not dissolved':'蛋殼沒溶完'):er(S.va).toFixed(2)+'%';ST.e3=()=>und()>.005?'–':(er(S.va)/.2).toFixed(1)+' ×';
+D.cv3=(x,W,H)=>{const V=VERT,o=V?{x:84,y:40,w:W-120,h:H-130}:{x:90,y:26,w:W-130,h:H-100},m=AX(x,{...o,x0:0,x1:200,y0:0,y1:1.2,xt:[0,50,100,150,200],yt:[0,.5,1],fy:v=>v+'%',xl:en?'acid added, mL':'加入的酸，mL',yl:en?'error in the answer':'答案的誤差',yd:62}),v0=nn()/CA;if(v0>1){x.save();x.globalAlpha=.16;box(x,o.x,o.y,Math.min(o.w,m.X(v0)-o.x),o.h,AC,null,0);x.restore();T(x,en?'not enough':'酸不夠',o.x+(m.X(Math.min(v0,200))-o.x)/2,o.y+34,{a:'center',s:V?22:18,c:AC})}const e=v=>Math.min(1.2,er(v));if(v0<200)PL(x,e,m,v0,200,'rgba(42,157,143,.35)',5,60);const ok=und()<=.005;if(ok)PL(x,e,m,v0,Math.max(v0+.1,S.va),TC,8,60);const Y=ok?m.Y(e(S.va)):m.Y(.04);ball(x,m.X(S.va),Y,14,ok?TC:AC);T(x,ok?er(S.va).toFixed(2)+'%':'?',m.X(S.va)+(S.va>150?-18:18),Y-18,{a:S.va>150?'right':'left',s:V?46:30,w:800,c:ok?TC:AC})};
+NOTES=()=>[und()>.005?(en?`${S.va.toFixed(0)} mL is not enough. ${(100*und()).toFixed(0)}% of the carbonate is still solid.`:`${S.va.toFixed(0)} mL 不夠，還有 ${(100*und()).toFixed(0)}% 的碳酸鹽是固體。`):(en?`${S.va.toFixed(0)} mL dissolves everything and leaves ${lef().toFixed(2)} mmol to titrate.`:`${S.va.toFixed(0)} mL 可以全部溶解，還剩 ${lef().toFixed(2)} mmol 可以滴定。`),ct()?(en?'The CO₂ left in the flask uses extra NaOH, so the result comes out about 5% too low.':'留在瓶裡的 CO₂ 多用掉 NaOH，結果大約偏低 5%。'):(en?'With the CO₂ gone, only leftover HCl meets the NaOH.':'CO₂ 趕走之後，NaOH 只和剩下的鹽酸反應。'),en?'More acid means subtracting two bigger numbers, so the same small mistake counts more.':'酸加得愈多，就是兩個愈大的數字相減，同樣的小誤差影響就愈大。'];
+RO=()=>({VA:S.va.toFixed(0)+' mL',ER:und()>.005?(en?'not dissolved':'沒溶完'):er(S.va).toFixed(2)+'%',ep:ep().toFixed(2),pH:pH(S.vb).toFixed(2),y:yours().toFixed(2),lf:lef().toFixed(3)});
+const q=(e,z,oe,oz,a,we,wz)=>({q:{en:e,zh:z},o:{en:oe,zh:oz},a,why:{en:we,zh:wz}});
+BANK=[q('Why not titrate eggshell directly?','為什麼不直接滴定蛋殼？',['it is solid and reacts slowly','it is too expensive','it has no color'],['它是固體，反應又慢','它太貴','它沒有顏色'],0,'The end point would keep fading.','終點的顏色會一直褪掉。'),
+q('In a back titration, what do we titrate?','反滴定滴的是什麼？',['the reagent left over','the solid sample','the carbon dioxide'],['剩下的試劑','固體樣品','二氧化碳'],0,'Then we subtract.','然後再相減。'),
+q('One CaCO₃ reacts with how many H⁺?','一個 CaCO₃ 和幾個 H⁺ 反應？',['two','one','three'],['兩個','一個','三個'],0,'CaCO₃ + 2 H⁺ → Ca²⁺ + H₂O + CO₂.','CaCO₃ + 2 H⁺ → Ca²⁺ + H₂O + CO₂。'),
+q('Given 12.5 mmol, left 3.0 mmol. How much CaCO₃?','給了 12.5 mmol 的酸，剩下 3.0 mmol，CaCO₃ 有多少？',['4.75 mmol','9.5 mmol','15.5 mmol'],['4.75 mmol','9.5 mmol','15.5 mmol'],0,'(12.5 − 3.0) ÷ 2 = 4.75.','(12.5 − 3.0) ÷ 2 = 4.75。'),
+q('CO₂ stays in the flask. The result for CaCO₃ is…','CO₂ 留在瓶子裡，CaCO₃ 的結果會…',['too low','too high','the same'],['偏低','偏高','不變'],0,'Extra NaOH looks like extra leftover acid.','多用的 NaOH 看起來像剩下更多酸。'),
+q('You go past the end point. The result for CaCO₃ is…','滴過頭了，CaCO₃ 的結果會…',['too low','too high','the same'],['偏低','偏高','不變'],0,'More NaOH means less acid seems to be used by the shell.','NaOH 愈多，算出來蛋殼用掉的酸愈少。'),
+q('What must we know very well?','哪一個量一定要知道得很準？',['the amount of acid added','the color of the egg','the size of the flask'],['加入的酸量','蛋的顏色','錐形瓶的大小'],0,'The answer is a difference from it.','答案是從它相減得到的。'),
+q('You add four times more acid than needed. The same 0.2% mistake…','酸加到需要量的四倍，同樣 0.2% 的誤差會…',['grows to about 0.8%','stays 0.2%','disappears'],['放大到約 0.8%','維持 0.2%','消失'],0,'The error scales with acid given ÷ acid used.','誤差和「給的酸 ÷ 用掉的酸」成正比。'),
+q('Which sample also suits back titration?','哪一種樣品也適合反滴定？',['a slow antacid tablet','hydrochloric acid','table salt in water'],['反應慢的制酸錠','鹽酸','食鹽水'],0,'Antacids often react slowly and are not soluble.','制酸錠常常不溶、反應又慢。'),
+q('Which color marks the end point here?','這個實驗的終點是什麼顏色？',['the first pink that stays','deep red','colorless'],['第一次出現不消失的粉紅','深紅','無色'],0,'Phenolphthalein turns pink just above pH 8.','酚酞在 pH 8 以上開始變粉紅。')];
+
+const QZ={set:[],ord:[],i:0,score:0,sel:null,done:false,checked:false};
+function opts(B){return Array.isArray(B.o)?B.o:B.o[LANG]}
+function newQuiz(seed){const R=seed==null?Math.random:mul(seed),sh=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};const set=sh(BANK.map((_,i)=>i)).slice(0,5);Object.assign(QZ,{set,ord:set.map(b=>sh(opts(BANK[b]).map((_,i)=>i))),i:0,score:0,sel:null,done:false,checked:false});drawQuiz()}
+function drawQuiz(){const el=$('quiz');if(QZ.done){el.innerHTML=`<div class="qbox"><p class="qq">${en?'Score':'得分'}: ${QZ.score} / 5</p><p>${QZ.score===5?(en?'Perfect. You can explain every step.':'全對，每一步你都說得清楚。'):(en?'Review the cards below, then try another set.':'複習下方說明卡，再挑戰一組。')}</p><button class="btn go" type="button" id="qnew">${en?'New set':'再來一組'}</button></div>`;$('qnew').onclick=()=>newQuiz();return}
+ const B=BANK[QZ.set[QZ.i]],O=opts(B);
+ el.innerHTML=`<div class="qbox"><p class="qn">${en?'Question':'第'} ${QZ.i+1}${en?' of 5':' / 5 題'} · ${en?'score':'得分'} ${QZ.score}</p><p class="qq">${nm(B.q)}</p><div class="qrow"><div class="acts">${QZ.ord[QZ.i].map(i=>`<button type="button" class="btn" data-v="${i}" aria-pressed="${QZ.sel===i}">${O[i]}</button>`).join('')}</div></div><div class="qrow"><button class="btn go" type="button" id="qchk" ${QZ.sel!==null?'':'disabled'}>${QZ.checked?(en?'Next':'下一題'):(en?'Check':'對答案')}</button></div>${QZ.checked?`<p class="qfb ${QZ.ok?'ok':'warn'}">${QZ.ok?(en?'Correct. ':'答對了。'):(en?'Not quite. Answer: ':'再想想。答案：')+O[B.a]+(en?'. ':'。')}${nm(B.why)}</p>`:''}</div>`;
+ el.querySelectorAll('[data-v]').forEach(b=>{if(QZ.sel===+b.dataset.v){b.style.background='var(--accent)';b.style.color='var(--accent-fg)'}b.onclick=()=>{if(QZ.checked)return;QZ.sel=+b.dataset.v;drawQuiz()}});
+ $('qchk').onclick=()=>{if(!QZ.checked){QZ.ok=QZ.sel===B.a;if(QZ.ok)QZ.score++;QZ.checked=true}else{QZ.i++;QZ.sel=null;QZ.checked=false;if(QZ.i>=5)QZ.done=true}drawQuiz()}}
+function fill(){for(const k in SEGS){const e=$('g_'+k);e.innerHTML=SEGS[k].map(([v,a,b])=>`<button type="button" data-v="${v}" aria-pressed="${String(S[k])===String(v)}">${en?a:(b??a)}</button>`).join('');e.querySelectorAll('button').forEach(b=>b.onclick=()=>{const v=b.dataset.v;pick(k,v);e.querySelector(`[data-v="${v}"]`).focus()})}}
+function pick(k,v){const o={[k]:typeof S[k]==='number'?+v:v};set(EXTRA[k]?Object.assign(o,EXTRA[k](o[k])||{}):o)}
+document.querySelectorAll('input[data-k]').forEach(e=>e.oninput=()=>pick(e.dataset.k,+e.value));
+document.querySelectorAll('[data-b]').forEach(e=>e.onclick=()=>{const o=BTN[e.dataset.b]();if(o)set(o)});
+function draw(){ink=css('--cv-ink');mut=css('--cv-muted');grid=css('--cv-grid');cvHex=css('--cv').trim();dark=lum(cvHex)<.2;for(const id in CVS){const x=G2[id],[w,h]=WH[id];x.clearRect(0,0,w,h);x.fillStyle=css('--cv');x.fillRect(0,0,w,h);D[id](x,w,h)}}
+function stats(){for(const k in ST)$('s_'+k).innerHTML=ST[k]();document.querySelectorAll('input[data-k]').forEach(e=>{const k=e.dataset.k;e.value=S[k];$('v_'+k).textContent=(FMT[k]||String)(S[k])});$('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${NOTES().map(s=>`<li>${s}</li>`).join('')}</ul>`}
+function set(o){Object.assign(S,o);fill();draw();stats()}
+function refresh(){const v=FV!==null?FV:innerWidth<640;VERT=v?1:0;for(const id in CVS){WH[id]=CVS[id][VERT];G2[id]=setup($(id),...WH[id]);$(id).style.minWidth=v?'0':'720px'}draw()}
+for(const id in CLICK){$(id).style.cursor='pointer';$(id).onclick=e=>{const r=$(id).getBoundingClientRect();const o=CLICK[id]((e.clientX-r.left)/r.width*WH[id][0],(e.clientY-r.top)/r.height*WH[id][1]);if(o)set(o)}}
+function applyLang(){en=LANG==='en';applyI18n(TX);fill();refresh();stats();drawQuiz()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+const RAMP=[];function tick(dt){for(let i=RAMP.length-1;i>=0;i--){const r=RAMP[i];if(r.a==null)r.a=S[r.key];r.t+=dt;const k=Math.min(1,r.t/r.d);let v=r.a+(r.b-r.a)*(k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2);const sl=document.getElementById('r_'+r.key),sp=sl?+sl.step:0;if(sp&&k<1)v=+(Math.round(v/sp)*sp).toFixed(4);set({[r.key]:v});if(k>=1)RAMP.splice(i,1)}if(STEP&&STEP(dt)){draw();stats()}}
+let lastT=performance.now();function loop(now){const dt=Math.max(0,Math.min(0.05,(now-lastT)/1000));lastT=now;if(!window.__simManual)tick(dt);requestAnimationFrame(loop)}
+window.__sim={S,set,tick,refresh,ramp(key,b,d){RAMP.push({key,a:null,b,d,t:0})},vert(v){FV=!!v;refresh()},setLang(l){LANG=l;applyLang()},ro:()=>RO(),btn:k=>{const o=BTN[k]();if(o)set(o)},quiz:QZ,newQuiz,drawQuiz};
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if((innerWidth<640?1:0)!==VERT&&FV===null)refresh()},150)});matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>draw());
+newQuiz();applyLang();document.fonts&&document.fonts.ready.then(()=>draw());requestAnimationFrame(loop);
+
+})();</script></body></html>
