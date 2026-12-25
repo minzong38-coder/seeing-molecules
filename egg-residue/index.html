@@ -152,7 +152,7 @@ footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(
   </section>
 
   <section class="card" id="sec3">
-    <div class="card-h"><h2 data-i="c3H">3 · From peak area to concentration</h2><span class="sub" data-i="c3S">Egg extract suppresses ionisation, so the same amount gives a smaller peak. Prepare the standards in solvent or in blank egg extract, and see what the line reads.</span></div>
+    <div class="card-h"><h2 data-i="c3H">3 · From peak area to concentration</h2><span class="sub" data-i="c3S">In this example the egg extract suppresses ionisation, so the same amount gives a smaller peak. Prepare the standards in solvent or in blank egg extract, and see what the line reads.</span></div>
     <div class="controls first">
       <div class="ctl"><label for="rm" data-i="lM">Signal left in the matrix</label><input type="range" id="rm" min="40" max="120" step="1"><b id="vm"></b></div>
       <div class="ctl"><label data-i="lCal">Standards prepared in</label><div class="seg" id="cal"></div></div>
@@ -184,12 +184,12 @@ footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(
     <div class="card"><h3 data-i="e1H">Why look for two molecules</h3><p data-i="e1">A hen's liver oxidises the sulfoxide group of fipronil (S=O) to a sulfone (SO₂). In chicken liver extracts about 85% of the fipronil was converted. A method that looks only for fipronil misses the converted part.</p></div>
     <div class="card"><h3 data-i="e2H">What QuEChERS does</h3><p data-i="e2">Shake the egg with water and acetonitrile: proteins clump and the residues move into the acetonitrile. Salts separate the water from the acetonitrile, and PSA holds back fatty acids. What remains is a cleaner extract.</p></div>
     <div class="card"><h3 data-i="e3H">What recovery tells you</h3><p data-i="e3">Add a known amount to a blank egg, run the whole method and see how much comes back. Validation guidance asks for a mean recovery of 70–120% and a relative standard deviation of 20% or less. If it is low, improve the extraction before thinking about a correction.</p></div>
-    <div class="card"><h3 data-i="e4H">Matrix-matched calibration</h3><p data-i="e4">Co-eluting compounds compete with the analyte for charge and shrink its signal. Prepare the standards in blank egg extract, and standards and sample suffer the same suppression, so the reading comes back.</p></div>
+    <div class="card"><h3 data-i="e4H">Matrix-matched calibration</h3><p data-i="e4">Co-eluting compounds can shrink the signal, or sometimes raise it. Prepare the standards in blank egg extract, and standards and sample are affected in the same way, so the reading comes back.</p></div>
   </section>
 
   <section class="card simp">
     <h3 data-i="smH">What this model simplifies</h3>
-    <ul><li data-i="sm1">Added amounts, peak shapes, the reference ion ratio (0.60) and the matrix effect are illustrative.</li><li data-i="sm2">Fipronil and sulfone share one recovery and one matrix effect.</li><li data-i="sm3">Other fipronil products, such as the desulfinyl photoproduct, are not included.</li><li data-i="sm4">The extract volume is taken as exactly 10 mL, with no dilution during cleanup.</li></ul>
+    <ul><li data-i="sm1">Added amounts, peak shapes, the reference ion ratio (0.60) and the matrix effect are illustrative. Published egg methods report smaller effects: signals 7 to 14% higher (reference 4) or 4 to 8% lower (reference 6).</li><li data-i="sm2">Fipronil and sulfone share one recovery and one matrix effect.</li><li data-i="sm3">Other fipronil products, such as the desulfinyl photoproduct, are not included.</li><li data-i="sm4">The extract volume is taken as exactly 10 mL, with no dilution during cleanup.</li></ul>
   </section>
 
   <footer>
@@ -199,6 +199,7 @@ footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(
       <li>Anastassiades, M. et al. J. AOAC Int. 2003, 86, 412–431. <a href="https://doi.org/10.1093/jaoac/86.2.412">10.1093/jaoac/86.2.412</a></li>
       <li>Charalampous, A. C. et al. J. Chromatogr. B 2019, 121785. <a href="https://doi.org/10.1016/j.jchromb.2019.121785">10.1016/j.jchromb.2019.121785</a></li>
       <li>European Commission. SANTE/11312/2021, analytical quality control and method validation for pesticide residues.</li>
+      <li>Castilla-Fernández, D. et al. Microchem. J. 2021, 166, 106275. <a href="https://doi.org/10.1016/j.microc.2021.106275">10.1016/j.microc.2021.106275</a></li>
     </ol>
     <span><a href="../" data-i="hub">All Seeing Molecules simulations</a></span>
     <span data-i="ai">Made with AI assistance.</span>
@@ -224,14 +225,14 @@ lede:'在練習用的雞蛋裡加入已知量的芬普尼和它的代謝物芬�
 cH:'1 · 從蛋到報告值',cS:'上面的長條是加進蛋裡的量，下面是實驗室報告的量。單位 µg/kg，以芬普尼表示。',lPre:'練習樣品',lF:'加入的芬普尼',lS:'加入的芬普尼碸',lCnt:'實驗室測量',lR:'萃取回收率',lCor:'回收率校正',
 kT:'蛋裡的總量',kX:'報告的總量',kErr:'與真值的偏差',kShare:'碸占真值的比例',
 c2H:'2 · 這個峰真的是芬普尼嗎？',c2S:'同一個前驅離子的兩組離子對，比例必須維持不變。在 m/z 435 → 330 加上共沖提的干擾，看比例怎麼跑掉。',lI:'435 → 330 上的干擾',kRat:'離子比 250 / 330',kDev:'與標準品的偏差',kId:'身分確認',kBias:'芬普尼的偏差',
-c3H:'3 · 從峰面積到濃度',c3S:'蛋的萃取液會抑制游離，同樣的量訊號變小。選擇標準品配在溶劑裡，還是配在空白蛋萃取液裡，再看檢量線讀出多少。',lM:'基質中剩下的訊號',lCal:'標準品配在',kC:'萃取液實際濃度',kRd:'檢量線讀值',kBk:'換算回蛋裡',kMe:'基質效應',
+c3H:'3 · 從峰面積到濃度',c3S:'這個例子裡，蛋的萃取液抑制了游離，同樣的量訊號變小。選擇標準品配在溶劑裡，還是配在空白蛋萃取液裡，再看檢量線讀出多少。',lM:'基質中剩下的訊號',lCal:'標準品配在',kC:'萃取液實際濃度',kRd:'檢量線讀值',kBk:'換算回蛋裡',kMe:'基質效應',
 c4H:'4 · 挑戰',c4S:'從十題題庫抽五題，可以用上面的模擬器驗證答案。',
 fH:'圖背後的數字',fP:'碸比芬普尼重，兩者要相加，得先乘上分子量的比值，換成同一個基準。5 g 蛋用 10 mL 乙腈萃取，所以萃取液的 ng/mL 乘以 10、除以 5，就是蛋裡的 ng/g，也就是 µg/kg。基質效應以基質檢量線與溶劑檢量線的斜率比表示，100% 代表沒有影響。',
 e1H:'為什麼要找兩種分子',e1:'母雞的肝臟會把芬普尼的亞碸基（S=O）氧化成碸（SO₂）。在雞肝萃取物的實驗中，大約 85% 的芬普尼被轉換。只找芬普尼的方法，會漏掉已經轉換的那一份。',
 e2H:'QuEChERS 在做什麼',e2:'蛋加水和乙腈搖盪，蛋白質結塊，殘留物進到乙腈。加鹽讓水和乙腈分層，再用 PSA 抓住脂肪酸。最後得到比較乾淨的萃取液。',
 e3H:'回收率告訴你什麼',e3:'在空白蛋裡加入已知量，走完流程後看拿回多少。確效指引要求平均回收率 70 到 120%，相對標準偏差 20% 以內。偏低時先改善萃取，再考慮校正。',
-e4H:'基質匹配檢量線',e4:'共沖提的成分會和分析物搶著帶電，使訊號變小。把標準品配在空白蛋萃取液裡，標準品和樣品受到同樣的抑制，讀值就回到正確。',
-smH:'這個模型簡化了什麼',sm1:'加入量、峰形、參考離子比（0.60）與基質效應都是示意數值。',sm2:'芬普尼與碸使用同一個回收率與同一個基質效應。',sm3:'未納入芬普尼的其他產物，例如光分解產物去亞磺醯基芬普尼。',sm4:'假設萃取液體積正好 10 mL，淨化時沒有稀釋。',
+e4H:'基質匹配檢量線',e4:'共沖提的成分會讓訊號變小，有時反而變大。把標準品配在空白蛋萃取液裡，標準品和樣品受到同樣的影響，讀值就回到正確。',
+smH:'這個模型簡化了什麼',sm1:'加入量、峰形、參考離子比（0.60）與基質效應都是示意數值。文獻中的雞蛋方法影響較小：訊號增加 7～14%（文獻 4），或減少 4～8%（文獻 6）。',sm2:'芬普尼與碸使用同一個回收率與同一個基質效應。',sm3:'未納入芬普尼的其他產物，例如光分解產物去亞磺醯基芬普尼。',sm4:'假設萃取液體積正好 10 mL，淨化時沒有稀釋。',
 hub:'看見分子全部互動模擬',ai:'本頁由 AI 輔助製作。'}};
 const nm=o=>LANG==='en'?o.en:o.zh;
 const CF=437.15/453.15,R0=0.60,VOL=10,MASS=5;
