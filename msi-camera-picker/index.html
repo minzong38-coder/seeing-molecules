@@ -1,0 +1,235 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MALDI, DESI or SIMS imaging: choose the right method | Seeing Molecules</title>
+<meta name="description" content="Interactive simulation: choose detail size, molecular mass and sample limits to see whether MALDI, DESI or SIMS imaging fits, change the spot size on a strawberry slice, and compare how each method works. Includes a challenge mode.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+.stat .v.warn{color:var(--warn)}.stat .v.ok{color:var(--ok)}.stat .v.mid{color:var(--mid)}
+.btn.go{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn.go[disabled]{opacity:.45;cursor:default}
+.acts{display:flex;flex-wrap:wrap;gap:6px}
+.quiz{padding:14px 16px 18px}
+.qbox{display:flex;flex-direction:column;gap:10px}
+.qn{margin:0;font:500 12px/1 var(--mono);color:var(--muted);letter-spacing:.06em}
+.qq{margin:0;font:600 17px/1.45 var(--body)}
+.qrow{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.qfb{margin:0;padding:10px 12px;border-radius:8px;background:var(--chip)}
+.qfb.ok{border-left:4px solid #2a9d8f}.qfb.warn{border-left:4px solid #e76f51}
+.ctl b{font:600 14px var(--mono);min-width:9ch}
+@media(max-width:639px){.ctl{max-width:100%;flex-wrap:wrap}.ctl .seg{flex:0 1 auto;flex-wrap:wrap;max-width:100%}}
+a{overflow-wrap:anywhere}
+
+</style></head><body>
+<div class="wrap">
+<header><div class="t">
+<span class="eyebrow" data-i="x1">Seeing Molecules · Interactive simulation · MS Imaging</span>
+<h1 data-i="x2">Camera Picker: MALDI, DESI or SIMS</h1>
+<p class="lede" data-i="x3">Three instruments can photograph molecules. The right one depends on your question, not on the brand.</p>
+</div><div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div></header>
+<section class="card" id="sec1"><div class="card-h"><h2 data-i="x4">1 · Set your question</h2><span class="sub" data-i="x5">Colored zones are typical ranges from reviews. Your question is the star.</span></div>
+<div class="controls first"><div class="ctl"><label for="r_sm" data-i="x6">Detail size</label><input type="range" id="r_sm" data-k="sm" min="-0.3" max="3" step="0.05"><b id="v_sm"></b></div><div class="ctl"><label for="r_ms" data-i="x7">Molecular mass</label><input type="range" id="r_ms" data-k="ms" min="50" max="30000" step="50"><b id="v_ms"></b></div></div>
+<div class="controls"><div class="ctl"><label data-i="x8">Matrix coating</label><div class="seg" id="g_ct" data-k="ct"></div></div><div class="ctl"><label data-i="x9">Vacuum</label><div class="seg" id="g_vc" data-k="vc"></div></div></div>
+<div class="cv-scroll"><canvas id="cv1" role="img" aria-label="Map of spot size and mass for three imaging methods"></canvas></div>
+<div class="status"><div class="stat"><span class="k" data-i="x10">MALDI</span><span class="v" id="s_md"></span></div><div class="stat"><span class="k" data-i="x11">DESI</span><span class="v" id="s_ds"></span></div><div class="stat"><span class="k" data-i="x12">SIMS</span><span class="v" id="s_si"></span></div></div>
+</section>
+<section class="card" id="sec2"><div class="card-h"><h2 data-i="x13">2 · Take the picture</h2><span class="sub" data-i="x14">A strawberry slice, 20 mm across. Every square is one mass spectrum.</span></div>
+<div class="controls first"><div class="ctl"><label data-i="x15">Molecule</label><div class="seg" id="g_ion" data-k="ion"></div></div><div class="ctl"><label for="r_px" data-i="x16">Spot size</label><input type="range" id="r_px" data-k="px" min="2" max="3.4" step="0.05"><b id="v_px"></b></div></div>
+<div class="cv-scroll"><canvas id="cv2" role="img" aria-label="Strawberry slice and its ion image"></canvas></div>
+<div class="status"><div class="stat"><span class="k" data-i="x17">Spots in the image</span><span class="v" id="s_np"></span></div><div class="stat"><span class="k" data-i="x18">Seeds, about 1 mm</span><span class="v" id="s_se"></span></div><div class="stat"><span class="k" data-i="x19">Easy with</span><span class="v" id="s_wh"></span></div></div>
+</section>
+<section class="card" id="sec3"><div class="card-h"><h2 data-i="x20">3 · How each camera touches the sample</h2><span class="sub" data-i="x21">Same slice, three ways to lift out ions.</span></div>
+<div class="controls first"><div class="ctl"><label data-i="x22">Camera</label><div class="seg" id="g_cam" data-k="cam"></div></div></div>
+<div class="cv-scroll"><canvas id="cv3" role="img" aria-label="Laser, spray or ion beam hitting the slice"></canvas></div>
+<div class="status"><div class="stat"><span class="k" data-i="x23">Usual spot</span><span class="v" id="s_sp"></span></div><div class="stat"><span class="k" data-i="x24">Mass range</span><span class="v" id="s_mr"></span></div><div class="stat"><span class="k" data-i="x25">Preparation</span><span class="v" id="s_pr"></span></div></div>
+</section>
+<section class="card" id="sec4"><div class="card-h"><h2 data-i="x26">4 · Challenge</h2><span class="sub" data-i="x27">Five questions drawn from the bank. Use the simulator above to check your answer.</span></div><div class="quiz" id="quiz"></div></section>
+<section class="detail"><div class="card notes" id="notes"></div><section class="card formula"><h3 data-i="x28">Numbers behind the picture</h3><div class="row"><span class="eqb">spots = (width ÷ spot size) × (height ÷ spot size)</span><span class="eqb">spot size ≤ ½ of the smallest detail</span></div><p data-i="x29">A detail that is as small as one spot becomes a single square. Give it at least two or three squares.</p></section></section>
+<section class="explain"><div class="card"><h3 data-i="x30">Why does MALDI need a matrix?</h3><p data-i="x31">The crystals absorb the laser light and carry molecules into the gas phase. Without them, large molecules stay behind or break.</p></div><div class="card"><h3 data-i="x32">Why is DESI easy?</h3><p data-i="x33">The spray dissolves molecules from the surface in open air. Fresh leaves or cut fruit can go straight under it.</p></div><div class="card"><h3 data-i="x34">Why does SIMS break molecules?</h3><p data-i="x35">Each primary ion carries thousands of electronvolts, far more than a chemical bond. Cluster beams are gentler.</p></div><div class="card"><h3 data-i="x36">Is smaller always better?</h3><p data-i="x37">No. Smaller spots give fewer ions and take longer. That is the next episode.</p></div></section>
+<section class="card simp"><h3 data-i="x38">What this model simplifies</h3><ul><li data-i="x39">Zones on the map are typical values. Special instruments go beyond them; new MALDI systems reach about 5 µm.</li><li data-i="x40">Ion images are a teaching model that follows published patterns in strawberry. They are not measured data.</li><li data-i="x41">Atmospheric-pressure MALDI exists, so vacuum is not always needed for MALDI.</li><li data-i="x42">Sensitivity for each molecule also matters, but is not included here.</li></ul></section>
+<footer><ol><li>Buchberger, A. R.; DeLaney, K.; Johnson, J.; Li, L. Mass Spectrometry Imaging: A Review of Emerging Advancements and Future Insights. Anal. Chem. 2018, 90, 240–265. <a href="https://doi.org/10.1021/acs.analchem.7b04733">10.1021/acs.analchem.7b04733</a></li><li>Körber, A.; Anthony, I. G. M.; Heeren, R. M. A. Mass Spectrometry Imaging. Anal. Chem. 2025, 97, 15517–15549. <a href="https://doi.org/10.1021/acs.analchem.4c05249">10.1021/acs.analchem.4c05249</a></li><li>Typical ranges: Bioanalysis 2014, 6 (4), 525–540, Table 1. <a href="https://doi.org/10.4155/bio.13.341">10.4155/bio.13.341</a></li><li>Enomoto, H.; et al. Distribution Analysis of Anthocyanins, Sugars, and Organic Acids in Strawberry Fruits. J. Agric. Food Chem. 2018, 66, 4958–4965. <a href="https://doi.org/10.1021/acs.jafc.8b00853">10.1021/acs.jafc.8b00853</a></li></ol><span><a href="../" data-i="x43">All Seeing Molecules simulations</a></span><span data-i="x44">Made with AI assistance.</span></footer></div>
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+function mul(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const TX={en:{},zh:{"x1": "看見分子 · 互動模擬 · 質譜成像", "x2": "成像方法選擇器：MALDI、DESI 或 SIMS", "x3": "有三種儀器能替分子拍照。該選哪一種，要看你的問題。", "x4": "1 · 設定你的問題", "x5": "色塊是回顧論文裡的常見範圍，星號是你的問題。", "x6": "細節大小", "x7": "分子質量", "x8": "塗基質", "x9": "進真空", "x10": "MALDI", "x11": "DESI", "x12": "SIMS", "x13": "2 · 拍下影像", "x14": "20 mm 寬的草莓切片，每一格都是一張質譜圖。", "x15": "分子", "x16": "點的大小", "x17": "影像的點數", "x18": "種子，約 1 mm", "x19": "適合用", "x20": "3 · 每種相機怎麼碰觸樣品", "x21": "同一片樣品，三種帶出離子的方法。", "x22": "相機", "x23": "常見的點", "x24": "質量範圍", "x25": "準備工作", "x26": "4 · 挑戰", "x27": "從題庫抽五題，可以用上面的模擬器驗證答案。", "x28": "圖背後的數字", "x29": "細節如果和一個點一樣小，就只會剩一格。至少要留兩三格給它。", "x30": "為什麼 MALDI 需要基質？", "x31": "晶體吸收雷射的能量，把分子帶進氣相。沒有基質，大分子會留在原地或斷掉。", "x32": "為什麼 DESI 很方便？", "x33": "噴霧在空氣中把表面的分子溶出來，新鮮葉片或切開的水果可以直接測。", "x34": "為什麼 SIMS 會打碎分子？", "x35": "每個入射離子帶有數千電子伏特，遠大於化學鍵的能量。改用團簇離子會溫和一些。", "x36": "愈小愈好嗎？", "x37": "不是。點愈小，離子愈少，時間也愈長，下一集會說明。", "x38": "這個模型簡化了什麼", "x39": "地圖上的色塊是常見值，特殊儀器可以超越，新的 MALDI 系統可到約 5 µm。", "x40": "離子影像是依已發表的草莓分布製作的教學模型，不是實測數據。", "x41": "也有常壓 MALDI，所以 MALDI 不一定需要真空。", "x42": "每種分子的靈敏度也很重要，這裡沒有納入。", "x43": "看見分子全部互動模擬", "x44": "本頁由 AI 輔助製作。"}};const SEGS={"ct": [["yes", "allowed", "可以"], ["no", "not allowed", "不行"]], "vc": [["yes", "allowed", "可以"], ["no", "not allowed", "不行"]], "ion": [["red", "red pigment", "紅色素"], ["sugar", "sucrose", "蔗糖"], ["acid", "citric acid", "檸檬酸"], ["seed", "seed marker", "種子的標記分子"]], "cam": [["maldi", "MALDI", "MALDI"], ["desi", "DESI", "DESI"], ["sims", "SIMS", "SIMS"]]};const CVS={"cv1": [[1100, 460], [640, 600]], "cv2": [[1100, 480], [640, 560]], "cv3": [[1100, 420], [640, 560]]};
+const nm=o=>o==null?'':typeof o!=='object'?o:Array.isArray(o)?(LANG==='en'?o[0]:o[1]):LANG==='en'?o.en:o.zh;
+const sg=(d,n=0)=>(Math.abs(d)<0.5*10**-n?'0':(d<0?'−':'+')+Math.abs(d).toFixed(n));
+const pill=(c,t)=>`<span class="pill ${c}">${t}</span>`;
+let VERT=0,FV=null;const G2={},WH={};let ink,mut,grid,en=true;
+// drawing helpers
+// dark mode: blend a colour toward white until it stands out from the canvas (k = contrast wanted); light mode returns it unchanged
+const LFC={};let dark=false,cvHex='';
+function lum(h){return [1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(v=>v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0)}
+function lift(c,k=4.5){if(!dark||!/^#[0-9a-f]{6}$/i.test(c))return c;const id=c+k+cvHex;if(LFC[id])return LFC[id];const b=lum(cvHex);let o=c;for(let t=0;t<=1&&(lum(o)+.05)/(b+.05)<k;t+=.05)o='#'+[1,3,5].map(i=>{const v=parseInt(c.slice(i,i+2),16);return Math.round(v+(255-v)*t).toString(16).padStart(2,'0')}).join('');return LFC[id]=o}
+function T(x,s,X,Y,o={}){fnt(x,o.s||15,o.w||700,o.m);x.textAlign=o.a||'left';x.fillStyle=o.c?(o.on?o.c:lift(o.c)):ink;x.fillText(s,X,Y)}
+function L(x,p,c,w=2,dash){x.save();x.strokeStyle=c?(c==='#2b2d42'||c===grid?c:lift(c,3.2)):ink;x.lineWidth=w;x.lineJoin='round';x.lineCap='round';if(dash)x.setLineDash(dash);x.beginPath();p.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.stroke();x.restore()}
+function box(x,X,Y,w,h,f,s,r=10,lw=2){rr(x,X,Y,w,h,Math.min(r,w/2,h/2));if(f){x.fillStyle=f;x.fill()}if(s){x.strokeStyle=s;x.lineWidth=lw;x.stroke()}}
+// axes: returns X,Y mappers. o:{x,y,w,h,x0,x1,y0,y1,xt,yt,xl,yl,fx,fy}
+function AX(x,o){const X=v=>o.x+(v-o.x0)/(o.x1-o.x0)*o.w,Y=v=>o.y+o.h-(v-o.y0)/(o.y1-o.y0)*o.h;(o.xt||[]).forEach(v=>{L(x,[[X(v),o.y],[X(v),o.y+o.h]],grid,1);T(x,(o.fx||String)(v),X(v),o.y+o.h+20,{a:'center',c:mut,s:13,w:600,m:1})});(o.yt||[]).forEach(v=>{L(x,[[o.x,Y(v)],[o.x+o.w,Y(v)]],grid,1);T(x,(o.fy||String)(v),o.x-8,Y(v)+5,{a:'right',c:mut,s:13,w:600,m:1})});L(x,[[o.x,o.y],[o.x,o.y+o.h],[o.x+o.w,o.y+o.h]],ink,2);if(o.xl)T(x,o.xl,o.x+o.w/2,o.y+o.h+44,{a:'center',s:14});if(o.yl){x.save();x.translate(o.x-(o.yd||46),o.y+o.h/2);x.rotate(-Math.PI/2);T(x,o.yl,0,0,{a:'center',s:14});x.restore()}return{X,Y}}
+function PL(x,f,m,x0,x1,c,w=3,n=400,dash){const p=[];for(let i=0;i<=n;i++){const v=x0+(x1-x0)*i/n;p.push([m.X(v),m.Y(f(v))])}L(x,p,c,w,dash);return p}
+const S={},D={},ST={},CLICK={},FMT={},BTN={},EXTRA={};let NOTES=()=>[],BANK=[],RO=()=>({}),STEP=null;
+// strawberry slice model shared by film and page. u,v in [-1,1]
+const BR=y=>{const t=(y+1)/2;return t<=0||t>=1?0:.95*Math.pow(Math.sin(Math.PI*Math.pow(t*.985+.01,.62)),.72)};
+const ACH=[[-1,-.68],[1,-.62],[-1,-.36],[1,-.3],[-1,-.02],[1,.04],[-1,.32],[1,.38],[-1,.64],[1,.68]].map(q=>[q[0]*BR(q[1])*.985,q[1]]);
+function bReg(u,v){for(const a of ACH)if(Math.hypot(u-a[0],v-a[1])<.055)return'seed';const w=BR(v);if(!w)return'out';const r=Math.abs(u)/w;if(r>1)return'out';if((1-r)*w<.07)return'skin';if(v>-.8&&v<.6){if(Math.hypot(u/.085,(v+.1)/.4)<1)return'hole';const q=Math.pow(Math.sin(Math.PI*(v+.8)/1.4),.4)*.48;if(r<q)return'pith';if(r<q+.08)return'vasc'}return'flesh'}
+// relative amounts (teaching model, patterns after Enomoto 2018, 2020)
+const IONS={red:{out:0,skin:1,flesh:.5,vasc:.4,pith:.38,hole:.05,seed:.12},sugar:{out:0,skin:.45,flesh:.95,vasc:1,pith:.6,hole:.05,seed:.05},acid:{out:0,skin:1,flesh:.35,vasc:.25,pith:.15,hole:.03,seed:.05},chol:{out:0,skin:.2,flesh:.25,vasc:.4,pith:1,hole:.1,seed:.1},seed:{out:0,skin:.06,flesh:.03,vasc:.03,pith:.03,hole:0,seed:1},matrix:{out:.8,skin:.72,flesh:.7,vasc:.7,pith:.72,hole:.8,seed:.75}};
+const HOT=v=>{v=Math.max(0,Math.min(1,v));const s=[[24,16,52],[92,24,110],[190,48,84],[240,128,46],[252,226,120]],p=v*4,i=Math.min(3,Math.floor(p)),f=p-i;return'rgb('+s[i].map((c,j)=>Math.round(c+(s[i+1][j]-c)*f)).join(',')+')'};
+function bPath(x,X,Y,R){x.beginPath();for(let i=0;i<=60;i++){const v=-1+i/30;x.lineTo(X+BR(v)*R,Y+v*R)}for(let i=60;i>=0;i--){const v=-1+i/30;x.lineTo(X-BR(v)*R,Y+v*R)}x.closePath()}
+function berry(x,X,Y,R,cut=1){x.save();x.lineJoin='round';x.strokeStyle='#2b2d42';bPath(x,X,Y,R);x.fillStyle='#d6303f';x.fill();if(cut){x.save();x.clip();x.fillStyle='#f2838a';x.beginPath();for(let i=0;i<=40;i++){const v=-.93+i*.0455;x.lineTo(X+Math.max(0,BR(v)-.08)*R,Y+v*R)}for(let i=40;i>=0;i--){const v=-.93+i*.0455;x.lineTo(X-Math.max(0,BR(v)-.08)*R,Y+v*R)}x.fill();x.fillStyle='#fbd3d2';x.beginPath();for(let i=0;i<=30;i++){const v=-.8+i*1.4/30,q=Math.sin(Math.PI*i/30);x.lineTo(X+BR(v)*.48*R*Math.pow(q,.4),Y+v*R)}for(let i=30;i>=0;i--){const v=-.8+i*1.4/30,q=Math.sin(Math.PI*i/30);x.lineTo(X-BR(v)*.48*R*Math.pow(q,.4),Y+v*R)}x.closePath();x.fill();x.lineWidth=.022*R;x.strokeStyle='#fff3ee';x.stroke();for(const e of[-1,1])for(let i=0;i<5;i++){const v=-.5+i*.24;x.beginPath();x.moveTo(X+e*BR(v)*.48*R,Y+v*R);x.lineTo(X+e*BR(v+.12)*.88*R,Y+(v+.12)*R);x.lineWidth=.014*R;x.stroke()}x.fillStyle='#fff6f1';x.beginPath();x.ellipse(X,Y-.1*R,.085*R,.4*R,0,0,7);x.fill();x.restore()}x.strokeStyle='#2b2d42';x.lineWidth=.028*R;bPath(x,X,Y,R);x.stroke();const S0=cut?ACH:ACH.concat([[-.4,-.5],[0,-.62],[.4,-.45],[-.5,-.12],[-.1,-.2],[.35,-.08],[-.3,.2],[.12,.18],[-.05,.52],[.25,.45]]);for(const a of S0){x.beginPath();x.ellipse(X+a[0]*R,Y+a[1]*R,.036*R,.055*R,0,0,7);x.fillStyle='#f0cf6a';x.fill();x.lineWidth=.014*R;x.stroke()}for(let i=0;i<5;i++){x.save();x.translate(X,Y-.93*R);x.rotate((i-2)*.52);x.beginPath();x.moveTo(-.09*R,.05*R);x.quadraticCurveTo(-.13*R,-.22*R,0,-.34*R);x.quadraticCurveTo(.13*R,-.22*R,.09*R,.05*R);x.closePath();x.fillStyle=i%2?'#4f9a4a':'#3f8440';x.fill();x.lineWidth=.02*R;x.stroke();x.restore()}x.restore()}
+function sh0(i,j,s){let h=(i*374761393+j*668265263+s*2147483647)|0;h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296}
+// ion image: n pixels across; f(u,v)=amount 0..1 ; cnt = ions per full-signal pixel (0 = no noise); k = fraction of rows scanned
+function ionImg(x,X,Y,R,n,f,o={}){const p=2*R/n,k=o.k??1,N=n*n,upto=k*N,seed=o.seed||1;x.save();x.fillStyle=HOT(0);x.fillRect(X-R,Y-R,2*R,2*R);const ss=n<14?4:n<30?3:1;for(let j=0;j<n;j++){if(j*n>upto)break;for(let i=0;i<n;i++){if(j*n+i>upto)break;let a=0;for(let g=0;g<ss;g++)for(let h=0;h<ss;h++)a+=f((i+(g+.5)/ss)/n*2-1,(j+(h+.5)/ss)/n*2-1);a/=ss*ss;if(o.cnt){const m=a*o.cnt,z=Math.sqrt(-2*Math.log(sh0(i,j,seed)+1e-9))*Math.cos(6.283*sh0(j,i,seed+7));a=Math.max(0,Math.round(m+z*Math.sqrt(m)))/o.cnt}if(a>.004){x.fillStyle=HOT(a);x.fillRect(X-R+i*p,Y-R+j*p,p+.6,p+.6)}}}x.restore();x.lineWidth=o.lw||4;x.strokeStyle='#2b2d42';x.strokeRect(X-R,Y-R,2*R,2*R)}
+const amt=k=>(u,v)=>IONS[k][bReg(u,v)];
+
+Object.assign(S,{sm:2,ms:400,ct:'yes',vc:'yes',ion:'red',px:2,cam:'maldi'});
+const CM={maldi:['MALDI','#7a5cc4',10,50000],desi:['DESI','#2f86ad',100,2000],sims:['SIMS','#b07a16',.5,2000]},um=v=>{const u=Math.pow(10,v);return u>=1000?(u/1000).toFixed(1)+' mm':u>=100?Math.round(u/10)*10+' µm':u>=10?Math.round(u)+' µm':u.toFixed(1)+' µm'};
+FMT.sm=FMT.px=um;FMT.ms=v=>Math.round(v).toLocaleString('en-US')+' Da';
+const why=k=>{const m=CM[k],r=[];if(Math.pow(10,S.sm)<m[2]*(k==='sims'?1:1))r.push(en?'detail too small':'細節太小');if(S.ms>m[3])r.push(en?'too heavy':'分子太重');if(k==='maldi'&&S.ct==='no')r.push(en?'needs matrix':'需要基質');if(k!=='desi'&&S.vc==='no')r.push(en?'needs vacuum':'需要真空');return r};
+const vd=k=>{const r=why(k);return r.length?pill('warn',r[0]):pill('ok',en?'fits':'適合')};ST.md=()=>vd('maldi');ST.ds=()=>vd('desi');ST.si=()=>vd('sims');
+D.cv1=(x,W,H)=>{const V=VERT,m=AX(x,{x:V?96:120,y:30,w:W-(V?120:170),h:H-(V?100:90),x0:-.5,x1:3.1,y0:1.5,y1:5,xt:[0,1,2,3],yt:[2,3,4,4.7],fx:v=>['1 µm','10 µm','100 µm','1 mm'][v],fy:v=>({2:'100',3:'1,000',4:'10,000',4.7:'50,000'})[v],xl:en?'detail size':'細節大小',yl:en?'mass, Da':'質量，Da',yd:V?74:84});[['maldi',1,3.1],['desi',2,3.1],['sims',-.3,3.1]].forEach(q=>{const c=CM[q[0]],ok=!why(q[0]).length,X=m.X(q[1]),Y=m.Y(Math.log10(c[3])),h=m.Y(1.5)-Y;x.save();x.globalAlpha=ok?.34:.12;box(x,X,Y,m.X(q[2])-X,h,c[1],null,8,0);x.restore();L(x,[[X,m.Y(1.5)],[X,Y],[m.X(3.1),Y]],c[1],ok?5:2,ok?null:[8,8])});T(x,'MALDI',m.X(1)+16,m.Y(4.7)+34,{s:V?26:24,w:800,c:CM.maldi[1]});T(x,'SIMS',m.X(-.3)+14,m.Y(3.3)+32,{s:V?26:24,w:800,c:CM.sims[1]});T(x,'DESI',m.X(2)+14,m.Y(3.3)+32,{s:V?26:24,w:800,c:CM.desi[1]});const X=m.X(S.sm),Y=m.Y(Math.log10(S.ms));x.beginPath();for(let i=0;i<10;i++){const r=i%2?11:25,a=i*Math.PI/5-Math.PI/2;x.lineTo(X+r*Math.cos(a),Y+r*Math.sin(a))}x.closePath();x.fillStyle='#e9c46a';x.fill();x.lineWidth=3;x.strokeStyle='#2b2d42';x.stroke()};
+const NPX=()=>Math.max(4,Math.round(20000/Math.pow(10,S.px)));
+ST.np=()=>(NPX()*NPX()).toLocaleString('en-US');ST.se=()=>{const k=1000/Math.pow(10,S.px);return k>=2.5?pill('ok',en?'visible':'看得到'):k>=1.2?pill('mid',en?'blurry':'模糊'):pill('warn',en?'lost':'看不到')};ST.wh=()=>{const u=Math.pow(10,S.px);return en?(u<100?'MALDI, SIMS':'MALDI, DESI'):(u<100?'MALDI、SIMS':'MALDI、DESI')};
+D.cv2=(x,W,H)=>{const V=VERT,R=V?195:205,n=Math.min(200,NPX());if(V){berry(x,86,100,58);ionImg(x,400,258,218,n,amt(S.ion),{lw:4})}else{berry(x,250,H/2+10,R);ionImg(x,770,H/2,R+15,n,amt(S.ion),{lw:4});T(x,'→',500,H/2+12,{a:'center',s:50,w:800});T(x,um(S.px),500,H/2+60,{a:'center',s:26,w:800});}};
+let tt=0;STEP=dt=>{tt+=dt;return true};
+ST.sp=()=>({maldi:'30–50 µm',desi:en?'about 100 µm':'約 100 µm',sims:en?'0.5–1 µm, or less':'0.5–1 µm 或更小'})[S.cam];ST.mr=()=>({maldi:en?'up to 50,000 Da':'到 50,000 Da',desi:en?'up to 2,000 Da':'到 2,000 Da',sims:en?'up to 2,000 Da':'到 2,000 Da'})[S.cam];ST.pr=()=>({maldi:en?'matrix coating':'塗基質',desi:en?'almost none':'幾乎不用',sims:en?'flat, dry, vacuum':'平整、乾燥、真空'})[S.cam];
+D.cv3=(x,W,H)=>{const V=VERT,X=V?W/2:W*.36,Y=H-(V?130:90),k=S.cam,c=CM[k][1],s=V?1.25:1;box(x,X-230*s,Y,460*s,34,'#b9c7cf','#2b2d42',8,4);box(x,X-200*s,Y-30,400*s,32,'#f2838a','#2b2d42',8,4);const u=(tt*.8)%1;if(k==='maldi'){for(let i=0;i<44;i++)box(x,X-190*s+i*8.7*s,Y-46-6*sh0(i,1,2),9,15,'#fffdf6','#8d8473',2,1);if(u<.5)L(x,[[X-150*s,Y-280],[X,Y-50]],c,14*(1-u*1.6));box(x,X-230*s,Y-325,150,60,c,'#2b2d42',12,4);T(x,en?'laser':'雷射',X-230*s+75,Y-286,{a:'center',s:26,w:800,c:'#fff'})}else if(k==='desi'){x.save();x.translate(X-150*s,Y-260);x.rotate(.95);box(x,-90,-20,160,40,'#cfd8dc','#2b2d42',8,4);x.restore();for(let i=0;i<24;i++){const q=(i*.137+tt*.9)%1,d=(i%7-3)*10*q;ball(x,X-108*s+q*108*s+d,Y-205+q*165,6,c,'#2b2d42')}}else{box(x,X-55,Y-325,110,90,'#5b6470','#2b2d42',12,4);T(x,en?'ion gun':'離子槍',X,Y-272,{a:'center',s:24,w:800,c:'#fff'});for(let i=0;i<6;i++){const q=(i/6+tt)%1;ball(x,X,Y-228+q*190,8,'#e9c46a','#2b2d42')}}for(let i=0;i<9;i++){const q=(i/9+tt*.6)%1,a=-.25-.9*sh0(i,3,5);x.globalAlpha=Math.min(1,3*(1-q));ball(x,X+20+Math.cos(a)*q*230*s,Y-50+Math.sin(a)*q*230,k==='sims'?6:12,i%3?'#2a9d8f':'#d6303f','#2b2d42');x.globalAlpha=1}const t=({maldi:[['whole molecules','完整分子'],['small to very large','從小到很大']],desi:[['whole molecules','完整分子'],['open air, no coating','空氣中，不塗東西']],sims:[['atoms and fragments','原子和碎片'],['finest detail','細節最細']]})[k];T(x,nm(t[0]),V?W/2:W*.66,V?60:H*.4,{a:V?'center':'left',s:34,w:800,c});T(x,nm(t[1]),V?W/2:W*.66,V?104:H*.4+48,{a:V?'center':'left',s:28,w:700})};
+NOTES=()=>{const f=['maldi','desi','sims'].filter(k=>!why(k).length).map(k=>CM[k][0]);return[f.length?(en?`For this question, ${f.join(' and ')} can work.`:`這個問題可以用 ${f.join('、')}。`):(en?'No single method fits. Change the question, or combine two methods.':'沒有一種剛好適合。調整問題，或搭配兩種方法。'),en?`With ${um(S.px)} spots, the image has ${(NPX()*NPX()).toLocaleString('en-US')} mass spectra.`:`點的大小 ${um(S.px)} 時，這張影像有 ${(NPX()*NPX()).toLocaleString('en-US')} 張質譜圖。`,({maldi:en?'MALDI: the matrix takes the laser energy, so large molecules survive.':'MALDI：基質吸收雷射能量，大分子才能完整離開。',desi:en?'DESI: droplets dissolve molecules and splash them toward the inlet.':'DESI：液滴溶出分子，再濺向質譜入口。',sims:en?'SIMS: a tiny beam, but a hard hit.':'SIMS：離子束很細，但打得很用力。'})[S.cam]]};
+RO=()=>({PX:um(S.px),NP:(NPX()*NPX()).toLocaleString('en-US')});
+const q=(e,z,oe,oz,a,we,wz)=>({q:{en:e,zh:z},o:{en:oe,zh:oz},a,why:{en:we,zh:wz}});
+BANK=[q('One pixel in an ion image contains…','離子影像的一個像素裡有…',['one full mass spectrum','one molecule','one color only'],['一張完整質譜圖','一個分子','只有一種顏色'],0,'You choose the mass later.','要看哪個質量，之後再選。'),
+q('Which method needs a matrix coating?','哪種方法需要塗基質？',['MALDI','DESI','SIMS'],['MALDI','DESI','SIMS'],0,'The crystals absorb the laser.','晶體負責吸收雷射。'),
+q('Which one works on a fresh leaf in open air?','哪種可以在空氣中直接測新鮮葉片？',['DESI','SIMS','none'],['DESI','SIMS','都不行'],0,'The spray works at normal pressure.','噴霧在常壓下就能工作。'),
+q('You need details smaller than 1 µm. Choose…','要看小於 1 µm 的細節，選…',['SIMS','DESI','a camera phone'],['SIMS','DESI','手機相機'],0,'Ion beams focus very finely.','離子束可以聚得很細。'),
+q('You want a map of a 15 kDa protein. Choose…','想看 15 kDa 蛋白質的分布，選…',['MALDI','SIMS','DESI'],['MALDI','SIMS','DESI'],0,'It keeps heavy molecules whole.','它能讓重的分子保持完整。'),
+q('Why does SIMS break big molecules?','為什麼 SIMS 會打碎大分子？',['the primary ions hit very hard','the matrix is too thick','the air is too wet'],['入射離子能量很高','基質太厚','空氣太濕'],0,'Thousands of electronvolts per hit.','每次撞擊有數千電子伏特。'),
+q('A usual DESI spot is about…','常見的 DESI 點大約是…',['100 µm','1 nm','10 cm'],['100 µm','1 nm','10 cm'],0,'Good for whole slices.','適合看整片樣品。'),
+q('A seed is 1 mm wide. Which spot size shows its shape?','種子寬 1 mm，哪種點看得出形狀？',['100 µm','1 mm','5 mm'],['100 µm','1 mm','5 mm'],0,'Ten squares across the seed.','種子上有十格。'),
+q('A smart way to combine two methods is…','聰明的搭配是…',['quick overview, then zoom','zoom twice','never combine'],['先看全景再放大','放大兩次','絕不搭配'],0,'Save the slow method for the interesting corner.','把慢的方法留給有趣的角落。'),
+q('What should you decide first?','應該先決定什麼？',['the question','the instrument','the color scale'],['問題','儀器','色階'],0,'The question picks the camera.','問題會決定相機。')];
+
+const QZ={set:[],ord:[],i:0,score:0,sel:null,done:false,checked:false};
+function opts(B){return Array.isArray(B.o)?B.o:B.o[LANG]}
+function newQuiz(seed){const R=seed==null?Math.random:mul(seed),sh=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};const set=sh(BANK.map((_,i)=>i)).slice(0,5);Object.assign(QZ,{set,ord:set.map(b=>sh(opts(BANK[b]).map((_,i)=>i))),i:0,score:0,sel:null,done:false,checked:false});drawQuiz()}
+function drawQuiz(){const el=$('quiz');if(QZ.done){el.innerHTML=`<div class="qbox"><p class="qq">${en?'Score':'得分'}: ${QZ.score} / 5</p><p>${QZ.score===5?(en?'Perfect. You can explain every step.':'全對，每一步你都說得清楚。'):(en?'Review the cards below, then try another set.':'複習下方說明卡，再挑戰一組。')}</p><button class="btn go" type="button" id="qnew">${en?'New set':'再來一組'}</button></div>`;$('qnew').onclick=()=>newQuiz();return}
+ const B=BANK[QZ.set[QZ.i]],O=opts(B);
+ el.innerHTML=`<div class="qbox"><p class="qn">${en?'Question':'第'} ${QZ.i+1}${en?' of 5':' / 5 題'} · ${en?'score':'得分'} ${QZ.score}</p><p class="qq">${nm(B.q)}</p><div class="qrow"><div class="acts">${QZ.ord[QZ.i].map(i=>`<button type="button" class="btn" data-v="${i}" aria-pressed="${QZ.sel===i}">${O[i]}</button>`).join('')}</div></div><div class="qrow"><button class="btn go" type="button" id="qchk" ${QZ.sel!==null?'':'disabled'}>${QZ.checked?(en?'Next':'下一題'):(en?'Check':'對答案')}</button></div>${QZ.checked?`<p class="qfb ${QZ.ok?'ok':'warn'}">${QZ.ok?(en?'Correct. ':'答對了。'):(en?'Not quite. Answer: ':'再想想。答案：')+O[B.a]+(en?'. ':'。')}${nm(B.why)}</p>`:''}</div>`;
+ el.querySelectorAll('[data-v]').forEach(b=>{if(QZ.sel===+b.dataset.v){b.style.background='var(--accent)';b.style.color='var(--accent-fg)'}b.onclick=()=>{if(QZ.checked)return;QZ.sel=+b.dataset.v;drawQuiz()}});
+ $('qchk').onclick=()=>{if(!QZ.checked){QZ.ok=QZ.sel===B.a;if(QZ.ok)QZ.score++;QZ.checked=true}else{QZ.i++;QZ.sel=null;QZ.checked=false;if(QZ.i>=5)QZ.done=true}drawQuiz()}}
+function fill(){for(const k in SEGS){const e=$('g_'+k);e.innerHTML=SEGS[k].map(([v,a,b])=>`<button type="button" data-v="${v}" aria-pressed="${String(S[k])===String(v)}">${en?a:(b??a)}</button>`).join('');e.querySelectorAll('button').forEach(b=>b.onclick=()=>{const v=b.dataset.v;pick(k,v);e.querySelector(`[data-v="${v}"]`).focus()})}}
+function pick(k,v){const o={[k]:typeof S[k]==='number'?+v:v};set(EXTRA[k]?Object.assign(o,EXTRA[k](o[k])||{}):o)}
+document.querySelectorAll('input[data-k]').forEach(e=>e.oninput=()=>pick(e.dataset.k,+e.value));
+document.querySelectorAll('[data-b]').forEach(e=>e.onclick=()=>{const o=BTN[e.dataset.b]();if(o)set(o)});
+function draw(){ink=css('--cv-ink');mut=css('--cv-muted');grid=css('--cv-grid');cvHex=css('--cv').trim();dark=lum(cvHex)<.2;for(const id in CVS){const x=G2[id],[w,h]=WH[id];x.clearRect(0,0,w,h);x.fillStyle=css('--cv');x.fillRect(0,0,w,h);D[id](x,w,h)}}
+function stats(){for(const k in ST)$('s_'+k).innerHTML=ST[k]();document.querySelectorAll('input[data-k]').forEach(e=>{const k=e.dataset.k;e.value=S[k];$('v_'+k).textContent=(FMT[k]||String)(S[k])});$('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${NOTES().map(s=>`<li>${s}</li>`).join('')}</ul>`}
+function set(o){Object.assign(S,o);fill();draw();stats()}
+function refresh(){const v=FV!==null?FV:innerWidth<640;VERT=v?1:0;for(const id in CVS){WH[id]=CVS[id][VERT];G2[id]=setup($(id),...WH[id]);$(id).style.minWidth=v?'0':'720px'}draw()}
+for(const id in CLICK){$(id).style.cursor='pointer';$(id).onclick=e=>{const r=$(id).getBoundingClientRect();const o=CLICK[id]((e.clientX-r.left)/r.width*WH[id][0],(e.clientY-r.top)/r.height*WH[id][1]);if(o)set(o)}}
+function applyLang(){en=LANG==='en';applyI18n(TX);fill();refresh();stats();drawQuiz()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+const RAMP=[];function tick(dt){for(let i=RAMP.length-1;i>=0;i--){const r=RAMP[i];if(r.a==null)r.a=S[r.key];r.t+=dt;const k=Math.min(1,r.t/r.d);let v=r.a+(r.b-r.a)*(k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2);const sl=document.getElementById('r_'+r.key),sp=sl?+sl.step:0;if(sp&&k<1)v=+(Math.round(v/sp)*sp).toFixed(4);set({[r.key]:v});if(k>=1)RAMP.splice(i,1)}if(STEP&&STEP(dt)){draw();stats()}}
+let lastT=performance.now();function loop(now){const dt=Math.max(0,Math.min(0.05,(now-lastT)/1000));lastT=now;if(!window.__simManual)tick(dt);requestAnimationFrame(loop)}
+window.__sim={S,set,tick,refresh,ramp(key,b,d){RAMP.push({key,a:null,b,d,t:0})},vert(v){FV=!!v;refresh()},setLang(l){LANG=l;applyLang()},ro:()=>RO(),btn:k=>{const o=BTN[k]();if(o)set(o)},quiz:QZ,newQuiz,drawQuiz};
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if((innerWidth<640?1:0)!==VERT&&FV===null)refresh()},150)});matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>draw());
+newQuiz();applyLang();document.fonts&&document.fonts.ready.then(()=>draw());requestAnimationFrame(loop);
+
+})();</script></body></html>

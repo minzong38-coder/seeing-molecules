@@ -1,0 +1,222 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Top-down proteomics | Seeing Molecules</title>
+<meta name="description" content="Interactive simulation: compare cutting a protein with weighing it whole, find a hidden acetyl group on ubiquitin by moving the break point, and see how size changes top-down sequence coverage. Includes a challenge mode.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+.stat .v.warn{color:var(--warn)}.stat .v.ok{color:var(--ok)}.stat .v.mid{color:var(--mid)}
+.btn.go{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn.go[disabled]{opacity:.45;cursor:default}
+.acts{display:flex;flex-wrap:wrap;gap:6px}
+.quiz{padding:14px 16px 18px}
+.qbox{display:flex;flex-direction:column;gap:10px}
+.qn{margin:0;font:500 12px/1 var(--mono);color:var(--muted);letter-spacing:.06em}
+.qq{margin:0;font:600 17px/1.45 var(--body)}
+.qrow{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.qfb{margin:0;padding:10px 12px;border-radius:8px;background:var(--chip)}
+.qfb.ok{border-left:4px solid #2a9d8f}.qfb.warn{border-left:4px solid #e76f51}
+.ctl b{font:600 14px var(--mono);min-width:9ch}
+@media(max-width:639px){.ctl{max-width:100%;flex-wrap:wrap}.ctl .seg{flex:0 1 auto;flex-wrap:wrap;max-width:100%}}
+a{overflow-wrap:anywhere}
+
+</style></head><body>
+<div class="wrap">
+<header><div class="t">
+<span class="eyebrow" data-i="x1">Seeing Molecules · Interactive simulation · Structural MS</span>
+<h1 data-i="x2">Whole Protein Lab</h1>
+<p class="lede" data-i="x3">Don't cut it. Weigh it whole, break it once, and look for the jump.</p>
+</div><div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div></header>
+<section class="card" id="sec1"><div class="card-h"><h2 data-i="x4">1 · Cut or whole?</h2><span class="sub" data-i="x5">Two samples with the same two tags. Only the arrangement is different.</span></div>
+<div class="controls first"><div class="ctl"><label data-i="x6">Sample</label><div class="seg" id="g_sm" data-k="sm"></div></div><div class="ctl"><label data-i="x7">Measure</label><div class="seg" id="g_vw" data-k="vw"></div></div></div>
+<div class="cv-scroll"><canvas id="cv1" role="img" aria-label="Molecules in the sample and the masses that are measured"></canvas></div>
+<div class="status"><div class="stat"><span class="k" data-i="x8">Signals seen</span><span class="v" id="s_sg"></span></div><div class="stat"><span class="k" data-i="x9">Tell the samples apart?</span><span class="v" id="s_td"></span></div></div>
+</section>
+<section class="card" id="sec2"><div class="card-h"><h2 data-i="x10">2 · Find the hidden tag</h2><span class="sub" data-i="x11">Ubiquitin, 76 amino acids. Break after number n, and weigh the front piece.</span></div>
+<div class="controls first"><div class="ctl"><label data-i="x12">Mystery</label><div class="seg" id="g_my" data-k="my"></div></div><div class="ctl"><label for="r_cut" data-i="x13">Break after</label><input type="range" id="r_cut" data-k="cut" min="1" max="75" step="1"><b id="v_cut"></b></div></div>
+<div class="cv-scroll"><canvas id="cv2" role="img" aria-label="Ubiquitin sequence with a break point and the extra mass of the front piece"></canvas></div>
+<div class="status"><div class="stat"><span class="k" data-i="x14">Front piece should be</span><span class="v" id="s_bm"></span></div><div class="stat"><span class="k" data-i="x15">You measure</span><span class="v" id="s_ob"></span></div><div class="stat"><span class="k" data-i="x16">Extra mass</span><span class="v" id="s_sh"></span></div></div>
+</section>
+<section class="card" id="sec3"><div class="card-h"><h2 data-i="x17">3 · Why size matters</h2><span class="sub" data-i="x18">More places to break means less signal for each piece.</span></div>
+<div class="controls first"><div class="ctl"><label for="r_kd" data-i="x19">Protein size</label><input type="range" id="r_kd" data-k="kd" min="5" max="80" step="1"><b id="v_kd"></b></div><div class="ctl"><label for="r_sc" data-i="x20">Scans added together</label><input type="range" id="r_sc" data-k="sc" min="1" max="400" step="1"><b id="v_sc"></b></div></div>
+<div class="cv-scroll"><canvas id="cv3" role="img" aria-label="Sequence coverage against protein size"></canvas></div>
+<div class="status"><div class="stat"><span class="k" data-i="x21">Steps read</span><span class="v" id="s_cv"></span></div><div class="stat"><span class="k" data-i="x22">Places to break</span><span class="v" id="s_ps"></span></div><div class="stat"><span class="k" data-i="x23">Verdict</span><span class="v" id="s_vd"></span></div></div>
+</section>
+<section class="card" id="sec4"><div class="card-h"><h2 data-i="x24">4 · Challenge</h2><span class="sub" data-i="x25">Five questions drawn from the bank. Use the simulator above to check your answer.</span></div><div class="quiz" id="quiz"></div></section>
+<section class="detail"><div class="card notes" id="notes"></div><section class="card formula"><h3 data-i="x26">Numbers behind the picture</h3><div class="row"><span class="eqb">front piece (b) = sum of residues</span><span class="eqb">back piece (y) = sum of residues + 18.011</span><span class="eqb">acetyl = +42.011   phosphate = +79.966</span></div><p data-i="x27">Masses are for the neutral lightest isotope. The first n and the last 76 − n amino acids always add up to the whole protein.</p></section></section>
+<section class="explain"><div class="card"><h3 data-i="x28">What is a proteoform?</h3><p data-i="x29">One exact version of a protein: its sequence plus every modification it carries.</p></div><div class="card"><h3 data-i="x30">Why break only once?</h3><p data-i="x31">A second break gives inner pieces with neither end. They are hard to place.</p></div><div class="card"><h3 data-i="x32">Why electrons?</h3><p data-i="x33">Collisions often knock a fragile phosphate off first. An electron breaks the backbone and leaves the tag.</p></div><div class="card"><h3 data-i="x34">Is bottom-up wrong?</h3><p data-i="x35">No. It is fast, sensitive, and covers thousands of proteins. It answers a different question.</p></div></section>
+<section class="card simp"><h3 data-i="x36">What this model simplifies</h3><ul><li data-i="x37">Only front pieces are shown in section 2. Real spectra also contain back pieces, several charges and isotope peaks.</li><li data-i="x38">The coverage curve is a teaching model, not a prediction for a real instrument.</li><li data-i="x39">The tag positions in the mysteries were chosen for practice.</li></ul></section>
+<footer><ol><li>Toby, T. K.; Fornelli, L.; Kelleher, N. L. Progress in Top-Down Proteomics and the Analysis of Proteoforms. Annu. Rev. Anal. Chem. 2016, 9, 499–519. <a href="https://doi.org/10.1146/annurev-anchem-071015-041550">10.1146/annurev-anchem-071015-041550</a></li><li>Smith, L. M.; Kelleher, N. L. Proteoform: A Single Term Describing Protein Complexity. Nat. Methods 2013, 10, 186–187. <a href="https://doi.org/10.1038/nmeth.2369">10.1038/nmeth.2369</a></li></ol><span><a href="../" data-i="x40">All Seeing Molecules simulations</a></span><span data-i="x41">Made with AI assistance.</span></footer></div>
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+function mul(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const TX={en:{},zh:{"x1": "看見分子 · 互動模擬 · 結構質譜", "x2": "完整蛋白質實驗室", "x3": "不切開。整個秤、打斷一次，再找質量跳高的地方。", "x4": "1 · 切開或完整？", "x5": "兩個樣品有同樣的兩種標籤，只有排列不同。", "x6": "樣品", "x7": "測量方式", "x8": "看到的訊號", "x9": "分得出兩個樣品嗎？", "x10": "2 · 找出藏起來的標籤", "x11": "泛素，76 個胺基酸。從第 n 個後面斷開，秤前面那一段。", "x12": "謎題", "x13": "從第幾個後面斷開", "x14": "前段預期質量", "x15": "實際量到", "x16": "多出的質量", "x17": "3 · 為什麼大小重要", "x18": "能斷的地方越多，每種碎片分到的訊號越少。", "x19": "蛋白質大小", "x20": "疊加的掃描次數", "x21": "讀到的階數", "x22": "能斷的位置", "x23": "結論", "x24": "4 · 挑戰", "x25": "從題庫抽五題，可以用上面的模擬器驗證答案。", "x26": "圖背後的數字", "x27": "這裡用中性分子、最輕同位素的質量。前 n 個和後 76 − n 個胺基酸，加起來一定是完整的蛋白質。", "x28": "什麼是蛋白質變形體（proteoform）？", "x29": "蛋白質的一個確切版本：序列加上它帶的所有修飾。", "x30": "為什麼只打斷一次？", "x31": "再斷一次會產生不含頭尾的內部碎片，很難對位置。", "x32": "為什麼用電子？", "x33": "碰撞常先把脆弱的磷酸根撞掉；電子打斷骨架，標籤留在原位。", "x34": "由下而上錯了嗎？", "x35": "沒有錯。它快、靈敏，又能涵蓋幾千種蛋白質，只是回答的問題不同。", "x36": "這個模型簡化了什麼", "x37": "第二部分只畫前段碎片，真實圖譜還有後段碎片、多種電荷和同位素峰。", "x38": "涵蓋率曲線是教學模型，不是真實儀器的預測。", "x39": "謎題中的標籤位置是為練習設定的。", "x40": "看見分子全部互動模擬", "x41": "本頁由 AI 輔助製作。"}};const SEGS={"sm": [["same", "both tags on one chain", "兩個標籤在同一條鏈"], ["apart", "one tag on each chain", "每條鏈各一個標籤"]], "vw": [["cut", "cut into pieces", "切成片段"], ["whole", "whole", "完整"]], "my": [["a", "A", "A"], ["b", "B", "B"], ["c", "C", "C"]]};const CVS={"cv1": [[1100, 440], [640, 570]], "cv2": [[1100, 460], [640, 565]], "cv3": [[1100, 400], [640, 500]]};
+const nm=o=>o==null?'':typeof o!=='object'?o:Array.isArray(o)?(LANG==='en'?o[0]:o[1]):LANG==='en'?o.en:o.zh;
+const sg=(d,n=0)=>(Math.abs(d)<0.5*10**-n?'0':(d<0?'−':'+')+Math.abs(d).toFixed(n));
+const pill=(c,t)=>`<span class="pill ${c}">${t}</span>`;
+let VERT=0,FV=null;const G2={},WH={};let ink,mut,grid,en=true;
+// drawing helpers
+// dark mode: blend a colour toward white until it stands out from the canvas (k = contrast wanted); light mode returns it unchanged
+const LFC={};let dark=false,cvHex='';
+function lum(h){return [1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(v=>v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0)}
+function lift(c,k=4.5){if(!dark||!/^#[0-9a-f]{6}$/i.test(c))return c;const id=c+k+cvHex;if(LFC[id])return LFC[id];const b=lum(cvHex);let o=c;for(let t=0;t<=1&&(lum(o)+.05)/(b+.05)<k;t+=.05)o='#'+[1,3,5].map(i=>{const v=parseInt(c.slice(i,i+2),16);return Math.round(v+(255-v)*t).toString(16).padStart(2,'0')}).join('');return LFC[id]=o}
+function T(x,s,X,Y,o={}){fnt(x,o.s||15,o.w||700,o.m);x.textAlign=o.a||'left';x.fillStyle=o.c?(o.on?o.c:lift(o.c)):ink;x.fillText(s,X,Y)}
+function L(x,p,c,w=2,dash){x.save();x.strokeStyle=c?(c==='#2b2d42'||c===grid?c:lift(c,3.2)):ink;x.lineWidth=w;x.lineJoin='round';x.lineCap='round';if(dash)x.setLineDash(dash);x.beginPath();p.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.stroke();x.restore()}
+function box(x,X,Y,w,h,f,s,r=10,lw=2){rr(x,X,Y,w,h,Math.min(r,w/2,h/2));if(f){x.fillStyle=f;x.fill()}if(s){x.strokeStyle=s;x.lineWidth=lw;x.stroke()}}
+// axes: returns X,Y mappers. o:{x,y,w,h,x0,x1,y0,y1,xt,yt,xl,yl,fx,fy}
+function AX(x,o){const X=v=>o.x+(v-o.x0)/(o.x1-o.x0)*o.w,Y=v=>o.y+o.h-(v-o.y0)/(o.y1-o.y0)*o.h;(o.xt||[]).forEach(v=>{L(x,[[X(v),o.y],[X(v),o.y+o.h]],grid,1);T(x,(o.fx||String)(v),X(v),o.y+o.h+20,{a:'center',c:mut,s:13,w:600,m:1})});(o.yt||[]).forEach(v=>{L(x,[[o.x,Y(v)],[o.x+o.w,Y(v)]],grid,1);T(x,(o.fy||String)(v),o.x-8,Y(v)+5,{a:'right',c:mut,s:13,w:600,m:1})});L(x,[[o.x,o.y],[o.x,o.y+o.h],[o.x+o.w,o.y+o.h]],ink,2);if(o.xl)T(x,o.xl,o.x+o.w/2,o.y+o.h+44,{a:'center',s:14});if(o.yl){x.save();x.translate(o.x-(o.yd||46),o.y+o.h/2);x.rotate(-Math.PI/2);T(x,o.yl,0,0,{a:'center',s:14});x.restore()}return{X,Y}}
+function PL(x,f,m,x0,x1,c,w=3,n=400,dash){const p=[];for(let i=0;i<=n;i++){const v=x0+(x1-x0)*i/n;p.push([m.X(v),m.Y(f(v))])}L(x,p,c,w,dash);return p}
+const S={},D={},ST={},CLICK={},FMT={},BTN={},EXTRA={};let NOTES=()=>[],BANK=[],RO=()=>({}),STEP=null;
+// top-down model: ubiquitin, 76 residues
+const UB='MQIFVKTLTGKTITLEVEPSDTIENVKAKIQDKEGIPPDQQRLIFAGKQLEDGRTLSDYNIQKESTLHLVLRLRGG';
+const RM={G:57.02146,A:71.03711,S:87.03203,P:97.05276,V:99.06841,T:101.04768,L:113.08406,I:113.08406,N:114.04293,D:115.02694,Q:128.05858,K:128.09496,E:129.04259,M:131.04049,H:137.05891,F:147.06841,R:156.10111,Y:163.06333};
+const bM=n=>{let s=0;for(let i=0;i<n;i++)s+=RM[UB[i]];return s},yM=n=>{let s=18.01056;for(let i=76-n;i<76;i++)s+=RM[UB[i]];return s},UBM=yM(76);
+const AC='#e76f51',PH='#7a5cc4',NC='#8fc4e6',CC='#a9cfc4';
+
+Object.assign(S,{sm:'same',vw:'cut',my:'a',cut:20,kd:9,sc:50});const SITE={a:48,b:11,c:63},seen={a:{},b:{},c:{}};
+const bd=(x,X,Y,n,d,r,c)=>{L(x,[[X,Y],[X+(n-1)*d,Y]],'#2b2d42',r*.6);for(let i=0;i<n;i++)ball(x,X+i*d,Y,r,typeof c==='function'?c(i):c,'#2b2d42')},tg=(x,X,Y,s,c,r)=>{L(x,[[X,Y],[X,Y-r*2.2]],'#2b2d42',4);ball(x,X,Y-r*2.6,r,c,'#2b2d42');T(x,s,X,Y-r*2.6+r*.36,{a:'center',s:r,w:800,c:'#fff'})};
+ST.sg=()=>S.vw==='cut'?(en?'4 pieces':'4 種片段'):'2';ST.td=()=>S.vw==='cut'?pill('warn',en?'no, they look the same':'分不出來，看起來一樣'):pill('ok',en?'yes':'可以');
+D.cv1=(x,W,H)=>{const V=VERT,sm=S.sm==='same',X=V?90:60,d=V?33:27,r=V?14:12;[[1,sm?1:0],[sm?0:0,sm?0:1]].forEach((q,i)=>{const Y=(V?100:150)+i*(V?110:130);const A=i===0,Pp=sm?i===0:i===1;bd(x,X,Y,15,d,r,CC);if(A)tg(x,X+4*d,Y,'Ac',AC,r*1.45);if(Pp)tg(x,X+10*d,Y,'P',PH,r*1.45)});const X2=V?40:570,Y2=V?290:40,W2=W-X2-(V?30:40),H2=V?H-Y2-80:H-130;if(S.vw==='whole'){const m=AX(x,{x:X2,y:Y2,w:W2,h:H2,x0:8520,x1:8730,y0:0,y1:1.25,xt:[8565,8607,8645,8687],yt:[],xl:en?'mass of the whole protein, Da':'完整蛋白質的質量，Da'});(sm?[[8565,'+0','#8d8473'],[8687,'+122','#1d6b6b']]:[[8607,'+42',AC],[8645,'+80',PH]]).forEach(q=>{const a=m.X(q[0]);x.fillStyle=q[2];x.fillRect(a-6,m.Y(1),12,m.Y(0)-m.Y(1));T(x,q[1],a,m.Y(1)-10,{a:'center',s:28,w:800,c:q[2]})})}else{const n=7,dd=V?34:28,rr_=V?14:12;[[0,0,0],[1,0,1],[0,1,0],[1,1,2]].forEach(q=>{const a=X2+(V?20:20)+q[0]*(V?300:240),b=Y2+(V?70:110)+q[1]*(V?95:120);bd(x,a,b,n,dd,rr_,CC);if(q[2]===1)tg(x,a+4*dd-dd,b,'Ac',AC,rr_*1.45);if(q[2]===2)tg(x,a+3*dd,b,'P',PH,rr_*1.45)});T(x,en?'the same four pieces, both samples':'兩個樣品都是這四種片段',X2+W2/2,H-24,{a:'center',s:V?24:25,w:800,c:'#c4502f'})}};
+const sf=()=>S.cut>=SITE[S.my]?42.0106:0,c2=v=>v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});FMT.cut=v=>String(v);ST.bm=()=>c2(bM(S.cut))+' Da';ST.ob=()=>c2(bM(S.cut)+sf())+' Da';ST.sh=()=>sf()?pill('warn','+42.01'):pill('ok','+0.00');
+D.cv2=(x,W,H)=>{const V=VERT,p=V?13:19,d=V?45:53,r=V?18:21,Y0=V?70:56,dy=V?58:68,X0=(W-(p-1)*d)/2,rows=Math.ceil(76/p);seen[S.my][S.cut]=sf();for(let i=0;i<76;i++){const X=X0+(i%p)*d,Y=Y0+Math.floor(i/p)*dy,f=i<S.cut,done=S.cut===SITE[S.my]&&i===S.cut-1&&seen[S.my][S.cut-1]===0;x.save();if(!f)x.globalAlpha=.45;ball(x,X,Y,r,done?AC:f?NC:'#ddd6c4','#2b2d42');T(x,UB[i],X,Y+r*.36,{a:'center',s:r*1.05,w:800,on:1,c:done?'#fff':'#2b2d42'});x.restore();if(i===S.cut-1)L(x,[[X+d/2,Y-dy*.42],[X+d/2,Y+dy*.42]],'#c0392b',6);if((i+1)%10===0)T(x,String(i+1),X,Y+r+17,{a:'center',s:15,w:700,c:mut})}const by=Y0+rows*dy+(V?28:20),BW=W-2*X0;for(let n=1;n<76;n++){const X=X0+(n-1)*BW/75,s=seen[S.my][n];if(s!==undefined){x.fillStyle=s?AC:'#5fa9d6';const h=s?40:14;x.fillRect(X,by+44-h,BW/75-1.5,h)}}L(x,[[X0,by+46],[X0+BW,by+46]],ink,4);const cx=X0+(S.cut-.5)*BW/75;L(x,[[cx,by+50],[cx-9,by+66],[cx+9,by+66],[cx,by+50]],'#c0392b',4);T(x,en?'extra mass of each piece you tried':'你試過的每一段，多了多少質量',W/2,by+(V?98:88),{a:'center',s:V?22:20,w:700,c:mut})};
+const pl=()=>Math.round(S.kd*1000/112)-1,cov=(k,sc)=>{const n=k*1000/112;return .97/(1+Math.pow(n/(270*Math.pow(sc/50,.42)),2.2))};FMT.kd=v=>v+' kDa';ST.cv=()=>Math.round(100*cov(S.kd,S.sc))+'%';ST.ps=()=>String(pl());ST.vd=()=>{const c=cov(S.kd,S.sc);return c>.7?pill('ok',en?'reads well':'讀得很好'):c>.35?pill('mid',en?'gaps in the middle':'中間有空缺'):pill('warn',en?'cut it instead':'改用切的比較好')};
+D.cv3=(x,W,H)=>{const V=VERT,m=AX(x,{x:V?80:110,y:V?90:80,w:W-(V?110:170),h:H-(V?180:155),x0:5,x1:80,y0:0,y1:1.05,xt:[10,30,50,80],yt:[0,.5,1],fy:v=>v*100+'%',xl:en?'protein size, kDa':'蛋白質大小，kDa',yl:en?'steps read':'讀到的階數',yd:V?60:74}),g=[];for(let k=5;k<=80;k+=.5)g.push([m.X(k),m.Y(cov(k,S.sc))]);L(x,g,'#1d6b6b',6);const c=cov(S.kd,S.sc);ball(x,m.X(S.kd),m.Y(c),12,'#e76f51','#2b2d42');T(x,Math.round(100*c)+'%',m.X(S.kd)+(S.kd>62?-18:18),m.Y(c)-16,{a:S.kd>62?'right':'left',s:30,w:800,c:'#c4502f'});const n=60,X0=V?40:110,w=(W-X0-(V?30:60))/n;for(let i=0;i<n;i++){const e=1-Math.min(i,n-1-i)/(n/2);box(x,X0+i*w,20,w-1.5,34,e>=1-c?'#5fb88a':'#4a4a58',null,2,0)}};
+NOTES=()=>[S.vw==='cut'?(en?'After cutting, both samples give the same four pieces.':'切開之後，兩個樣品都得到同樣的四種片段。'):S.sm==='same'?(en?'+122 means both tags are on one molecule.':'+122 代表兩個標籤在同一個分子上。'):(en?'+42 and +80 separately: one tag on each molecule.':'+42 和 +80 分開出現：每個分子各一個標籤。'),en?`The first ${S.cut} amino acids are ${sf()?'42 Da heavier than expected. The tag is inside.':'normal. The tag must come later.'}`:`前 ${S.cut} 個胺基酸${sf()?'比預期重 42 Da，標籤就在裡面。':'質量正常，標籤在更後面。'}`,en?`A ${S.kd} kDa protein has about ${pl()} places to break.`:`${S.kd} kDa 的蛋白質大約有 ${pl()} 個能斷的位置。`];
+RO=()=>({CT:String(S.cut),SH:sf()?'+42':'+0'});
+const q=(e,z,oe,oz,a,we,wz)=>({q:{en:e,zh:z},o:{en:oe,zh:oz},a,why:{en:we,zh:wz}});
+BANK=[q('Top-down means…','由上而下的意思是…',['the protein stays whole','cut first, then weigh','start with the heaviest'],['蛋白質保持完整','先切再秤','從最重的開始'],0,'It is broken only inside the instrument.','只在儀器裡才打斷。'),
+q('Acetyl adds about…','乙醯基大約增加…',['42 Da','80 Da','138 Da'],['42 Da','80 Da','138 Da'],0,'42.011 Da.','42.011 Da。'),
+q('A whole protein is 122 Da heavier. It may carry…','完整蛋白質重了 122 Da，可能帶…',['an acetyl and a phosphate','two acetyls','two phosphates'],['一個乙醯基和一個磷酸根','兩個乙醯基','兩個磷酸根'],0,'42 + 80 = 122.','42 + 80 = 122。'),
+q('First 20 normal, first 21 is +42. The tag is on…','前 20 個正常，前 21 個 +42，標籤在…',['21','20','22'],['21','20','22'],0,'The mass jumps at that step.','質量在那一階跳高。'),
+q('What is lost when a protein is cut?','切開蛋白質會失去什麼？',['which tags were together','all of the sequence','the mass of each piece'],['哪些標籤原本在一起','全部的序列','每段的質量'],0,'Pieces do not remember their neighbors.','片段不記得原本的鄰居。'),
+q('One exact version of a protein is a…','蛋白質的一個確切版本叫做…',['proteoform','peptide','polymer'],['蛋白質變形體（proteoform）','胜肽','聚合物'],0,'Sequence plus all modifications.','序列加上所有修飾。'),
+q('Why are large proteins hard?','大的蛋白質為什麼難？',['the signal is split over many pieces','they have no mass','they never fly'],['訊號被很多碎片分掉','它們沒有質量','它們飛不起來'],0,'Each piece gets less.','每種碎片分到的更少。'),
+q('Which method keeps a fragile phosphate best?','哪個方法最能留住脆弱的磷酸根？',['ETD','strong CID','boiling'],['ETD','強力 CID','煮沸'],0,'An electron breaks the backbone.','電子打斷的是骨架。'),
+q('Why is high resolution needed?','為什麼需要高解析度？',['to read the charge from isotope peaks','to make it faster','to heat the sample'],['從同位素峰讀出電荷','為了更快','為了加熱樣品'],0,'The spacing is 1 ÷ charge.','間距是 1 ÷ 電荷數。'),
+q('You want to identify thousands of proteins today. Start with…','今天要鑑定幾千種蛋白質，先用…',['bottom-up','top-down','no instrument'],['由下而上','由上而下','不用儀器'],0,'Peptides are easier and faster.','胜肽比較容易也比較快。')];
+
+const QZ={set:[],ord:[],i:0,score:0,sel:null,done:false,checked:false};
+function opts(B){return Array.isArray(B.o)?B.o:B.o[LANG]}
+function newQuiz(seed){const R=seed==null?Math.random:mul(seed),sh=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};const set=sh(BANK.map((_,i)=>i)).slice(0,5);Object.assign(QZ,{set,ord:set.map(b=>sh(opts(BANK[b]).map((_,i)=>i))),i:0,score:0,sel:null,done:false,checked:false});drawQuiz()}
+function drawQuiz(){const el=$('quiz');if(QZ.done){el.innerHTML=`<div class="qbox"><p class="qq">${en?'Score':'得分'}: ${QZ.score} / 5</p><p>${QZ.score===5?(en?'Perfect. You can explain every step.':'全對，每一步你都說得清楚。'):(en?'Review the cards below, then try another set.':'複習下方說明卡，再挑戰一組。')}</p><button class="btn go" type="button" id="qnew">${en?'New set':'再來一組'}</button></div>`;$('qnew').onclick=()=>newQuiz();return}
+ const B=BANK[QZ.set[QZ.i]],O=opts(B);
+ el.innerHTML=`<div class="qbox"><p class="qn">${en?'Question':'第'} ${QZ.i+1}${en?' of 5':' / 5 題'} · ${en?'score':'得分'} ${QZ.score}</p><p class="qq">${nm(B.q)}</p><div class="qrow"><div class="acts">${QZ.ord[QZ.i].map(i=>`<button type="button" class="btn" data-v="${i}" aria-pressed="${QZ.sel===i}">${O[i]}</button>`).join('')}</div></div><div class="qrow"><button class="btn go" type="button" id="qchk" ${QZ.sel!==null?'':'disabled'}>${QZ.checked?(en?'Next':'下一題'):(en?'Check':'對答案')}</button></div>${QZ.checked?`<p class="qfb ${QZ.ok?'ok':'warn'}">${QZ.ok?(en?'Correct. ':'答對了。'):(en?'Not quite. Answer: ':'再想想。答案：')+O[B.a]+(en?'. ':'。')}${nm(B.why)}</p>`:''}</div>`;
+ el.querySelectorAll('[data-v]').forEach(b=>{if(QZ.sel===+b.dataset.v){b.style.background='var(--accent)';b.style.color='var(--accent-fg)'}b.onclick=()=>{if(QZ.checked)return;QZ.sel=+b.dataset.v;drawQuiz()}});
+ $('qchk').onclick=()=>{if(!QZ.checked){QZ.ok=QZ.sel===B.a;if(QZ.ok)QZ.score++;QZ.checked=true}else{QZ.i++;QZ.sel=null;QZ.checked=false;if(QZ.i>=5)QZ.done=true}drawQuiz()}}
+function fill(){for(const k in SEGS){const e=$('g_'+k);e.innerHTML=SEGS[k].map(([v,a,b])=>`<button type="button" data-v="${v}" aria-pressed="${String(S[k])===String(v)}">${en?a:(b??a)}</button>`).join('');e.querySelectorAll('button').forEach(b=>b.onclick=()=>{const v=b.dataset.v;pick(k,v);e.querySelector(`[data-v="${v}"]`).focus()})}}
+function pick(k,v){const o={[k]:typeof S[k]==='number'?+v:v};set(EXTRA[k]?Object.assign(o,EXTRA[k](o[k])||{}):o)}
+document.querySelectorAll('input[data-k]').forEach(e=>e.oninput=()=>pick(e.dataset.k,+e.value));
+document.querySelectorAll('[data-b]').forEach(e=>e.onclick=()=>{const o=BTN[e.dataset.b]();if(o)set(o)});
+function draw(){ink=css('--cv-ink');mut=css('--cv-muted');grid=css('--cv-grid');cvHex=css('--cv').trim();dark=lum(cvHex)<.2;for(const id in CVS){const x=G2[id],[w,h]=WH[id];x.clearRect(0,0,w,h);x.fillStyle=css('--cv');x.fillRect(0,0,w,h);D[id](x,w,h)}}
+function stats(){for(const k in ST)$('s_'+k).innerHTML=ST[k]();document.querySelectorAll('input[data-k]').forEach(e=>{const k=e.dataset.k;e.value=S[k];$('v_'+k).textContent=(FMT[k]||String)(S[k])});$('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${NOTES().map(s=>`<li>${s}</li>`).join('')}</ul>`}
+function set(o){Object.assign(S,o);fill();draw();stats()}
+function refresh(){const v=FV!==null?FV:innerWidth<640;VERT=v?1:0;for(const id in CVS){WH[id]=CVS[id][VERT];G2[id]=setup($(id),...WH[id]);$(id).style.minWidth=v?'0':'720px'}draw()}
+for(const id in CLICK){$(id).style.cursor='pointer';$(id).onclick=e=>{const r=$(id).getBoundingClientRect();const o=CLICK[id]((e.clientX-r.left)/r.width*WH[id][0],(e.clientY-r.top)/r.height*WH[id][1]);if(o)set(o)}}
+function applyLang(){en=LANG==='en';applyI18n(TX);fill();refresh();stats();drawQuiz()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+const RAMP=[];function tick(dt){for(let i=RAMP.length-1;i>=0;i--){const r=RAMP[i];if(r.a==null)r.a=S[r.key];r.t+=dt;const k=Math.min(1,r.t/r.d);let v=r.a+(r.b-r.a)*(k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2);const sl=document.getElementById('r_'+r.key),sp=sl?+sl.step:0;if(sp&&k<1)v=+(Math.round(v/sp)*sp).toFixed(4);set({[r.key]:v});if(k>=1)RAMP.splice(i,1)}if(STEP&&STEP(dt)){draw();stats()}}
+let lastT=performance.now();function loop(now){const dt=Math.max(0,Math.min(0.05,(now-lastT)/1000));lastT=now;if(!window.__simManual)tick(dt);requestAnimationFrame(loop)}
+window.__sim={S,set,tick,refresh,ramp(key,b,d){RAMP.push({key,a:null,b,d,t:0})},vert(v){FV=!!v;refresh()},setLang(l){LANG=l;applyLang()},ro:()=>RO(),btn:k=>{const o=BTN[k]();if(o)set(o)},quiz:QZ,newQuiz,drawQuiz};
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if((innerWidth<640?1:0)!==VERT&&FV===null)refresh()},150)});matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>draw());
+newQuiz();applyLang();document.fonts&&document.fonts.ready.then(()=>draw());requestAnimationFrame(loop);
+
+})();</script></body></html>

@@ -9,15 +9,15 @@
    To add a category: append to CATS. To add a simulation: append to SIMS with cat + group. */
 :root{
   --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
-  --accent:#1d7484; --accent2:#d9822b; --ytbg:#a85a12; --chip:#e7f1f2; --sep:#6a8f3a; --sepchip:#edf3e4; --prep:#8a4f7d; --prepchip:#f3e8f0; --org:#b5651d; --orgchip:#f6ebe0; --case:#7a5a00; --casechip:#f7efd2; --dv:#6b5b95; --dvchip:#ece8f4; --ta:#a0522d; --tachip:#f5e9e1; --ec:#3d6fb0; --ecchip:#e6eef8; --eq:#2a8a6e; --eqchip:#e3f2ec;
+  --accent:#1d7484; --accent2:#d9822b; --ytbg:#a85a12; --chip:#e7f1f2; --sep:#6a8f3a; --sepchip:#edf3e4; --prep:#8a4f7d; --prepchip:#f3e8f0; --org:#b5651d; --orgchip:#f6ebe0; --chipm:#1f4fa3; --chipmchip:#e5ecf8; --case:#7a5a00; --casechip:#f7efd2; --dv:#6b5b95; --dvchip:#ece8f4; --ta:#a0522d; --tachip:#f5e9e1; --ec:#3d6fb0; --ecchip:#e6eef8; --eq:#2a8a6e; --eqchip:#e3f2ec;
   --display:"Fraunces",Georgia,"Noto Sans TC",serif; --body:"Inter","Noto Sans TC",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
-  --accent:#5cc2d4; --accent2:#f0a65a; --ytbg:#f0a65a; --chip:#203840; --sep:#a6cf72; --sepchip:#26331d; --prep:#d99ac8; --prepchip:#3a2535; --org:#f0b07a; --orgchip:#3a2a1d; --case:#e9c46a; --casechip:#33290f; --dv:#b3a6d6; --dvchip:#2a2438; --ta:#e0a07a; --tachip:#3a261c; --ec:#8fb4e8; --ecchip:#1e2a3a; --eq:#7fd1b5; --eqchip:#1d3229; color-scheme:dark}}
+  --accent:#5cc2d4; --accent2:#f0a65a; --ytbg:#f0a65a; --chip:#203840; --sep:#a6cf72; --sepchip:#26331d; --prep:#d99ac8; --prepchip:#3a2535; --org:#f0b07a; --orgchip:#3a2a1d; --chipm:#8fb0ea; --chipmchip:#1b2740; --case:#e9c46a; --casechip:#33290f; --dv:#b3a6d6; --dvchip:#2a2438; --ta:#e0a07a; --tachip:#3a261c; --ec:#8fb4e8; --ecchip:#1e2a3a; --eq:#7fd1b5; --eqchip:#1d3229; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
-  --accent:#5cc2d4; --accent2:#f0a65a; --ytbg:#f0a65a; --chip:#203840; --sep:#a6cf72; --sepchip:#26331d; --prep:#d99ac8; --prepchip:#3a2535; --org:#f0b07a; --orgchip:#3a2a1d; --case:#e9c46a; --casechip:#33290f; --dv:#b3a6d6; --dvchip:#2a2438; --ta:#e0a07a; --tachip:#3a261c; --ec:#8fb4e8; --ecchip:#1e2a3a; --eq:#7fd1b5; --eqchip:#1d3229; color-scheme:dark}
+  --accent:#5cc2d4; --accent2:#f0a65a; --ytbg:#f0a65a; --chip:#203840; --sep:#a6cf72; --sepchip:#26331d; --prep:#d99ac8; --prepchip:#3a2535; --org:#f0b07a; --orgchip:#3a2a1d; --chipm:#8fb0ea; --chipmchip:#1b2740; --case:#e9c46a; --casechip:#33290f; --dv:#b3a6d6; --dvchip:#2a2438; --ta:#e0a07a; --tachip:#3a261c; --ec:#8fb4e8; --ecchip:#1e2a3a; --eq:#7fd1b5; --eqchip:#1d3229; color-scheme:dark}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font:16px/1.6 var(--body);overflow-x:clip}
 html[lang="zh-Hant"] body{line-height:1.7}
@@ -122,7 +122,10 @@ const CATS = [
       {id:"ims", en:"Ion mobility", zh:"離子遷移率"},
       {id:"icp", en:"ICP-MS", zh:"ICP-MS 元素分析"},
       {id:"prot", en:"Proteomics workflow", zh:"蛋白質體學流程"},
-      {id:"met", en:"Metabolomics", zh:"代謝體與脂質體"} ] },
+      {id:"met", en:"Metabolomics", zh:"代謝體與脂質體"},
+      {id:"msi", en:"MS imaging", zh:"質譜成像"},
+      {id:"str", en:"Structural MS", zh:"結構質譜"},
+      {id:"sims", en:"Secondary ion MS (SIMS)", zh:"二次離子質譜 SIMS"} ] },
   { id:"sep", color:"var(--sep)", chip:"var(--sepchip)",
     en:{name:"Separation", text:"Why molecules travel at different speeds: liquid and gas chromatography, and capillary electrophoresis."},
     zh:{name:"分離", text:"分子為什麼跑得快慢不同：液相層析、氣相層析與毛細管電泳。"},
@@ -182,7 +185,12 @@ const CATS = [
     en:{name:"Real-World Cases", text:"One real problem per page: what was at stake, how it was analysed and how far the numbers can be trusted."},
     zh:{name:"應用案例", text:"每頁一個真實問題：當時的處境、怎麼分析，以及數字能信到什麼程度。"},
     groups:[
-      {id:"food", en:"Food safety", zh:"食品安全"} ] }
+      {id:"food", en:"Food safety", zh:"食品安全"} ] },
+  { id:"chip", color:"var(--chipm)", chip:"var(--chipmchip)",
+    en:{name:"Microchips & Biosensors", text:"Chemistry in channels as thin as a hair: calm flow, droplets, test strips and sensors."},
+    zh:{name:"微流體與生物感測", text:"頭髮般細的通道裡的化學：層流、液滴、試紙與感測器。"},
+    groups:[
+      {id:"chip", en:"Flow, droplets and sensors", zh:"流動、液滴與感測"} ] }
 ];
 
 // ---- Simulations: add one object per new page. bi:true = page has its own English/Chinese switch. ----
@@ -823,7 +831,55 @@ const SIMS = [
     zh:{name:"優格菌實驗室", full:"從培養皿到名字：MALDI-TOF", text:"把優格稀釋到可以數菌落，和圖譜庫比對，再看看要挑幾個菌落才找得到少見的菌種。附挑戰模式。", tags:["優格", "細菌", "MALDI-TOF", "菌落", "圖譜庫"]} },
   { cat:"case", group:"food", url:A+"iodine-species-lab/", added:"2026-12", bi:true,
     en:{name:"Iodine Species Lab", full:"Speciation of iodine in seaweed", text:"Compare kelp and nori with ICP-MS alone and with ion chromatography, count iodine atoms, and check if the named forms add up to the total. Challenge mode included.", tags:["iodine", "speciation", "ICP-MS", "ion chromatography", "seaweed"]},
-    zh:{name:"碘物種實驗室", full:"海藻中碘的物種分析", text:"用 ICP-MS 單獨測量或接上離子層析，比較海帶和海苔，數碘原子，再檢查已知形式加起來對不對得上總量。附挑戰模式。", tags:["碘", "物種分析", "ICP-MS", "離子層析", "海藻"]} }
+    zh:{name:"碘物種實驗室", full:"海藻中碘的物種分析", text:"用 ICP-MS 單獨測量或接上離子層析，比較海帶和海苔，數碘原子，再檢查已知形式加起來對不對得上總量。附挑戰模式。", tags:["碘", "物種分析", "ICP-MS", "離子層析", "海藻"]} },
+  { cat:"ms", group:"msi", url:A+"msi-camera-picker/", added:"2026-12", bi:true,
+    en:{name:"Imaging Camera Picker", full:"MALDI, DESI or SIMS imaging", text:"Set the detail size, the mass and what your sample can take, and see which imaging method fits. Then change the spot size on a strawberry slice. Challenge mode included.", tags:["MS imaging", "MALDI", "DESI", "SIMS", "spatial resolution"]},
+    zh:{name:"成像方法選擇器", full:"MALDI、DESI 或 SIMS 成像", text:"設定細節大小、質量與樣品條件，看哪種成像方法適合，再改變草莓切片上點的大小。附挑戰模式。", tags:["質譜成像", "MALDI", "DESI", "SIMS", "空間解析度"]} },
+  { cat:"ms", group:"msi", url:A+"msi-pixel-size/", added:"2026-12", bi:true,
+    en:{name:"Pixel Lab", full:"Spatial resolution, scan time and signal", text:"Change the pixel size of a molecular image and watch detail, scan time and noise change together. Find the sweet spot, and compare laser spot and step. Challenge mode included.", tags:["MS imaging", "spatial resolution", "pixel size", "scan time", "noise"]},
+    zh:{name:"像素實驗室", full:"空間解析度、掃描時間與訊號", text:"改變分子影像的像素大小，同時看細節、掃描時間和雜訊，找出甜蜜點，並比較光點與步距。附挑戰模式。", tags:["質譜成像", "空間解析度", "像素大小", "掃描時間", "雜訊"]} },
+  { cat:"ms", group:"msi", url:A+"msi-molecule-id/", added:"2026-12", bi:true,
+    en:{name:"Molecule ID Lab", full:"Exact mass, isotope images and decoys", text:"A glowing peak has a mass, not a name. Close the mass window, compare isotope images, spot noise and matrix, and count decoys. Challenge mode included.", tags:["MS imaging", "exact mass", "isotope pattern", "false discovery rate", "isomers"]},
+    zh:{name:"分子身分實驗室", full:"精確質量、同位素影像與誘餌（decoy）", text:"發亮的峰只有質量，沒有名字。縮小質量窗口、比較同位素影像、認出雜訊和基質，再數誘餌。附挑戰模式。", tags:["質譜成像", "精確質量", "同位素圖樣", "錯誤發現率", "同分異構物"]} },
+  { cat:"ms", group:"msi", url:A+"msi-signal-correction/", added:"2026-12", bi:true,
+    en:{name:"Fix the Picture", full:"Ion suppression, normalization, internal standard", text:"A brighter color is not always more. Break a strawberry image with suppression and uneven matrix, then repair it by dividing three ways. Challenge mode included.", tags:["MS imaging", "ion suppression", "normalization", "TIC", "internal standard"]},
+    zh:{name:"影像訊號校正室", full:"離子抑制、正規化與內標準品", text:"顏色亮不一定比較多。先用離子抑制和不均勻基質弄壞影像，再用三種除法修回來。附挑戰模式。", tags:["質譜成像", "離子抑制", "正規化", "總訊號", "內標準品"]} },
+  { cat:"ms", group:"str", url:A+"native-spray-lab/", added:"2026-12", bi:true,
+    en:{name:"Native Spray Lab", full:"Native mass spectrometry of a protein complex", text:"Bring hemoglobin into the vacuum in one piece. Change pH and methanol, count charges from two peaks, and tune the collision energy. Challenge mode included.", tags:["native MS", "protein complex", "hemoglobin", "charge state", "ESI"]},
+    zh:{name:"原態噴灑實驗室", full:"蛋白質複合體的原態質譜（native MS）", text:"把血紅素完整帶進真空。改變 pH 與甲醇，用兩根峰算電荷，再調整碰撞能量。附挑戰模式。", tags:["原態質譜", "蛋白質複合體", "血紅素", "電荷態", "電灑游離"]} },
+  { cat:"ms", group:"str", url:A+"charge-state-shape/", added:"2026-12", bi:true,
+    en:{name:"Protein Unfolding Lab", full:"Charge states and protein shape", text:"Lower the pH and watch a protein go from ball to string. Count its charges, compare with a droplet, and find two shapes in one tube. Challenge mode included.", tags:["charge state", "protein folding", "ESI", "Rayleigh limit", "cytochrome c"]},
+    zh:{name:"蛋白質展開實驗室", full:"電荷態與蛋白質形狀", text:"把 pH 調低，看蛋白質從球變成繩子。數電荷、和水滴比較，找出一支試管裡的兩種形狀。附挑戰模式。", tags:["電荷態", "蛋白質摺疊", "電灑游離", "瑞利極限", "細胞色素 c"]} },
+  { cat:"ms", group:"str", url:A+"heavy-water-lab/", added:"2026-12", bi:true,
+    en:{name:"Heavy Water Lab", full:"Hydrogen-deuterium exchange MS (HDX-MS)", text:"Soak a protein in heavy water and see which parts swap first. Test the quench, then find where a partner sits. Challenge mode included.", tags:["HDX-MS", "deuterium", "protein dynamics", "binding site", "back exchange"]},
+    zh:{name:"重水交換實驗室", full:"氫氘交換質譜 HDX-MS", text:"把蛋白質泡進重水，看哪裡先換。測試停止條件，再找出夥伴坐在哪裡。附挑戰模式。", tags:["氫氘交換", "重水", "蛋白質動態", "結合位置", "回交換"]} },
+  { cat:"ms", group:"str", url:A+"molecular-ruler-lab/", added:"2026-12", bi:true,
+    en:{name:"Molecular Ruler Lab", full:"Crosslinking mass spectrometry (XL-MS)", text:"Pick two lysines and see if a crosslinker reaches. Find the tied pair by mass, then test three shapes. Challenge mode included.", tags:["crosslinking", "XL-MS", "lysine", "distance", "protein complex"]},
+    zh:{name:"分子尺實驗室", full:"交聯質譜 XL-MS", text:"選兩個離胺酸，看交聯劑搆不搆得到。用質量找出綁在一起的片段，再檢驗三種形狀。附挑戰模式。", tags:["交聯質譜", "離胺酸", "距離", "蛋白質複合體", "結構"]} },
+  { cat:"ms", group:"str", url:A+"whole-protein-lab/", added:"2026-12", bi:true,
+    en:{name:"Whole Protein Lab", full:"Top-down proteomics", text:"Compare cutting with weighing whole. Move the break point along ubiquitin until the mass jumps by 42. Challenge mode included.", tags:["top-down", "proteoform", "intact protein", "acetylation", "ubiquitin"]},
+    zh:{name:"完整蛋白質實驗室", full:"由上而下蛋白質體學", text:"比較切開和完整秤重的差別。沿著泛素移動斷裂位置，直到質量跳高 42。附挑戰模式。", tags:["由上而下", "蛋白質變形體", "完整蛋白質", "乙醯化", "泛素"]} },
+  { cat:"ms", group:"sims", url:A+"ion-impact-lab/", added:"2026-12", bi:true,
+    en:{name:"Ion Impact Lab", full:"Sputtering and secondary ions (SIMS)", text:"Hit a surface with one atom or a C60 ball, count what flies off, and see where whole molecules come from. Challenge mode included.", tags:["SIMS", "sputtering", "C60", "secondary ion", "surface"]},
+    zh:{name:"離子撞擊實驗室", full:"濺射與二次離子（SIMS）", text:"用單一原子或 C60 球撞表面，數一數飛出多少，看看完整分子從哪裡來。附挑戰模式。", tags:["SIMS", "濺射", "C60", "二次離子", "表面"]} },
+  { cat:"ms", group:"sims", url:A+"static-limit-lab/", added:"2026-12", bi:true,
+    en:{name:"Static Limit Lab", full:"Static and dynamic SIMS", text:"Drop ions on a surface like rain, see when to stop, trade current for time, and dig on purpose. Challenge mode included.", tags:["static SIMS", "dynamic SIMS", "ion dose", "surface", "damage"]},
+    zh:{name:"靜態極限實驗室", full:"靜態與動態 SIMS", text:"讓離子像雨一樣落在表面，看看什麼時候該停，用電流換時間，再故意往下挖。附挑戰模式。", tags:["靜態 SIMS", "動態 SIMS", "離子劑量", "表面", "損傷"]} },
+  { cat:"ms", group:"sims", url:A+"depth-profile-lab/", added:"2026-12", bi:true,
+    en:{name:"Depth Profile Lab", full:"SIMS depth profile of strengthened glass", text:"Soak glass in hot potassium salt, dig a crater with an ion beam, and keep the walls out of the data. Challenge mode included.", tags:["depth profile", "ion exchange", "potassium", "phone glass", "diffusion"]},
+    zh:{name:"縱深分析實驗室", full:"強化玻璃的 SIMS 縱深分析", text:"把玻璃泡在熱鉀鹽裡，用離子束挖坑，再排除坑壁的訊號。附挑戰模式。", tags:["縱深分析", "離子交換", "鉀", "手機玻璃", "擴散"]} },
+  { cat:"chip", group:"chip", url:A+"two-streams-lab/", added:"2026-12", bi:true,
+    en:{name:"Two Streams Lab", full:"Laminar flow and diffusion", text:"Two streams run side by side in a channel as thin as a hair. Change width and speed until they mix. Challenge mode included.", tags:["microfluidics", "laminar flow", "Reynolds number", "diffusion", "mixing"]},
+    zh:{name:"兩股水流實驗室", full:"層流與擴散", text:"兩股水流在和頭髮一樣細的通道裡並排流動。改變寬度和流速，直到它們混好。附挑戰模式。", tags:["微流體", "層流", "雷諾數", "擴散", "混合"]} },
+  { cat:"chip", group:"chip", url:A+"test-line-lab/", added:"2026-12", bi:true,
+    en:{name:"Test Line Lab", full:"Lateral flow immunoassay", text:"Run a test strip, zoom in on the antibody sandwich, and see the line fade when there is too much target. Challenge mode included.", tags:["lateral flow", "gold nanoparticles", "antibody", "hook effect", "control line"]},
+    zh:{name:"試紙線條實驗室", full:"側流免疫分析", text:"讓試紙跑一次，放大看抗體三明治，並觀察目標太多時線怎麼變淡。附挑戰模式。", tags:["側流免疫分析", "奈米金", "抗體", "鉤狀效應", "控制線"]} },
+  { cat:"chip", group:"chip", url:A+"droplet-maker-lab/", added:"2026-12", bi:true,
+    en:{name:"Droplet Maker Lab", full:"Droplet microfluidics", text:"Set the oil and water flow at a T junction, count nanoliter test tubes, and load cells at random. Challenge mode included.", tags:["droplet", "T junction", "single cell", "Poisson", "digital counting"]},
+    zh:{name:"液滴製造實驗室", full:"液滴微流體", text:"在 T 型通道調整油和水的流量，數一數奈升試管，再隨機裝入細胞。附挑戰模式。", tags:["液滴", "T 型通道", "單細胞", "卜瓦松分布", "數位計數"]} },
+  { cat:"chip", group:"chip", url:A+"binding-curve-lab/", added:"2026-12", bi:true,
+    en:{name:"Binding Curve Lab", full:"Surface plasmon resonance (SPR)", text:"Flow a sample over gold, wash it, read how fast molecules come and go, and find KD. Challenge mode included.", tags:["SPR", "KD", "kinetics", "antibody", "label free"]},
+    zh:{name:"結合曲線實驗室", full:"表面電漿共振（SPR）", text:"讓樣品流過金表面再沖洗，讀出分子來得多快、留多久，並找出 KD。附挑戰模式。", tags:["SPR", "KD", "動力學", "抗體", "免標記"]} }
 ];
 
 const UI = {

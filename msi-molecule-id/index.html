@@ -1,0 +1,235 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Identify a molecule in an MS image: mass, isotopes, shape | Seeing Molecules</title>
+<meta name="description" content="Interactive simulation: close the mass window, compare the images of the M and M+1 peaks, spot noise and matrix, and use decoys to estimate the false discovery rate. Includes a challenge mode.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+.stat .v.warn{color:var(--warn)}.stat .v.ok{color:var(--ok)}.stat .v.mid{color:var(--mid)}
+.btn.go{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn.go[disabled]{opacity:.45;cursor:default}
+.acts{display:flex;flex-wrap:wrap;gap:6px}
+.quiz{padding:14px 16px 18px}
+.qbox{display:flex;flex-direction:column;gap:10px}
+.qn{margin:0;font:500 12px/1 var(--mono);color:var(--muted);letter-spacing:.06em}
+.qq{margin:0;font:600 17px/1.45 var(--body)}
+.qrow{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.qfb{margin:0;padding:10px 12px;border-radius:8px;background:var(--chip)}
+.qfb.ok{border-left:4px solid #2a9d8f}.qfb.warn{border-left:4px solid #e76f51}
+.ctl b{font:600 14px var(--mono);min-width:9ch}
+@media(max-width:639px){.ctl{max-width:100%;flex-wrap:wrap}.ctl .seg{flex:0 1 auto;flex-wrap:wrap;max-width:100%}}
+a{overflow-wrap:anywhere}
+
+</style></head><body>
+<div class="wrap">
+<header><div class="t">
+<span class="eyebrow" data-i="x1">Seeing Molecules · Interactive simulation · MS Imaging</span>
+<h1 data-i="x2">Molecule ID Lab</h1>
+<p class="lede" data-i="x3">An image gives you a mass, not a name. Call three witnesses before you name it.</p>
+</div><div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div></header>
+<section class="card" id="sec1"><div class="card-h"><h2 data-i="x4">1 · Close the mass window</h2><span class="sub" data-i="x5">Measured: m/z 433.1131. Some C, H, O formulas nearby are drawn.</span></div>
+<div class="controls first"><div class="ctl"><label for="r_wn" data-i="x6">Window</label><input type="range" id="r_wn" data-k="wn" min="1" max="100" step="1"><b id="v_wn"></b></div></div>
+<div class="cv-scroll"><canvas id="cv1" role="img" aria-label="Candidate formulas near the measured mass"></canvas></div>
+<div class="status"><div class="stat"><span class="k" data-i="x7">Formulas inside</span><span class="v" id="s_nf"></span></div><div class="stat"><span class="k" data-i="x8">Closest one</span><span class="v" id="s_bs"></span></div><div class="stat"><span class="k" data-i="x9">Mass error</span><span class="v" id="s_er"></span></div></div>
+</section>
+<section class="card" id="sec2"><div class="card-h"><h2 data-i="x10">2 · Call the witnesses</h2><span class="sub" data-i="x11">Left: main peak M. Right: isotope peak M+1. Both on their own color scale.</span></div>
+<div class="controls first"><div class="ctl"><label data-i="x12">Peak</label><div class="seg" id="g_pk" data-k="pk"></div></div></div>
+<div class="cv-scroll"><canvas id="cv2" role="img" aria-label="Images of the M and M+1 peaks with their heights"></canvas></div>
+<div class="status"><div class="stat"><span class="k" data-i="x13">Mass</span><span class="v" id="s_w1"></span></div><div class="stat"><span class="k" data-i="x14">Isotope images</span><span class="v" id="s_w2"></span></div><div class="stat"><span class="k" data-i="x15">Shape</span><span class="v" id="s_w3"></span></div><div class="stat"><span class="k" data-i="x16">Verdict</span><span class="v" id="s_vd"></span></div></div>
+</section>
+<section class="card" id="sec3"><div class="card-h"><h2 data-i="x17">3 · Count the decoys</h2><span class="sub" data-i="x18">200 candidates and 200 impossible decoys, sorted by score.</span></div>
+<div class="controls first"><div class="ctl"><label for="r_sc" data-i="x19">Score limit</label><input type="range" id="r_sc" data-k="sc" min="0" max="0.95" step="0.01"><b id="v_sc"></b></div></div>
+<div class="cv-scroll"><canvas id="cv3" role="img" aria-label="Score histogram of candidates and decoys"></canvas></div>
+<div class="status"><div class="stat"><span class="k" data-i="x20">Candidates that pass</span><span class="v" id="s_tg"></span></div><div class="stat"><span class="k" data-i="x21">Decoys that pass</span><span class="v" id="s_dc"></span></div><div class="stat"><span class="k" data-i="x22">False discovery rate</span><span class="v" id="s_fd"></span></div></div>
+</section>
+<section class="card" id="sec4"><div class="card-h"><h2 data-i="x23">4 · Challenge</h2><span class="sub" data-i="x24">Five questions drawn from the bank. Use the simulator above to check your answer.</span></div><div class="quiz" id="quiz"></div></section>
+<section class="detail"><div class="card notes" id="notes"></div><section class="card formula"><h3 data-i="x25">Numbers behind the picture</h3><div class="row"><span class="eqb">error (ppm) = (measured − calculated) ÷ calculated × 10⁶</span><span class="eqb">M+1 height ≈ 1.1% × number of carbons</span><span class="eqb">FDR ≈ decoys passed ÷ candidates passed</span></div><p data-i="x26">0.0002 off at m/z 433 is only 0.5 ppm.</p></section></section>
+<section class="explain"><div class="card"><h3 data-i="x27">Why compare two images?</h3><p data-i="x28">M and M+1 are the same molecule with one heavier carbon. They must sit in the same places. A normal spectrum cannot check this.</p></div><div class="card"><h3 data-i="x29">What is a decoy?</h3><p data-i="x30">A formula with an unlikely partner atom that should not exist in the sample. If it passes, it passed by luck.</p></div><div class="card"><h3 data-i="x31">What about isomers?</h3><p data-i="x32">Pelargonidin glucoside and apigenin glucoside share C₂₁H₂₁O₁₀⁺. You need separation and a standard.</p></div><div class="card"><h3 data-i="x33">Why is the matrix bright outside?</h3><p data-i="x34">Outside the tissue nothing competes with it. On the fruit, other molecules take part of the charge and cover it.</p></div></section>
+<section class="card simp"><h3 data-i="x35">What this model simplifies</h3><ul><li data-i="x36">Only five C, H, O formulas are drawn. A real search includes N, P, S and several adducts.</li><li data-i="x37">The images, scores and counts are simulated.</li><li data-i="x38">Real software uses more careful decoy sampling and score calculation.</li></ul></section>
+<footer><ol><li>Palmer, A.; et al. FDR-Controlled Metabolite Annotation for High-Resolution Imaging Mass Spectrometry. Nat. Methods 2017, 14, 57–60. <a href="https://doi.org/10.1038/nmeth.4072">10.1038/nmeth.4072</a></li><li>Enomoto, H.; et al. Distribution Analysis of Anthocyanins, Sugars, and Organic Acids in Strawberry Fruits. J. Agric. Food Chem. 2018, 66, 4958–4965. <a href="https://doi.org/10.1021/acs.jafc.8b00853">10.1021/acs.jafc.8b00853</a></li><li>Buchberger, A. R.; et al. Mass Spectrometry Imaging: A Review. Anal. Chem. 2018, 90, 240–265. <a href="https://doi.org/10.1021/acs.analchem.7b04733">10.1021/acs.analchem.7b04733</a></li></ol><span><a href="../" data-i="x39">All Seeing Molecules simulations</a></span><span data-i="x40">Made with AI assistance.</span></footer></div>
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+function mul(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const TX={en:{},zh:{"x1": "看見分子 · 互動模擬 · 質譜成像", "x2": "分子身分實驗室", "x3": "影像給你的是質量，不是名字。寫上名字之前，先找三個證人。", "x4": "1 · 縮小質量窗口", "x5": "測得 m/z 433.1131，圖上是附近幾個只含 C、H、O 的分子式。", "x6": "窗口", "x7": "窗口內的分子式", "x8": "最接近的", "x9": "質量誤差", "x10": "2 · 傳喚證人", "x11": "左邊是主峰 M，右邊是同位素峰 M+1，各自用自己的色階。", "x12": "峰", "x13": "質量", "x14": "同位素影像", "x15": "形狀", "x16": "結論", "x17": "3 · 數誘餌（decoy）", "x18": "200 個候選和 200 個不可能的誘餌，依分數排列。", "x19": "分數門檻", "x20": "過關的候選", "x21": "過關的誘餌（decoy）", "x22": "錯誤發現率", "x23": "4 · 挑戰", "x24": "從題庫抽五題，可以用上面的模擬器驗證答案。", "x25": "圖背後的數字", "x26": "在 m/z 433 差 0.0002，只有 0.5 ppm。", "x27": "為什麼要比兩張影像？", "x28": "M 和 M+1 是同一種分子，只是多了一個重碳，位置一定相同。一般的質譜圖沒辦法做這個檢查。", "x29": "誘餌（decoy）是什麼？", "x30": "把分子式配上樣品中不應該有的加成原子。它要是過關，就是運氣。", "x31": "同分異構物怎麼辦？", "x32": "天竺葵素葡萄糖苷和芹菜素葡萄糖苷的離子都是 C₂₁H₂₁O₁₀⁺，需要分離和標準品。", "x33": "為什麼基質在外面比較亮？", "x34": "組織外面沒有東西跟它搶。在果實上，其他分子會搶走電荷，也會蓋住它。", "x35": "這個模型簡化了什麼", "x36": "圖上只有五個含 C、H、O 的分子式，實際搜尋還要考慮 N、P、S 和多種加成離子。", "x37": "影像、分數和數量都是模擬。", "x38": "實際軟體的誘餌取樣和計分方式更嚴謹。", "x39": "看見分子全部互動模擬", "x40": "本頁由 AI 輔助製作。"}};const SEGS={"pk": [["pig", "A", "A"], ["noise", "B", "B"], ["mat", "C", "C"], ["mix", "D", "D"]]};const CVS={"cv1": [[1100, 380], [640, 480]], "cv2": [[1100, 440], [640, 560]], "cv3": [[1100, 400], [640, 500]]};
+const nm=o=>o==null?'':typeof o!=='object'?o:Array.isArray(o)?(LANG==='en'?o[0]:o[1]):LANG==='en'?o.en:o.zh;
+const sg=(d,n=0)=>(Math.abs(d)<0.5*10**-n?'0':(d<0?'−':'+')+Math.abs(d).toFixed(n));
+const pill=(c,t)=>`<span class="pill ${c}">${t}</span>`;
+let VERT=0,FV=null;const G2={},WH={};let ink,mut,grid,en=true;
+// drawing helpers
+// dark mode: blend a colour toward white until it stands out from the canvas (k = contrast wanted); light mode returns it unchanged
+const LFC={};let dark=false,cvHex='';
+function lum(h){return [1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(v=>v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0)}
+function lift(c,k=4.5){if(!dark||!/^#[0-9a-f]{6}$/i.test(c))return c;const id=c+k+cvHex;if(LFC[id])return LFC[id];const b=lum(cvHex);let o=c;for(let t=0;t<=1&&(lum(o)+.05)/(b+.05)<k;t+=.05)o='#'+[1,3,5].map(i=>{const v=parseInt(c.slice(i,i+2),16);return Math.round(v+(255-v)*t).toString(16).padStart(2,'0')}).join('');return LFC[id]=o}
+function T(x,s,X,Y,o={}){fnt(x,o.s||15,o.w||700,o.m);x.textAlign=o.a||'left';x.fillStyle=o.c?(o.on?o.c:lift(o.c)):ink;x.fillText(s,X,Y)}
+function L(x,p,c,w=2,dash){x.save();x.strokeStyle=c?(c==='#2b2d42'||c===grid?c:lift(c,3.2)):ink;x.lineWidth=w;x.lineJoin='round';x.lineCap='round';if(dash)x.setLineDash(dash);x.beginPath();p.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.stroke();x.restore()}
+function box(x,X,Y,w,h,f,s,r=10,lw=2){rr(x,X,Y,w,h,Math.min(r,w/2,h/2));if(f){x.fillStyle=f;x.fill()}if(s){x.strokeStyle=s;x.lineWidth=lw;x.stroke()}}
+// axes: returns X,Y mappers. o:{x,y,w,h,x0,x1,y0,y1,xt,yt,xl,yl,fx,fy}
+function AX(x,o){const X=v=>o.x+(v-o.x0)/(o.x1-o.x0)*o.w,Y=v=>o.y+o.h-(v-o.y0)/(o.y1-o.y0)*o.h;(o.xt||[]).forEach(v=>{L(x,[[X(v),o.y],[X(v),o.y+o.h]],grid,1);T(x,(o.fx||String)(v),X(v),o.y+o.h+20,{a:'center',c:mut,s:13,w:600,m:1})});(o.yt||[]).forEach(v=>{L(x,[[o.x,Y(v)],[o.x+o.w,Y(v)]],grid,1);T(x,(o.fy||String)(v),o.x-8,Y(v)+5,{a:'right',c:mut,s:13,w:600,m:1})});L(x,[[o.x,o.y],[o.x,o.y+o.h],[o.x+o.w,o.y+o.h]],ink,2);if(o.xl)T(x,o.xl,o.x+o.w/2,o.y+o.h+44,{a:'center',s:14});if(o.yl){x.save();x.translate(o.x-(o.yd||46),o.y+o.h/2);x.rotate(-Math.PI/2);T(x,o.yl,0,0,{a:'center',s:14});x.restore()}return{X,Y}}
+function PL(x,f,m,x0,x1,c,w=3,n=400,dash){const p=[];for(let i=0;i<=n;i++){const v=x0+(x1-x0)*i/n;p.push([m.X(v),m.Y(f(v))])}L(x,p,c,w,dash);return p}
+const S={},D={},ST={},CLICK={},FMT={},BTN={},EXTRA={};let NOTES=()=>[],BANK=[],RO=()=>({}),STEP=null;
+// strawberry slice model shared by film and page. u,v in [-1,1]
+const BR=y=>{const t=(y+1)/2;return t<=0||t>=1?0:.95*Math.pow(Math.sin(Math.PI*Math.pow(t*.985+.01,.62)),.72)};
+const ACH=[[-1,-.68],[1,-.62],[-1,-.36],[1,-.3],[-1,-.02],[1,.04],[-1,.32],[1,.38],[-1,.64],[1,.68]].map(q=>[q[0]*BR(q[1])*.985,q[1]]);
+function bReg(u,v){for(const a of ACH)if(Math.hypot(u-a[0],v-a[1])<.055)return'seed';const w=BR(v);if(!w)return'out';const r=Math.abs(u)/w;if(r>1)return'out';if((1-r)*w<.07)return'skin';if(v>-.8&&v<.6){if(Math.hypot(u/.085,(v+.1)/.4)<1)return'hole';const q=Math.pow(Math.sin(Math.PI*(v+.8)/1.4),.4)*.48;if(r<q)return'pith';if(r<q+.08)return'vasc'}return'flesh'}
+// relative amounts (teaching model, patterns after Enomoto 2018, 2020)
+const IONS={red:{out:0,skin:1,flesh:.5,vasc:.4,pith:.38,hole:.05,seed:.12},sugar:{out:0,skin:.45,flesh:.95,vasc:1,pith:.6,hole:.05,seed:.05},acid:{out:0,skin:1,flesh:.35,vasc:.25,pith:.15,hole:.03,seed:.05},chol:{out:0,skin:.2,flesh:.25,vasc:.4,pith:1,hole:.1,seed:.1},seed:{out:0,skin:.06,flesh:.03,vasc:.03,pith:.03,hole:0,seed:1},matrix:{out:.8,skin:.72,flesh:.7,vasc:.7,pith:.72,hole:.8,seed:.75}};
+const HOT=v=>{v=Math.max(0,Math.min(1,v));const s=[[24,16,52],[92,24,110],[190,48,84],[240,128,46],[252,226,120]],p=v*4,i=Math.min(3,Math.floor(p)),f=p-i;return'rgb('+s[i].map((c,j)=>Math.round(c+(s[i+1][j]-c)*f)).join(',')+')'};
+function bPath(x,X,Y,R){x.beginPath();for(let i=0;i<=60;i++){const v=-1+i/30;x.lineTo(X+BR(v)*R,Y+v*R)}for(let i=60;i>=0;i--){const v=-1+i/30;x.lineTo(X-BR(v)*R,Y+v*R)}x.closePath()}
+function berry(x,X,Y,R,cut=1){x.save();x.lineJoin='round';x.strokeStyle='#2b2d42';bPath(x,X,Y,R);x.fillStyle='#d6303f';x.fill();if(cut){x.save();x.clip();x.fillStyle='#f2838a';x.beginPath();for(let i=0;i<=40;i++){const v=-.93+i*.0455;x.lineTo(X+Math.max(0,BR(v)-.08)*R,Y+v*R)}for(let i=40;i>=0;i--){const v=-.93+i*.0455;x.lineTo(X-Math.max(0,BR(v)-.08)*R,Y+v*R)}x.fill();x.fillStyle='#fbd3d2';x.beginPath();for(let i=0;i<=30;i++){const v=-.8+i*1.4/30,q=Math.sin(Math.PI*i/30);x.lineTo(X+BR(v)*.48*R*Math.pow(q,.4),Y+v*R)}for(let i=30;i>=0;i--){const v=-.8+i*1.4/30,q=Math.sin(Math.PI*i/30);x.lineTo(X-BR(v)*.48*R*Math.pow(q,.4),Y+v*R)}x.closePath();x.fill();x.lineWidth=.022*R;x.strokeStyle='#fff3ee';x.stroke();for(const e of[-1,1])for(let i=0;i<5;i++){const v=-.5+i*.24;x.beginPath();x.moveTo(X+e*BR(v)*.48*R,Y+v*R);x.lineTo(X+e*BR(v+.12)*.88*R,Y+(v+.12)*R);x.lineWidth=.014*R;x.stroke()}x.fillStyle='#fff6f1';x.beginPath();x.ellipse(X,Y-.1*R,.085*R,.4*R,0,0,7);x.fill();x.restore()}x.strokeStyle='#2b2d42';x.lineWidth=.028*R;bPath(x,X,Y,R);x.stroke();const S0=cut?ACH:ACH.concat([[-.4,-.5],[0,-.62],[.4,-.45],[-.5,-.12],[-.1,-.2],[.35,-.08],[-.3,.2],[.12,.18],[-.05,.52],[.25,.45]]);for(const a of S0){x.beginPath();x.ellipse(X+a[0]*R,Y+a[1]*R,.036*R,.055*R,0,0,7);x.fillStyle='#f0cf6a';x.fill();x.lineWidth=.014*R;x.stroke()}for(let i=0;i<5;i++){x.save();x.translate(X,Y-.93*R);x.rotate((i-2)*.52);x.beginPath();x.moveTo(-.09*R,.05*R);x.quadraticCurveTo(-.13*R,-.22*R,0,-.34*R);x.quadraticCurveTo(.13*R,-.22*R,.09*R,.05*R);x.closePath();x.fillStyle=i%2?'#4f9a4a':'#3f8440';x.fill();x.lineWidth=.02*R;x.stroke();x.restore()}x.restore()}
+function sh0(i,j,s){let h=(i*374761393+j*668265263+s*2147483647)|0;h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296}
+// ion image: n pixels across; f(u,v)=amount 0..1 ; cnt = ions per full-signal pixel (0 = no noise); k = fraction of rows scanned
+function ionImg(x,X,Y,R,n,f,o={}){const p=2*R/n,k=o.k??1,N=n*n,upto=k*N,seed=o.seed||1;x.save();x.fillStyle=HOT(0);x.fillRect(X-R,Y-R,2*R,2*R);const ss=n<14?4:n<30?3:1;for(let j=0;j<n;j++){if(j*n>upto)break;for(let i=0;i<n;i++){if(j*n+i>upto)break;let a=0;for(let g=0;g<ss;g++)for(let h=0;h<ss;h++)a+=f((i+(g+.5)/ss)/n*2-1,(j+(h+.5)/ss)/n*2-1);a/=ss*ss;if(o.cnt){const m=a*o.cnt,z=Math.sqrt(-2*Math.log(sh0(i,j,seed)+1e-9))*Math.cos(6.283*sh0(j,i,seed+7));a=Math.max(0,Math.round(m+z*Math.sqrt(m)))/o.cnt}if(a>.004){x.fillStyle=HOT(a);x.fillRect(X-R+i*p,Y-R+j*p,p+.6,p+.6)}}}x.restore();x.lineWidth=o.lw||4;x.strokeStyle='#2b2d42';x.strokeRect(X-R,Y-R,2*R,2*R)}
+const amt=k=>(u,v)=>IONS[k][bReg(u,v)];
+
+Object.assign(S,{wn:60,pk:'pig',sc:.4});
+FMT.wn=v=>'± '+v+' ppm';FMT.sc=v=>v.toFixed(2);
+const CF=[[433.0918,'C₂₄H₁₇O₈⁺'],[433.0977,'C₁₇H₂₁O₁₃⁺'],[433.1129,'C₂₁H₂₁O₁₀⁺'],[433.1282,'C₂₅H₂₁O₇⁺'],[433.1341,'C₁₈H₂₅O₁₂⁺']].map(q=>[q[0],q[1],(q[0]-433.1131)/433.1131*1e6]),inn=()=>CF.filter(q=>Math.abs(q[2])<=S.wn);
+ST.nf=()=>{const n=inn().length;return pill(n===1?'ok':n<4?'mid':'warn',n)};ST.bs=()=>'C₂₁H₂₁O₁₀⁺';ST.er=()=>'0.5 ppm';
+D.cv1=(x,W,H)=>{const V=VERT,X=v=>W/2+v*(V?4.4:7.6)*(V?.72:.62),b=H-70,ph=V?110:90;box(x,X(-S.wn),ph-60,X(S.wn)-X(-S.wn),b-ph+60,'rgba(42,157,143,.16)','#2a9d8f',8,3);L(x,[[30,b],[W-30,b]],ink,4);CF.forEach((q,i)=>{const k=Math.abs(q[2])<=S.wn,c=k?(i===2?'#d6303f':ink):'#c9bfab';L(x,[[X(q[2]),b],[X(q[2]),ph+70+(i%2?44:0)]],c,7);T(x,q[1],X(q[2])+(V?[-24,48,0,-48,24][i]:[-36,54,0,-54,36][i]),ph+50+(i%2?0:0)-(i%2?6:0)+(i%2?50:0),{a:'center',s:V?21:24,w:800,c})});T(x,en?'measured 433.1131':'測得 433.1131',W/2,b+44,{a:'center',s:26,w:700,c:mut})};
+const mixF=(u,v)=>.55*IONS.red[bReg(u,v)]+.75*IONS.seed[bReg(u,v)]+.6*IONS.chol[bReg(u,v)],matF=(u,v)=>bReg(u,v)==='out'?.85:.14,PK={pig:[amt('red'),amt('red'),.23,0,0],noise:[()=>.3,()=>.3,.62,1.3,1.3],mat:[matF,matF,.24,0,0],mix:[amt('red'),mixF,.47,0,0]};
+const Wt=()=>({pig:[1,1,1],noise:[1,0,0],mat:[1,1,0],mix:[1,0,1]})[S.pk],yn=(k,a,b)=>k?pill('ok',nm(a)):pill('warn',nm(b));
+ST.w1=()=>yn(1,['fits','符合']);ST.w2=()=>yn(Wt()[1],['agree','一致'],['differ','不一致']);ST.w3=()=>yn(Wt()[2],['follows tissue','順著組織'],S.pk==='mat'?['bright outside','外面才亮']:['random','隨機']);ST.vd=()=>({pig:pill('ok',en?'real pigment':'真的色素'),noise:pill('warn',en?'noise':'雜訊'),mat:pill('warn',en?'matrix':'基質'),mix:pill('mid',en?'mixed peak':'混合峰')})[S.pk];
+D.cv2=(x,W,H)=>{const V=VERT,p=PK[S.pk],R=V?145:185,Y=V?170:220,x1=V?165:215,x2=V?475:620;ionImg(x,x1,Y,R,60,p[0],{lw:4,cnt:p[3],seed:9});ionImg(x,x2,Y,R,60,p[1],{lw:4,cnt:p[4],seed:23});const bX=V?190:890,bY=V?510:380,h=V?130:290;T(x,'M',V?x1:x1-R+34,V?352:Y+R-14,{a:'center',s:V?28:26,w:800,c:V?ink:'#fff'});T(x,'M+1',V?x2:x2-R+44,V?352:Y+R-14,{a:'center',s:V?28:26,w:800,c:V?ink:'#fff'});L(x,[[bX-40,bY],[bX+(V?290:180),bY]],ink,4);const dx=V?210:110;box(x,bX-14,bY-h,34,h,'#d6303f','#2b2d42',4,3);box(x,bX-14+dx,bY-h*p[2],34,h*p[2],'#d6303f','#2b2d42',4,3);L(x,[[bX-26+dx,bY-h*.23],[bX+32+dx,bY-h*.23]],'#2a9d8f',4,[7,5]);T(x,'M',bX+3,bY+32,{a:'center',s:24,w:800});T(x,'M+1',bX+3+dx,bY+32,{a:'center',s:24,w:800});T(x,en?'expected 23%':'應為 23%',bX+(V?40:0)+dx,bY-h*Math.max(p[2],.23)-16,{a:V?'left':'center',s:21,w:700,c:'#1f7a6f'})};
+const TG=[],DC=[];for(let i=0;i<200;i++){DC.push(Math.pow(sh0(i,3,11),2.2)*.85);TG.push(i<90?.45+.53*Math.pow(sh0(i,5,17),.7):Math.pow(sh0(i,9,29),2.2)*.85*1)}
+const nT=()=>TG.filter(v=>v>=S.sc).length,nD=()=>DC.filter(v=>v>=S.sc).length,fdr=()=>Math.min(100,100*nD()*1/Math.max(1,nT()));
+ST.tg=()=>nT();ST.dc=()=>nD();ST.fd=()=>{const f=fdr();return pill(f<=10?'ok':f<=25?'mid':'warn',f.toFixed(0)+'%')};
+D.cv3=(x,W,H)=>{const V=VERT,m=AX(x,{x:V?70:90,y:30,w:W-(V?100:130),h:H-(V?110:100),x0:0,x1:1,y0:0,y1:60,xt:[0,.25,.5,.75,1],yt:[0,30,60],xl:en?'score':'分數',yl:en?'count':'數量',yd:V?48:56}),B=20,bt=Array(B).fill(0),bd=Array(B).fill(0);TG.forEach(v=>bt[Math.min(B-1,Math.floor(v*B))]++);DC.forEach(v=>bd[Math.min(B-1,Math.floor(v*B))]++);const w=(m.X(1)-m.X(0))/B;for(let i=0;i<B;i++){const on=(i+.5)/B>=S.sc;x.save();x.globalAlpha=on?1:.28;const a=Math.min(60,bt[i]),b=Math.min(60,bd[i]);box(x,m.X(i/B)+2,m.Y(a),w*.46,m.Y(0)-m.Y(a),'#2a9d8f',null,2,0);box(x,m.X(i/B)+2+w*.48,m.Y(b),w*.44,m.Y(0)-m.Y(b),'#e76f51',null,2,0);x.restore()}L(x,[[m.X(S.sc),m.Y(0)],[m.X(S.sc),m.Y(58)]],mut,4,[10,7]);T(x,en?'candidates':'候選',m.X(1)-10,m.Y(54),{a:'right',s:25,w:800,c:'#1f7a6f'});T(x,en?'decoys':'誘餌',m.X(1)-10,m.Y(54)+36,{a:'right',s:25,w:800,c:'#c4502f'})};
+NOTES=()=>[en?`A ± ${S.wn} ppm window keeps ${inn().length} of 5 formulas.`:`± ${S.wn} ppm 的窗口留下 5 個分子式中的 ${inn().length} 個。`,({pig:en?'Peak A: mass, isotopes and shape agree. Isomers are still possible.':'峰 A：質量、同位素、形狀都符合，但仍可能是同分異構物。',noise:en?'Peak B: the picture is snow, and M+1 is too tall.':'峰 B：影像像雪花，M+1 也太高。',mat:en?'Peak C: the isotopes agree, but it shines outside the fruit.':'峰 C：同位素一致，但亮在果實外面。',mix:en?'Peak D: the M+1 image shows seeds and pith. Another ion overlaps.':'峰 D：M+1 影像出現種子和髓部，有別的離子重疊。'})[S.pk],en?`At score ${S.sc.toFixed(2)}, ${nD()} decoys pass with ${nT()} candidates.`:`分數門檻 ${S.sc.toFixed(2)} 時，${nT()} 個候選過關，也有 ${nD()} 個誘餌過關。`];
+RO=()=>({MM:en?'fits':'符合',SM:Wt()[1]?(en?'yes':'是'):(en?'no':'否')});
+const q=(e,z,oe,oz,a,we,wz)=>({q:{en:e,zh:z},o:{en:oe,zh:oz},a,why:{en:we,zh:wz}});
+BANK=[q('What does an ion image give you directly?','離子影像直接告訴你什麼？',['where one mass is found','the name of a molecule','the exact amount'],['某個質量在哪裡','分子的名字','準確的含量'],0,'The name needs more evidence.','名字還需要更多證據。'),
+q('21 carbons. The M+1 peak should be about…','21 個碳，M+1 峰大約是…',['23%','2%','50%'],['23%','2%','50%'],0,'21 × 1.1%.','21 × 1.1%。'),
+q('The M and M+1 images look different. Why?','M 和 M+1 的影像不同，為什麼？',['another ion overlaps','the laser is off','that is normal'],['有別的離子重疊','雷射沒開','這很正常'],0,'One molecule has one distribution.','同一種分子只有一種分布。'),
+q('A peak is brightest outside the sample. It is probably…','樣品外面最亮的峰，多半是…',['matrix','sugar','a protein'],['基質','糖','蛋白質'],0,'Nothing covers it there.','那裡沒有東西蓋住它。'),
+q('A narrower mass window…','質量窗口愈窄…',['removes wrong formulas','adds formulas','changes the mass'],['愈能排除錯的分子式','分子式愈多','質量會改變'],0,'Fewer formulas fit.','符合的分子式變少。'),
+q('50 candidates pass, and 5 decoys pass. The FDR is about…','50 個候選過關，5 個誘餌過關，FDR 約…',['10%','5%','50%'],['10%','5%','50%'],0,'5 ÷ 50.','5 ÷ 50。'),
+q('Why use impossible formulas as decoys?','為什麼用不可能的分子式當誘餌（decoy）？',['they show how often luck wins','they are heavier','they glow'],['看運氣有多常過關','比較重','會發光'],0,'Any decoy that passes is luck.','誘餌過關就是運氣。'),
+q('Two isomers have the same formula. Exact mass can…','兩個同分異構物分子式相同，精確質量…',['not separate them','separate them easily','weigh them twice'],['分不開它們','很容易分開','會量兩次'],0,'The masses are identical.','質量完全相同。'),
+q('What finally confirms a name?','最後靠什麼確認名字？',['a real standard','a nicer color scale','a longer scan'],['真正的標準品','更漂亮的色階','掃久一點'],0,'Same time and same spectrum.','時間相同，圖譜也相同。'),
+q('Measured 433.1131, calculated 433.1129. The error is…','測得 433.1131，計算 433.1129，誤差是…',['0.5 ppm','5 ppm','50 ppm'],['0.5 ppm','5 ppm','50 ppm'],0,'0.0002 ÷ 433 × 10⁶.','0.0002 ÷ 433 × 10⁶。')];
+
+const QZ={set:[],ord:[],i:0,score:0,sel:null,done:false,checked:false};
+function opts(B){return Array.isArray(B.o)?B.o:B.o[LANG]}
+function newQuiz(seed){const R=seed==null?Math.random:mul(seed),sh=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};const set=sh(BANK.map((_,i)=>i)).slice(0,5);Object.assign(QZ,{set,ord:set.map(b=>sh(opts(BANK[b]).map((_,i)=>i))),i:0,score:0,sel:null,done:false,checked:false});drawQuiz()}
+function drawQuiz(){const el=$('quiz');if(QZ.done){el.innerHTML=`<div class="qbox"><p class="qq">${en?'Score':'得分'}: ${QZ.score} / 5</p><p>${QZ.score===5?(en?'Perfect. You can explain every step.':'全對，每一步你都說得清楚。'):(en?'Review the cards below, then try another set.':'複習下方說明卡，再挑戰一組。')}</p><button class="btn go" type="button" id="qnew">${en?'New set':'再來一組'}</button></div>`;$('qnew').onclick=()=>newQuiz();return}
+ const B=BANK[QZ.set[QZ.i]],O=opts(B);
+ el.innerHTML=`<div class="qbox"><p class="qn">${en?'Question':'第'} ${QZ.i+1}${en?' of 5':' / 5 題'} · ${en?'score':'得分'} ${QZ.score}</p><p class="qq">${nm(B.q)}</p><div class="qrow"><div class="acts">${QZ.ord[QZ.i].map(i=>`<button type="button" class="btn" data-v="${i}" aria-pressed="${QZ.sel===i}">${O[i]}</button>`).join('')}</div></div><div class="qrow"><button class="btn go" type="button" id="qchk" ${QZ.sel!==null?'':'disabled'}>${QZ.checked?(en?'Next':'下一題'):(en?'Check':'對答案')}</button></div>${QZ.checked?`<p class="qfb ${QZ.ok?'ok':'warn'}">${QZ.ok?(en?'Correct. ':'答對了。'):(en?'Not quite. Answer: ':'再想想。答案：')+O[B.a]+(en?'. ':'。')}${nm(B.why)}</p>`:''}</div>`;
+ el.querySelectorAll('[data-v]').forEach(b=>{if(QZ.sel===+b.dataset.v){b.style.background='var(--accent)';b.style.color='var(--accent-fg)'}b.onclick=()=>{if(QZ.checked)return;QZ.sel=+b.dataset.v;drawQuiz()}});
+ $('qchk').onclick=()=>{if(!QZ.checked){QZ.ok=QZ.sel===B.a;if(QZ.ok)QZ.score++;QZ.checked=true}else{QZ.i++;QZ.sel=null;QZ.checked=false;if(QZ.i>=5)QZ.done=true}drawQuiz()}}
+function fill(){for(const k in SEGS){const e=$('g_'+k);e.innerHTML=SEGS[k].map(([v,a,b])=>`<button type="button" data-v="${v}" aria-pressed="${String(S[k])===String(v)}">${en?a:(b??a)}</button>`).join('');e.querySelectorAll('button').forEach(b=>b.onclick=()=>{const v=b.dataset.v;pick(k,v);e.querySelector(`[data-v="${v}"]`).focus()})}}
+function pick(k,v){const o={[k]:typeof S[k]==='number'?+v:v};set(EXTRA[k]?Object.assign(o,EXTRA[k](o[k])||{}):o)}
+document.querySelectorAll('input[data-k]').forEach(e=>e.oninput=()=>pick(e.dataset.k,+e.value));
+document.querySelectorAll('[data-b]').forEach(e=>e.onclick=()=>{const o=BTN[e.dataset.b]();if(o)set(o)});
+function draw(){ink=css('--cv-ink');mut=css('--cv-muted');grid=css('--cv-grid');cvHex=css('--cv').trim();dark=lum(cvHex)<.2;for(const id in CVS){const x=G2[id],[w,h]=WH[id];x.clearRect(0,0,w,h);x.fillStyle=css('--cv');x.fillRect(0,0,w,h);D[id](x,w,h)}}
+function stats(){for(const k in ST)$('s_'+k).innerHTML=ST[k]();document.querySelectorAll('input[data-k]').forEach(e=>{const k=e.dataset.k;e.value=S[k];$('v_'+k).textContent=(FMT[k]||String)(S[k])});$('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${NOTES().map(s=>`<li>${s}</li>`).join('')}</ul>`}
+function set(o){Object.assign(S,o);fill();draw();stats()}
+function refresh(){const v=FV!==null?FV:innerWidth<640;VERT=v?1:0;for(const id in CVS){WH[id]=CVS[id][VERT];G2[id]=setup($(id),...WH[id]);$(id).style.minWidth=v?'0':'720px'}draw()}
+for(const id in CLICK){$(id).style.cursor='pointer';$(id).onclick=e=>{const r=$(id).getBoundingClientRect();const o=CLICK[id]((e.clientX-r.left)/r.width*WH[id][0],(e.clientY-r.top)/r.height*WH[id][1]);if(o)set(o)}}
+function applyLang(){en=LANG==='en';applyI18n(TX);fill();refresh();stats();drawQuiz()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+const RAMP=[];function tick(dt){for(let i=RAMP.length-1;i>=0;i--){const r=RAMP[i];if(r.a==null)r.a=S[r.key];r.t+=dt;const k=Math.min(1,r.t/r.d);let v=r.a+(r.b-r.a)*(k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2);const sl=document.getElementById('r_'+r.key),sp=sl?+sl.step:0;if(sp&&k<1)v=+(Math.round(v/sp)*sp).toFixed(4);set({[r.key]:v});if(k>=1)RAMP.splice(i,1)}if(STEP&&STEP(dt)){draw();stats()}}
+let lastT=performance.now();function loop(now){const dt=Math.max(0,Math.min(0.05,(now-lastT)/1000));lastT=now;if(!window.__simManual)tick(dt);requestAnimationFrame(loop)}
+window.__sim={S,set,tick,refresh,ramp(key,b,d){RAMP.push({key,a:null,b,d,t:0})},vert(v){FV=!!v;refresh()},setLang(l){LANG=l;applyLang()},ro:()=>RO(),btn:k=>{const o=BTN[k]();if(o)set(o)},quiz:QZ,newQuiz,drawQuiz};
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if((innerWidth<640?1:0)!==VERT&&FV===null)refresh()},150)});matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>draw());
+newQuiz();applyLang();document.fonts&&document.fonts.ready.then(()=>draw());requestAnimationFrame(loop);
+
+})();</script></body></html>
