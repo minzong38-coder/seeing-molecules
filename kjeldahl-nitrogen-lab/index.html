@@ -1,0 +1,235 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kjeldahl method lab: from nitrogen to protein | Seeing Molecules</title>
+<meta name="description" content="Interactive Kjeldahl method: follow nitrogen through digestion, distillation and titration, titrate an unknown food, and see how the nitrogen-to-protein factor (6.25, 6.38, 5.85) changes the protein result.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+.stat .v.warn{color:var(--warn)}.stat .v.ok{color:var(--ok)}.stat .v.mid{color:var(--mid)}
+.btn.go{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn.go[disabled]{opacity:.45;cursor:default}
+.acts{display:flex;flex-wrap:wrap;gap:6px}
+.quiz{padding:14px 16px 18px}
+.qbox{display:flex;flex-direction:column;gap:10px}
+.qn{margin:0;font:500 12px/1 var(--mono);color:var(--muted);letter-spacing:.06em}
+.qq{margin:0;font:600 17px/1.45 var(--body)}
+.qrow{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.qfb{margin:0;padding:10px 12px;border-radius:8px;background:var(--chip)}
+.qfb.ok{border-left:4px solid #2a9d8f}.qfb.warn{border-left:4px solid #e76f51}
+.ctl b{font:600 14px var(--mono);min-width:9ch}
+@media(max-width:639px){.ctl{max-width:100%;flex-wrap:wrap}.ctl .seg{flex:0 1 auto;flex-wrap:wrap;max-width:100%}}
+a{overflow-wrap:anywhere}
+
+</style></head><body>
+<div class="wrap">
+<header><div class="t">
+<span class="eyebrow" data-i="x1">Seeing Molecules · Interactive simulation · Analysis Unplugged</span>
+<h1 data-i="x2">Kjeldahl Lab: Counting Protein by Nitrogen</h1>
+<p class="lede" data-i="x3">The method counts nitrogen. The protein number comes from a factor. See what each one does.</p>
+</div><div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div></header>
+<section class="card" id="sec1"><div class="card-h"><h2 data-i="x4">1 · Follow the nitrogen</h2><span class="sub" data-i="x5">5.00 g of milk, step by step. Each dot is one tenth of the nitrogen.</span></div>
+<div class="controls first"><div class="ctl"><label data-i="x6">Step</label><div class="seg" id="g_sp" data-k="sp"></div></div></div>
+<div class="cv-scroll"><canvas id="cv1" role="img" aria-label="Where the nitrogen is at each step of the Kjeldahl method"></canvas></div>
+<div class="status"><div class="stat"><span class="k" data-i="x7">Nitrogen is now</span><span class="v" id="s_fm"></span></div><div class="stat"><span class="k" data-i="x8">Amount</span><span class="v" id="s_am"></span></div><div class="stat"><span class="k" data-i="x9">What this step does</span><span class="v" id="s_wh"></span></div></div>
+</section>
+<section class="card" id="sec2"><div class="card-h"><h2 data-i="x10">2 · Titrate an unknown food</h2><span class="sub" data-i="x11">1.00 g of food, 0.100 M HCl. Green means there is still ammonia.</span></div>
+<div class="controls first"><div class="ctl"><label for="r_va" data-i="x12">HCl added, mL</label><input type="range" id="r_va" data-k="va" min="0" max="40" step="0.05"><b id="v_va"></b></div><div class="ctl"><button type="button" class="btn go" id="b_d1" data-b="d1" data-i="x13">+ 1 drop</button></div></div>
+<div class="controls"><div class="ctl"><button type="button" class="btn go" id="b_rev" data-b="rev" data-i="x14">Check</button></div><div class="ctl"><button type="button" class="btn go" id="b_new" data-b="new" data-i="x15">New food</button></div></div>
+<div class="cv-scroll"><canvas id="cv2" role="img" aria-label="Buret and receiving flask with a green to pink color change"></canvas></div>
+<div class="status"><div class="stat"><span class="k" data-i="x16">Nitrogen from your volume</span><span class="v" id="s_ni"></span></div><div class="stat"><span class="k" data-i="x17">Protein with 6.25</span><span class="v" id="s_p6"></span></div><div class="stat"><span class="k" data-i="x18">True nitrogen</span><span class="v" id="s_ck"></span></div></div>
+</section>
+<section class="card" id="sec3"><div class="card-h"><h2 data-i="x19">3 · Choose the factor</h2><span class="sub" data-i="x20">The nitrogen result stays the same. Only the factor changes.</span></div>
+<div class="controls first"><div class="ctl"><label data-i="x21">Food</label><div class="seg" id="g_fd" data-k="fd"></div></div></div>
+<div class="controls"><div class="ctl"><label data-i="x22">Factor</label><div class="seg" id="g_fc" data-k="fc"></div></div></div>
+<div class="cv-scroll"><canvas id="cv3" role="img" aria-label="Protein calculated from the same nitrogen with three factors"></canvas></div>
+<div class="status"><div class="stat"><span class="k" data-i="x23">Nitrogen</span><span class="v" id="s_nn"></span></div><div class="stat"><span class="k" data-i="x24">Factor</span><span class="v" id="s_ff"></span></div><div class="stat"><span class="k" data-i="x25">Protein</span><span class="v" id="s_pp"></span></div></div>
+</section>
+<section class="card" id="sec4"><div class="card-h"><h2 data-i="x26">4 · Challenge</h2><span class="sub" data-i="x27">Five questions drawn from the bank. Use the simulator above to check your answer.</span></div><div class="quiz" id="quiz"></div></section>
+<section class="detail"><div class="card notes" id="notes"></div><section class="card formula"><h3 data-i="x28">Numbers behind the picture</h3><div class="row"><span class="eqb">N (mg) = V(HCl) × 0.100 M × 14.007</span><span class="eqb">protein = N × factor</span></div><p data-i="x29">17.9 mL for 5.00 g of milk is 25.1 mg of nitrogen, or 0.50%. The factor 6.25 assumes that protein is 16% nitrogen. The traditional table is from 1941. The factors from amino acid data are averages for each class of food. Both are listed in ref. 1.</p></section></section>
+<section class="explain"><div class="card"><h3 data-i="x30">Why boil it in acid?</h3><p data-i="x31">It breaks every protein apart, so all of its nitrogen becomes one simple ion, ammonium.</p></div><div class="card"><h3 data-i="x32">Why add base and distill?</h3><p data-i="x33">Ammonium stays in water, but ammonia is a gas. Distillation leaves everything else behind.</p></div><div class="card"><h3 data-i="x34">Why boric acid?</h3><p data-i="x35">It is acidic enough to hold ammonia, and too weak to disturb the titration.</p></div><div class="card"><h3 data-i="x36">Does it measure only protein?</h3><p data-i="x37">No. It counts nitrogen from other compounds as well. In vegetables that part is large, so the factor is lower.</p></div></section>
+<section class="card simp"><h3 data-i="x38">What this model simplifies</h3><ul><li data-i="x39">We assume that all of the nitrogen is recovered in every step.</li><li data-i="x40">The nitrogen content of each food is a typical example value. Real foods vary.</li><li data-i="x41">The color change is drawn as a simple switch near the end point.</li></ul></section>
+<footer><ol><li>Mariotti, F.; Tomé, D.; Mirand, P. P. Converting nitrogen into protein: beyond 6.25 and Jones’ factors. Crit. Rev. Food Sci. Nutr. 2008, 48, 177–184. <a href="https://doi.org/10.1080/10408390701279749">10.1080/10408390701279749</a></li><li>Kjeldahl, J. Neue Methode zur Bestimmung des Stickstoffs in organischen Körpern. Z. Anal. Chem. 1883, 22, 366–382. <a href="https://doi.org/10.1007/BF01338151">10.1007/BF01338151</a></li></ol><span><a href="../" data-i="x42">All Seeing Molecules simulations</a></span><span data-i="x43">Made with AI assistance.</span></footer></div>
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+function mul(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const TX={en:{},zh:{"x1": "看見分子 · 互動模擬 · 不插電的分析", "x2": "凱氏法實驗室：用氮算蛋白質", "x3": "這個方法數的是氮，蛋白質的數字來自係數。看看兩者各做了什麼。", "x4": "1 · 跟著氮走", "x5": "5.00 公克的牛奶，一步一步來。每個點是全部氮的十分之一。", "x6": "步驟", "x7": "氮現在是", "x8": "有多少", "x9": "這一步做什麼", "x10": "2 · 滴定未知的食物", "x11": "1.00 公克的食物、0.100 M 鹽酸。綠色代表還有氨。", "x12": "加入的鹽酸，mL", "x13": "加 1 滴", "x14": "對答案", "x15": "換一種食物", "x16": "由體積算出的氮", "x17": "乘 6.25 的蛋白質", "x18": "真正的氮", "x19": "3 · 選擇係數", "x20": "氮的結果不變，只換係數。", "x21": "食物", "x22": "係數", "x23": "氮", "x24": "係數", "x25": "蛋白質", "x26": "4 · 挑戰", "x27": "從題庫抽五題，可以用上面的模擬器驗證答案。", "x28": "圖背後的數字", "x29": "5.00 公克牛奶用掉 17.9 mL，就是 25.1 mg 的氮，等於 0.50%。係數 6.25 是假設蛋白質含 16% 的氮。傳統係數表來自 1941 年；依胺基酸資料的係數，是每一類食物的平均值。兩者都列在文獻 1。", "x30": "為什麼要在酸裡煮？", "x31": "把蛋白質全部拆開，讓裡面的氮都變成同一種簡單的離子：銨離子。", "x32": "為什麼要加鹼再蒸餾？", "x33": "銨離子會留在水裡，氨卻是氣體。蒸餾可以把其他東西都留下來。", "x34": "為什麼用硼酸？", "x35": "它的酸性剛好接得住氨，又弱到不影響滴定。", "x36": "它只量到蛋白質嗎？", "x37": "不是，其他化合物裡的氮也會算進去。蔬菜的這一部分比較多，所以係數比較低。", "x38": "這個模型簡化了什麼", "x39": "假設每一步的氮都完全回收。", "x40": "每種食物的含氮量是常見的示範值，實際食物會有變化。", "x41": "顏色變化簡化成在終點附近直接轉換。", "x42": "看見分子全部互動模擬", "x43": "本頁由 AI 輔助製作。"}};const SEGS={"sp": [["0", "food", "食物"], ["1", "1 digest", "1 消化"], ["2", "2 distill", "2 蒸餾"], ["3", "3 titrate", "3 滴定"]], "fd": [["0", "milk", "牛奶"], ["1", "chicken", "雞肉"], ["2", "whole wheat", "全麥"], ["3", "soybean", "黃豆"], ["4", "leafy vegetable", "葉菜"]], "fc": [["0", "6.25 for everything", "全部用 6.25"], ["1", "traditional table", "傳統係數表"], ["2", "from amino acids", "依胺基酸資料"]]};const CVS={"cv1": [[1100, 400], [640, 560]], "cv2": [[1100, 360], [640, 560]], "cv3": [[1100, 360], [640, 560]]};
+const nm=o=>o==null?'':typeof o!=='object'?o:Array.isArray(o)?(LANG==='en'?o[0]:o[1]):LANG==='en'?o.en:o.zh;
+const sg=(d,n=0)=>(Math.abs(d)<0.5*10**-n?'0':(d<0?'−':'+')+Math.abs(d).toFixed(n));
+const pill=(c,t)=>`<span class="pill ${c}">${t}</span>`;
+let VERT=0,FV=null;const G2={},WH={};let ink,mut,grid,en=true;
+// drawing helpers
+// dark mode: blend a colour toward white until it stands out from the canvas (k = contrast wanted); light mode returns it unchanged
+const LFC={};let dark=false,cvHex='';
+function lum(h){return [1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(v=>v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0)}
+function lift(c,k=4.5){if(!dark||!/^#[0-9a-f]{6}$/i.test(c))return c;const id=c+k+cvHex;if(LFC[id])return LFC[id];const b=lum(cvHex);let o=c;for(let t=0;t<=1&&(lum(o)+.05)/(b+.05)<k;t+=.05)o='#'+[1,3,5].map(i=>{const v=parseInt(c.slice(i,i+2),16);return Math.round(v+(255-v)*t).toString(16).padStart(2,'0')}).join('');return LFC[id]=o}
+function T(x,s,X,Y,o={}){fnt(x,o.s||15,o.w||700,o.m);x.textAlign=o.a||'left';x.fillStyle=o.c?(o.on?o.c:lift(o.c)):ink;x.fillText(s,X,Y)}
+function L(x,p,c,w=2,dash){x.save();x.strokeStyle=c?(c==='#2b2d42'||c===grid?c:lift(c,3.2)):ink;x.lineWidth=w;x.lineJoin='round';x.lineCap='round';if(dash)x.setLineDash(dash);x.beginPath();p.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.stroke();x.restore()}
+function box(x,X,Y,w,h,f,s,r=10,lw=2){rr(x,X,Y,w,h,Math.min(r,w/2,h/2));if(f){x.fillStyle=f;x.fill()}if(s){x.strokeStyle=s;x.lineWidth=lw;x.stroke()}}
+// axes: returns X,Y mappers. o:{x,y,w,h,x0,x1,y0,y1,xt,yt,xl,yl,fx,fy}
+function AX(x,o){const X=v=>o.x+(v-o.x0)/(o.x1-o.x0)*o.w,Y=v=>o.y+o.h-(v-o.y0)/(o.y1-o.y0)*o.h;(o.xt||[]).forEach(v=>{L(x,[[X(v),o.y],[X(v),o.y+o.h]],grid,1);T(x,(o.fx||String)(v),X(v),o.y+o.h+20,{a:'center',c:mut,s:13,w:600,m:1})});(o.yt||[]).forEach(v=>{L(x,[[o.x,Y(v)],[o.x+o.w,Y(v)]],grid,1);T(x,(o.fy||String)(v),o.x-8,Y(v)+5,{a:'right',c:mut,s:13,w:600,m:1})});L(x,[[o.x,o.y],[o.x,o.y+o.h],[o.x+o.w,o.y+o.h]],ink,2);if(o.xl)T(x,o.xl,o.x+o.w/2,o.y+o.h+44,{a:'center',s:14});if(o.yl){x.save();x.translate(o.x-(o.yd||46),o.y+o.h/2);x.rotate(-Math.PI/2);T(x,o.yl,0,0,{a:'center',s:14});x.restore()}return{X,Y}}
+function PL(x,f,m,x0,x1,c,w=3,n=400,dash){const p=[];for(let i=0;i<=n;i++){const v=x0+(x1-x0)*i/n;p.push([m.X(v),m.Y(f(v))])}L(x,p,c,w,dash);return p}
+const S={},D={},ST={},CLICK={},FMT={},BTN={},EXTRA={};let NOTES=()=>[],BANK=[],RO=()=>({}),STEP=null;
+// web glassware: by = bottom y
+const GK='#2b2d42',OL=()=>dark?'#d9dee3':GK,GF=()=>dark?'rgba(210,230,240,.16)':'#eef6fa';
+const mx=(a,b,k)=>{const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),A=p(a),B=p(b);k=Math.max(0,Math.min(1,k));return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*k).toString(16).padStart(2,'0')).join('')};
+function shp(x,P,f,s,lw=4){x.beginPath();P(x);if(f){x.fillStyle=f;x.fill()}if(s){x.strokeStyle=s;x.lineWidth=lw;x.lineJoin='round';x.stroke()}}
+function wfl(x,cx,by,s,col,lv,inner){x.save();x.translate(cx,by);x.scale(s,s);const g=c=>{c.moveTo(-38,-300);c.lineTo(-38,-215);c.lineTo(-128,-30);c.quadraticCurveTo(-138,0,-104,0);c.lineTo(104,0);c.quadraticCurveTo(138,0,128,-30);c.lineTo(38,-215);c.lineTo(38,-300);c.closePath()};shp(x,g,GF());x.save();x.beginPath();g(x);x.clip();if(col){x.fillStyle=col;x.fillRect(-150,-300*lv,300,304*lv+4)}if(inner)inner(300*lv);x.restore();shp(x,g,null,OL(),9);x.restore()}
+function wbk(x,cx,by,s,col,lv,inner){x.save();x.translate(cx,by);x.scale(s,s);const g=c=>{c.moveTo(-122,-260);c.lineTo(-110,-248);c.lineTo(-110,-24);c.quadraticCurveTo(-110,0,-86,0);c.lineTo(86,0);c.quadraticCurveTo(110,0,110,-24);c.lineTo(110,-260);c.closePath()};shp(x,g,GF());x.save();x.beginPath();g(x);x.clip();if(col){x.fillStyle=col;x.fillRect(-120,-250*lv,240,250*lv+4)}if(inner)inner(250*lv);x.restore();shp(x,g,null,OL(),9);x.restore()}
+function wbu(x,cx,ty,h,lv,col){box(x,cx-11,ty,22,h,GF(),OL(),4,3);box(x,cx-8,ty+4+(h-8)*(1-lv),16,(h-8)*lv,col,null,2);for(let i=1;i<10;i++)L(x,[[cx+11,ty+h*i/10],[cx+(i%5?5:0),ty+h*i/10]],OL(),2);L(x,[[cx,ty+h],[cx,ty+h+24]],OL(),5);box(x,cx-16,ty+h+4,32,9,'#e76f51',OL(),4,2)}
+function wsh(x,cx,by,s,n,seed=3,w=150,h=30){const R=mul(seed);for(let i=0;i<14;i++){const X=(R()-.5)*w,Y=-8-R()*h,q=R()*3,z=(.7+R()*.6)*Math.max(0,Math.min(1,n*14-i));if(z<=0)continue;x.save();x.translate(cx+X*s,by+Y*s);x.rotate(q);x.scale(z*s,z*s);shp(x,c=>{c.moveTo(-17,-6);c.lineTo(3,-14);c.lineTo(18,-1);c.lineTo(6,12);c.lineTo(-12,9);c.closePath()},i%3?'#f0cfa8':'#fff3df',GK,3);x.restore()}}
+function wdr(x,cx,cy,r,c){shp(x,k=>{k.moveTo(cx,cy-r*1.7);k.bezierCurveTo(cx+r*.3,cy-r*.9,cx+r,cy-r*.3,cx+r,cy+r*.3);k.arc(cx,cy+r*.3,r,0,Math.PI);k.bezierCurveTo(cx-r,cy-r*.3,cx-r*.3,cy-r*.9,cx,cy-r*1.7)},c,OL(),2)}
+
+Object.assign(S,{sp:'0',va:0,n0:2.1,seen:0,fd:'0',fc:'0'});
+const TC='#2a9d8f',AC='#e76f51',BL='#4a7fb5',NC='#3f62c4',GN='#8fcf9f',PK='#f3a5bf',CL='#dcebf2',DK='#4a3626',MK='#fffdf3';
+FMT.va=v=>v.toFixed(2)+' mL';
+function dots(x,cx,cy,w,h,n,seed,c=NC,r=11){const R=mul(seed);for(let i=0;i<n;i++)ball(x,cx+(((i%5)+.5)/5-.5)*w+(R()-.5)*8,cy+((i/5|0)-.5)*h+(R()-.5)*8,r,c)}
+const sp=()=>+S.sp;ST.fm=()=>[en?'inside the protein':'在蛋白質裡',en?'NH₄⁺, ammonium':'NH₄⁺ 銨離子',en?'NH₃, held by boric acid':'NH₃ 氨，由硼酸接住',en?'NH₄⁺, counted':'NH₄⁺，數完了'][sp()];ST.am=()=>'1.79 mmol';ST.wh=()=>[en?'nothing yet':'還沒開始',en?'breaks the protein apart':'把蛋白質拆開',en?'moves nitrogen as a gas':'用氣體把氮搬走',en?'one acid for each ammonia':'一個氨用一個酸'][sp()];
+function rbf(x,cx,by,s,col,lv,inner){x.save();x.translate(cx,by);x.scale(s,s);const g=c=>{c.moveTo(-26,-330);c.lineTo(-26,-205);c.arc(0,-108,100,-1.83,Math.PI+1.83);c.lineTo(26,-330)};const G=c=>{c.moveTo(-26,-330);c.lineTo(-26,-204.6);c.arc(0,-108,100,-1.834,-1.307,true);c.lineTo(26,-330);c.closePath()};shp(x,G,GF());x.save();x.beginPath();G(x);x.clip();x.fillStyle=col;x.fillRect(-110,-208*lv,220,210*lv+4);if(inner)inner();x.restore();shp(x,G,null,OL(),9);x.restore()}
+D.cv1=(x,W,H)=>{const V=VERT,k=sp(),L_=V?160:330,R_=V?480:760,by=V?440:H-60,s=V?.95:.9;rbf(x,L_,by,s,k===0?MK:k===1?'#d8ecd9':'#e8eef0',.52);if(k===1){for(let i=0;i<5;i++)shp(x,c=>{const X=L_-50+i*25;c.moveTo(X-9,by+27);c.quadraticCurveTo(X-11,by+13,X,by+3);c.quadraticCurveTo(X+11,by+13,X+9,by+27);c.closePath()},'#f2a541','#2b2d42',3)}
+wfl(x,R_,by,s*.92,k===3?PK:k===2?GN:'#cfe6d6',k===3?.5:.4);if(k===2)L(x,[[L_,by-300*s-6],[L_,by-300*s-30],[R_,by-300*s-30],[R_,by-120*s]],OL(),7);if(k===0){for(let i=0;i<10;i++){const X=L_-62+(i%5)*31,Y=by-85+(i/5|0)*36;if(i%5)L(x,[[X-31,Y],[X,Y]],AC,6)}dots(x,L_,by-67,155,36,10,1)}if(k===1)dots(x,L_,by-60,150,42,10,3);if(k>=2)dots(x,R_,by-44,150,40,10,5);if(k===2)for(let i=0;i<3;i++)ball(x,L_+(R_-L_)*(i+1)/4,by-300*s-30,10,NC);if(k===3){wbu(x,R_,8,V?120:52,.4,CL)}
+T(x,[en?'milk':'牛奶',en?'boiling sulfuric acid':'煮沸的硫酸',en?'base added, then steam':'加鹼，通水蒸氣',en?'empty now':'已經空了'][k],L_,by+(V?66:k===1?56:46),{a:'center',s:V?22:20,c:mut});T(x,k<2?(en?'waiting flask':'等著接的瓶子'):k===2?(en?'boric acid':'硼酸'):(en?'HCl added: pink':'加入鹽酸，變粉紅'),R_,by+(V?66:46),{a:'center',s:V?22:20,c:mut});ball(x,V?40:930,V?530:110,11,NC);T(x,en?'= nitrogen':'= 氮',V?60:950,V?538:118,{s:V?22:21,c:NC})};
+const nn=()=>S.va*.1*14.007/1000*100,v0=()=>S.n0*10/1.4007,pk=()=>S.va>=v0()-.001;BTN.d1=()=>S.seen?null:{va:Math.min(40,+(S.va+.05).toFixed(2))};BTN.rev=()=>({seen:1});BTN.new=()=>({n0:Math.round((.6+Math.random()*4.4)*100)/100,va:0,seen:0});
+ST.ni=()=>nn().toFixed(2)+'%';ST.p6=()=>(nn()*6.25).toFixed(1)+'%';ST.ck=()=>S.seen?S.n0.toFixed(2)+'% '+(Math.abs(nn()-S.n0)<.016?pill('ok',en?'well done':'做得好'):pk()?pill('warn',en?'too much added':'滴過頭了'):pill('warn',en?'not there yet':'還沒到')):'?';
+D.cv2=(x,W,H)=>{const V=VERT,cx=V?W/2:260,by=V?420:H-20,near=Math.max(0,Math.min(1,(S.va-v0()+.5)/.5));wbu(x,cx,12,V?150:128,1-S.va/42,CL);wfl(x,cx,by,V?.8:.52,pk()?PK:mx(GN,'#c9d3c4',near*.6),.46);const X=V?60:520,w=V?W-120:W-580,Y=V?480:140;T(x,en?'acid added':'加入的酸',X,Y-16,{s:V?23:21,c:mut});box(x,X,Y,w,40,null,OL(),10,3);box(x,X+3,Y+3,Math.max(5,(w-6)*S.va/40),34,TC,null,8);if(S.seen)L(x,[[X+3+(w-6)*v0()/40,Y-12],[X+3+(w-6)*v0()/40,Y+52]],AC,5);if(!V){T(x,pk()?(en?'pink: stop':'粉紅：停'):(en?'green: ammonia is still there':'綠色：還有氨'),X,Y+100,{s:26,w:800,c:pk()?'#c2456e':'#3c8f55'})}};
+const FN=[.5015,3.6,2,6,.45],FF=[[6.25,6.38,5.85],[6.25,6.25,5.6],[6.25,5.83,5.4],[6.25,5.71,5.5],[6.25,6.25,4.4]],FE=['milk','chicken','whole wheat','soybean','leafy vegetable'],FZ=['牛奶','雞肉','全麥','黃豆','葉菜'],FCOL=[BL,'#c98a1b',TC],pr=i=>FN[+S.fd]*FF[+S.fd][i],dg=()=>+S.fd===0||+S.fd===4?2:1;
+ST.nn=()=>FN[+S.fd].toFixed(2)+'%';ST.ff=()=>'× '+FF[+S.fd][+S.fc].toFixed(2);ST.pp=()=>pr(+S.fc).toFixed(dg())+'%';
+D.cv3=(x,W,H)=>{const V=VERT,nm_=en?['6.25 for everything','traditional table','from amino acids']:['全部用 6.25','傳統係數表','依胺基酸資料'],mxv=Math.max(...[0,1,2].map(pr))*1.02,X0=V?40:330,w=V?W-80:W-520,y0=V?120:62,dy=V?140:98;T(x,(en?FE:FZ)[+S.fd]+(en?', N = ':'，氮 = ')+FN[+S.fd].toFixed(2)+'%',V?40:40,V?48:40,{s:V?30:25,w:800,c:NC});[0,1,2].forEach(i=>{const Y=y0+i*dy+(V?28:0),on=i===+S.fc,h=V?58:54;if(V)T(x,nm_[i]+'  × '+FF[+S.fd][i].toFixed(2),X0,Y-12,{s:23,w:on?800:600,c:on?FCOL[i]:mut});else{T(x,nm_[i],X0-16,Y+24,{a:'right',s:21,w:on?800:600,c:on?FCOL[i]:mut});T(x,'× '+FF[+S.fd][i].toFixed(2),X0-16,Y+50,{a:'right',s:20,c:on?FCOL[i]:mut,m:1})}const u=(V?w-150:w)*pr(i)/mxv;x.save();x.globalAlpha=on?1:.32;box(x,X0,Y,u,h,FCOL[i],'#2b2d42',10,3);x.restore();T(x,pr(i).toFixed(dg())+'%',X0+u+16,Y+h*.7,{s:V?34:30,w:800,c:on?FCOL[i]:mut})})};
+NOTES=()=>[[en?'The nitrogen is still part of the protein chain.':'氮還是蛋白質長鏈的一部分。',en?'The chain is gone. All ten parts of nitrogen are still in the flask.':'長鏈不見了，十份氮全部還在瓶子裡。',en?'Ammonia travels as a gas, and boric acid catches it.':'氨以氣體的樣子移動，由硼酸接住。',en?'17.9 mL of 0.100 M acid means 1.79 mmol of nitrogen.':'17.9 mL 的 0.100 M 鹽酸，就是 1.79 mmol 的氮。'][sp()],pk()?(en?'Pink: every ammonia has met its acid.':'粉紅：每個氨都遇到酸了。'):(en?'Go fast at first, then one drop at a time.':'一開始可以快，後面一滴一滴來。'),+S.fd===4?(en?'In vegetables, part of the nitrogen is not in protein, so 6.25 gives a value that is much too high.':'蔬菜有一部分的氮不在蛋白質裡，用 6.25 會高估很多。'):(en?'The titration result is identical for all three bars.':'三條長條的滴定結果完全一樣。')];
+RO=()=>({FF:FE[+S.fd]+' × '+FF[+S.fd][+S.fc].toFixed(2),PR:pr(+S.fc).toFixed(dg())+'%',c:pk()?'pink':'green',v0:v0().toFixed(2),n:nn().toFixed(3),all:[0,1,2].map(i=>pr(i).toFixed(2))});
+const q=(e,z,oe,oz,a,we,wz)=>({q:{en:e,zh:z},o:{en:oe,zh:oz},a,why:{en:we,zh:wz}});
+BANK=[q('What does the Kjeldahl method really count?','凱氏法真正數的是什麼？',['nitrogen','protein','amino acids'],['氮','蛋白質','胺基酸'],0,'Protein is calculated afterwards with a factor.','蛋白質是之後用係數算出來的。'),
+q('After digestion, nitrogen is in the form of…','消化之後，氮的形式是…',['ammonium','nitrogen gas','protein'],['銨離子','氮氣','蛋白質'],0,'It stays in the acid as NH₄⁺.','它以 NH₄⁺ 留在酸裡。'),
+q('Why add strong base before distillation?','蒸餾前為什麼要加強鹼？',['ammonium becomes ammonia gas','to cool the flask','to make it pink'],['銨離子變成氨氣','讓瓶子降溫','讓它變粉紅'],0,'Only the gas can travel to the next flask.','變成氣體才能到下一個瓶子。'),
+q('The factor 6.25 assumes that protein is…','係數 6.25 假設蛋白質裡有…',['16% nitrogen','6.25% nitrogen','25% nitrogen'],['16% 的氮','6.25% 的氮','25% 的氮'],0,'1 ÷ 0.16 = 6.25.','1 ÷ 0.16 = 6.25。'),
+q('One ammonia needs how many H⁺ in the titration?','滴定時，一個氨需要幾個 H⁺？',['1','2','4'],['1','2','4'],0,'So moles of acid equal moles of nitrogen.','所以酸的莫耳數等於氮的莫耳數。'),
+q('Nitrogen is 2.0%. With the factor 5.4, protein is…','氮是 2.0%，係數 5.4，蛋白質是…',['10.8%','12.5%','2.7%'],['10.8%','12.5%','2.7%'],0,'2.0 × 5.4 = 10.8.','2.0 × 5.4 = 10.8。'),
+q('Why is the factor for vegetables lower?','蔬菜的係數為什麼比較低？',['part of the nitrogen is not in protein','they contain more water','they are green'],['有一部分的氮不在蛋白質裡','水分比較多','因為是綠色的'],0,'The method counts that nitrogen too.','這些氮也會被算進去。'),
+q('What should you report with a protein value?','報告蛋白質的數字時，還要寫什麼？',['the factor you used','the color of the flask','the brand of the buret'],['使用的係數','瓶子的顏色','滴定管的牌子'],0,'Then others can recalculate it.','這樣別人才能重新計算。'),
+q('Boric acid is used because it…','用硼酸是因為它…',['holds ammonia without disturbing the titration','is a strong acid','is pink'],['接得住氨，又不影響滴定','是強酸','是粉紅色的'],0,'It is a very weak acid.','它是很弱的酸。'),
+q('Some ammonia escapes during distillation. The result is…','蒸餾時有一些氨跑掉了，結果會…',['too low','too high','the same'],['偏低','偏高','不變'],0,'Lost nitrogen is never counted.','跑掉的氮就沒有被數到。')];
+
+const QZ={set:[],ord:[],i:0,score:0,sel:null,done:false,checked:false};
+function opts(B){return Array.isArray(B.o)?B.o:B.o[LANG]}
+function newQuiz(seed){const R=seed==null?Math.random:mul(seed),sh=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};const set=sh(BANK.map((_,i)=>i)).slice(0,5);Object.assign(QZ,{set,ord:set.map(b=>sh(opts(BANK[b]).map((_,i)=>i))),i:0,score:0,sel:null,done:false,checked:false});drawQuiz()}
+function drawQuiz(){const el=$('quiz');if(QZ.done){el.innerHTML=`<div class="qbox"><p class="qq">${en?'Score':'得分'}: ${QZ.score} / 5</p><p>${QZ.score===5?(en?'Perfect. You can explain every step.':'全對，每一步你都說得清楚。'):(en?'Review the cards below, then try another set.':'複習下方說明卡，再挑戰一組。')}</p><button class="btn go" type="button" id="qnew">${en?'New set':'再來一組'}</button></div>`;$('qnew').onclick=()=>newQuiz();return}
+ const B=BANK[QZ.set[QZ.i]],O=opts(B);
+ el.innerHTML=`<div class="qbox"><p class="qn">${en?'Question':'第'} ${QZ.i+1}${en?' of 5':' / 5 題'} · ${en?'score':'得分'} ${QZ.score}</p><p class="qq">${nm(B.q)}</p><div class="qrow"><div class="acts">${QZ.ord[QZ.i].map(i=>`<button type="button" class="btn" data-v="${i}" aria-pressed="${QZ.sel===i}">${O[i]}</button>`).join('')}</div></div><div class="qrow"><button class="btn go" type="button" id="qchk" ${QZ.sel!==null?'':'disabled'}>${QZ.checked?(en?'Next':'下一題'):(en?'Check':'對答案')}</button></div>${QZ.checked?`<p class="qfb ${QZ.ok?'ok':'warn'}">${QZ.ok?(en?'Correct. ':'答對了。'):(en?'Not quite. Answer: ':'再想想。答案：')+O[B.a]+(en?'. ':'。')}${nm(B.why)}</p>`:''}</div>`;
+ el.querySelectorAll('[data-v]').forEach(b=>{if(QZ.sel===+b.dataset.v){b.style.background='var(--accent)';b.style.color='var(--accent-fg)'}b.onclick=()=>{if(QZ.checked)return;QZ.sel=+b.dataset.v;drawQuiz()}});
+ $('qchk').onclick=()=>{if(!QZ.checked){QZ.ok=QZ.sel===B.a;if(QZ.ok)QZ.score++;QZ.checked=true}else{QZ.i++;QZ.sel=null;QZ.checked=false;if(QZ.i>=5)QZ.done=true}drawQuiz()}}
+function fill(){for(const k in SEGS){const e=$('g_'+k);e.innerHTML=SEGS[k].map(([v,a,b])=>`<button type="button" data-v="${v}" aria-pressed="${String(S[k])===String(v)}">${en?a:(b??a)}</button>`).join('');e.querySelectorAll('button').forEach(b=>b.onclick=()=>{const v=b.dataset.v;pick(k,v);e.querySelector(`[data-v="${v}"]`).focus()})}}
+function pick(k,v){const o={[k]:typeof S[k]==='number'?+v:v};set(EXTRA[k]?Object.assign(o,EXTRA[k](o[k])||{}):o)}
+document.querySelectorAll('input[data-k]').forEach(e=>e.oninput=()=>pick(e.dataset.k,+e.value));
+document.querySelectorAll('[data-b]').forEach(e=>e.onclick=()=>{const o=BTN[e.dataset.b]();if(o)set(o)});
+function draw(){ink=css('--cv-ink');mut=css('--cv-muted');grid=css('--cv-grid');cvHex=css('--cv').trim();dark=lum(cvHex)<.2;for(const id in CVS){const x=G2[id],[w,h]=WH[id];x.clearRect(0,0,w,h);x.fillStyle=css('--cv');x.fillRect(0,0,w,h);D[id](x,w,h)}}
+function stats(){for(const k in ST)$('s_'+k).innerHTML=ST[k]();document.querySelectorAll('input[data-k]').forEach(e=>{const k=e.dataset.k;e.value=S[k];$('v_'+k).textContent=(FMT[k]||String)(S[k])});$('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${NOTES().map(s=>`<li>${s}</li>`).join('')}</ul>`}
+function set(o){Object.assign(S,o);fill();draw();stats()}
+function refresh(){const v=FV!==null?FV:innerWidth<640;VERT=v?1:0;for(const id in CVS){WH[id]=CVS[id][VERT];G2[id]=setup($(id),...WH[id]);$(id).style.minWidth=v?'0':'720px'}draw()}
+for(const id in CLICK){$(id).style.cursor='pointer';$(id).onclick=e=>{const r=$(id).getBoundingClientRect();const o=CLICK[id]((e.clientX-r.left)/r.width*WH[id][0],(e.clientY-r.top)/r.height*WH[id][1]);if(o)set(o)}}
+function applyLang(){en=LANG==='en';applyI18n(TX);fill();refresh();stats();drawQuiz()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+const RAMP=[];function tick(dt){for(let i=RAMP.length-1;i>=0;i--){const r=RAMP[i];if(r.a==null)r.a=S[r.key];r.t+=dt;const k=Math.min(1,r.t/r.d);let v=r.a+(r.b-r.a)*(k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2);const sl=document.getElementById('r_'+r.key),sp=sl?+sl.step:0;if(sp&&k<1)v=+(Math.round(v/sp)*sp).toFixed(4);set({[r.key]:v});if(k>=1)RAMP.splice(i,1)}if(STEP&&STEP(dt)){draw();stats()}}
+let lastT=performance.now();function loop(now){const dt=Math.max(0,Math.min(0.05,(now-lastT)/1000));lastT=now;if(!window.__simManual)tick(dt);requestAnimationFrame(loop)}
+window.__sim={S,set,tick,refresh,ramp(key,b,d){RAMP.push({key,a:null,b,d,t:0})},vert(v){FV=!!v;refresh()},setLang(l){LANG=l;applyLang()},ro:()=>RO(),btn:k=>{const o=BTN[k]();if(o)set(o)},quiz:QZ,newQuiz,drawQuiz};
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if((innerWidth<640?1:0)!==VERT&&FV===null)refresh()},150)});matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>draw());
+newQuiz();applyLang();document.fonts&&document.fonts.ready.then(()=>draw());requestAnimationFrame(loop);
+
+})();</script></body></html>

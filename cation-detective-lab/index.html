@@ -1,0 +1,246 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cation detective lab: qualitative analysis by elimination | Seeing Molecules</title>
+<meta name="description" content="Interactive qualitative analysis of cations: find silver, iron, aluminum, copper, calcium and sodium in a mystery tube with chloride, ammonia, carbonate, sodium hydroxide and a flame. See why pH and the order of reagents matter.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+
+
+/* Seeing Molecules visual system (hub, LC, GC, MA series). */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --ink:#23303a; --muted:#5d6a73; --line:#ddd6c8;
+  --accent:#1f7a8c; --accent2:#d9822b; --chip:#e7f1f2; --accent-fg:#ffffff;
+  --cv:#fbf8f1; --cv-ink:#2b3740; --cv-muted:#7b858c; --cv-grid:#e5dfd2;
+  --weak:#e9f1f6; --strong:#1f7a8c; --colwall:#55636d; --bead:#e6d6b8; --pore:#f7efe0;
+  --ok:#1f7a4d; --warn:#b42318; --mid:#a06d00;
+  --display:"Fraunces",Georgia,"Noto Sans TC",serif;
+  --body:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a1f; --panel:#1c242b; --ink:#e7ecef; --muted:#9aa8b1; --line:#2e3a43;
+  --accent:#5cc2d4; --accent2:#f0a65a; --chip:#203840; --accent-fg:#0d1a1e;
+  --cv:#182027; --cv-ink:#e1e7ea; --cv-muted:#8f9ba3; --cv-grid:#26313a;
+  --weak:#22303a; --strong:#5cc2d4; --colwall:#aab6be; --bead:#4a4030; --pore:#2a2520;
+  --ok:#5fd39b; --warn:#ff8a7a; --mid:#f2c14e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header .t{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:820px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(26px,4vw,40px)/1.15 var(--display);margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:72ch}
+.lede a{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--chip);color:var(--ink);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px 0}
+.card-h h2{font:600 19px/1.3 var(--display);margin:0}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.cv-scroll{overflow-x:auto}
+canvas{display:block;width:100%;background:var(--cv)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:860px){.detail{grid-template-columns:minmax(0,1fr)}}
+figcaption{padding:10px 16px;font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.controls.first{border-top:0}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.ctl label,.ctl .lab{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:13px;padding:4px 10px}
+select{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.stat{background:var(--panel);padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font:600 15px var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 13px var(--body)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.pill.mid{background:color-mix(in srgb,var(--mid) 18%,transparent);color:var(--mid)}
+.notes{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font:600 20px/1.3 var(--display);margin:0}
+.notes ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+.eq{font:13px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dyn{color:var(--accent);font-weight:700}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.explain .card{padding:14px 16px;gap:6px}
+.explain h3{margin:0;font:600 17px/1.3 var(--display)}
+.explain p{margin:0;font-size:14px}
+.explain .who{font:12px var(--mono);color:var(--muted)}
+.formula{padding:14px 18px;display:grid;gap:8px;font-size:14px}
+.formula h3{margin:0;font:600 17px/1.3 var(--display)}
+.formula .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.formula .eqb{font:14px var(--mono);background:var(--chip);padding:4px 10px;border-radius:6px;overflow-wrap:anywhere}
+.formula p{margin:0;color:var(--muted)}
+.simp{padding:14px 18px;font-size:14px}
+.simp h3{margin:0 0 6px;font-size:15px}
+.simp ul{margin:0;padding-left:1.2em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:4px 24px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+footer a{color:var(--accent)}
+footer ol{margin:0;padding-left:1.4em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:2px 24px}
+
+.stat .v.warn{color:var(--warn)}.stat .v.ok{color:var(--ok)}.stat .v.mid{color:var(--mid)}
+.btn.go{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn.go[disabled]{opacity:.45;cursor:default}
+.acts{display:flex;flex-wrap:wrap;gap:6px}
+.quiz{padding:14px 16px 18px}
+.qbox{display:flex;flex-direction:column;gap:10px}
+.qn{margin:0;font:500 12px/1 var(--mono);color:var(--muted);letter-spacing:.06em}
+.qq{margin:0;font:600 17px/1.45 var(--body)}
+.qrow{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.qfb{margin:0;padding:10px 12px;border-radius:8px;background:var(--chip)}
+.qfb.ok{border-left:4px solid #2a9d8f}.qfb.warn{border-left:4px solid #e76f51}
+.ctl b{font:600 14px var(--mono);min-width:9ch}
+@media(max-width:639px){.ctl{max-width:100%;flex-wrap:wrap}.ctl .seg{flex:0 1 auto;flex-wrap:wrap;max-width:100%}}
+a{overflow-wrap:anywhere}
+
+</style></head><body>
+<div class="wrap">
+<header><div class="t">
+<span class="eyebrow" data-i="x1">Seeing Molecules · Interactive simulation · Analysis Unplugged</span>
+<h1 data-i="x2">Cation Detective: Who Is in the Tube?</h1>
+<p class="lede" data-i="x3">A mystery tube may hold up to six metals. Ask one question at a time, and rule them out.</p>
+</div><div class="seg" role="group" aria-label="Language"><button type="button" id="lgEn" aria-pressed="true">EN</button><button type="button" id="lgZh" aria-pressed="false">中文</button></div></header>
+<section class="card" id="sec1"><div class="card-h"><h2 data-i="x4">1 · Find them all</h2><span class="sub" data-i="x5">Add reagents to the liquid. Each new solid is moved to its own tube.</span></div>
+<div class="controls first"><div class="ctl"><button type="button" class="btn go" id="b_r1" data-b="r1" data-i="x6">+ chloride</button></div><div class="ctl"><button type="button" class="btn go" id="b_r2" data-b="r2" data-i="x7">+ ammonia</button></div><div class="ctl"><button type="button" class="btn go" id="b_r3" data-b="r3" data-i="x8">+ carbonate</button></div><div class="ctl"><button type="button" class="btn go" id="b_r4" data-b="r4" data-i="x9">NaOH on the last solid</button></div><div class="ctl"><button type="button" class="btn go" id="b_r5" data-b="r5" data-i="x10">flame</button></div></div>
+<div class="controls"><div class="ctl"><button type="button" class="btn go" id="b_g0" data-b="g0" data-i="x11">Ag⁺</button></div><div class="ctl"><button type="button" class="btn go" id="b_g1" data-b="g1" data-i="x12">Fe³⁺</button></div><div class="ctl"><button type="button" class="btn go" id="b_g2" data-b="g2" data-i="x13">Al³⁺</button></div><div class="ctl"><button type="button" class="btn go" id="b_g3" data-b="g3" data-i="x14">Cu²⁺</button></div><div class="ctl"><button type="button" class="btn go" id="b_g4" data-b="g4" data-i="x15">Ca²⁺</button></div><div class="ctl"><button type="button" class="btn go" id="b_g5" data-b="g5" data-i="x16">Na⁺</button></div><div class="ctl"><button type="button" class="btn go" id="b_rev" data-b="rev" data-i="x17">Check</button></div><div class="ctl"><button type="button" class="btn go" id="b_new" data-b="new" data-i="x18">New tube</button></div></div>
+<div class="cv-scroll"><canvas id="cv1" role="img" aria-label="A mystery tube, the solids that fell so far, and your marked answers"></canvas></div>
+<div class="status"><div class="stat"><span class="k" data-i="x19">Steps used</span><span class="v" id="s_ns"></span></div><div class="stat"><span class="k" data-i="x20">The liquid is</span><span class="v" id="s_lq"></span></div><div class="stat"><span class="k" data-i="x21">Your answer</span><span class="v" id="s_an"></span></div></div>
+</section>
+<section class="card" id="sec2"><div class="card-h"><h2 data-i="x22">2 · Why pH decides</h2><span class="sub" data-i="x23">Each metal at 0.010 M. The bar shows where its hydroxide is solid.</span></div>
+<div class="controls first"><div class="ctl"><label for="r_ph" data-i="x24">pH</label><input type="range" id="r_ph" data-k="ph" min="0" max="14" step="0.1"><b id="v_ph"></b></div><div class="ctl"><label data-i="x25">Ammonia present</label><div class="seg" id="g_am" data-k="am"></div></div></div>
+<div class="cv-scroll"><canvas id="cv2" role="img" aria-label="pH ranges where four metal hydroxides are solid"></canvas></div>
+<div class="status"><div class="stat"><span class="k" data-i="x26">Solid now</span><span class="v" id="s_so"></span></div><div class="stat"><span class="k" data-i="x27">Still dissolved</span><span class="v" id="s_di"></span></div></div>
+</section>
+<section class="card" id="sec3"><div class="card-h"><h2 data-i="x28">3 · Choose the order</h2><span class="sub" data-i="x29">All six metals are in the tube. Pick three reagents, one after another.</span></div>
+<div class="controls first"><div class="ctl"><label data-i="x30">First</label><div class="seg" id="g_o1" data-k="o1"></div></div></div>
+<div class="controls"><div class="ctl"><label data-i="x31">Second</label><div class="seg" id="g_o2" data-k="o2"></div></div></div>
+<div class="controls"><div class="ctl"><label data-i="x32">Third</label><div class="seg" id="g_o3" data-k="o3"></div></div></div>
+<div class="cv-scroll"><canvas id="cv3" role="img" aria-label="Groups of metals separated by the chosen order of reagents"></canvas></div>
+<div class="status"><div class="stat"><span class="k" data-i="x33">Biggest pile</span><span class="v" id="s_bp"></span></div><div class="stat"><span class="k" data-i="x34">Verdict</span><span class="v" id="s_vd"></span></div></div>
+</section>
+<section class="card" id="sec4"><div class="card-h"><h2 data-i="x35">4 · Challenge</h2><span class="sub" data-i="x36">Five questions drawn from the bank. Use the simulator above to check your answer.</span></div><div class="quiz" id="quiz"></div></section>
+<section class="detail"><div class="card notes" id="notes"></div><section class="card formula"><h3 data-i="x37">Numbers behind the picture</h3><div class="row"><span class="eqb">Ksp = [Mⁿ⁺] × [OH⁻]ⁿ</span></div><p data-i="x38">A hydroxide starts to fall when this product passes its Ksp. For 0.010 M metal that is pH 2.2 for iron(III), 4.1 for aluminum, 5.2 for copper and 12.1 for calcium, using the constants in ref. 3. With ammonia and ammonium the pH stays near 9.</p></section></section>
+<section class="explain"><div class="card"><h3 data-i="x39">Why chloride first?</h3><p data-i="x40">Among these six, only silver forms a solid with chloride. One question, one clear answer.</p></div><div class="card"><h3 data-i="x41">Why does copper stay blue?</h3><p data-i="x42">Ammonia binds copper as [Cu(NH₃)₄]²⁺, which is deep blue and stays dissolved.</p></div><div class="card"><h3 data-i="x43">How do iron and aluminum separate?</h3><p data-i="x44">Strong base dissolves aluminum hydroxide as [Al(OH)₄]⁻, but not iron hydroxide.</p></div><div class="card"><h3 data-i="x45">Is this still used?</h3><p data-i="x46">Instruments are faster now. The way of thinking, asking questions that split a group, is still worth learning (refs. 1 and 2).</p></div></section>
+<section class="card simp"><h3 data-i="x47">What this model simplifies</h3><ul><li data-i="x48">Every reagent is added in the right amount. Too much chloride would dissolve some silver chloride.</li><li data-i="x49">The pH limits use the solubility product only. Real solutions also hold other dissolved forms, so the edges are less sharp.</li><li data-i="x50">With carbonate, iron and aluminum fall as hydroxides, and copper as a basic carbonate.</li></ul></section>
+<footer><ol><li>Jensen, W. B. Remembering qualitative analysis. The 175th anniversary of Fresenius’ textbook: Part I. Educ. Quím. 2017, 28, 217–224. <a href="https://doi.org/10.1016/j.eq.2017.05.003">10.1016/j.eq.2017.05.003</a></li><li>Jensen, W. B. Remembering qualitative analysis. The 175th anniversary of Fresenius’ textbook: Part II. Educ. Quím. 2017, 28, 225. <a href="https://doi.org/10.1016/j.eq.2017.05.004">10.1016/j.eq.2017.05.004</a></li><li>Flowers, P.; Theopold, K.; Langley, R.; Robinson, W. R. Chemistry; OpenStax. Appendix J: Solubility Products. <a href="https://openstax.org/books/chemistry-2e/pages/j-solubility-products">https://openstax.org/books/chemistry-2e/pages/j-solubility-products</a></li></ol><span><a href="../" data-i="x51">All Seeing Molecules simulations</a></span><span data-i="x52">Made with AI assistance.</span></footer></div>
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let LANG=/zh/.test(location.hash)?'zh':'en';
+function setup(cv,w,h){const d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function fnt(x,s,w=600,mono){x.font=`${w} ${s}px ${mono?css('--mono'):css('--body')}`}
+function ball(x,X,Y,r,col,ink){x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=col;x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();x.beginPath();x.arc(X-r*.3,Y-r*.3,r*.3,0,7);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+const PAL={teal:'#2a9d8f',coral:'#e76f51',gold:'#e9c46a',purple:'#7a5cc4',blue:'#4a7fb5',gray:'#9aa3ad',green:'#5a9e4b'};
+function tr(TX,k){return (TX[LANG]&&TX[LANG][k])??TX.en[k]}
+function applyI18n(TX){document.documentElement.lang=LANG==='en'?'en':'zh-Hant';document.querySelectorAll('[data-i]').forEach(el=>{if(!(el.dataset.i in TX.en))TX.en[el.dataset.i]=el.innerHTML;const v=tr(TX,el.dataset.i);if(typeof v==='string')el.innerHTML=v});
+ if($('lgEn')){$('lgEn').setAttribute('aria-pressed',LANG==='en');$('lgZh').setAttribute('aria-pressed',LANG==='zh')}}
+
+function mul(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const TX={en:{},zh:{"x1": "看見分子 · 互動模擬 · 不插電的分析", "x2": "陽離子偵探：試管裡有誰？", "x3": "一管未知物最多藏了六種金屬。一次問一個問題，把它們一個一個排除。", "x4": "1 · 把它們全部找出來", "x5": "把試劑加到溶液裡。每次產生的固體，會自動移到另一支試管。", "x6": "加氯離子", "x7": "加氨水", "x8": "加碳酸根", "x9": "固體加 NaOH", "x10": "火焰", "x11": "Ag⁺", "x12": "Fe³⁺", "x13": "Al³⁺", "x14": "Cu²⁺", "x15": "Ca²⁺", "x16": "Na⁺", "x17": "對答案", "x18": "換一管", "x19": "用了幾步", "x20": "溶液是", "x21": "你的答案", "x22": "2 · 為什麼 pH 是關鍵", "x23": "每種金屬都是 0.010 M，長條是氫氧化物會變成固體的範圍。", "x24": "pH", "x25": "有沒有氨", "x26": "現在是固體", "x27": "還溶在水裡", "x28": "3 · 自己決定順序", "x29": "六種金屬都在試管裡。依序選三種試劑。", "x30": "第一步", "x31": "第二步", "x32": "第三步", "x33": "最大的一堆", "x34": "結果", "x35": "4 · 挑戰", "x36": "從題庫抽五題，可以用上面的模擬器驗證答案。", "x37": "圖背後的數字", "x38": "這個乘積超過 Ksp，氫氧化物就開始沉澱。金屬濃度 0.010 M 時，鐵（III）是 pH 2.2、鋁 4.1、銅 5.2、鈣 12.1，常數取自文獻 3。氨水加銨鹽會讓 pH 維持在 9 左右。", "x39": "為什麼先加氯離子？", "x40": "這六種裡面，只有銀會和氯離子變成固體。一個問題，一個清楚的答案。", "x41": "銅為什麼一直是藍色？", "x42": "氨和銅結合成 [Cu(NH₃)₄]²⁺，是深藍色，會留在水裡。", "x43": "鐵和鋁怎麼分開？", "x44": "強鹼會把氫氧化鋁溶成 [Al(OH)₄]⁻，氫氧化鐵則不溶。", "x45": "現在還這樣做嗎？", "x46": "現在儀器快得多。但是用問題把一群東西分開的思考方式，還是很值得學（文獻 1、2）。", "x47": "這個模型簡化了什麼", "x48": "假設每種試劑的量都剛好。氯離子加太多，會溶掉一部分氯化銀。", "x49": "pH 界線只用溶度積計算。實際溶液還有其他溶解的形式，界線不會這麼銳利。", "x50": "遇到碳酸根時，鐵和鋁其實是以氫氧化物沉澱，銅則是鹼式碳酸銅。", "x51": "看見分子全部互動模擬", "x52": "本頁由 AI 輔助製作。"}};const SEGS={"am": [["0", "no", "沒有"], ["1", "yes", "有"]], "o1": [["0", "–", "–"], ["1", "chloride", "氯離子"], ["2", "ammonia", "氨水"], ["3", "carbonate", "碳酸根"]], "o2": [["0", "–", "–"], ["1", "chloride", "氯離子"], ["2", "ammonia", "氨水"], ["3", "carbonate", "碳酸根"]], "o3": [["0", "–", "–"], ["1", "chloride", "氯離子"], ["2", "ammonia", "氨水"], ["3", "carbonate", "碳酸根"]]};const CVS={"cv1": [[1100, 420], [640, 760]], "cv2": [[1100, 400], [640, 600]], "cv3": [[1100, 400], [640, 640]]};
+const nm=o=>o==null?'':typeof o!=='object'?o:Array.isArray(o)?(LANG==='en'?o[0]:o[1]):LANG==='en'?o.en:o.zh;
+const sg=(d,n=0)=>(Math.abs(d)<0.5*10**-n?'0':(d<0?'−':'+')+Math.abs(d).toFixed(n));
+const pill=(c,t)=>`<span class="pill ${c}">${t}</span>`;
+let VERT=0,FV=null;const G2={},WH={};let ink,mut,grid,en=true;
+// drawing helpers
+// dark mode: blend a colour toward white until it stands out from the canvas (k = contrast wanted); light mode returns it unchanged
+const LFC={};let dark=false,cvHex='';
+function lum(h){return [1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(v=>v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0)}
+function lift(c,k=4.5){if(!dark||!/^#[0-9a-f]{6}$/i.test(c))return c;const id=c+k+cvHex;if(LFC[id])return LFC[id];const b=lum(cvHex);let o=c;for(let t=0;t<=1&&(lum(o)+.05)/(b+.05)<k;t+=.05)o='#'+[1,3,5].map(i=>{const v=parseInt(c.slice(i,i+2),16);return Math.round(v+(255-v)*t).toString(16).padStart(2,'0')}).join('');return LFC[id]=o}
+function T(x,s,X,Y,o={}){fnt(x,o.s||15,o.w||700,o.m);x.textAlign=o.a||'left';x.fillStyle=o.c?(o.on?o.c:lift(o.c)):ink;x.fillText(s,X,Y)}
+function L(x,p,c,w=2,dash){x.save();x.strokeStyle=c?(c==='#2b2d42'||c===grid?c:lift(c,3.2)):ink;x.lineWidth=w;x.lineJoin='round';x.lineCap='round';if(dash)x.setLineDash(dash);x.beginPath();p.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.stroke();x.restore()}
+function box(x,X,Y,w,h,f,s,r=10,lw=2){rr(x,X,Y,w,h,Math.min(r,w/2,h/2));if(f){x.fillStyle=f;x.fill()}if(s){x.strokeStyle=s;x.lineWidth=lw;x.stroke()}}
+// axes: returns X,Y mappers. o:{x,y,w,h,x0,x1,y0,y1,xt,yt,xl,yl,fx,fy}
+function AX(x,o){const X=v=>o.x+(v-o.x0)/(o.x1-o.x0)*o.w,Y=v=>o.y+o.h-(v-o.y0)/(o.y1-o.y0)*o.h;(o.xt||[]).forEach(v=>{L(x,[[X(v),o.y],[X(v),o.y+o.h]],grid,1);T(x,(o.fx||String)(v),X(v),o.y+o.h+20,{a:'center',c:mut,s:13,w:600,m:1})});(o.yt||[]).forEach(v=>{L(x,[[o.x,Y(v)],[o.x+o.w,Y(v)]],grid,1);T(x,(o.fy||String)(v),o.x-8,Y(v)+5,{a:'right',c:mut,s:13,w:600,m:1})});L(x,[[o.x,o.y],[o.x,o.y+o.h],[o.x+o.w,o.y+o.h]],ink,2);if(o.xl)T(x,o.xl,o.x+o.w/2,o.y+o.h+44,{a:'center',s:14});if(o.yl){x.save();x.translate(o.x-(o.yd||46),o.y+o.h/2);x.rotate(-Math.PI/2);T(x,o.yl,0,0,{a:'center',s:14});x.restore()}return{X,Y}}
+function PL(x,f,m,x0,x1,c,w=3,n=400,dash){const p=[];for(let i=0;i<=n;i++){const v=x0+(x1-x0)*i/n;p.push([m.X(v),m.Y(f(v))])}L(x,p,c,w,dash);return p}
+const S={},D={},ST={},CLICK={},FMT={},BTN={},EXTRA={};let NOTES=()=>[],BANK=[],RO=()=>({}),STEP=null;
+// web glassware: by = bottom y
+const GK='#2b2d42',OL=()=>dark?'#d9dee3':GK,GF=()=>dark?'rgba(210,230,240,.16)':'#eef6fa';
+const mx=(a,b,k)=>{const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),A=p(a),B=p(b);k=Math.max(0,Math.min(1,k));return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*k).toString(16).padStart(2,'0')).join('')};
+function shp(x,P,f,s,lw=4){x.beginPath();P(x);if(f){x.fillStyle=f;x.fill()}if(s){x.strokeStyle=s;x.lineWidth=lw;x.lineJoin='round';x.stroke()}}
+function wfl(x,cx,by,s,col,lv,inner){x.save();x.translate(cx,by);x.scale(s,s);const g=c=>{c.moveTo(-38,-300);c.lineTo(-38,-215);c.lineTo(-128,-30);c.quadraticCurveTo(-138,0,-104,0);c.lineTo(104,0);c.quadraticCurveTo(138,0,128,-30);c.lineTo(38,-215);c.lineTo(38,-300);c.closePath()};shp(x,g,GF());x.save();x.beginPath();g(x);x.clip();if(col){x.fillStyle=col;x.fillRect(-150,-300*lv,300,304*lv+4)}if(inner)inner(300*lv);x.restore();shp(x,g,null,OL(),9);x.restore()}
+function wbk(x,cx,by,s,col,lv,inner){x.save();x.translate(cx,by);x.scale(s,s);const g=c=>{c.moveTo(-122,-260);c.lineTo(-110,-248);c.lineTo(-110,-24);c.quadraticCurveTo(-110,0,-86,0);c.lineTo(86,0);c.quadraticCurveTo(110,0,110,-24);c.lineTo(110,-260);c.closePath()};shp(x,g,GF());x.save();x.beginPath();g(x);x.clip();if(col){x.fillStyle=col;x.fillRect(-120,-250*lv,240,250*lv+4)}if(inner)inner(250*lv);x.restore();shp(x,g,null,OL(),9);x.restore()}
+function wbu(x,cx,ty,h,lv,col){box(x,cx-11,ty,22,h,GF(),OL(),4,3);box(x,cx-8,ty+4+(h-8)*(1-lv),16,(h-8)*lv,col,null,2);for(let i=1;i<10;i++)L(x,[[cx+11,ty+h*i/10],[cx+(i%5?5:0),ty+h*i/10]],OL(),2);L(x,[[cx,ty+h],[cx,ty+h+24]],OL(),5);box(x,cx-16,ty+h+4,32,9,'#e76f51',OL(),4,2)}
+function wsh(x,cx,by,s,n,seed=3,w=150,h=30){const R=mul(seed);for(let i=0;i<14;i++){const X=(R()-.5)*w,Y=-8-R()*h,q=R()*3,z=(.7+R()*.6)*Math.max(0,Math.min(1,n*14-i));if(z<=0)continue;x.save();x.translate(cx+X*s,by+Y*s);x.rotate(q);x.scale(z*s,z*s);shp(x,c=>{c.moveTo(-17,-6);c.lineTo(3,-14);c.lineTo(18,-1);c.lineTo(6,12);c.lineTo(-12,9);c.closePath()},i%3?'#f0cfa8':'#fff3df',GK,3);x.restore()}}
+function wdr(x,cx,cy,r,c){shp(x,k=>{k.moveTo(cx,cy-r*1.7);k.bezierCurveTo(cx+r*.3,cy-r*.9,cx+r,cy-r*.3,cx+r,cy+r*.3);k.arc(cx,cy+r*.3,r,0,Math.PI);k.bezierCurveTo(cx-r,cy-r*.3,cx-r*.3,cy-r*.9,cx,cy-r*1.7)},c,OL(),2)}
+
+Object.assign(S,{kn:27,lg:'',gu:0,seen:0,ph:7,am:'0',o1:'0',o2:'0',o3:'0'});
+const IO=['Ag⁺','Fe³⁺','Al³⁺','Cu²⁺','Ca²⁺','Na⁺'],IC=['#7b8794','#b5562b','#8e7cc3','#2f6fc0','#5b9a7a','#d9a11f'],TC='#2a9d8f',AC='#e76f51',CLR='#dcebf2',WS='#f3f3ee',RU='#b5562b',DB='#1f55b5',LB='#a9d3ee',YL='#efe3a6';
+const bit=(m,i)=>m>>i&1,list=m=>IO.filter((_,i)=>bit(m,i)).join(', '),cnt=m=>[0,1,2,3,4,5].filter(i=>bit(m,i)).length;
+// chemistry engine: returns solids and liquid after a list of reagents (1 chloride, 2 ammonia, 3 carbonate)
+function run(m,lg){let sol=m,am=0,out=[];for(const c of lg){let f=0;if(c==='1'){f=sol&1;am=0}else if(c==='2'){f=sol&6;am=1}else if(c==='3')f=sol&(am?22:31);else{out.push({c,f:0});continue}sol&=~f;out.push({c,f})}return{sol,am,out}}
+const Rn=()=>run(S.kn,S.lg),lcol=(s,am)=>bit(s,3)?(am?DB:bit(s,1)?'#b9d6b4':LB):bit(s,1)?YL:CLR,scol=(c,f)=>c==='2'?(f&2?RU:'#eceff3'):c==='3'?(f&8||f&2?(f&2?'#8f7a4a':'#8fc3b8'):WS):WS;
+const RNM=()=>({1:en?'+ chloride':'加氯離子',2:en?'+ ammonia':'加氨水',3:en?'+ carbonate':'加碳酸根'}),cn=(s,am)=>bit(s,3)?(am?(en?'deep blue':'深藍色'):bit(s,1)?(en?'greenish':'帶綠色'):(en?'pale blue':'淡藍色')):bit(s,1)?(en?'pale yellow':'淡黃色'):(en?'colorless':'無色'),sn=(c,f)=>!f?(en?'nothing':'沒有變化'):c==='2'?(f&2?(en?'rusty solid':'鐵鏽色固體'):(en?'white jelly':'白色膠狀')):c==='3'&&(f&10)?(en?'mixed pile':'混成一堆'):(en?'white solid':'白色固體');
+for(const k of '123')BTN['r'+k]=()=>S.lg.replace(/[45]/g,'').length<4&&!S.seen?{lg:S.lg+k}:null;BTN.r4=()=>/2/.test(S.lg)&&!/4/.test(S.lg)&&!S.seen?{lg:S.lg+'4'}:null;BTN.r5=()=>/5/.test(S.lg)||S.seen?null:{lg:S.lg+'5'};for(let i=0;i<6;i++)BTN['g'+i]=()=>S.seen?null:{gu:S.gu^(1<<i)};BTN.rev=()=>({seen:1});BTN.new=()=>({kn:1+Math.floor(Math.random()*63),lg:'',gu:0,seen:0});
+ST.ns=()=>S.lg.length+'';ST.lq=()=>{const r=Rn();return cn(r.sol,r.am)};ST.an=()=>S.seen?(S.gu===S.kn?pill('ok',en?'correct':'答對了'):pill('warn',(en?'it was ':'正確答案：')+list(S.kn))):S.gu?list(S.gu):'?';
+function tb(x,cx,ty,w,h,col,lv,sc,sh){const g=c=>{c.moveTo(cx-w/2,ty);c.lineTo(cx-w/2,ty+h-w/2);c.arc(cx,ty+h-w/2,w/2,Math.PI,0,true);c.lineTo(cx+w/2,ty);c.closePath()};shp(x,g,GF());x.save();x.beginPath();g(x);x.clip();if(col){x.fillStyle=col;x.fillRect(cx-w,ty+h*(1-lv),2*w,h)}if(sh>0){x.fillStyle=sc;x.beginPath();x.moveTo(cx-w,ty+h+4);x.lineTo(cx-w,ty+h-sh*.86);x.quadraticCurveTo(cx,ty+h-sh*1.2,cx+w,ty+h-sh*.86);x.lineTo(cx+w,ty+h+4);x.fill();const R=mul(5);for(let i=0;i<14;i++){x.beginPath();x.arc(cx+(R()-.5)*w*.8,ty+h-4-R()*sh*.8,2.5+R()*3,0,7);x.fillStyle='rgba(60,50,40,.16)';x.fill()}}x.restore();shp(x,g,null,OL(),4);box(x,cx-w/2-6,ty-8,w+12,12,GF(),OL(),5,3)}
+function flm(x,X,Y,s,c){shp(x,k=>{k.moveTo(X,Y-95*s);k.bezierCurveTo(X+20*s,Y-55*s,X+38*s,Y-40*s,X+30*s,Y-14*s);k.quadraticCurveTo(X+20*s,Y,X,Y);k.quadraticCurveTo(X-20*s,Y,X-30*s,Y-14*s);k.bezierCurveTo(X-38*s,Y-40*s,X-14*s,Y-55*s,X,Y-95*s)},c,'#2b2d42',3)}
+D.cv1=(x,W,H)=>{const V=VERT,r=Rn(),lp=r.out.filter(o=>'123'.includes(o.c));tb(x,V?100:110,V?30:34,V?84:92,V?250:280,lcol(r.sol,r.am),.8);T(x,en?'the liquid':'溶液',V?100:110,V?316:350,{a:'center',s:21,c:mut});const X0=V?235:290,dx=V?108:140;if(!S.lg)T(x,en?'Pick a reagent to start.':'選一種試劑開始。',X0-20,V?160:180,{s:V?25:26,c:mut});lp.forEach((o,i)=>{const X=X0+i*dx;tb(x,X,V?70:76,V?58:64,V?180:200,'#eef5f8',.6,scol(o.c,o.f),o.f?22+cnt(o.f)*14:0);T(x,RNM()[o.c],X,V?40:46,{a:'center',s:V?17:19,w:800,c:TC});T(x,sn(o.c,o.f),X,V?278:308,{a:'center',s:V?16:18,c:o.f?ink:mut})});
+const ex=[];if(/4/.test(S.lg)){const o=lp.find(o=>o.c==='2'),f=o?o.f:0;ex.push((en?'NaOH on the ammonia solid: ':'氨水那支的固體加 NaOH：')+(!f?(en?'no solid to test':'沒有固體可以試'):f&4?(f&2?(en?'some dissolves, rust stays. Al and Fe':'一部分溶掉，鐵鏽色留下。有鋁也有鐵'):(en?'all of it dissolves. Al, no Fe':'全部溶掉。有鋁，沒有鐵')):(en?'nothing dissolves. Fe, no Al':'完全不溶。有鐵，沒有鋁')))}if(/5/.test(S.lg)){const na=bit(S.kn,5);ex.push((en?'Flame: ':'火焰：')+(na?(en?'bright yellow. Na':'明亮的黃色，有鈉'):(en?'no bright yellow':'沒有明亮的黃色')));flm(x,V?590:1030,V?250:240,V?1.05:1.5,na?'#ffc21a':'#8db7e6')}ex.forEach((s,i)=>!V&&/^(Flame|火焰)/.test(s)?T(x,s,1085,272,{a:'right',s:19,w:700,c:AC}):T(x,s,V?30:290,(V?372:346)+i*30,{s:V?19:20,w:700,c:AC}));
+const Y=V?500:0;const bx0=V?40:290,bw=V?180:122,yy=i=>V?Y+(i/3|0)*90:H-34;IO.forEach((n,i)=>{const X=V?bx0+(i%3)*190:bx0+i*132,YY=V?yy(i):H-46,on=bit(S.gu,i),ok=S.seen&&bit(S.kn,i)===on;if(V){box(x,X,YY,bw,66,on?IC[i]:null,S.seen?(ok?'#2f8f5b':'#c0392b'):IC[i],14,S.seen?6:3);T(x,n,X+bw/2,YY+43,{a:'center',s:28,w:800,c:on?'#ffffff':IC[i],on:on})}else{box(x,X,YY,bw,40,on?IC[i]:null,S.seen?(ok?'#2f8f5b':'#c0392b'):IC[i],12,S.seen?5:3);T(x,n,X+bw/2,YY+28,{a:'center',s:21,w:800,c:on?'#ffffff':IC[i],on:on})}});if(V)T(x,en?'your answer':'你的答案',40,Y-18,{s:22,c:mut});else T(x,en?'your answer':'你的答案',270,H-19,{a:'right',s:19,c:mut})};
+// section 2: Ksp from ref. 3
+const KS=[4e-38,2e-32,2.2e-20,1.3e-6],KN=[3,3,2,2],PM=['Fe³⁺','Al³⁺','Cu²⁺','Ca²⁺'],PC=[1,2,3,4].map(i=>IC[i]),ON=KS.map((k,i)=>14+Math.log10(Math.pow(k/.01,1/KN[i]))),OFFA=14+Math.log10(.01/(1.1e33*2e-32));
+const sld=i=>S.ph>=ON[i]&&!(i===1&&S.ph>OFFA)&&!(i===2&&+S.am&&S.ph>=8&&S.ph<=12),nms=f=>PM.filter((_,i)=>f(i)).join(', ')||'–';
+FMT.ph=v=>v.toFixed(1);ST.so=()=>nms(sld);ST.di=()=>nms(i=>!sld(i));
+D.cv2=(x,W,H)=>{const V=VERT,X0=V?110:150,w=W-X0-(V?30:50),X=p=>X0+p/14*w,y0=V?60:46,dy=V?108:76,h=V?52:40;[0,2,4,6,8,10,12,14].forEach(p=>{L(x,[[X(p),y0-20],[X(p),y0+dy*4-20]],grid,1.5);T(x,p+'',X(p),y0+dy*4+8,{a:'center',s:V?21:18,c:mut,m:1})});T(x,'pH',X0+w/2,y0+dy*4+(V?44:38),{a:'center',s:V?24:20});PM.forEach((n,i)=>{const Y=y0+i*dy,s=sld(i),seg=i===1?[[ON[1],OFFA]]:i===2&&+S.am?[[ON[2],8],[12,14]]:[[ON[i],14]];T(x,n,X0-16,Y+h*.72,{a:'right',s:V?28:26,w:800,c:PC[i]});L(x,[[X0,Y+h/2],[X0+w,Y+h/2]],mut,2,[4,7]);seg.forEach(q=>box(x,X(q[0]),Y,X(q[1])-X(q[0]),h,PC[i],'#2b2d42',8,3));if(i===2&&+S.am){box(x,X(8),Y,X(12)-X(8),h,'#cfe0f7','#1f55b5',8,3);T(x,'[Cu(NH₃)₄]²⁺',X(10.5),Y+h*.68,{a:'center',s:V?15:19,w:800,c:'#1f55b5',on:1})}T(x,ON[i].toFixed(1),X(ON[i])+10,Y+h*.7,{s:V?20:18,c:'#ffffff',m:1,on:1})});L(x,[[X(S.ph),y0-26],[X(S.ph),y0+dy*4-20]],AC,5);PM.forEach((_,i)=>ball(x,X(S.ph),y0+i*dy+h/2,V?13:11,sld(i)?'#2b2d42':'#ffffff'))};
+// section 3
+const ORD=()=>{const a=[S.o1,S.o2,S.o3];const k=a.indexOf('0');return (k<0?a:a.slice(0,k)).join('')},R3=()=>run(63,ORD()),big=()=>{const r=R3();return Math.max(cnt(r.sol)-1,...r.out.map(o=>cnt(o.f)))},bigS=()=>{const r=R3();return r.out.reduce((m,o)=>cnt(o.f)>cnt(m)?o.f:m,0)};
+EXTRA.o1=()=>({o2:'0',o3:'0'});EXTRA.o2=()=>({o3:'0'});
+ST.bp=()=>ORD()?(cnt(bigS())+(en?' metals':' 種金屬')):'–';ST.vd=()=>!ORD()?'–':cnt(bigS())>2?pill('warn',en?'a pile you cannot sort':'這一堆分不開'):ORD()==='123'?pill('ok',en?'all groups are small':'每一堆都很小'):ORD().length<3?(en?'keep going':'繼續'):cnt(R3().sol)>2?pill('warn',en?'too much left in the liquid':'溶液裡還剩太多'):pill('ok',en?'works too':'也可以');
+D.cv3=(x,W,H)=>{const V=VERT,r=R3(),n=r.out.length,it=[...r.out.map(o=>({l:RNM()[o.c],f:o.f,c:scol(o.c,o.f),s:1})),{l:en?'still in the liquid':'還在溶液裡',f:r.sol,c:lcol(r.sol,r.am)}];if(V){it.forEach((o,i)=>{const Y=14+i*158;box(x,20,Y,W-40,142,null,o.s?ink:'#4a7fb5',18,3);T(x,o.l,44,Y+38,{s:25,w:800,c:o.s?TC:'#4a7fb5'});tb(x,72,Y+56,38,74,o.s?'#eef5f8':o.c,.85,o.c,o.s&&o.f?16+cnt(o.f)*7:0);const ids=[0,1,2,3,4,5].filter(k=>bit(o.f,k));if(!ids.length)T(x,en?'nothing':'沒有東西',130,Y+104,{s:24,c:mut});ids.forEach((k,j)=>{const X=122+j*80;box(x,X,Y+70,74,50,IC[k],'#2b2d42',12,2);T(x,IO[k],X+37,Y+103,{a:'center',s:22,w:800,c:'#ffffff',on:1})})});return}
+const w=(W-60)/4-14;it.forEach((o,i)=>{const X=30+i*(w+14);box(x,X,16,w,H-32,null,o.s?ink:'#4a7fb5',18,3);T(x,o.l,X+w/2,54,{a:'center',s:21,w:800,c:o.s?TC:'#4a7fb5'});tb(x,X+56,96,58,220,o.s?'#eef5f8':o.c,.85,o.c,o.s&&o.f?24+cnt(o.f)*16:0);const ids=[0,1,2,3,4,5].filter(k=>bit(o.f,k));if(!ids.length)T(x,en?'nothing':'沒有',X+166,210,{a:'center',s:21,c:mut});ids.forEach((k,j)=>{const Y=88+j*46;box(x,X+116,Y,100,38,IC[k],'#2b2d42',10,2);T(x,IO[k],X+166,Y+27,{a:'center',s:21,w:800,c:'#ffffff',on:1})})})};
+NOTES=()=>{const r=Rn(),l=S.lg.slice(-1),o=r.out[r.out.length-1];return[!l?(en?'Start with the question that only one metal can answer.':'先問只有一種金屬會回答的問題。'):l==='1'?(o.f?(en?'White solid with chloride: silver.':'遇到氯離子變白：有銀。'):(en?'No solid with chloride: no silver.':'遇到氯離子沒反應：沒有銀。')):l==='2'?(bit(r.sol,3)?(en?'Deep blue liquid: copper is held by ammonia.':'溶液深藍色：銅被氨抓住了。'):(en?'The liquid is not deep blue: no copper.':'溶液不是深藍色：沒有銅。')):l==='3'?(!o.f?(en?'No solid with carbonate here.':'加碳酸根沒有固體。'):(o.f&~16)?(en?'More than one metal fell together. That pile is hard to sort.':'不只一種金屬一起掉下來，這一堆很難分。'):(en?'White solid with carbonate: calcium.':'加碳酸根變白：有鈣。')):l==='4'?(en?'Sodium hydroxide separates aluminum from iron.':'氫氧化鈉可以把鋁和鐵分開。'):(en?'Only the flame can show sodium.':'只有火焰能看出鈉。'),S.ph>=8&&S.ph<=10.5?(en?'Near pH 9, iron and aluminum are solid and calcium is not. This is the gap ammonia uses.':'pH 9 附近，鐵和鋁是固體，鈣不是。氨水用的就是這個空檔。'):S.ph<2.2?(en?'In strong acid, all four stay dissolved.':'在強酸裡，四種都溶在水中。'):(en?'Move the pH and watch who falls next.':'移動 pH，看下一個是誰沉澱。'),ORD()[0]==='3'?(en?'Carbonate is a question that five metals answer at once.':'碳酸根這個問題，會有五種金屬同時回答。'):ORD()==='123'?(en?'Chloride, ammonia, carbonate: no pile has more than two metals.':'氯離子、氨水、碳酸根：沒有一堆超過兩種金屬。'):(en?'Try to keep every pile at two metals or fewer.':'試著讓每一堆不超過兩種金屬。')]};
+RO=()=>({OR:ORD()?[...ORD()].map(c=>({1:'chloride',2:'ammonia',3:'carbonate'})[c]).join(' → '):'?',BP:ORD()?cnt(bigS())+' metals':'–',on:ON.map(v=>v.toFixed(2)),offa:OFFA.toFixed(2),r3:ORD()+':'+R3().out.map(o=>o.f)+'|'+R3().sol,s1:Rn(),ok:S.gu===S.kn});
+const q=(e,z,oe,oz,a,we,wz)=>({q:{en:e,zh:z},o:{en:oe,zh:oz},a,why:{en:we,zh:wz}});
+BANK=[q('White solid with chloride. Which metal?','遇到氯離子變成白色固體，是哪種金屬？',['silver','sodium','copper'],['銀','鈉','銅'],0,'Silver chloride is barely soluble.','氯化銀幾乎不溶於水。'),
+q('Ammonia turns the liquid deep blue. That is…','加氨水後溶液變深藍色，那是…',['copper','iron','calcium'],['銅','鐵','鈣'],0,'Ammonia binds copper and keeps it dissolved.','氨和銅結合，讓它留在水裡。'),
+q('Which reagent separates aluminum from iron?','哪種試劑可以把鋁和鐵分開？',['strong sodium hydroxide','chloride','a flame'],['強鹼氫氧化鈉','氯離子','火焰'],0,'Aluminum hydroxide dissolves again in strong base.','氫氧化鋁遇到強鹼會再溶解。'),
+q('Why not start with carbonate?','為什麼不先加碳酸根？',['five metals fall together','nothing falls','it destroys silver'],['五種金屬會一起沉澱','什麼都不會沉澱','會把銀破壞'],0,'One big pile tells you very little.','混成一大堆，得不到什麼資訊。'),
+q('Which metal hydroxide starts to fall at the lowest pH?','哪一種金屬的氫氧化物，在最低的 pH 就開始沉澱？',['iron(III)','copper','calcium'],['鐵（III）','銅','鈣'],0,'It has by far the smallest solubility product.','它的溶度積小很多。'),
+q('Ammonia with ammonium keeps the pH near…','氨水加銨鹽，pH 大約維持在…',['9','2','13'],['9','2','13'],0,'It is a buffer in the gap between copper and calcium.','它是緩衝溶液，剛好在銅和鈣之間的空檔。'),
+q('Sodium is found last because…','鈉留到最後才找，是因為…',['it forms no solid here','it is the heaviest','it is blue'],['它在這裡不會沉澱','它最重','它是藍色的'],0,'So we ask a flame instead.','所以改用火焰來問。'),
+q('No solid with ammonia means…','加氨水沒有固體，代表…',['no iron and no aluminum','no calcium','no sodium'],['沒有鐵，也沒有鋁','沒有鈣','沒有鈉'],0,'Both would fall near pH 9.','這兩種在 pH 9 附近都會沉澱。'),
+q('A good first question…','好的第一個問題…',['splits off one small group','makes everything fall','needs an instrument'],['只分出一小群','讓全部都沉澱','需要儀器'],0,'Small groups are easy to identify.','一小群才容易辨認。'),
+q('White solid with carbonate, after ammonia. That is…','加過氨水之後，碳酸根產生白色固體，那是…',['calcium','copper','sodium'],['鈣','銅','鈉'],0,'Iron and aluminum are gone, and ammonia holds copper.','鐵和鋁已經離開，銅被氨抓住。')];
+
+const QZ={set:[],ord:[],i:0,score:0,sel:null,done:false,checked:false};
+function opts(B){return Array.isArray(B.o)?B.o:B.o[LANG]}
+function newQuiz(seed){const R=seed==null?Math.random:mul(seed),sh=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};const set=sh(BANK.map((_,i)=>i)).slice(0,5);Object.assign(QZ,{set,ord:set.map(b=>sh(opts(BANK[b]).map((_,i)=>i))),i:0,score:0,sel:null,done:false,checked:false});drawQuiz()}
+function drawQuiz(){const el=$('quiz');if(QZ.done){el.innerHTML=`<div class="qbox"><p class="qq">${en?'Score':'得分'}: ${QZ.score} / 5</p><p>${QZ.score===5?(en?'Perfect. You can explain every step.':'全對，每一步你都說得清楚。'):(en?'Review the cards below, then try another set.':'複習下方說明卡，再挑戰一組。')}</p><button class="btn go" type="button" id="qnew">${en?'New set':'再來一組'}</button></div>`;$('qnew').onclick=()=>newQuiz();return}
+ const B=BANK[QZ.set[QZ.i]],O=opts(B);
+ el.innerHTML=`<div class="qbox"><p class="qn">${en?'Question':'第'} ${QZ.i+1}${en?' of 5':' / 5 題'} · ${en?'score':'得分'} ${QZ.score}</p><p class="qq">${nm(B.q)}</p><div class="qrow"><div class="acts">${QZ.ord[QZ.i].map(i=>`<button type="button" class="btn" data-v="${i}" aria-pressed="${QZ.sel===i}">${O[i]}</button>`).join('')}</div></div><div class="qrow"><button class="btn go" type="button" id="qchk" ${QZ.sel!==null?'':'disabled'}>${QZ.checked?(en?'Next':'下一題'):(en?'Check':'對答案')}</button></div>${QZ.checked?`<p class="qfb ${QZ.ok?'ok':'warn'}">${QZ.ok?(en?'Correct. ':'答對了。'):(en?'Not quite. Answer: ':'再想想。答案：')+O[B.a]+(en?'. ':'。')}${nm(B.why)}</p>`:''}</div>`;
+ el.querySelectorAll('[data-v]').forEach(b=>{if(QZ.sel===+b.dataset.v){b.style.background='var(--accent)';b.style.color='var(--accent-fg)'}b.onclick=()=>{if(QZ.checked)return;QZ.sel=+b.dataset.v;drawQuiz()}});
+ $('qchk').onclick=()=>{if(!QZ.checked){QZ.ok=QZ.sel===B.a;if(QZ.ok)QZ.score++;QZ.checked=true}else{QZ.i++;QZ.sel=null;QZ.checked=false;if(QZ.i>=5)QZ.done=true}drawQuiz()}}
+function fill(){for(const k in SEGS){const e=$('g_'+k);e.innerHTML=SEGS[k].map(([v,a,b])=>`<button type="button" data-v="${v}" aria-pressed="${String(S[k])===String(v)}">${en?a:(b??a)}</button>`).join('');e.querySelectorAll('button').forEach(b=>b.onclick=()=>{const v=b.dataset.v;pick(k,v);e.querySelector(`[data-v="${v}"]`).focus()})}}
+function pick(k,v){const o={[k]:typeof S[k]==='number'?+v:v};set(EXTRA[k]?Object.assign(o,EXTRA[k](o[k])||{}):o)}
+document.querySelectorAll('input[data-k]').forEach(e=>e.oninput=()=>pick(e.dataset.k,+e.value));
+document.querySelectorAll('[data-b]').forEach(e=>e.onclick=()=>{const o=BTN[e.dataset.b]();if(o)set(o)});
+function draw(){ink=css('--cv-ink');mut=css('--cv-muted');grid=css('--cv-grid');cvHex=css('--cv').trim();dark=lum(cvHex)<.2;for(const id in CVS){const x=G2[id],[w,h]=WH[id];x.clearRect(0,0,w,h);x.fillStyle=css('--cv');x.fillRect(0,0,w,h);D[id](x,w,h)}}
+function stats(){for(const k in ST)$('s_'+k).innerHTML=ST[k]();document.querySelectorAll('input[data-k]').forEach(e=>{const k=e.dataset.k;e.value=S[k];$('v_'+k).textContent=(FMT[k]||String)(S[k])});$('notes').innerHTML=`<h2>${en?'What the simulation says':'模擬告訴你什麼'}</h2><ul>${NOTES().map(s=>`<li>${s}</li>`).join('')}</ul>`}
+function set(o){Object.assign(S,o);fill();draw();stats()}
+function refresh(){const v=FV!==null?FV:innerWidth<640;VERT=v?1:0;for(const id in CVS){WH[id]=CVS[id][VERT];G2[id]=setup($(id),...WH[id]);$(id).style.minWidth=v?'0':'720px'}draw()}
+for(const id in CLICK){$(id).style.cursor='pointer';$(id).onclick=e=>{const r=$(id).getBoundingClientRect();const o=CLICK[id]((e.clientX-r.left)/r.width*WH[id][0],(e.clientY-r.top)/r.height*WH[id][1]);if(o)set(o)}}
+function applyLang(){en=LANG==='en';applyI18n(TX);fill();refresh();stats();drawQuiz()}
+$('lgEn').onclick=()=>{LANG='en';applyLang()};$('lgZh').onclick=()=>{LANG='zh';applyLang()};
+const RAMP=[];function tick(dt){for(let i=RAMP.length-1;i>=0;i--){const r=RAMP[i];if(r.a==null)r.a=S[r.key];r.t+=dt;const k=Math.min(1,r.t/r.d);let v=r.a+(r.b-r.a)*(k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2);const sl=document.getElementById('r_'+r.key),sp=sl?+sl.step:0;if(sp&&k<1)v=+(Math.round(v/sp)*sp).toFixed(4);set({[r.key]:v});if(k>=1)RAMP.splice(i,1)}if(STEP&&STEP(dt)){draw();stats()}}
+let lastT=performance.now();function loop(now){const dt=Math.max(0,Math.min(0.05,(now-lastT)/1000));lastT=now;if(!window.__simManual)tick(dt);requestAnimationFrame(loop)}
+window.__sim={S,set,tick,refresh,ramp(key,b,d){RAMP.push({key,a:null,b,d,t:0})},vert(v){FV=!!v;refresh()},setLang(l){LANG=l;applyLang()},ro:()=>RO(),btn:k=>{const o=BTN[k]();if(o)set(o)},quiz:QZ,newQuiz,drawQuiz};
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if((innerWidth<640?1:0)!==VERT&&FV===null)refresh()},150)});matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>draw());
+newQuiz();applyLang();document.fonts&&document.fonts.ready.then(()=>draw());requestAnimationFrame(loop);
+
+})();</script></body></html>
