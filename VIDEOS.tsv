@@ -1,0 +1,98 @@
+slug	video_id	matched_by	video
+aas-atomizers	lbyl5q991Ws	description	火焰式與石墨爐原子吸收
+aas-background	HreZ8KfBsJc	description	原子吸收背景校正
+aas-line-source	V78aQZkkYlc	description	原子吸收光譜 AAS 原理
+adduct-solver	ZWZ-XJWwz9c	description	ESI 加成離子怎麼看
+affinity	ssDDcp-0uKE	description	親和層析原理
+ambient-clinic	1DzRmztCbjA	description	質譜進手術室
+ambient-map	Rz7RxWVbUv4	description	常壓游離質譜是什麼
+ambient-quant	4EDWJR_6280	description	常壓游離質譜能定量嗎
+analyzer-scorecard	JL5taF0vAsw	description	質量分析器怎麼評比
+analyzer-selector	jQ25-ID7bGk	description	質量分析器怎麼選
+analyzer-vacuum	bUQVSyvcMvA	description	每種質量分析器需要多好的真空
+apci	xK1Owpd3atw	description	APCI 大氣壓化學游離原理
+apci-zh	xK1Owpd3atw	topic	APCI 大氣壓化學游離原理
+appi	Q-QodP1QZNk	description	APPI 大氣壓光游離原理
+array-vs-scanning	VveAB0sye1U	topic	質譜陣列偵測器
+atr	dV0hmvVSHqI	description	ATR-FTIR 原理
+beer-lambert	c0HPayqZf5o	description	比爾-朗伯定律
+beer-law-deviations	iNZAOFPJVvI	description	比爾定律的偏差
+c18-column	gihESthDLx4	description	HPLC 原理：逆相 C18 管柱
+calibration-residuals	Y1449wkWCfc	description	檢量線與線性迴歸
+ce-mobility	vGH2KuuTO4M	description	毛細管電泳原理
+ce-ms-interface	DUUKWfMx0qc	description	CE-MS 原理
+cge-cief	W0XQt6u__q4	description	毛細管凝膠電泳與等電聚焦
+channel-multiplier	WwdYP7ncZUA	topic	通道式電子倍增器 CEM 原理
+confidence-interval	H0dIbRvdEEs	description	信賴區間怎麼算
+conversion-dynode	5D7xbkryS8Q	topic	轉換打拿極與 Daly 偵測器
+dart-plasma	Aw6Wf4hn0fo	description	DART 即時直接分析原理
+derivatization	EgBftrT5xyU	description	GC-MS 衍生化原理
+desi-geometry	bvqlPCc7Wtk	description	DESI 脫附電灑游離原理
+detector-selector	7bMVpdREBZI	topic	質譜偵測器比較
+differential-pumping	DG0jfqcEpkY	description	差動抽氣原理
+electron-multiplier	G7fSBdk98Wo	topic	電子倍增器偵測器原理
+esi	se5DwH_2Y7o	topic	電灑游離 ESI 怎麼運作
+esi-zh	se5DwH_2Y7o	topic	電灑游離 ESI 怎麼運作
+exact-mass-kendrick	Eh99Ldpr98Q	description	質譜的精確質量與質量虧損
+faraday-cup	ScKP2PsSM7Y	topic	法拉第杯偵測器原理
+fluorescence-inner-filter	8u2odROVZi8	description	螢光淬滅與內濾效應
+fluorescence-jablonski	Sdbxk5yyZJw	description	螢光光譜原理
+fluorometer	g_nusAKZn7o	description	螢光光譜儀構造
+formula-finder	Ejahshene-Q	description	從精確質量推分子式
+fourier-transform	uOhjrQ-C4wk	description	FTIR 傅立葉轉換
+ft-icr	lwgGE28e1wY	description	FT-ICR 質譜原理
+gc-column	uis93MMwg1o	description	氣相層析 GC 原理
+gc-stationary-phase	r2-QctIqe_A	description	GC 固定相怎麼選
+gc-temperature-programming	_m5cHdUgnNg	description	氣相層析程式升溫原理
+golay	3xdFoZ4CVzQ	description	GC 載氣怎麼選
+gradient-elution	kSH_AdJurN8	description	HPLC 梯度沖提 vs 等度沖提
+grating-slit	fARFIyqINKk	description	繞射光柵與單光器原理
+halogen-pattern	lFjfOtZBTMc	description	質譜的氯與溴同位素圖樣
+image-current	TEFdDGDqe6Q	topic	影像電流偵測與 CDMS
+ion-exchange	cXQ4jDDyiko	description	離子交換層析原理
+ion-trap	jHwd-ywxSt0	description	離子阱質譜原理
+ir-detectors	eMjhNU99Yr8	description	FTIR 光源與偵測器
+isotope-pattern	PoxFJg_UDHE	description	質譜同位素峰怎麼看
+leak-detective	LQRnohlLO9E	description	質譜漏氣檢查
+light-detectors	UIGD1RIZMk8	description	光偵測器原理
+liquid-liquid-extraction	szDdFmpSu7A	description	液液萃取原理
+lod-loq	H_6z_7lridk	description	偵測極限 LOD 與定量極限 LOQ 怎麼算
+maldi-bacteria-id	6rAuYvx5lOk	description	MALDI-TOF 細菌鑑定
+maldi-imaging	qAZc_yHLhg0	description	MALDI 質譜成像
+maldi-ionization	pHpqnhokMoo	description	MALDI 游離機制
+maldi-laser-shot	3ODRFlzFoL0	description	MALDI 基質輔助雷射脫附游離原理
+maldi-matrix-picker	XyX4LlF-psI	description	MALDI 基質怎麼選
+maldi-spot-prep	QNi84cPJ4nU	description	MALDI 點樣技巧
+maldi-tof-tuning	dgkAI8hWCuk	description	MALDI-TOF 原理實戰
+matrix-effect	NJw4x61gX-4	description	LC-MS 基質效應怎麼量
+mcp-readout	xbKKMjiXiyA	topic	微通道板 MCP 偵測器原理
+mean-free-path	Wi08ey-b574	description	質譜儀為什麼要抽真空
+mekc	VzcRoKr18vI	description	MEKC 原理
+michelson-interferometer	4ddKGFsuEQQ	description	FTIR 原理：麥克森干涉儀
+mixed-mode-spe	ZztwwEU-K5c	description	混合型固相萃取 SPE
+molecular-vibrations	V7xKKHsTZNI	description	紅外光譜原理
+neutral-loss	naf0nx2Lx2c	description	MS/MS 中性丟失怎麼讀
+orbitrap	8NF_emmGQnk	description	Orbitrap 質譜原理
+outlier-check	4Rdla8y2uX0	description	離群值檢定互動模擬
+paper-spray	xlQpIuFzm64	description	紙噴霧質譜原理
+plate-vs-electrometer	YWAwZsVPay0	topic	質譜偵測器的起點：照相乾板到電流
+plug-vs-parabolic	UHUGVCgJ_5g	description	毛細管電泳的峰為什麼這麼尖
+protein-precipitation	-uG5wGflZRc	description	蛋白沉澱前處理
+pump-down	kUpNNsx-5O0	description	真空泵原理
+quadrupole	kEH1l1olvFg	description	四極柱質量分析器原理
+raman-instrument	6GkrmfsXUuU	description	拉曼光譜儀構造
+raman-scattering	RblCDP5tN-A	description	拉曼光譜原理
+sample-stacking	5z8L4vGXUns	description	毛細管電泳注射與樣品堆積
+size-exclusion	7qvnLq2--k0	description	粒徑排除層析 SEC 原理
+spe	UF3m4VPA3ms	description	固相萃取 SPE 原理
+spectrophotometer-builder	2fGFwNGjZb4	description	紫外可見分光光度計構造
+spme	plCKWneWwss	description	固相微萃取 SPME 原理
+standard-addition	rgDdcXbw9Og	description	標準添加法原理
+t-test-lab	hnm_Yh53YD4	description	t 檢定互動模擬
+tandem-ms	DERuCgr_n-w	description	串聯質譜 MS/MS 原理
+time-of-flight	uUVbozydr-M	description	飛行時間質譜 TOF 原理
+tip-desalting	k46Wzgf4LtY	description	胜肽去鹽前處理
+turbo-pump	dF2s4XwwsV4	description	渦輪分子泵原理
+two-step-ambient	QxwVGLdEOls	description	兩步驟常壓游離
+unknown-challenge	_28JYKRwi6I	description	用 LC-HRMS 鑑定未知物
+vacuum-gauges	ROqPKx9hM0w	description	真空計原理

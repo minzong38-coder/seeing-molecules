@@ -9,6 +9,7 @@ Anyone can open these pages without logging in. 任何人不需登入即可開�
 - `index.html` : the hub (目錄頁). Simulations are listed in the `SIMS` array; categories in `CATS`.
 - `<slug>/index.html` : one simulation per folder. Public URL = `https://minzong38-coder.github.io/seeing-molecules/<slug>/`
 - `URLS.tsv` : slug, public URL, old claude.ai artifact URL.
+- `VIDEOS.tsv` : slug and the public YouTube video its header button opens. Pages not listed link to the channel.
 
 ## Rules (do not break)
 1. A slug is permanent once its URL is in a YouTube description. Never rename or delete a folder; update the file in place.
@@ -23,5 +24,6 @@ Anyone can open these pages without logging in. 任何人不需登入即可開�
 2. Add one object to `SIMS` in `index.html`: `{ cat:"ms", group:"ion", url:A+"<slug>/", added:"YYYY-MM", bi:true, en:{...}, zh:{...} }`.
    Add a new category/group to `CATS` if needed.
 3. Add a line to `URLS.tsv`.
-4. Commit and push to `main`. GitHub Pages redeploys in about one minute.
-5. Open the new URL in a private window to confirm it loads without login, then put that URL in the upload text (上傳文字.txt).
+4. Run `python3 tools/watch_button.py` to add the header video button. When a video goes public, add it to `VIDEOS.tsv` and run it again.
+5. Commit and push to `main`. GitHub Pages redeploys in about one minute.
+6. Open the new URL in a private window to confirm it loads without login, then put that URL in the upload text (上傳文字.txt).
