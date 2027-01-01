@@ -25,5 +25,6 @@ Anyone can open these pages without logging in. 任何人不需登入即可開�
    Add a new category/group to `CATS` if needed.
 3. Add a line to `URLS.tsv`.
 4. Run `python3 tools/watch_button.py` to add the header video button. When a video goes public, add it to `VIDEOS.tsv` and run it again.
-5. Commit and push to `main`. GitHub Pages redeploys in about one minute.
-6. Open the new URL in a private window to confirm it loads without login, then put that URL in the upload text (上傳文字.txt).
+5. Run `node tools/build_static_list.mjs` to refresh the plain link list in `index.html` and `sitemap.xml`.
+6. Commit and push to `main`. GitHub Pages redeploys in about one minute.
+7. Open the new URL in a private window to confirm it loads without login, then put that URL in the upload text (上傳文字.txt).
